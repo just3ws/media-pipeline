@@ -7,6 +7,9 @@ require "opentelemetry/instrumentation/all"
 ENV["OTEL_EXPORTER_OTLP_ENDPOINT"] ||= "http://127.0.0.1:4318"
 ENV["OTEL_SERVICE_NAME"] ||= "media-pipeline"
 
+# Direct OTel logs to stderr at WARN level so CLI outputs and stdio remain pure
+OpenTelemetry.logger = Logger.new($stderr, level: Logger::WARN)
+
 configure_otel = lambda do
   OpenTelemetry::SDK.configure do |c|
     c.service_name = ENV["OTEL_SERVICE_NAME"]

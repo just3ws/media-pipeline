@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# frozen_string_literal: true
+# bin/mp: Unified Command Line Interface for Media Publication Pipeline
+
+set -euo pipefail
+
+BIN_DIR="$(cd "$(dirname "$0")" && pwd)"
+VERSION="1.0.0"
+
+show_help() {
+  cat <<EOF
+Usage: mp <command> [options]
+
+Media Publication Pipeline (mp) management CLI.
+
+Commands:
+  status       Display real-time queue metrics, worker status, and quota
+  scan         Trigger an immediate scan of Maildir ingress queues
+  sync         Synchronize series targets from canonical config or just3ws.localhost
+  backup       Create or list timestamped database backups
+  mcp          Run the Model Context Protocol stdio server
+  swiftbar     Output formatted pulse data for macOS SwiftBar menu bar
+  verify       Run quality gates, security audits, and static analysis
+
+Options:
+  -h, --help      Show this help message
+  -v, --version   Display CLI version
+
+Examples:
+  mp status --compact
+  mp scan
+  mp backup --list
+  mp verify
+
+For detailed help on any subcommand, run:
+  mp <command> --help or mp-<command> --help
+EOF
+}
+
+if [[ $# -eq 0 ]]; then
+  show_help
+  exit 0
+fi
+
+case "$1" in
+  -h|--help)
+    show_help
+    exit 0
+    ;;
+  -v|--version)
+    echo "mp version $VERSION"
+    exit 0
+    ;;
+  *)
+    cmd="mp-$1"
+    subcommand_path="$BIN_DIR/$cmd"
+    if [[ -x "$subcommand_path" ]]; then
+      shift
+      exec "$subcommand_path" "$@"
+    else
+      echo "mp: unknown command '$1'. Run 'mp --help' for available commands." >&2
+      exit 1
+    fi
+    ;;
+esac

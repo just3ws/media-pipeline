@@ -1,0 +1,81 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+require "open3"
+
+RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
+  let(:bin_dir) { Rails.root.join("bin") }
+
+  describe "bin/mp dispatcher" do
+    it "outputs usage information with --help" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp <command> [options]")
+      expect(stdout).to include("status")
+      expect(stdout).to include("backup")
+      expect(stdout).to include("scan")
+      expect(stdout).to include("verify")
+    end
+  end
+
+  describe "bin/mp-status" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-status", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp status [options]")
+    end
+
+    it "supports --compact pulse format" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-status", "--compact")
+      expect(status.success?).to be true
+      expect(stdout).to match(/Queues: \d+ pending/)
+    end
+
+    it "supports --json format" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-status", "--json")
+      expect(status.success?).to be true
+      parsed = JSON.parse(stdout)
+      expect(parsed["service"]).to eq("media-pipeline")
+    end
+  end
+
+  describe "bin/mp-backup" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-backup", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp backup [options]")
+    end
+  end
+
+  describe "bin/mp-scan" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-scan", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp scan [options]")
+    end
+  end
+
+  describe "bin/mp-sync" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-sync", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp sync [options]")
+    end
+  end
+
+  describe "bin/mp-swiftbar" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-swiftbar", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp swiftbar [options]")
+    end
+  end
+
+  describe "bin/mp-verify" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-verify", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp verify [options]")
+    end
+  end
+end

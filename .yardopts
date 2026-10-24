@@ -1,0 +1,7 @@
+--markup markdown
+--readme README.md
+--output-dir doc/yard
+app/**/*.rb
+lib/**/*.rb
+-
+docs/erd.md

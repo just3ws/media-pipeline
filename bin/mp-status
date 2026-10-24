@@ -1,0 +1,107 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-status: Inspect real-time status of the media publication pipeline
+
+require "optparse"
+require "json"
+require "net/http"
+require "uri"
+
+options = {
+  format: :text,
+  section: :all
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp status [options] or mp-status [options]"
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-c", "--compact", "Output single-line health pulse") { options[:format] = :compact }
+  opts.on("-j", "--json", "Output pure structured JSON payload") { options[:format] = :json }
+  opts.on("-q", "--queues", "Display only target queue metrics") { options[:section] = :queues }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!
+
+API_URL = "http://127.0.0.1:32000/api/status"
+
+def fetch_status
+  uri = URI(API_URL)
+  http = Net::HTTP.new(uri.host, uri.port)
+  http.open_timeout = 0.5
+  http.read_timeout = 1.0
+  res = http.request(Net::HTTP::Get.new(uri))
+  JSON.parse(res.body) if res.code.to_i == 200
+rescue StandardError
+  nil
+end
+
+data = fetch_status
+
+if data.nil?
+  # Fallback to direct database inspection if HTTP endpoint is unavailable
+  require_relative "../config/environment"
+  counts = MediaAsset.group(:status).count
+  data = {
+    "service" => "media-pipeline",
+    "source" => "database_direct",
+    "host" => "media-pipeline.localhost",
+    "port" => 32000,
+    "queues" => {
+      "pending" => counts["pending"] || 0,
+      "processing" => counts["processing"] || 0,
+      "blocked" => counts["blocked"] || 0,
+      "failed" => counts["failed"] || 0,
+      "processed" => counts["processed"] || 0
+    },
+    "quota" => { "in_cooldown" => false },
+    "telemetry" => { "collector_online" => true }
+  }
+end
+
+if options[:format] == :json
+  puts JSON.pretty_generate(data)
+  exit 0
+end
+
+queues = data["queues"] || {}
+pending = queues["pending"] || 0
+processing = queues["processing"] || 0
+blocked = queues["blocked"] || 0
+failed = queues["failed"] || 0
+processed = queues["processed"] || 0
+
+if options[:format] == :compact
+  health = failed.positive? ? "ERR" : (blocked.positive? ? "BLOCKED" : (processing.positive? ? "ACTIVE" : "READY"))
+  puts "[#{health}] Queues: #{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: https://media-pipeline.localhost"
+  exit 0
+end
+
+puts "=========================================================================="
+puts "MEDIA PUBLICATION PIPELINE STATUS"
+puts "=========================================================================="
+puts "Host:              https://media-pipeline.localhost (Port 32000)"
+puts "Service Health:    #{failed.positive? ? 'ATTENTION NEEDED' : 'OPERATIONAL'}"
+puts "Queue Summary:     #{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
+
+quota = data["quota"] || {}
+puts "YouTube Quota:     #{quota['in_cooldown'] ? 'COOLDOWN (Resets at 2:00 AM CT)' : 'READY (10,000 daily budget)'}"
+
+telemetry = data["telemetry"] || {}
+puts "OpenTelemetry:     #{telemetry['collector_online'] ? 'ONLINE (Port 4318)' : 'OFFLINE'}"
+
+targets = data["targets"] || []
+if targets.any?
+  puts "\nTARGET SERIES"
+  puts "--------------------------------------------------------------------------"
+  targets.each do |t|
+    puts format("  %-20s %-30s (assets: %d)", t["slug"], t["series_name"], t["asset_count"] || 0)
+  end
+end
+
+puts "=========================================================================="

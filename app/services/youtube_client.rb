@@ -200,7 +200,7 @@ class YoutubeClient
     @client_secret = opts[:client_secret] || ENV["YT_CLIENT_SECRET"]
     @refresh_token = opts[:refresh_token] || ENV["YT_REFRESH_TOKEN"]
 
-    return if @refresh_token.present?
+    return if @refresh_token.present? || opts[:load_from_disk] == false
 
     cred_file = CREDENTIAL_PATHS.find { |p| File.exist?(p) }
     return unless cred_file

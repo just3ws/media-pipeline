@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-sync: Synchronize series targets and dossiers from canonical config or just3ws.localhost
+
+require "optparse"
+require "json"
+require "net/http"
+require "uri"
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp sync [options] or mp-sync [options]"
+  opts.separator ""
+  opts.separator "Options:"
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!
+
+API_URL = "http://127.0.0.1:32000/operations/sync_targets"
+
+begin
+  uri = URI(API_URL)
+  req = Net::HTTP::Post.new(uri)
+  req["Accept"] = "application/json"
+  res = Net::HTTP.start(uri.host, uri.port) { |http| http.request(req) }
+
+  if res.code.to_i == 200
+    data = JSON.parse(res.body)
+    puts "Targets synchronized successfully via HTTP API (#{data['count']} targets active)."
+    exit 0
+  end
+rescue StandardError
+  # Fallback to direct service invocation
+end
+
+require_relative "../config/environment"
+TargetSyncService.sync
+puts "Targets synchronized successfully via direct service invocation (#{MediaTarget.count} targets active)."

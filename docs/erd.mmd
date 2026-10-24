@@ -1,0 +1,122 @@
+erDiagram
+	direction TB
+	MediaAsset {
+		text description
+		text error_context
+		text error_message
+		string file_path
+		integer file_size_bytes
+		string filename
+		string privacy
+		json sidecar_data
+		string status
+		json tags
+		string title
+		text transcript_text
+		text transcript_vtt
+		string video_id
+		string youtube_playlist_id
+	}
+	MediaTarget {
+		string archetype
+		string category_id
+		string default_privacy
+		text description_template
+		boolean ephemerality_enabled
+		text intro_structure
+		text outro_structure
+		string playlist_id
+		string series_name
+		string slug
+		json tags
+		string vault_playlist_id
+	}
+	"SolidQueue::Batch" {
+		string active_job_batch_id
+		integer completed_jobs
+		string description
+		datetime enqueued_at
+		datetime failed_at
+		integer failed_jobs
+		datetime finished_at
+		text metadata
+		text on_failure
+		text on_finish
+		text on_success
+		integer total_jobs
+	}
+	"SolidQueue::BatchExecution" {
+	}
+	"SolidQueue::BlockedExecution" {
+		string concurrency_key
+		datetime expires_at
+		integer priority
+		string queue_name
+	}
+	"SolidQueue::ClaimedExecution" {
+	}
+	"SolidQueue::FailedExecution" {
+		text error
+	}
+	"SolidQueue::Job" {
+		string active_job_id
+		text arguments
+		string class_name
+		string concurrency_key
+		datetime finished_at
+		integer priority
+		string queue_name
+		datetime scheduled_at
+	}
+	"SolidQueue::Pause" {
+		string queue_name
+	}
+	"SolidQueue::Process" {
+		string hostname
+		string kind
+		datetime last_heartbeat_at
+		text metadata
+		string name
+		integer pid
+	}
+	"SolidQueue::ReadyExecution" {
+		integer priority
+		string queue_name
+	}
+	"SolidQueue::RecurringExecution" {
+		datetime run_at
+	}
+	"SolidQueue::RecurringTask" {
+		text arguments
+		string class_name
+		string command
+		text description
+		string key
+		integer priority
+		string queue_name
+		string schedule
+		boolean static
+	}
+	"SolidQueue::ScheduledExecution" {
+		integer priority
+		string queue_name
+		datetime scheduled_at
+	}
+	"SolidQueue::Semaphore" {
+		datetime expires_at
+		integer value
+	}
+	MediaTarget ||--}o MediaAsset : ""
+	"SolidQueue::Batch" o|--}o "SolidQueue::Job" : ""
+	"SolidQueue::Batch" ||--}o "SolidQueue::BatchExecution" : ""
+	"SolidQueue::BlockedExecution" o|--|o "SolidQueue::Semaphore" : ""
+	"SolidQueue::Process" ||--}o "SolidQueue::ClaimedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::BatchExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::RecurringExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::FailedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ScheduledExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::BlockedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ReadyExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ClaimedExecution" : ""
+	"SolidQueue::Process" o|--}o "SolidQueue::Process" : ""
+	"SolidQueue::RecurringTask" o|--}o "SolidQueue::RecurringExecution" : ""

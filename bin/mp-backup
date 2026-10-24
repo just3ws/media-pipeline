@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-backup: Scheduled and on-demand database backup utility
+# Integrates with the zdots platform backup pattern.
+
+require "optparse"
+require "fileutils"
+
+options = {
+  action: :backup,
+  database: "development"
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp backup [options] or mp-backup [options]"
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-l", "--list", "List existing timestamped database backups") { options[:action] = :list }
+  opts.on("-d", "--database NAME", "Database name (default: development)") { |n| options[:database] = n }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!
+
+require_relative "../config/environment"
+
+backup_dir = DatabaseBackupService::BACKUP_DIR
+
+case options[:action]
+when :list
+  FileUtils.mkdir_p(backup_dir)
+  files = Dir.glob(File.join(backup_dir, "*.sqlite3.gz")).sort_by { |f| File.mtime(f) }.reverse
+  if files.empty?
+    puts "No backups found in #{backup_dir}."
+  else
+    puts "Existing Database Backups in #{backup_dir}:"
+    puts "--------------------------------------------------------------------------"
+    files.each do |f|
+      size_kb = (File.size(f) / 1024.0).round(1)
+      mtime = File.mtime(f).strftime("%Y-%m-%d %H:%M:%S")
+      puts format("  %-45s %8.1f KB  %s", File.basename(f), size_kb, mtime)
+    end
+    puts "--------------------------------------------------------------------------"
+    puts "Total backups: #{files.size} (retention: last #{DatabaseBackupService::RETENTION_LIMIT})"
+  end
+when :backup
+  print "Creating timestamped backup of #{options[:database]} database... "
+  backup_file = DatabaseBackupService.perform(options[:database])
+  size_kb = (File.size(backup_file) / 1024.0).round(1)
+  puts "DONE"
+  puts "Saved snapshot to: #{backup_file} (#{size_kb} KB)"
+end

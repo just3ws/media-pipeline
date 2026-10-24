@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe MediaAsset, type: :model do
+  let(:target) do
+    MediaTarget.create!(
+      slug: "test-series",
+      series_name: "Test Series",
+      playlist_id: "PLTestPlaylist1"
+    )
+  end
+
+  describe "validations" do
+    subject(:asset) do
+      described_class.new(
+        media_target: target,
+        filename: "episode-01.mp4",
+        file_path: "/var/media/episode-01.mp4"
+      )
+    end
+
+    it "is valid with required attributes" do
+      expect(asset).to be_valid
+    end
+
+    it "validates presence of filename" do
+      asset.filename = nil
+      expect(asset).not_to be_valid
+      expect(asset.errors[:filename]).to include("can't be blank")
+    end
+
+    it "validates maximum title length of 100 characters" do
+      asset.title = "A" * 101
+      expect(asset).not_to be_valid
+      expect(asset.errors[:title]).to include("is too long (maximum is 100 characters)")
+    end
+
+    it "validates maximum description length of 5000 characters" do
+      asset.description = "D" * 5001
+      expect(asset).not_to be_valid
+      expect(asset.errors[:description]).to include("is too long (maximum is 5000 characters)")
+    end
+  end
+
+  describe "AASM state machine" do
+    let(:asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "walkthrough.mp4",
+        file_path: "/var/media/walkthrough.mp4"
+      )
+    end
+
+    it "starts in pending state" do
+      expect(asset).to be_pending
+    end
+
+    it "transitions from pending to processing on begin_processing" do
+      expect { asset.begin_processing! }.to change(asset, :status).from("pending").to("processing")
+    end
+
+    it "transitions from processing to uploaded on mark_uploaded" do
+      asset.begin_processing!
+      expect { asset.mark_uploaded! }.to change(asset, :status).from("processing").to("uploaded")
+    end
+
+    it "transitions from uploaded to processed on complete" do
+      asset.begin_processing!
+      asset.mark_uploaded!
+      expect { asset.complete! }.to change(asset, :status).from("uploaded").to("processed")
+    end
+
+    it "transitions from processing directly to processed on complete" do
+      asset.begin_processing!
+      expect { asset.complete! }.to change(asset, :status).from("processing").to("processed")
+    end
+
+    it "transitions from processing to blocked on block_quota" do
+      asset.begin_processing!
+      expect { asset.block_quota! }.to change(asset, :status).from("processing").to("blocked")
+    end
+
+    it "transitions from processing to failed on fail_processing" do
+      asset.begin_processing!
+      expect { asset.fail_processing! }.to change(asset, :status).from("processing").to("failed")
+    end
+
+    it "re-queues blocked or failed assets to pending via queue_for_ingest" do
+      asset.begin_processing!
+      asset.block_quota!
+      expect { asset.queue_for_ingest! }.to change(asset, :status).from("blocked").to("pending")
+    end
+  end
+
+  describe "scopes" do
+    let!(:pending_asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "pending.mp4",
+        status: "pending"
+      )
+    end
+
+    let!(:processing_asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "processing.mp4",
+        status: "processing"
+      )
+    end
+
+    let!(:processed_asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "processed.mp4",
+        status: "processed"
+      )
+    end
+
+    let!(:failed_asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "failed.mp4",
+        status: "failed"
+      )
+    end
+
+    it ".queued returns pending and blocked assets" do
+      expect(described_class.queued).to include(pending_asset)
+      expect(described_class.queued).not_to include(processing_asset, processed_asset, failed_asset)
+    end
+
+    it ".in_flight returns processing assets" do
+      expect(described_class.in_flight).to contain_exactly(processing_asset)
+    end
+
+    it ".completed returns processed assets" do
+      expect(described_class.completed).to contain_exactly(processed_asset)
+    end
+
+    it ".errored returns failed assets" do
+      expect(described_class.errored).to contain_exactly(failed_asset)
+    end
+  end
+end

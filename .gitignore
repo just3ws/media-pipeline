@@ -33,3 +33,8 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# Test coverage & YARD documentation build outputs
+/coverage/
+/.yardoc/
+/doc/yard/
+

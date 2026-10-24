@@ -16,12 +16,26 @@ module MediaPipeline
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
-    # Configuration for the application, engines, and railties goes here.
-    #
-    # These settings can be overridden in specific environments using the files
-    # in config/environments, which are processed later.
-    #
-    # config.time_zone = "Central Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
+    # Lograge structured JSON logging with OpenTelemetry trace correlation
+    config.lograge.enabled = true
+    config.lograge.support_action_cable = true
+    config.lograge.formatter = Lograge::Formatters::Json.new
+    config.lograge.custom_options = lambda do |event|
+      span = OpenTelemetry::Trace.current_span
+      trace_context = if span&.context&.valid?
+                        {
+                          trace_id: span.context.hex_trace_id,
+                          span_id: span.context.hex_span_id
+                        }
+                      else
+                        {}
+                      end
+
+      {
+        time: event.time,
+        remote_ip: event.payload[:remote_ip],
+        user_agent: event.payload[:user_agent]
+      }.merge(trace_context)
+    end
   end
 end

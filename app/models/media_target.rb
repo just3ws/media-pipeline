@@ -1,5 +1,29 @@
 # frozen_string_literal: true
 
+# == Schema Information
+#
+# Table name: media_targets
+#
+#  id                   :integer          not null, primary key
+#  archetype            :string
+#  default_privacy      :string
+#  description_template :text
+#  ephemerality_enabled :boolean
+#  intro_structure      :text
+#  outro_structure      :text
+#  series_name          :string
+#  slug                 :string
+#  tags                 :json
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  category_id          :string
+#  playlist_id          :string
+#  vault_playlist_id    :string
+#
+# Indexes
+#
+#  index_media_targets_on_slug  (slug) UNIQUE
+#
 class MediaTarget < ApplicationRecord
   has_many :media_assets, dependent: :restrict_with_error
 

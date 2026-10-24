@@ -1,0 +1,228 @@
+openapi: 3.1.0
+info:
+  title: Media Publication Pipeline API
+  version: 1.0.0
+  description: >
+    Autonomous media publishing, speech-to-text transcript generation,
+    and YouTube video lifecycle pipeline with OpenTelemetry golden signals.
+servers:
+  - url: https://media-pipeline.localhost
+    description: Localhost development and operational proxy (Nginx)
+  - url: http://127.0.0.1:32000
+    description: Direct Puma application server bind
+paths:
+  /api/status:
+    get:
+      summary: Real-time pipeline queue and quota telemetry
+      description: Returns queue counts, quota cooldown state, telemetry endpoints, targets, and recent events.
+      operationId: getStatus
+      responses:
+        '200':
+          description: Pipeline status payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineStatus'
+
+  /live/stream:
+    get:
+      summary: Server-Sent Events operational stream
+      description: Persistent unbuffered SSE stream delivering real-time status pulses every 2 seconds.
+      operationId: getLiveStream
+      responses:
+        '200':
+          description: Event stream of status pulses
+          content:
+            text/event-stream:
+              schema:
+                type: string
+
+  /operations/scan:
+    post:
+      summary: Immediate queue scan trigger
+      description: Scans local Maildir queues and Google Drive cloud archives for new media assets.
+      operationId: triggerScan
+      responses:
+        '200':
+          description: Scan accepted and enqueued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: scanned
+                  message:
+                    type: string
+                    example: Intake scan job dispatched.
+
+  /operations/sync_targets:
+    post:
+      summary: Sync media targets and playlists
+      description: Refreshes series targets and playlist configurations from canonical definitions.
+      operationId: syncTargets
+      responses:
+        '200':
+          description: Sync completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: synced
+                  targets:
+                    type: integer
+                    example: 5
+
+components:
+  schemas:
+    PipelineStatus:
+      type: object
+      required:
+        - service
+        - timestamp
+        - port
+        - host
+        - queues
+        - quota
+        - telemetry
+        - targets
+        - recent_events
+      properties:
+        service:
+          type: string
+          example: media-pipeline
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-10-24T13:48:27Z"
+        port:
+          type: integer
+          example: 32000
+        host:
+          type: string
+          example: media-pipeline.localhost
+        queues:
+          type: object
+          required:
+            - pending
+            - processing
+            - blocked
+            - failed
+            - processed
+          properties:
+            pending:
+              type: integer
+              example: 2
+            processing:
+              type: integer
+              example: 0
+            blocked:
+              type: integer
+              example: 0
+            failed:
+              type: integer
+              example: 0
+            processed:
+              type: integer
+              example: 94
+        quota:
+          type: object
+          required:
+            - in_cooldown
+          properties:
+            in_cooldown:
+              type: boolean
+              example: false
+            resets_at:
+              type: string
+              nullable: true
+              example: null
+            reason:
+              type: string
+              nullable: true
+              example: null
+        telemetry:
+          type: object
+          required:
+            - collector_online
+            - endpoint
+          properties:
+            collector_online:
+              type: boolean
+              example: true
+            endpoint:
+              type: string
+              example: "http://127.0.0.1:4318"
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaTarget'
+        recent_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentEvent'
+
+    MediaTarget:
+      type: object
+      required:
+        - slug
+        - series_name
+        - playlist_id
+        - asset_count
+      properties:
+        slug:
+          type: string
+          example: ramblin-amblin
+        series_name:
+          type: string
+          example: "Ramblin' & Amblin'"
+        playlist_id:
+          type: string
+          example: PLNtb969T2-l0
+        asset_count:
+          type: integer
+          example: 7
+
+    RecentEvent:
+      type: object
+      required:
+        - id
+        - filename
+        - status
+        - target
+        - updated_at
+      properties:
+        id:
+          type: integer
+          example: 96
+        filename:
+          type: string
+          example: "VID_20261019_102821897.mp4"
+        title:
+          type: string
+          nullable: true
+          example: "Ramblin' & Amblin' (2026-10-19): Episode title"
+        status:
+          type: string
+          enum: [staged, pending, processing, uploaded, processed, failed, blocked]
+          example: processed
+        target:
+          type: string
+          nullable: true
+          example: ramblin-amblin
+        video_id:
+          type: string
+          nullable: true
+          example: "1RPDRTS3Atw"
+        error:
+          type: string
+          nullable: true
+          example: null
+        updated_at:
+          type: string
+          format: date-time
+          example: "2026-10-24T13:16:55Z"

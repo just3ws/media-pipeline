@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://media-pipeline.localhost/schemas/status.schema.json",
+  "title": "PipelineStatus",
+  "description": "Schema definition for media publication pipeline status telemetry.",
+  "type": "object",
+  "required": [
+    "service",
+    "timestamp",
+    "port",
+    "host",
+    "queues",
+    "quota",
+    "telemetry",
+    "targets",
+    "recent_events"
+  ],
+  "properties": {
+    "service": {
+      "type": "string",
+      "const": "media-pipeline"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "port": {
+      "type": "integer"
+    },
+    "host": {
+      "type": "string"
+    },
+    "queues": {
+      "type": "object",
+      "required": ["pending", "processing", "blocked", "failed", "processed"],
+      "properties": {
+        "pending": { "type": "integer", "minimum": 0 },
+        "processing": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "processed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "quota": {
+      "type": "object",
+      "required": ["in_cooldown"],
+      "properties": {
+        "in_cooldown": { "type": "boolean" },
+        "resets_at": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "required": ["collector_online", "endpoint"],
+      "properties": {
+        "collector_online": { "type": "boolean" },
+        "endpoint": { "type": "string" }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["slug", "series_name", "playlist_id", "asset_count"],
+        "properties": {
+          "slug": { "type": "string" },
+          "series_name": { "type": "string" },
+          "playlist_id": { "type": "string" },
+          "asset_count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "recent_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "filename", "status", "target", "updated_at"],
+        "properties": {
+          "id": { "type": "integer" },
+          "filename": { "type": "string" },
+          "title": { "type": ["string", "null"] },
+          "status": {
+            "type": "string",
+            "enum": ["staged", "pending", "processing", "uploaded", "processed", "failed", "blocked"]
+          },
+          "target": { "type": ["string", "null"] },
+          "video_id": { "type": ["string", "null"] },
+          "error": { "type": ["string", "null"] },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

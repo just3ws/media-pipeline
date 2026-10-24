@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-scan: Trigger an immediate scan of Maildir ingress queues
+
+require "optparse"
+require "json"
+require "net/http"
+require "uri"
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp scan [options] or mp-scan [options]"
+  opts.separator ""
+  opts.separator "Options:"
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!
+
+API_URL = "http://127.0.0.1:32000/operations/scan"
+
+begin
+  uri = URI(API_URL)
+  req = Net::HTTP::Post.new(uri)
+  req["Accept"] = "application/json"
+  res = Net::HTTP.start(uri.host, uri.port) { |http| http.request(req) }
+
+  if res.code.to_i == 200
+    data = JSON.parse(res.body)
+    puts "Scan successfully scheduled via HTTP API: #{data['message']}"
+    exit 0
+  end
+rescue StandardError
+  # Fallback to direct ActiveJob queuing
+end
+
+require_relative "../config/environment"
+ScanIntakeQueuesJob.perform_later
+puts "Scan successfully scheduled via direct ActiveJob enqueue."

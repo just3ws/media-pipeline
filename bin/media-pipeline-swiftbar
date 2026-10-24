@@ -9,6 +9,16 @@ require "json"
 require "net/http"
 require "uri"
 
+if ARGV.include?("-h") || ARGV.include?("--help")
+  puts "Usage: mp swiftbar [options] or mp-swiftbar [options]"
+  puts ""
+  puts "Outputs formatted telemetry pulses and operations dropdown for SwiftBar."
+  puts ""
+  puts "Options:"
+  puts "  -h, --help    Show this help message"
+  exit 0
+end
+
 PIPELINE_URL = "http://127.0.0.1:32000/api/status"
 PUBLIC_HOST = "https://media-pipeline.localhost"
 JUST3WS_HOST = "https://www.just3ws.localhost"
