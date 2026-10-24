@@ -1,0 +1,4 @@
+# Markdownlint configuration (.mdlrc)
+# Disables line length (MD013), multiple top-level headers in frontmatter docs (MD025),
+# ordered list item prefix (MD029), and bare URL (MD034).
+rules "~MD013", "~MD025", "~MD029", "~MD034"

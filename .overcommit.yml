@@ -1,0 +1,29 @@
+# .overcommit.yml: Overcommit hook configuration for media-pipeline
+# See https://github.com/sds/overcommit for configuration details.
+
+PreCommit:
+  RuboCop:
+    enabled: true
+    command: ['bin/rubocop']
+  ErbLint:
+    enabled: true
+    command: ['bundle', 'exec', 'erb_lint']
+  YamlSyntax:
+    enabled: true
+  JsonSyntax:
+    enabled: true
+  Mdl:
+    enabled: true
+    flags: ['-i', '-c', '.mdlrc']
+  MergeConflicts:
+    enabled: true
+  BrokenSymlinks:
+    enabled: true
+
+PrePush:
+  Brakeman:
+    enabled: true
+    command: ['bin/brakeman', '-q', '--no-pager']
+  RSpec:
+    enabled: true
+    command: ['bundle', 'exec', 'rspec']

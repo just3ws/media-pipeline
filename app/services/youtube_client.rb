@@ -218,11 +218,11 @@ class YoutubeClient
     http.use_ssl = true
 
     req = case method
-          when :post then Net::HTTP::Post.new(uri)
-          when :put then Net::HTTP::Put.new(uri)
-          when :delete then Net::HTTP::Delete.new(uri)
-          else Net::HTTP::Get.new(uri)
-          end
+    when :post then Net::HTTP::Post.new(uri)
+    when :put then Net::HTTP::Put.new(uri)
+    when :delete then Net::HTTP::Delete.new(uri)
+    else Net::HTTP::Get.new(uri)
+    end
 
     req["Authorization"] = "Bearer #{@access_token}" if @access_token
     req["Content-Type"] = "application/json"

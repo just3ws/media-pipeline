@@ -15,7 +15,7 @@ module MediaPipeline
       # GraphQL-Ruby query log tags:
       current_graphql_operation: -> { GraphQL::Current.operation_name },
       current_graphql_field: -> { GraphQL::Current.field&.path },
-      current_dataloader_source: -> { GraphQL::Current.dataloader_source_class },
+      current_dataloader_source: -> { GraphQL::Current.dataloader_source_class }
     ]
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -36,9 +36,9 @@ module MediaPipeline
                           trace_id: span.context.hex_trace_id,
                           span_id: span.context.hex_span_id
                         }
-                      else
+      else
                         {}
-                      end
+      end
 
       {
         time: event.time,

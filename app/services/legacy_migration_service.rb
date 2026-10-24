@@ -37,13 +37,13 @@ class LegacyMigrationService
       # Determine target based on category or series
       target = if item["event"].to_s =~ /errata|reading/i
                  MediaTarget.find_by(slug: "errata") || default_target
-               elsif item["event"].to_s =~ /ramblin/i
+      elsif item["event"].to_s =~ /ramblin/i
                  MediaTarget.find_by(slug: "ramblin-amblin") || default_target
-               elsif item["event"].to_s =~ /phalanx/i
+      elsif item["event"].to_s =~ /phalanx/i
                  MediaTarget.find_by(slug: "phalanx-duel") || default_target
-               else
+      else
                  default_target
-               end
+      end
 
       asset = MediaAsset.find_or_initialize_by(video_id: video_id)
       asset.assign_attributes(

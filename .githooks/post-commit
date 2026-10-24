@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# .githooks/post-commit: Post-commit synchronization hook for media-pipeline
+
+set -euo pipefail
+
+echo "==> [post-commit] Commit completed at $(date -u +"%Y-%m-%dT%H:%M:%SZ")."

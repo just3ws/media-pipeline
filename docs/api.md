@@ -14,6 +14,7 @@ protocols:
 # Media Pipeline API Reference
 
 The Media Publication Pipeline exposes three primary programmatic interfaces:
+
 1. **REST & OpenAPI**: Lightweight JSON status queries and operational triggers.
 2. **Server-Sent Events (SSE)**: Unbuffered real-time telemetry streaming for browser dashboards.
 3. **GraphQL**: Strongly-typed querying and mutation schema with GraphiQL IDE.
@@ -24,11 +25,13 @@ The Media Publication Pipeline exposes three primary programmatic interfaces:
 The GraphQL endpoint supports introspection, complex nested queries, and operational mutations.
 
 ### Interactive GraphiQL IDE
+
 Open `https://media-pipeline.localhost/graphiql` in any browser to inspect documentation and test queries.
 
 ### Example Queries
 
 #### Pipeline Telemetry & Queue Counts
+
 ```graphql
 query GetPipelineStatus {
   pipelineStatus {
@@ -52,6 +55,7 @@ query GetPipelineStatus {
 ```
 
 #### Media Targets with Nested Assets
+
 ```graphql
 query GetTargetsWithAssets {
   mediaTargets {
@@ -72,6 +76,7 @@ query GetTargetsWithAssets {
 ### Example Mutations
 
 #### Trigger Ingress Queue Scan
+
 ```graphql
 mutation TriggerScan {
   triggerScan(input: {}) {
@@ -82,6 +87,7 @@ mutation TriggerScan {
 ```
 
 #### Retry Failed or Blocked Asset
+
 ```graphql
 mutation RetryFailedAsset {
   retryAsset(input: { id: "42" }) {

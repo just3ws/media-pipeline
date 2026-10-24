@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# frozen_string_literal: true
+# bin/mp-lint: Unified multi-language static analysis and format verification gate
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: mp-lint [options]"
+  echo ""
+  echo "Multi-language static analysis gate (Ruby, ERB, JS, CSS, Markdown, YAML, JSON, Mandoc, Security)."
+  echo ""
+  echo "Options:"
+  echo "  -h, --help    Show this help message"
+  exit 0
+fi
+
+echo "==> 1. Running RuboCop (Ruby Source)..."
+bin/rubocop --format simple
+echo "[OK] RuboCop clean across all Ruby sources."
+
+echo "==> 2. Running ERB Lint (HTML Templates)..."
+bundle exec erb_lint --lint-all
+echo "[OK] ERB templates clean."
+
+echo "==> 3. Running Prettier Check (JavaScript and CSS)..."
+if command -v prettier >/dev/null 2>&1; then
+  prettier --check "app/javascript/**/*.js" "app/assets/stylesheets/**/*.css"
+  echo "[OK] JavaScript and CSS styles clean."
+else
+  echo "[WARN] Prettier not found in PATH; skipping JS/CSS check."
+fi
+
+echo "==> 4. Running Markdown Lint (mdl)..."
+if command -v mdl >/dev/null 2>&1; then
+  mdl -i -c .mdlrc README.md docs/*.md
+  echo "[OK] Markdown documentation adheres to style guidelines."
+else
+  echo "[WARN] mdl not found in PATH; skipping markdown lint."
+fi
+
+echo "==> 5. Validating YAML Syntax..."
+ruby -ryaml -e '
+  Dir.glob("{config,docs}/**/*.{yml,yaml}").each do |f|
+    YAML.safe_load_file(f, permitted_classes: [Symbol, Date, Time], aliases: true)
+  end
+'
+echo "[OK] All YAML configurations structurally valid."
+
+echo "==> 6. Validating JSON Schemas and Data..."
+ruby -rjson -e '
+  Dir.glob("{docs,app}/**/*.json").each do |f|
+    JSON.parse(File.read(f))
+  end
+'
+echo "[OK] All JSON data and schemas structurally valid."
+
+echo "==> 7. Running Mandoc Manpage Lint..."
+mandoc -Tlint man/man1/mp.1
+echo "[OK] Mandoc mdoc syntax verified clean."
+
+echo "==> 8. Running Security Audit (Brakeman)..."
+bin/brakeman -q --no-pager
+echo "[OK] Brakeman passed with 0 warnings."
+
+echo "==> 9. Verifying Zero Em Dashes..."
+dash=$(printf '\u2014')
+if grep -rn --exclude="*lint*" --exclude="*verify*" "$dash" app/ bin/ config/ docs/ spec/ README.md 2>/dev/null; then
+  echo "[FAIL] Em dashes detected." >&2
+  exit 1
+else
+  echo "[OK] Zero em dashes verified."
+fi
+
+echo "========================================="
+echo "All media-pipeline linters passed cleanly!"
+echo "========================================="

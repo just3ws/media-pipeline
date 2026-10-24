@@ -9,11 +9,11 @@ class TargetSyncService
   def self.sync(source = DEFAULT_TARGETS_PATH)
     raw = if source.start_with?("http://", "https://")
             URI.open(source).read
-          elsif File.exist?(source)
+    elsif File.exist?(source)
             File.read(source)
-          else
+    else
             raise ArgumentError, "Cannot resolve target configuration source: #{source}"
-          end
+    end
 
     data = YAML.safe_load(raw, permitted_classes: [Symbol], symbolize_names: true)
     channels = data[:channels] || {}

@@ -167,23 +167,23 @@ class ProcessMediaAssetJob < ApplicationJob
     # Title resolution: Sidecar > Clean Transcript snippet > Filename fallback
     raw_title = if sidecar[:title].present?
                   sidecar[:title]
-                elsif transcript[:text].present?
+    elsif transcript[:text].present?
                   words = transcript[:text].split.take(8).join(" ")
                   "#{target.series_name}: #{words}"
-                else
+    else
                   File.basename(asset.filename, ".*")
-                end
+    end
 
     title = raw_title.to_s.strip.slice(0, 100)
 
     # Description resolution: Sidecar > Template > Fallback
     raw_desc = if sidecar[:description].present?
                  sidecar[:description]
-               elsif target.description_template.present?
+    elsif target.description_template.present?
                  target.description_template
-               else
+    else
                  "Recorded with Mike Hall. Series: #{target.series_name}."
-               end
+    end
 
     # Strip angle brackets to satisfy YouTube API constraints
     clean_desc = raw_desc.to_s.gsub(/[<>]/, "").strip.slice(0, 5000)

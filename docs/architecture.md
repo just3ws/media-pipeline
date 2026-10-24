@@ -26,11 +26,13 @@ and YouTube Data API publishing from the personal static resume and portfolio si
 
 Previously, the YouTube publishing script ran as an ad-hoc launchd daemon (`com.just3ws.ramblin-pipeline`)
 directly inside the Jekyll checkout of `just3ws.github.io`. This created several problems:
+
 - Shell string interpolation caused unescaped space and quote errors when processing filenames.
 - Video processing tasks created lock contention and dirty working trees in git.
 - Failed uploads had no user interface for inspection, retry, or redress.
 
 The standalone Rails application resolves this by establishing clear boundaries:
+
 - **`media-pipeline`**: Handles state persistence, queue management, retry scheduling, and YouTube API calls.
 - **`just3ws.localhost`**: Remains a static, read-only reference system for dossiers, episode manifests, and transcripts.
 - **Safe Execution**: All calls to `ffmpeg`, `sox`, and `ztranscribe` pass arrays directly to `Open3.capture3`.
@@ -38,6 +40,7 @@ The standalone Rails application resolves this by establishing clear boundaries:
 ## 2. Telemetry and Golden Signals
 
 The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon on port 4318:
+
 - **HTTP Requests**: Traced via `OpenTelemetry::Instrumentation::Rack` and ActionPack.
 - **Background Jobs**: Traced via `OpenTelemetry::Instrumentation::ActiveJob` and SolidQueue.
 - **Database Queries**: Traced via `OpenTelemetry::Instrumentation::ActiveRecord`, annotated with Marginalia comments.

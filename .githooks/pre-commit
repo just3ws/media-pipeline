@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# .githooks/pre-commit: Automated pre-commit verification gate for media-pipeline
+
+set -euo pipefail
+
+echo "==> [pre-commit] Running static linters and analysis (mp-lint)..."
+./bin/mp-lint
+
+echo "==> [pre-commit] Running full verification suite (mp-verify)..."
+./bin/mp-verify
+
+echo "[OK] Pre-commit verification passed cleanly."

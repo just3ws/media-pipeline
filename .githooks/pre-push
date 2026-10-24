@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# .githooks/pre-push: Pre-push verification gate for media-pipeline
+
+set -euo pipefail
+
+echo "==> [pre-push] Running static linters and analysis (mp-lint)..."
+./bin/mp-lint
+
+echo "==> [pre-push] Running full test suite (rspec)..."
+bundle exec rspec
+
+echo "[OK] Pre-push verification passed cleanly."

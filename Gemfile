@@ -47,6 +47,9 @@ group :development, :test do
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem "brakeman", require: false
 
+  # Git hook manager [https://github.com/sds/overcommit]
+  gem "overcommit", require: false
+
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 end
@@ -87,3 +90,5 @@ gem "webmock", "~> 3.34"
 
 gem "graphql", "~> 2.6"
 gem "graphiql-rails", group: :development
+
+gem "erb_lint", "~> 0.9.0", groups: [:development, :test]

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# frozen_string_literal: true
+# bin/mp-fmt: Automated multi-language code formatter for media-pipeline
+# Formats Ruby (RuboCop), ERB templates, JS, CSS, JSON, and Markdown (Prettier).
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: mp-fmt [options]"
+  echo ""
+  echo "Multi-language code and documentation auto-formatter."
+  echo ""
+  echo "Options:"
+  echo "  -h, --help    Show this help message"
+  exit 0
+fi
+
+echo "==> 1. Auto-formatting Ruby source files with RuboCop..."
+bin/rubocop -a --format simple || true
+
+echo "==> 2. Auto-formatting ERB templates with erb_lint..."
+bundle exec erb_lint --lint-all -a || true
+
+echo "==> 3. Auto-formatting JavaScript, CSS, and Markdown with Prettier..."
+if command -v prettier >/dev/null 2>&1; then
+  prettier --write "app/javascript/**/*.js" "app/assets/stylesheets/**/*.css" README.md "docs/**/*.md" || true
+  echo "[OK] Prettier auto-formatting complete."
+else
+  echo "[SKIP] Prettier not found in PATH."
+fi
+
+echo "========================================="
+echo "All auto-formatting routines completed!"
+echo "========================================="

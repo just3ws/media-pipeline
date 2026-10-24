@@ -44,31 +44,31 @@
   <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;" aria-label="Pipeline Queue Metrics">
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Pending Ingress</div>
-      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;" aria-live="polite"><%= @counts['pending'] || 0 %></div>
+      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;" aria-live="polite"><%= @counts["pending"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting worker pickup</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">In-Flight Processing</div>
-      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;" aria-live="polite"><%= @counts['processing'] || 0 %></div>
+      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;" aria-live="polite"><%= @counts["processing"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">DSP, Whisper, or Upload</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Quota Blocked</div>
-      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts['blocked'] || 0) > 0 ? '#b45309' : '#475569' %>;" aria-live="polite"><%= @counts['blocked'] || 0 %></div>
+      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;" aria-live="polite"><%= @counts["blocked"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Auto-resumes at 2:00 AM CT</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Failed / Needs Redress</div>
-      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts['failed'] || 0) > 0 ? '#dc2626' : '#475569' %>;" aria-live="polite"><%= @counts['failed'] || 0 %></div>
+      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["failed"] || 0) > 0 ? "#dc2626" : "#475569" %>;" aria-live="polite"><%= @counts["failed"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Actionable in Mission Control</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Processed & Mirrored</div>
-      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;" aria-live="polite"><%= @counts['processed'] || 0 %></div>
+      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;" aria-live="polite"><%= @counts["processed"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Live on YouTube & Drive</div>
     </div>
   </section>
@@ -203,7 +203,7 @@
                   <span style="font-size: 0.75rem; background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 4px;"><%= asset.media_target&.slug %></span>
                 </td>
                 <td style="padding: 0.85rem 1rem;">
-                  <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; background: <%= asset.status == 'processed' ? '#dcfce7; color: #166534;' : (asset.status == 'failed' ? '#fee2e2; color: #991b1b;' : (asset.status == 'blocked' ? '#fef3c7; color: #92400e;' : (asset.status == 'processing' ? '#dbeafe; color: #1e40af;' : '#f1f5f9; color: #334155;'))) %>">
+                  <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; background: <%= asset.status == "processed" ? "#dcfce7; color: #166534;" : (asset.status == "failed" ? "#fee2e2; color: #991b1b;" : (asset.status == "blocked" ? "#fef3c7; color: #92400e;" : (asset.status == "processing" ? "#dbeafe; color: #1e40af;" : "#f1f5f9; color: #334155;"))) %>">
                     <%= asset.status %>
                   </span>
                 </td>

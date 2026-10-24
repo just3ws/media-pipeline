@@ -1,14 +1,19 @@
 ---
 title: Media Publication Pipeline
 slug: media-pipeline
-version: 1.0.0
-last_updated: "2026-10-24T09:15:00-05:00"
+version: 1.1.0
+last_updated: "2026-10-24T15:40:00-05:00"
+commit_sha: c0242e98d085de45632cf1d507be1a8a7451b02c
 architecture_phase: production_ready
 framework: Rails 8.1.4
 ruby_version: 4.0.6
+license: "AGPL-3.0-or-later AND CC-BY-NC-SA-4.0"
 service_endpoints:
   public_proxy: "https://media-pipeline.localhost"
   puma_bind: "http://127.0.0.1:32000"
+  graphql_endpoint: "https://media-pipeline.localhost/graphql"
+  graphiql_ide: "https://media-pipeline.localhost/graphiql"
+  mission_control_jobs: "https://media-pipeline.localhost/jobs"
   opentelemetry: "http://127.0.0.1:4318"
   openobserve: "http://127.0.0.1:5080"
   jaeger_query: "http://127.0.0.1:16686"
@@ -30,32 +35,32 @@ Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, 
 
 ## Architectural Topology
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      just3ws.localhost                      │
-│        (Jekyll / Knowledge Graph / Dossiers / Transcripts)  │
-└──────────────────────────────┬──────────────────────────────┘
-                               │ Lateral Read-Only Reference
-                               ▼
-┌─────────────────────────────────────────────────────────────┐
-│                  media-pipeline (Port 32000)                │
-│             media-pipeline.localhost (Nginx TLS)           │
-│                                                             │
-│  ┌───────────────────────┐       ┌───────────────────────┐  │
-│  │ Solid Queue Workers   │       │ Mission Control Jobs  │  │
-│  │ (Ingest, STT, Upload) │       │ (Retries & Redress)   │  │
-│  └───────────┬───────────┘       └───────────────────────┘  │
-│              │                                              │
-│              ▼ OTLP (HTTP: 4318 / gRPC: 4317)               │
-└──────────────┼──────────────────────────────────────────────┘
-               │
-               ▼
-┌─────────────────────────────────────────────────────────────┐
-│          zdots opentelemetry-collector (Port 4318)          │
-│               (Active PID 876, PHI Redaction)               │
-└──────────────┬──────────────────────────────┬───────────────┘
-               │                              │
-               ▼                              ▼
+```text
++-------------------------------------------------------------+
+|                      just3ws.localhost                      |
+|        (Jekyll / Knowledge Graph / Dossiers / Transcripts)  |
++------------------------------+------------------------------+
+                               | Lateral Read-Only Reference
+                               v
++-------------------------------------------------------------+
+|                  media-pipeline (Port 32000)                |
+|             media-pipeline.localhost (Nginx TLS)           |
+|                                                             |
+|  +-----------------------+       +-----------------------+  |
+|  | Solid Queue Workers   |       | Mission Control Jobs  |  |
+|  | (Ingest, STT, Upload) |       | (Retries & Redress)   |  |
+|  +-----------+-----------+       +-----------------------+  |
+|              |                                              |
+|              v OTLP (HTTP: 4318 / gRPC: 4317)               |
++--------------+----------------------------------------------+
+               |
+               v
++-------------------------------------------------------------+
+|          zdots opentelemetry-collector (Port 4318)          |
+|               (Active PID 876, PHI Redaction)               |
++--------------+------------------------------+---------------+
+               |                              |
+               v                              v
       OpenObserve (5080)                 Jaeger (14318)
 ```
 
@@ -67,6 +72,7 @@ Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, 
 4. **OpenTelemetry Telemetry**: Emits spans and traces directly to the zdots-managed `opentelemetry-collector` on port 4318, streaming to OpenObserve (5080) and Jaeger (14318).
 5. **Zero Disk Waste**: Releases local video masters on Apple Silicon NVMe SSD once bit-for-bit mirrored to the Google Drive cloud archive.
 6. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
+7. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
 
 ## Unified CLI Namespace (`mp-*`)
 
@@ -79,6 +85,45 @@ All command-line operations use the `mp` dispatcher or standalone `mp-*` utiliti
 - `mp mcp` (`mp-mcp`): Run Model Context Protocol stdio server for AI agents.
 - `mp swiftbar` (`mp-swiftbar`): Output status pulse for macOS SwiftBar menu bar.
 - `mp verify` (`mp-verify`): Run complete quality gates, tests, and security audits.
+- `mp-lint`: Unified multi-language static analysis gate.
+- `mp-fmt`: Unified multi-language auto-formatter.
+
+## Quality Gates, Linters, and Git Hooks
+
+The codebase enforces strict static analysis and code hygiene across all supported file types:
+
+- **Ruby**: RuboCop (`.rubocop.yml`) with Rails and Performance rules.
+- **ERB / HTML**: erb_lint (`.erb_lint.yml`) validating template structure.
+- **JavaScript and CSS**: Prettier checking and formatting.
+- **Markdown**: mdl (`.mdlrc`) and Prettier.
+- **Security**: Brakeman vulnerability scanning with 0 warnings.
+- **Zero Em Dashes**: Strict zero em dash policy across all code, YAML, comments, and documentation.
+
+### Running Quality Gates
+
+```bash
+# Run all linters and static checks
+./bin/mp-lint
+
+# Autocorrect formatting across Ruby, ERB, JS, CSS, and Markdown
+./bin/mp-fmt
+
+# Run full test suite and smoke verification
+./bin/mp-verify
+```
+
+### Git Hooks
+
+The repository includes both native `.githooks` and Overcommit support:
+
+```bash
+# Enable repository-tracked git hooks
+git config core.hooksPath .githooks
+
+# Or use Overcommit
+bundle exec overcommit --install
+bundle exec overcommit --sign
+```
 
 ## Target Playlists
 
@@ -90,9 +135,12 @@ All command-line operations use the `mp` dispatcher or standalone `mp-*` utiliti
 
 ## Documentation
 
-- [Architecture & Design](docs/architecture.md)
+- [Architecture and Design](docs/architecture.md)
 - [Entity-Relationship Diagram](docs/erd.md)
 - [CLI Reference](docs/cli.md)
-- [Operations & Runbooks](docs/operations.md)
+- [API and GraphQL Reference](docs/api.md)
+- [Operations and Runbooks](docs/operations.md)
 - [OpenAPI Specification](docs/openapi.yaml)
+- [GraphQL Schema SDL](docs/schema.graphql)
 - [Man Page (mandoc)](docs/man/mp.1)
+- [Dual Licensing](LICENSE.md)
