@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.just3ws.media-pipeline</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/mike/github.com/just3ws/media-pipeline</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/mike/.local/share/mise/shims/bundle</string>
+    <string>exec</string>
+    <string>bin/rails</string>
+    <string>server</string>
+    <string>-p</string>
+    <string>32000</string>
+  </array>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/mike/.local/state/just3ws/media_pipeline_server.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/mike/.local/state/just3ws/media_pipeline_server.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/Users/mike/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>RAILS_ENV</key>
+    <string>development</string>
+    <key>SOLID_QUEUE_IN_PUMA</key>
+    <string>true</string>
+    <key>OTEL_EXPORTER_OTLP_ENDPOINT</key>
+    <string>http://127.0.0.1:4318</string>
+    <key>OTEL_SERVICE_NAME</key>
+    <string>media-pipeline</string>
+  </dict>
+</dict>
+</plist>

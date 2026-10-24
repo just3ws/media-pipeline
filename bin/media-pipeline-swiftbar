@@ -1,0 +1,124 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/media-pipeline-swiftbar
+# SwiftBar menu bar plugin for Media Publication Pipeline
+# Displays real-time queue metrics, OpenTelemetry telemetry, and one-click operations.
+
+require "json"
+require "net/http"
+require "uri"
+
+PIPELINE_URL = "http://127.0.0.1:32000/api/status"
+PUBLIC_HOST = "https://media-pipeline.localhost"
+JUST3WS_HOST = "https://www.just3ws.localhost"
+
+def fetch_pipeline_status
+  uri = URI(PIPELINE_URL)
+  http = Net::HTTP.new(uri.host, uri.port)
+  http.open_timeout = 1
+  http.read_timeout = 1.5
+
+  res = http.request(Net::HTTP::Get.new(uri))
+  return JSON.parse(res.body) if res.code.to_i == 200
+
+  nil
+rescue StandardError
+  nil
+end
+
+data = fetch_pipeline_status
+
+if data.nil?
+  # Fallback display if Puma is offline
+  puts "🎥 [OFFLINE] | color=#94a3b8"
+  puts "---"
+  puts "Media Pipeline Server Offline | color=#ef4444"
+  puts "Puma server is not running on port 32000"
+  puts "---"
+  puts "Start Server | bash=/usr/bin/open param1=#{PUBLIC_HOST} terminal=false"
+  puts "Open just3ws Canonical | href=#{JUST3WS_HOST}"
+  exit 0
+end
+
+queues = data["queues"] || {}
+pending = queues["pending"] || 0
+processing = queues["processing"] || 0
+blocked = queues["blocked"] || 0
+failed = queues["failed"] || 0
+processed = queues["processed"] || 0
+
+# Determine Menu Bar Badge
+badge_color = if failed.positive?
+                "#ef4444" # Red alert
+              elsif processing.positive?
+                "#3b82f6" # Active blue
+              elsif blocked.positive?
+                "#f59e0b" # Warning amber
+              elsif pending.positive?
+                "#10b981" # Green
+              else
+                "#64748b" # Muted gray
+              end
+
+status_symbol = processing.positive? ? "⚡" : (failed.positive? ? "⚠️" : "🎥")
+puts "#{status_symbol} P:#{pending} | color=#{badge_color} font=Menlo size=12"
+puts "---"
+
+# Header
+puts "Media Pipeline Cockpit | href=#{PUBLIC_HOST} font=Menlo-Bold"
+puts "Host: media-pipeline.localhost (Port 32000) | size=11 color=#64748b"
+puts "---"
+
+# Queue Overview
+puts "Queue Overview | font=Menlo-Bold size=11"
+puts "  Pending Ingress: #{pending} | color=#0f172a"
+puts "  In-Flight Processing: #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
+puts "  Quota Blocked: #{blocked} | color=#{blocked.positive? ? '#d97706' : '#64748b'}"
+puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed"
+puts "  Processed Masters: #{processed} | color=#16a34a"
+puts "---"
+
+# Targets Breakdown
+targets = data["targets"] || []
+if targets.any?
+  puts "Series Targets | font=Menlo-Bold size=11"
+  targets.each do |t|
+    puts "  #{t['series_name']} (#{t['asset_count']} assets) | href=https://www.youtube.com/playlist?list=#{t['playlist_id']} size=11"
+  end
+  puts "---"
+end
+
+# Telemetry & Quota
+quota = data["quota"] || {}
+telemetry = data["telemetry"] || {}
+
+puts "Subsystems & Observability | font=Menlo-Bold size=11"
+if quota["in_cooldown"]
+  puts "  YouTube Quota: COOLDOWN (Resets at 2:00 AM CT) | color=#d97706"
+else
+  puts "  YouTube Quota: READY (10,000 units/day) | color=#16a34a"
+end
+
+if telemetry["collector_online"]
+  puts "  OpenTelemetry: ONLINE (Port 4318) | color=#16a34a href=http://127.0.0.1:16686"
+else
+  puts "  OpenTelemetry: OFFLINE | color=#ef4444"
+end
+puts "---"
+
+# Operational Actions
+puts "Operations & Redress | font=Menlo-Bold size=11"
+puts "  Open Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
+puts "  Open Jaeger Traces | href=http://127.0.0.1:16686"
+puts "  Open OpenObserve Telemetry | href=http://127.0.0.1:5080"
+puts "  Trigger Ingress Queue Scan | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/scan terminal=false"
+puts "  Sync Targets from Canonical Config | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/sync_targets terminal=false"
+puts "---"
+
+# Lateral References to just3ws.localhost
+puts "Lateral Reference Hub (just3ws.localhost) | font=Menlo-Bold size=11"
+puts "  just3ws.localhost Canonical Site | href=#{JUST3WS_HOST}"
+puts "  The Sound Above Curriculum | href=#{JUST3WS_HOST}/series/the-sound-above/"
+puts "  Audio Dehum Verification Cockpit | href=#{JUST3WS_HOST}/dehum/"
+puts "  CareerOS Datalake (JSON) | href=#{JUST3WS_HOST}/career_datalake.json"
