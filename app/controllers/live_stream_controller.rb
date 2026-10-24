@@ -13,7 +13,9 @@ class LiveStreamController < ApplicationController
     response.headers["X-Accel-Buffering"] = "no"
 
     150.times do
-      payload = build_status_payload
+      payload = ActiveRecord::Base.connection_pool.with_connection do
+        build_status_payload
+      end
       response.stream.write("event: pulse\ndata: #{payload.to_json}\n\n")
       sleep 2
     end

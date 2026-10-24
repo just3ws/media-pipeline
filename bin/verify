@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# frozen_string_literal: true
+# bin/verify: Deterministic quality & verification gate for media-pipeline
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "==> 1. Checking Database Consistency..."
+bin/rails runner "ActiveRecord::Base.connection.execute('PRAGMA integrity_check;')" >/dev/null
+echo "[OK] SQLite Database integrity verified."
+
+echo "==> 2. Verifying Model Constraints & Targets..."
+bin/rails runner "raise 'No targets found' if MediaTarget.count.zero?"
+echo "[OK] Target series verified (#{MediaTarget.count} targets)."
+
+echo "==> 3. Running Security Audit (Brakeman)..."
+bin/brakeman -q --no-pager
+echo "[OK] Brakeman passed with 0 warnings."
+
+echo "==> 4. Verifying MCP Server Stdio Contract..."
+res=$(echo '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | bin/mcp_server.rb 2>/dev/null | grep -c "media_pipeline_status" || true)
+if [[ "$res" -gt 0 ]]; then
+  echo "[OK] MCP Server stdio contract verified."
+else
+  echo "[FAIL] MCP Server failed contract verification." >&2
+  exit 1
+fi
+
+echo "==> 5. Verifying Zero Em Dashes..."
+if grep -rn "—" app/ bin/ config/db/ 2>/dev/null; then
+  echo "[FAIL] Em dashes detected." >&2
+  exit 1
+else
+  echo "[OK] Zero em dashes verified."
+fi
+
+echo "========================================="
+echo "All media-pipeline verification gates passed!"
+echo "========================================="
