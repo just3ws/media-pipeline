@@ -84,3 +84,6 @@ gem "rspec-rails", "~> 8.0"
 gem "factory_bot_rails", "~> 6.5"
 gem "simplecov", "~> 1.3"
 gem "webmock", "~> 3.34"
+
+gem "graphql", "~> 2.6"
+gem "graphiql-rails", group: :development
