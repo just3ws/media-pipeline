@@ -1,0 +1,147 @@
+---
+episode: -1
+errata_slug: "errata-fluffle-precursor"
+series: "The Sound Above: Minus One"
+title: "The Fluffle Precursor: Distributed whisper.cpp & Dead Rabbit Radio"
+status: ready
+interviewee: Mike Hall
+conference: Errata Studio Walkthrough
+year: 2026
+location: Crystal Lake, IL
+slug: the-fluffle-precursor-distributed-whisper-and-the-dead-rabbit-cluster
+era_id: the-ai-horizon
+era_name: The AI Horizon
+narrative:
+  theme: Distributed Systems, Skunkworks Prototyping & Overcoming Imposter Syndrome
+  tone: Reflective, technically rigorous, humble, and vulnerable
+  topic: "The Fluffle Precursor: Distributed whisper.cpp & Dead Rabbit Radio"
+  plot_arc:
+    inciting_incident: Facing a decade of silent hard drives holding 200+ UGtastic interviews because commercial transcription was economically impossible.
+    rising_action: In April 2023, pairing with early ChatGPT to build a 5-node Raspberry Pi cluster transcribing 1,000 episodes of Dead Rabbit Radio with whisper.cpp.
+    climax: Generating 2,034 transcripts, gaining Jason Carpenter's gracious blessing, and then hitting the wall of cognitive overload and imposter syndrome when trying to scale to all podcasts.
+    resolution: Realizing that the skunkworks experiment was the critical foundation that taught the deterministic DSP and state machine principles powering today's sovereign pipeline.
+  core_inquiry: When an ambitious grassroots project collides with working memory exhaustion and imposter syndrome, how do you recover the valuable lessons and honor the debt years later?
+  chicago_context: Echoes the software craftsmanship ethos of building your own tools, working in the open, and learning through deliberate, unglamorous practice.
+  ai_era_parallel: Moving beyond naive cloud generation toward local hardware sovereignty and deterministic pre-processing.
+teleprompter_script:
+  act_1: |
+    [SCENE: Cam on desk setup, MacBook visible]
+    So, this sticker.
+    [SHOW: Close-up of Dead Rabbit Radio sticker on MacBook lid]
+    Right there on the lid of the MacBook Air, next to the Apple logo.
+    Most people assume it's podcast merch. It's not.
+    It's a physical artifact of the most humbling technical experiment I ever ran.
+    [FREEFORM: Talk about where you are right now, what's on the desk, how it feels to be recording this]
+    This is The Sound Above: Minus One. I'm Mike Hall.
+    Tonight I'm going to walk you through what I built, how it went from idea to 1,000+ transcriptions, and why I ghosted it, and what I learned.
+    Five Raspberry Pis. Over a thousand podcast episodes. Early ChatGPT, before there were proper tools.
+    And a podcaster named Jason Carpenter who was open to the idea.
+    [PAUSE: let it breathe]
+    The lessons from that experiment are running on this machine right now.
+    That's the reason we're here.
+  act_2: |
+    [SCENE: Cut to archive footage or slide: SCNA 2011 photo if available]
+    To get why this experiment happened, you have to go back to 2011.
+    I was recording technical interviews for UGtastic. Started at SCNA 2011.
+    Built-in mic on a 2010 MacBook Pro. Apple Photo Booth. That's it.
+    [FREEFORM: Talk about what it was like recording at conferences - the ambient noise, hauling gear, the improvised setup]
+    Over the next few years I recorded more than two hundred conversations.
+    And when I was done, I hit a wall.
+    In 2013, human transcription cost one to two dollars a minute.
+    For two hundred-plus interviews, that's a four-figure bill for an unfunded grassroots project.
+    The cloud speech APIs were worse. They'd spit back phonetic gibberish.
+    NHibernate came back as "and hibernate." StructureMap as "structure map" with a space.
+    [SHOW: Example bad transcript snippet if you have one]
+    For ten years, those tapes sat on hard drives. Knowledge locked in digital amber.
+  act_3: |
+    [SCENE: Terminal or browser tab]
+    Then the world shifted. Late 2022, early 2023.
+    OpenAI open-sourced Whisper. Georgi Gerganov released whisper.cpp.
+    The marginal cost of transcription dropped to zero overnight.
+    [FREEFORM: Talk about what that moment felt like - the realization that the thing you'd been waiting a decade for was now just... free]
+    But I didn't want to risk the UGtastic tapes on unverified tools.
+    I needed a massive, clean dataset first. Something I could break things on.
+    I needed a single consistent speaker. Hundreds of hours. No crosstalk. No panel noise.
+    [PAUSE]
+    That's how I found Dead Rabbit Radio.
+    [SHOW: deadrabbitradio.com in browser]
+  act_4: |
+    [SCENE: Show the fluffle GitHub repo in browser or terminal]
+    [SHOW: github.com/just3ws/fluffle]
+    Dead Rabbit Radio. Jason Carpenter. Daily paranormal folklore. Solo host.
+    Zero crosstalk, no mic swaps, consistent cadence.
+    And honestly? His speaking rhythm is a lot like mine.
+    I had five Raspberry Pi boards in my home lab. node01 through node05.
+    [FREEFORM: Describe the physical setup - where the Pis sat, what the basement looked like, how janky the whole rig was]
+    I wrote bin/distribution in Ruby to bin-pack the audio files across nodes by byte size.
+    bin/distribute pushed files via Net::SSH and rsync.
+    On each Pi, bin/transcribe ran whisper.cpp with a mandatory 120-second thermal cooldown between jobs.
+    [SHOW: The actual bin/transcribe script open in terminal or editor]
+    No heatsinks. Just stock boards. Sixty seconds of compute, two minutes of cooling. Repeat.
+  act_5: |
+    [SCENE: Back on cam]
+    For several weeks that cluster just hummed in my basement.
+    It generated 2,034 distinct transcript files.
+    Text, subtitles. Over a thousand episodes.
+    I reached out to Jason on Discord to ask his blessing.
+    [FREEFORM: Talk about that conversation - how it felt to reach out, what Jason said, why it mattered to get that blessing before shipping anything]
+    He was genuinely gracious. Kind. Supportive. More than I expected.
+    And then I hit the cliff.
+    [PAUSE: this is the hard part, let it land]
+    I tried to turn fluffle into a universal podcast aggregator.
+    Immediately: broken RSS feeds. Corrupted ID3 tags. Erratic audio formats everywhere.
+    At the same time, high-severity production incidents at the day job.
+    Observability architecture work that was consuming everything I had.
+    [FREEFORM: Talk about what working memory exhaustion actually feels like - not as a clinical term, but as a lived thing. The tab-switching. The feeling of losing the thread.]
+    I told myself I was an imposter playing with toy scripts.
+    I froze. Stopped committing. Stopped responding to Jason on Discord.
+    For months I couldn't even bring myself to open the repo or listen to the show.
+  act_6: |
+    [SCENE: Show the running pipeline dashboard or ztranscribe output in terminal]
+    For a long time I carried fluffle as a private regret.
+    [FREEFORM: Talk about what changed - when you picked it back up, what you were able to see from a distance that you couldn't see up close]
+    But craftsmanship teaches you to inspect your scars honestly.
+    That experiment wasn't a failure. It was the essential skunkworks lab that made today possible.
+    It taught me: normalize audio deterministically before running inference.
+    It taught me Maildir queue architecture. It taught me lexical priming for proper nouns.
+    And it proved local hardware sovereignty works.
+    [SHOW: ztranscribe running on a UGtastic interview file, timing output visible]
+    Five Raspberry Pis taking two hours per episode.
+    Now it's Apple Silicon. Ninety seconds. All 218 UGtastic interviews: transcribed and searchable.
+    [PAUSE]
+    To Jason Carpenter: thank you. For the stories, the generosity, and the craft.
+    The sticker stays on the laptop.
+    The lessons are in every line of code this system runs today.
+    [SCENE: Outro card / Patreon link]
+    If you want to support the archive and the independent hosting behind it:
+    patreon.com/whoistechcmty
+    Next up: Episode Zero. Minus Zero. The Mirage of Competence.
+    Keep your feedback loops fast.
+human_stories:
+  act_1: "Pointing to the circular Dead Rabbit Radio sticker on the aluminum MacBook Air casing as the catalyst for the episode."
+  act_2: "Remembering recording community interviews through conference hallways, and the frustration of knowing the audio was trapped without searchable transcripts."
+  act_5: "The visceral memory of feeling overwhelmed by enterprise day-job production incidents, staring at broken podcast XML feeds, and feeling too embarrassed to message Jason back on Discord."
+research_attachments:
+  - id: fluffle-repo
+    title: "GitHub: just3ws/fluffle Repository"
+    url: "https://github.com/just3ws/fluffle"
+    kind: "code"
+    takeaway: "Distributed Ruby orchestration, Net::SSH rsync pipelines, and whisper.cpp thermal cooldown scripts."
+  - id: drr-show
+    title: "Dead Rabbit Radio Daily Paranormal Podcast"
+    url: "https://deadrabbitradio.com"
+    kind: "podcast"
+    takeaway: "Jason Carpenter's daily solo podcast catalog serving as the foundation dataset."
+  - id: fluffle-article
+    title: "The Fluffle Precursor Long-Form Retrospective"
+    url: "/2026/10/16/the-fluffle-precursor-distributed-whisper-and-the-dead-rabbit-cluster.html"
+    kind: "article"
+    takeaway: "Comprehensive engineering retrospective on distributed whisper.cpp and overcoming imposter syndrome."
+tags:
+  - Software Craftsmanship
+  - whisper.cpp
+  - Distributed Systems
+  - Raspberry Pi
+  - Dead Rabbit Radio
+  - Errata
+  - Imposter Syndrome

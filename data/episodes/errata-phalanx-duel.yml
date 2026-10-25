@@ -1,0 +1,160 @@
+---
+episode: -2
+errata_slug: "errata-phalanx-duel"
+series: "The Sound Above: Special Presentation"
+title: "Phalanx Duel: Make the Rules Legible"
+status: ready
+interviewee: Mike Hall
+conference: Software Craftsmanship McHenry County
+year: 2026
+location: Crystal Lake, IL
+slug: phalanx-duel-make-the-rules-legible
+era_id: the-ai-horizon
+era_name: The AI Horizon
+narrative:
+  theme: Deterministic Game Engines, Server Authority & Software Craftsmanship
+  tone: Reflective, technical, practitioner-focused, and direct
+  topic: "Phalanx Duel: Make the Rules Legible"
+  plot_arc:
+    inciting_incident: A rainy week at Boy Scout Camp Tesomas in July 2022 leads to designing a 1v1 tactical card duel on standard 52-card playing cards with zero dice and no mid-game shuffle.
+    rising_action: Prototyping combat rules in Ruby, translating tabletop formations into a deterministic, server-authoritative TypeScript engine, and releasing a Go CLI client.
+    climax: Presenting the architecture at Software Craftsmanship McHenry County, demonstrating how replay fingerprints, role-safe projections, and action ledgers establish unambiguous ground truth.
+    resolution: Proving that in an era of non-deterministic AI generation, legible rules and verifiable state boundaries are the foundation of trustworthy production systems.
+  core_inquiry: How do you build a system where the physical rules at a table, the network protocol, client projections, and operational ledgers all agree about what happened?
+  chicago_context: Grounded in the McHenry County and Chicago software craftsmanship tradition of empirical testing, boundary visibility, and learning through deliberate, reproducible practice.
+  ai_era_parallel: LLMs and generative agents cannot be trusted with hidden state or rules authority; they require bounded MCP interfaces, deterministic simulation engines, and cryptographic verification.
+teleprompter_script:
+  act_1: |
+    [SCENE: Cam on desk, cards visible if possible]
+    July 2022. Rainy week at Boy Scout Camp Tesomas, northern Wisconsin.
+    Wooden picnic table. Two standard 52-card decks. A notebook.
+    [FREEFORM: Set the scene physically - the rain on the pavilion roof, the mud, the scouts around you,
+    why you were thinking about card game design instead of whatever you were supposed to be doing]
+    I wanted to design a two-player tactical duel with zero dice and no mid-match shuffles.
+    Every outcome had to come strictly from the cards on the table
+    and the deliberate choices each player made.
+    That became Phalanx Duel.
+    [SHOW: The two-page quickstart PDF or the phalanxduel.com landing page]
+    This is The Sound Above: Special Presentation. I'm Mike Hall.
+    Today we're talking about cards, state machines, and why making rules legible
+    is the deepest responsibility of software craftsmanship.
+  act_2: |
+    [SCENE: Terminal open with Ruby script]
+    [DEMO: Show the Ruby combat prototype running - suit interactions, column defense math, damage propagation]
+    [SHOW: github.com/phalanxduel or the specific bin/ scripts in the repo]
+    To prove the rules worked, I started where craftsmen start: executable code.
+    In Phalanx Duel, each player controls an eight-card formation.
+    Two ranks across four columns.
+    When an attack hits a column, damage chews through the front-rank vanguard first,
+    then the rear-rank flank, before it can reach Life Points.
+    [FREEFORM: Walk through a sample combat turn in the terminal. Explain what the Ruby output means.
+    Show the suit interaction rules. Point out where edge cases showed up during early testing
+    and what that told you about the rules design.]
+    The rules were simple enough for two scouts on a soggy bench.
+    Precise enough to run identically in software.
+    A working prototype is only the beginning.
+  act_3: |
+    [SCENE: Show WebSocket diagram or TypeScript server code]
+    [DEMO: Show the TypeScript engine structure - the intent handler, the state machine, the action ledger]
+    The real challenge was turning tabletop rules into a live multiplayer architecture.
+    Many game architectures make the mistake of trusting the client to resolve moves.
+    In Phalanx Duel, the client never dictates state.
+    It sends player intent over a WebSocket connection.
+    The server validates that intent against current deterministic state,
+    computes the next transition,
+    and records the exact action in an immutable ledger.
+    [FREEFORM: Talk about why client-authority is the wrong model for anything where integrity matters.
+    Connect it to the same problem in production systems: hidden state, unverifiable transitions,
+    no ground truth for what actually happened.]
+    What a table verifies with physical cards is what the server enforces on every turn.
+    The boundary is the same. The discipline is the same.
+  act_4: |
+    [SCENE: Show role-safe projection diagram or the network protocol flow]
+    [SHOW: Slide or diagram - what Player 1 sees vs Player 2 sees vs Spectator sees]
+    Determinism is necessary but not sufficient.
+    An engine can be 100 percent deterministic while executing completely flawed logic.
+    To bridge that gap: replay fingerprints, action verification hashes, role-safe projections.
+    The authoritative server maintains complete match state, including facedown cards.
+    When broadcasting updates, it projects only what each role should see.
+    Player 1 gets their private hand. Player 2 gets theirs.
+    Spectators get a time-delayed broadcast.
+    [FREEFORM: Connect role-safe projections to information security in distributed production systems.
+    Talk about where you've seen the same problem in enterprise contexts: services that broadcast too much,
+    or clients that trust themselves to compute state they don't own.]
+    The protocol itself becomes an active guardian of the game's integrity.
+  act_5: |
+    [SCENE: Back on cam or show SCMC slides]
+    [FREEFORM: This act should be mostly improvised. Here are the anchors:]
+    In September 2026 I brought this to Software Craftsmanship McHenry County.
+    The talk: Make the Rules Legible.
+    [FREEFORM: Talk honestly about the experiment of building the whole presentation with AI tooling.
+    What accelerated. What completely fell apart. What the model got confidently wrong about your own talk.
+    The meta-lesson from using AI to build a presentation about AI's limits.
+    Don't script this - just tell it as it happened.]
+    The meta-lesson: generative tools accelerate scaffolding dramatically.
+    But without human stewardship and deterministic boundaries, they hallucinate fluently.
+    The model can suggest moves. Only an authoritative engine can verify the truth.
+    [PAUSE: let the irony land]
+  act_6: |
+    [SCENE: Browser - phalanxduel.com ranked ladder]
+    [SHOW: phalanxduel.com - the live ranked ladder, current match count if visible]
+    Phalanx Duel is live in production today.
+    Automated release pipelines. Containerized deployments. Glicko-2 ranked ladder.
+    [SHOW: YouTube playlist - youtube.com/playlist?list=PLHenvAZhJjHo]
+    [FREEFORM: Talk about Conrad Hall's walkthrough video - 15 years old, high school sophomore,
+    AP Computer Science, co-developer. What it means to watch a kid that age pick up
+    rules-as-code and run with it. Keep it brief, keep it genuine.]
+    Download the rules, inspect the engine, play a match: phalanxduel.com
+    The lessons from that Wisconsin picnic table:
+    server authority, deterministic replay, visible boundaries, zero-indirection state transitions.
+    Those are the same disciplines we're here to talk about across The Sound Above.
+    Keep your rules legible. Keep your boundaries explicit.
+    Keep your systems safe to change.
+human_marginalia:
+  host_recollections:
+    - "Sitting under the camp pavilion at Tesomas in July 2022 sketching formation combat while rain poured outside."
+    - "Running early Ruby combat scripts in the terminal to verify suit interactions and column defense math."
+    - "Presenting the slides and live demo at SCMC in September 2026 to local software craftsmen."
+  workshop_prompts:
+    - "Trace the path from physical tabletop cards to server-authoritative WebSocket state transitions."
+    - "Examine how role-safe projections prevent information leakage in distributed multi-agent systems."
+    - "Connect deterministic game replay directly to enterprise ledger auditability and safe modernization."
+research_attachments:
+  - id: phalanx-duel-site
+    title: "Phalanx Duel Live Production Platform"
+    url: "https://phalanxduel.com"
+    kind: "production"
+    takeaway: "Live multiplayer tactical card platform running version 1.5.0 with ranked ladder."
+  - id: phalanx-duel-article
+    title: "Phalanx Duel: Make the Rules Legible (SCMC Presentation, Tabletop Rules & Quiet Architecture)"
+    url: "/2026/10/20/phalanx-duel-make-the-rules-legible-scmc-presentation-and-game-architecture.html"
+    kind: "article"
+    takeaway: "Comprehensive engineering retrospective connecting tabletop cards, SCMC presentation, teleprompter workflows, and quiet psychological safety in systems architecture."
+  - id: phalanx-duel-guide
+    title: "Phalanx Duel Presentation Guide & Quickstart"
+    url: "/phalanx-duel/"
+    kind: "presentation"
+    takeaway: "SCMC presentation companion with downloadable two-page face-to-face quickstart PDF."
+  - id: phalanx-duel-series-plan
+    title: "Phalanx Duel User-Group Series Plan"
+    url: "/docs/phalanx-duel-user-group-series-plan.md"
+    kind: "architecture"
+    takeaway: "10-part architectural sequence mapping the game to systems laboratory principles."
+  - id: phalanx-duel-github
+    title: "GitHub: phalanxduel Organization"
+    url: "https://github.com/phalanxduel"
+    kind: "code"
+    takeaway: "Deterministic TypeScript engine monorepo, Go CLI client, and automated container release pipeline."
+  - id: phalanx-duel-playlist
+    title: "YouTube Series Playlist: Phalanx Duel Architecture & Demos"
+    url: "https://www.youtube.com/playlist?list=PLHenvAZhJjHo"
+    kind: "playlist"
+    takeaway: "Demonstrations, gameplay walkthroughs, and architectural reviews exploring Phalanx Duel from tabletop rules to deterministic multiplayer engine."
+tags:
+  - Software Craftsmanship
+  - Phalanx Duel
+  - State Machines
+  - Deterministic Systems
+  - SCMC
+  - OpenTelemetry
+  - Game Architecture

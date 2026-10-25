@@ -40,6 +40,7 @@ class DashboardController < ApplicationController
     @recent_versions = MediaAssetVersion.includes(:media_asset).order(created_at: :desc).limit(15)
     @recent_events = MediaAssetEvent.includes(:media_asset).order(created_at: :desc).limit(20)
     @teleprompter_assets = MediaAsset.where.not(transcript_text: [nil, ""]).order(updated_at: :desc).limit(30)
+    @sound_above_episodes = SoundAboveCurriculumService.episodes
 
     # Spatial History & Movement Cartography
     @mapped_assets = MediaAsset.where.not(latitude: nil).select(

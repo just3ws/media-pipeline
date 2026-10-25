@@ -2,39 +2,67 @@
   <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
       <div>
-        <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Broadcast Teleprompter Studio</h2>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+          <span style="background: rgba(15, 118, 110, 0.12); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.3); font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; text-transform: uppercase;">
+            📜 Read-Along Studio
+          </span>
+          <span style="font-size: 0.75rem; color: #64748b; font-family: monospace;">6-Act Broadcast Engine</span>
+        </div>
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">The Sound Above: Production Rundown &amp; Teleprompter Studio</h2>
         <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
-          Live teleprompter engine for broadcast delivery, supporting director cues, mirror mode for beam-splitter glass, and scroll controls.
+          Broadcast script rundown engine supporting director cues, beam-splitter mirror mode, native Textream protocol launching, and multi-page prompter exports.
         </p>
       </div>
 
       <!-- Controls Toolbar -->
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
-        <!-- Asset Selector -->
-        <select id="teleprompter-asset-select" onchange="loadTeleprompterAsset(this.value)" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.45rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b; max-width: 260px;" aria-label="Select episode or asset to prompt">
-          <option value="">Choose an Asset / Target...</option>
-          <% @teleprompter_assets.each do |asset| %>
-            <option value="<%= asset.id %>"><%= (asset.title.presence || asset.filename).truncate(45) %></option>
+        <!-- Episode / Asset Selector -->
+        <select id="teleprompter-select" onchange="loadTeleprompterSelection(this.value)" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.45rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b; max-width: 280px;" aria-label="Select episode or asset to prompt">
+          <optgroup label="The Sound Above: Broadcast Sequence">
+            <option value="ep_-1">Minus One: The Fluffle Precursor (Mike Hall)</option>
+            <option value="ep_0">Minus Zero: The Mirage of Competence (Mike Hall)</option>
+            <% @sound_above_episodes.each do |ep| %>
+              <option value="ep_<%= ep["number"] %>" <%= "selected" if ep["number"] == 1 %>>
+                Ep <%= ep["number"] %>: <%= ep["interviewee"] %> (<%= ep["conference"] %>)
+              </option>
+            <% end %>
+          </optgroup>
+          <% if @teleprompter_assets.any? %>
+            <optgroup label="Processed Media Assets">
+              <% @teleprompter_assets.each do |asset| %>
+                <option value="asset_<%= asset.id %>"><%= (asset.title.presence || asset.filename).truncate(45) %></option>
+              <% end %>
+            </optgroup>
           <% end %>
         </select>
 
+        <!-- Launch in Textream -->
+        <button type="button" onclick="launchCurrentInTextream()" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #0f766e; color: #ffffff; border: none; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+          🎙️ Launch in Textream
+        </button>
+
+        <!-- Export .textream -->
+        <button type="button" onclick="exportCurrentTextream()" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; padding: 0.45rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+          💾 Export .textream
+        </button>
+
         <!-- Play / Pause -->
-        <button type="button" id="teleprompter-play-btn" onclick="toggleTeleprompter()" style="background: #0f766e; color: #ffffff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+        <button type="button" id="teleprompter-play-btn" onclick="toggleTeleprompter()" style="background: #1e293b; color: #ffffff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
           ▶ Start (Space)
         </button>
 
         <!-- Speed -->
         <div style="display: flex; align-items: center; gap: 0.35rem; background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.25rem 0.65rem; border-radius: 6px;">
           <span style="font-size: 0.75rem; font-weight: 600; color: #475569;">Speed:</span>
-          <input type="range" id="teleprompter-speed" min="1" max="10" value="3" oninput="updateTeleprompterSpeed(this.value)" autocomplete="off" style="width: 80px;" aria-label="Scroll speed slider">
+          <input type="range" id="teleprompter-speed" min="1" max="10" value="3" oninput="updateTeleprompterSpeed(this.value)" autocomplete="off" style="width: 70px;" aria-label="Scroll speed slider">
           <span id="teleprompter-speed-label" style="font-size: 0.75rem; font-weight: 700; color: #0f172a;">3x</span>
         </div>
 
         <!-- Font Size -->
-        <button type="button" onclick="adjustTeleprompterFont(-2)" style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.7rem; font-weight: 700; font-size: 0.85rem; cursor: pointer;" aria-label="Decrease font size">
+        <button type="button" onclick="adjustTeleprompterFont(-2)" style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.65rem; font-weight: 700; font-size: 0.82rem; cursor: pointer;" aria-label="Decrease font size">
           A-
         </button>
-        <button type="button" onclick="adjustTeleprompterFont(2)" style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.7rem; font-weight: 700; font-size: 0.85rem; cursor: pointer;" aria-label="Increase font size">
+        <button type="button" onclick="adjustTeleprompterFont(2)" style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.65rem; font-weight: 700; font-size: 0.82rem; cursor: pointer;" aria-label="Increase font size">
           A+
         </button>
 
@@ -51,31 +79,39 @@
     </div>
 
     <!-- Director Cues Legend -->
-    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.75rem;">
+    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem; font-size: 0.75rem;">
       <span style="background: #e0e7ff; color: #3730a3; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">[SCENE] Context Switch</span>
       <span style="background: #fef3c7; color: #92400e; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">[PAUSE] Dramatic Rest</span>
       <span style="background: #dcfce7; color: #166534; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">[SHOW] Visual Prop</span>
       <span style="background: #f1f5f9; color: #475569; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">[FREEFORM] Ad-lib Section</span>
     </div>
 
-    <!-- Teleprompter Viewer Window -->
-    <div id="teleprompter-viewport" style="background: #000000; color: #ffffff; border-radius: 8px; height: 500px; overflow-y: scroll; padding: 3rem 4rem; position: relative; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; user-select: none;">
-      <!-- Guide Marker Overlay -->
-      <div style="position: sticky; top: 40%; left: 0; right: 0; height: 2px; background: rgba(239, 68, 68, 0.4); pointer-events: none; z-index: 10;">
-        <span style="position: absolute; right: 10px; top: -10px; font-size: 0.7rem; color: #ef4444; font-family: monospace;">EYE LINE</span>
+    <!-- 6-Act Production Rundown Grid (Expandable Cards) -->
+    <div style="margin-bottom: 1.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">6-Act Production Rundown Cards</h3>
+        <span id="teleprompter-active-title" style="font-size: 0.85rem; font-weight: 600; color: #0f766e;">Episode 1: Sergio Pereira</span>
       </div>
+      <div id="teleprompter-cards-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem;">
+        <!-- Populated dynamically via renderTeleprompterCards() -->
+      </div>
+    </div>
 
-      <div id="teleprompter-content" style="font-size: 32px; font-weight: 600; max-width: 900px; margin: 0 auto; transition: transform 0.2s ease;">
-        <div style="color: #94a3b8; font-size: 0.65em; margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.05em;">
-          Select an episode or target from the toolbar above to load broadcast script.
+    <!-- Teleprompter Viewer Window -->
+    <div>
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Live Broadcast Teleprompter Viewport</h3>
+        <span style="font-size: 0.78rem; color: #64748b;">Press Space to Start/Pause scroll</span>
+      </div>
+      <div id="teleprompter-viewport" style="background: #000000; color: #ffffff; border-radius: 8px; height: 460px; overflow-y: scroll; padding: 3rem 4rem; position: relative; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; user-select: none;">
+        <!-- Guide Marker Overlay -->
+        <div style="position: sticky; top: 40%; left: 0; right: 0; height: 2px; background: rgba(239, 68, 68, 0.4); pointer-events: none; z-index: 10;">
+          <span style="position: absolute; right: 10px; top: -10px; font-size: 0.7rem; color: #ef4444; font-family: monospace;">EYE LINE</span>
         </div>
-        <p>[SCENE] Studio Introduction: The Sound Above</p>
-        <p>Welcome back to The Sound Above. Today we are looking at another landmark interview from the UGtastic historical archive.</p>
-        <p>[PAUSE] Let the archive title card roll.</p>
-        <p>Notice the deliberate design decisions: quiet craftsmanship, psychological safety, and small reversible steps.</p>
-        <p>[SHOW] Archival audio waveform demonstration.</p>
-        <p>[FREEFORM] Share personal reflections on software stewardship and mentoring journeyman engineers.</p>
-        <p>Thank you for listening, and remember: make the system legible so no engineer carries the mental load alone.</p>
+
+        <div id="teleprompter-content" style="font-size: 30px; font-weight: 600; max-width: 880px; margin: 0 auto; transition: transform 0.2s ease;">
+          <!-- Loaded dynamically via loadTeleprompterSelection() -->
+        </div>
       </div>
     </div>
   </div>
