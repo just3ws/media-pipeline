@@ -73,7 +73,8 @@ class ScanIntakeQueuesJob < ApplicationJob
 
   def in_flight_processing?
     MediaAsset.where(status: :processing).exists? ||
-      SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
+      SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil)
+        .where.missing(:failed_execution).exists?
   end
 
   def available_disk_space_bytes
