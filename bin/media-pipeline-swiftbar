@@ -85,7 +85,7 @@ puts "Queue Overview | font=Menlo-Bold size=11"
 puts "  Pending Ingress: #{pending} | color=#0f172a"
 puts "  In-Flight Processing: #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
 puts "  Quota Blocked: #{blocked} | color=#{blocked.positive? ? '#d97706' : '#64748b'}"
-puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed"
+puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed/jobs"
 puts "  Processed Masters: #{processed} | color=#16a34a"
 puts "---"
 

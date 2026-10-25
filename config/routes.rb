@@ -4,6 +4,7 @@ Rails.application.routes.draw do
     mount PgHero::Engine, at: "/pghero"
   end
   post "/graphql", to: "graphql#execute"
+  get "/jobs/failed", to: redirect("/jobs/failed/jobs")
   mount MissionControl::Jobs::Engine, at: "/jobs"
 
   # Media Assets & Central Publication Surface
