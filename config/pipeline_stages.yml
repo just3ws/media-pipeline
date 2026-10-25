@@ -1,0 +1,199 @@
+# frozen_string_literal: true
+# Pipeline Stages, Subprocesses, Swimlanes, and SLO Configuration
+# Governed by zero em dash standards and strict 1-item WIP limits.
+
+pipeline:
+  name: "Media Intake and Publishing Engine"
+  concurrency_limit: 1
+  concurrency_key: "media_processing_wip_single"
+  safety_floor_gb: 10.0
+  poll_interval_seconds: 120
+  scan_batch_limit: 10
+
+quota:
+  daily_budget: 10000
+  costs:
+    video_upload: 1600
+    captions_upload: 400
+    playlist_insert: 50
+  reset_window:
+    timezone: "America/Los_Angeles"
+    boundary_hour_pt: 0
+    local_display: "02:00 CT (00:00 PT)"
+  cooldown_state_file: "~/.local/state/just3ws/youtube_quota_cooldown.json"
+
+stages:
+  - key: "ingress"
+    step_number: 1
+    name: "Cloud Ingress Detection"
+    short_title: "1. Ingress"
+    task_name: "Drive Watcher / Poller"
+    service_task: "ScanIntakeQueuesJob"
+    slo: "< 1.5s detection"
+    lock_type: "None (read-only scan)"
+    disk_overhead: "0 bytes"
+    quota_units: 0
+    icon: "cloud"
+    runbook: "Scans pending directories every 2 minutes. Falls back to manual operator trigger."
+    description: "Auto-detects new recordings dropped into local Maildir or Google Drive cloud storage."
+
+  - key: "concurrency"
+    step_number: 2
+    name: "Concurrency & FIFO Lock"
+    short_title: "2. Lock & FIFO"
+    task_name: "Serialize (1-at-a-time)"
+    service_task: "SolidQueue Concurrency Semaphore"
+    slo: "Strict oldest arrival order"
+    lock_type: "media_processing_wip_single"
+    disk_overhead: "10 GB Safety Floor"
+    quota_units: 0
+    icon: "lock"
+    runbook: "Guarantees exactly one video in flight to prevent memory exhaustion and disk starvation."
+    description: "Enforces single-item WIP limits across worker threads and validates 10 GB disk headroom."
+
+  - key: "staging"
+    step_number: 3
+    name: "APFS Chunk Streaming"
+    short_title: "3. APFS Streaming"
+    task_name: "Virtual File Staging"
+    service_task: "ProcessMediaAssetJob#stage_working_file"
+    slo: "Zero APFS deadlocks"
+    lock_type: "1 file in staging"
+    disk_overhead: "Ephemeral in tmp/staging/"
+    quota_units: 0
+    icon: "download"
+    runbook: "Streams 64 KB user-space chunks with seek offset resumption and system cat fallback."
+    description: "Materializes dataless cloud files into local working storage safely."
+
+  - key: "audio_dsp"
+    step_number: 4
+    name: "Ephemeral Audio DSP"
+    short_title: "4. Audio DSP"
+    task_name: "ffmpeg 16kHz WAV Extraction"
+    service_task: "ProcessMediaAssetJob#extract_audio"
+    slo: "0 NVMe waste"
+    lock_type: "Exclusive process"
+    disk_overhead: "Temporary WAV in /tmp/"
+    quota_units: 0
+    icon: "waveform"
+    runbook: "Extracts mono 16kHz WAV for Whisper STT. Automatically purged after transcription."
+    description: "Lossless FFmpeg audio extraction tailored for speech-to-text acoustic models."
+
+  - key: "transcription"
+    step_number: 5
+    name: "Neural Speech-to-Text"
+    short_title: "5. Whisper STT"
+    task_name: "ztranscribe / Whisper Metal"
+    service_task: "ProcessMediaAssetJob#transcribe_audio"
+    slo: "< 0.3x Realtime"
+    lock_type: "Apple Silicon Neural Engine"
+    disk_overhead: "Generates text + WebVTT"
+    quota_units: 0
+    icon: "mic"
+    runbook: "Uses Apple Silicon Metal acceleration. Custom prompts injected per target series."
+    description: "Transcribes audio on local hardware, producing raw text and timed WebVTT subtitles."
+
+  - key: "metadata"
+    step_number: 6
+    name: "Metadata & Chapters"
+    short_title: "6. Metadata"
+    task_name: "Enrichment & Sanitize"
+    service_task: "TranscriptEnrichmentService"
+    slo: "0 em dash compliance"
+    lock_type: "In-memory transformation"
+    disk_overhead: "YAML Sidecar / DB"
+    quota_units: 0
+    icon: "tag"
+    runbook: "Merges YAML sidecars, sanitizes YouTube descriptions (< 5000 chars), and extracts chapters."
+    description: "Resolves title, descriptions, tags, privacy, and chapter marks."
+
+  - key: "youtube_upload"
+    step_number: 7
+    name: "YouTube Video Upload"
+    short_title: "7. YouTube API"
+    task_name: "Resumable Stream PUT"
+    service_task: "YoutubeClient#upload_video"
+    slo: "1600 units/vid"
+    lock_type: "Quota cooldown pre-flight"
+    disk_overhead: "4 MB streaming buffer"
+    quota_units: 1600
+    icon: "video"
+    runbook: "Resumable chunked upload. Transitions to blocked if daily quota boundary is exceeded."
+    description: "Uploads video binary and sets initial playlist and privacy status via YouTube Data API v3."
+
+  - key: "captions_sync"
+    step_number: 8
+    name: "Captions Synchronization"
+    short_title: "8. Captions"
+    task_name: "WebVTT Alignment"
+    service_task: "YoutubeClient#upload_captions"
+    slo: "100% parity"
+    lock_type: "Post-upload sync"
+    disk_overhead: "0 bytes"
+    quota_units: 400
+    icon: "subtitles"
+    runbook: "Directly uploads human/Whisper verified English WebVTT captions."
+    description: "Attaches verified caption tracks overriding Google automated speech models."
+
+  - key: "archival_release"
+    step_number: 9
+    name: "Cloud Mirror & NVMe Release"
+    short_title: "9. Archival"
+    task_name: "Mirror & Purge"
+    service_task: "ProcessMediaAssetJob#mirror_and_release"
+    slo: "Zero local SSD waste"
+    lock_type: "Lock release to idle"
+    disk_overhead: "0 bytes retained"
+    quota_units: 0
+    icon: "archive"
+    runbook: "Copies master recording to Google Drive archive directory and deletes local scratch file."
+    description: "Persists asset metadata receipt in DB and releases local working storage."
+
+swimlanes:
+  - key: "staged"
+    title: "1. Staged (Hold)"
+    subtitle: "Cloud parking, not yet queued"
+    badge_style: "background: #e2e8f0; color: #334155;"
+    border_color: "#cbd5e1"
+    header_bg: "#f8fafc"
+    empty_msg: "No files on hold in staged/"
+
+  - key: "pending"
+    title: "2. Pending (FIFO)"
+    subtitle: "Oldest arrival order"
+    badge_style: "background: #fef3c7; color: #92400e;"
+    border_color: "#fde68a"
+    header_bg: "#fffbeb"
+    empty_msg: "Queue empty. Drop recordings into pending/"
+
+  - key: "processing"
+    title: "3. Processing (In Flight)"
+    subtitle: "Strict 1-Item WIP Limit"
+    badge_style: "background: #dbeafe; color: #1e40af;"
+    border_color: "#bfdbfe"
+    header_bg: "#eff6ff"
+    empty_msg: "Ingress slot idle. Concurrency Lock released. Ready for next FIFO candidate."
+
+  - key: "processed"
+    title: "4. Processed (Deployed)"
+    subtitle: "YouTube published & archived"
+    badge_style: "background: #dcfce7; color: #166534;"
+    border_color: "#bbf7d0"
+    header_bg: "#f0fdf4"
+    empty_msg: "Loading archive history..."
+
+  - key: "blocked"
+    title: "5. Quota Cooldown"
+    subtitle: "Auto-resumes at 02:00 CT"
+    badge_style: "background: #ffedd5; color: #9a3412;"
+    border_color: "#fed7aa"
+    header_bg: "#fff7ed"
+    empty_msg: "Quota nominal. Ready for uploads."
+
+  - key: "failed"
+    title: "6. Failed (Quarantine)"
+    subtitle: "Isolated for operator review"
+    badge_style: "background: #fee2e2; color: #991b1b;"
+    border_color: "#fecaca"
+    header_bg: "#fef2f2"
+    empty_msg: "Zero failures quarantined. Healthy."

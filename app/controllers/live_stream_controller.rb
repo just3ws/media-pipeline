@@ -10,7 +10,9 @@ class LiveStreamController < ApplicationController
 
     ActiveSupport::Dependencies.interlock.permit_concurrent_loads do
       60.times do
-        payload = PipelineStatusService.payload
+        payload = ActiveRecord::Base.connection_pool.with_connection do
+          PipelineStatusService.payload
+        end
         response.stream.write("event: pulse\ndata: #{payload.to_json}\n\n")
         sleep 2
       end

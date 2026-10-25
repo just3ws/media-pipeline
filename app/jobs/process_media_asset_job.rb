@@ -317,16 +317,16 @@ class ProcessMediaAssetJob < ApplicationJob
         end
       rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
         retries += 1
+        # Attempt kernel-level copy via system cat to trigger macOS FileProvider materialization
+        if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
+          return dest_path
+        end
+
         if retries <= max_retries
           Rails.logger.warn("stage_working_file: APFS dataless fault on #{File.basename(source_path)} at #{File.size(dest_path)}/#{target_size} bytes. Retrying after 2s pause (#{retries}/#{max_retries}).")
           sleep 2
           next
         else
-          # Fallback to system cat as last resort
-          if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
-            return dest_path
-          end
-
           FileUtils.rm_f(dest_path) if File.exist?(dest_path)
           raise "Cloud storage file streaming error after #{max_retries} retries: #{e.message}. Deferring."
         end

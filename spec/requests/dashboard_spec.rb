@@ -49,6 +49,8 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include('id="teleprompter-viewport"')
       expect(response.body).to include("Catalog Quality Health Score")
       expect(response.body).to include("Corpus Intelligence Transcript Search")
+      expect(response.body).to include("Active Queue Swimlanes")
+      expect(response.body).to include("Configuration-Driven Pipeline Steps")
 
       # Zero em dash compliance check on rendered response body
       dash_char = "\u2014"

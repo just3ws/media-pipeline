@@ -31,6 +31,9 @@ class PipelineStatusService
       timestamp: Time.current.iso8601,
       port: 32000,
       host: "media-pipeline.localhost",
+      pipeline_config: PipelineConfigService.pipeline,
+      stages: PipelineConfigService.stages,
+      swimlanes: PipelineConfigService.swimlanes,
       queues: {
         pending: counts["pending"] || 0,
         processing: counts["processing"] || 0,
@@ -38,10 +41,19 @@ class PipelineStatusService
         failed: counts["failed"] || 0,
         processed: counts["processed"] || 0
       },
+      queue_items: {
+        pending: pending_card_payloads,
+        processing: processing_card_payloads,
+        processed: processed_card_payloads,
+        blocked: blocked_card_payloads,
+        failed: failed_card_payloads
+      },
       quota: {
         in_cooldown: YoutubeQuotaService.in_cooldown?,
         resets_at: (YoutubeQuotaService.next_reset_time.iso8601 if YoutubeQuotaService.in_cooldown?),
-        reason: (File.exist?(YoutubeQuotaService::COOLDOWN_FILE) ? (JSON.parse(File.read(YoutubeQuotaService::COOLDOWN_FILE))["reason"] rescue nil) : nil)
+        reason: (File.exist?(YoutubeQuotaService::COOLDOWN_FILE) ? (JSON.parse(File.read(YoutubeQuotaService::COOLDOWN_FILE))["reason"] rescue nil) : nil),
+        daily_budget: PipelineConfigService.daily_budget,
+        costs: PipelineConfigService.quota_costs
       },
       telemetry: {
         collector_online: otel_collector_online?,
@@ -50,6 +62,159 @@ class PipelineStatusService
       targets: targets,
       recent_events: recent_events
     }
+  end
+
+  def self.pending_card_payloads
+    assets = MediaAsset.includes(:media_target).where(status: :pending).order(created_at: :asc)
+    assets.each_with_index.map do |a, idx|
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        size_bytes: a.file_size_bytes || (File.size(a.file_path) rescue 0),
+        created_at: a.created_at.iso8601,
+        fifo_index: idx + 1,
+        is_next: idx.zero?,
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.processing_card_payloads
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :processing)
+    assets.map do |a|
+      latest_event = a.media_asset_events.order(created_at: :desc).first
+      elapsed = (Time.current - a.updated_at).to_i
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        size_bytes: a.file_size_bytes || (File.size(a.file_path) rescue 0),
+        updated_at: a.updated_at.iso8601,
+        elapsed_seconds: elapsed,
+        current_step: latest_event&.event_type || "processing_started",
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.processed_card_payloads(limit = 12)
+    assets = MediaAsset.includes(:media_target).where(status: :processed).order(updated_at: :desc).limit(limit)
+    assets.map do |a|
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        video_id: a.video_id,
+        youtube_url: a.video_id.present? ? "https://www.youtube.com/watch?v=#{a.video_id}" : nil,
+        playlist_id: a.youtube_playlist_id || a.media_target&.playlist_id,
+        duration_seconds: a.duration_seconds,
+        duration_formatted: format_duration(a.duration_seconds),
+        has_captions: a.transcript_vtt.present?,
+        latitude: a.latitude&.to_f,
+        longitude: a.longitude&.to_f,
+        published_at: a.published_at&.iso8601,
+        updated_at: a.updated_at.iso8601,
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.blocked_card_payloads
+    assets = MediaAsset.includes(:media_target).where(status: :blocked).order(updated_at: :desc)
+    assets.map do |a|
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        error_message: a.error_message,
+        resets_at: YoutubeQuotaService.next_reset_time.iso8601,
+        updated_at: a.updated_at.iso8601,
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.failed_card_payloads
+    assets = MediaAsset.includes(:media_target).where(status: :failed).order(updated_at: :desc)
+    assets.map do |a|
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        error_message: a.error_message,
+        updated_at: a.updated_at.iso8601,
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.build_substate_badges(asset)
+    is_proc = asset.status == "processing"
+    is_done = asset.status == "processed"
+
+    has_wav = is_done || asset.duration_seconds.present?
+    has_trans = is_done || asset.transcript_text.present?
+    has_meta = is_done || (asset.title.present? && asset.description.present?)
+    has_yt = is_done || asset.video_id.present?
+    has_caps = is_done || (asset.video_id.present? && asset.transcript_vtt.present?)
+
+    [
+      {
+        key: "ingress",
+        label: "Ingress",
+        status: "completed"
+      },
+      {
+        key: "dsp",
+        label: "DSP WAV",
+        status: has_wav ? "completed" : (is_proc ? "in_progress" : "pending")
+      },
+      {
+        key: "whisper",
+        label: "Whisper STT",
+        status: has_trans ? "completed" : (is_proc && has_wav ? "in_progress" : "pending")
+      },
+      {
+        key: "metadata",
+        label: "Metadata",
+        status: has_meta ? "completed" : (is_proc && has_trans ? "in_progress" : "pending")
+      },
+      {
+        key: "youtube",
+        label: "YouTube API",
+        status: has_yt ? "completed" : (is_proc && has_meta ? "in_progress" : "pending")
+      },
+      {
+        key: "captions",
+        label: "Captions",
+        status: has_caps ? "completed" : "pending"
+      },
+      {
+        key: "archive",
+        label: "Archive",
+        status: is_done ? "completed" : "pending"
+      }
+    ]
+  end
+
+  def self.format_duration(seconds)
+    return nil if seconds.blank? || seconds <= 0
+
+    total_sec = seconds.round
+    mins = total_sec / 60
+    secs = total_sec % 60
+    format("%02d:%02d", mins, secs)
   end
 
   def self.otel_collector_online?

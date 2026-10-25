@@ -1,5 +1,13 @@
 <script>
   // =========================================================================
+  // CONFIGURATION-DRIVEN GLOBAL CONTEXTS
+  // =========================================================================
+  window.PIPELINE_CONFIG = <%= raw (@pipeline_config || {}).to_json %>;
+  window.PIPELINE_STAGES = <%= raw (@pipeline_stages || []).to_json %>;
+  window.SWIMLANES = <%= raw (@swimlanes || []).to_json %>;
+  window.QUOTA_CONFIG = <%= raw (@quota_config || {}).to_json %>;
+
+  // =========================================================================
   // TAB NAVIGATION
   // =========================================================================
   function switchYtTab(tabName) {
@@ -127,6 +135,54 @@
   }
 
   // =========================================================================
+  // INTERACTIVE PIPELINE STEP INTROSPECTION
+  // =========================================================================
+  function inspectFunnelStep(stageKey, el) {
+    document.querySelectorAll('.bpmn-funnel-step').forEach(function(s) {
+      s.style.borderColor = '#cbd5e1';
+      var textEl = s.querySelector('div');
+      if (textEl) textEl.style.color = '#64748b';
+      s.classList.remove('active');
+    });
+    if (el) {
+      el.style.borderColor = '#0f766e';
+      var activeText = el.querySelector('div');
+      if (activeText) activeText.style.color = '#0f766e';
+      el.classList.add('active');
+    }
+
+    var stage = (window.PIPELINE_STAGES || []).find(function(s) { return s.key === stageKey; });
+    if (!stage) return;
+
+    var titleEl = document.getElementById('introspect-step-title');
+    if (titleEl) {
+      titleEl.innerHTML = 'Step ' + stage.step_number + ': ' + stage.name + ' (' + stage.task_name + ')';
+    }
+
+    var badgeEl = document.getElementById('introspect-step-badge');
+    if (badgeEl) {
+      badgeEl.innerText = 'SLO: ' + stage.slo;
+    }
+
+    var contentEl = document.getElementById('introspect-step-content');
+    if (contentEl) {
+      contentEl.innerHTML =
+        '<div>' +
+          '<strong>Service Task:</strong> <code>' + stage.service_task + '</code><br>' +
+          '<strong>Lock Requirement:</strong> ' + stage.lock_type + '<br>' +
+          '<strong>Disk Overhead:</strong> ' + stage.disk_overhead +
+        '</div>' +
+        '<div>' +
+          '<strong>Quota Cost:</strong> ' + stage.quota_units + ' units<br>' +
+          '<strong>Description:</strong> ' + stage.description +
+        '</div>' +
+        '<div>' +
+          '<strong>Self-Healing Runbook:</strong><br>' + stage.runbook +
+        '</div>';
+    }
+  }
+
+  // =========================================================================
   // INTERACTIVE QUOTA BUDGET CALCULATOR
   // =========================================================================
   function calculateQuotaBudget() {
@@ -140,8 +196,12 @@
     var captions = parseInt(captionsInput.value, 10) || 0;
     var updates = parseInt(updatesInput.value, 10) || 0;
 
-    var total = (uploads * 1600) + (captions * 50) + (updates * 50);
-    var pool = 10000;
+    var pool = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.daily_budget) || 10000;
+    var uploadCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.video_upload) || 1600;
+    var captionCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.captions_upload) || 400;
+    var updateCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.playlist_insert) || 50;
+
+    var total = (uploads * uploadCost) + (captions * captionCost) + (updates * updateCost);
     var pct = Math.min(100, Math.max(0, (total / pool) * 100));
 
     var totalEl = document.getElementById('quota-calc-total-units');
@@ -351,7 +411,7 @@
     step10: {
       title: 'Step 10: PostgreSQL Database Persistence',
       badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>MediaAsset#update!</code><br><strong>Adapter:</strong> PostgreSQL 16<br><strong>Snapshots:</strong> <code>media_asset_versions</code>',
+      col1: '<strong>Service Task:</strong> <code>MediaAsset#update!</code><br><strong>Adapter:</strong> PostgreSQL 18<br><strong>Snapshots:</strong> <code>media_asset_versions</code>',
       col2: '<strong>Transactions:</strong> Multi-db queue isolated<br><strong>Ahoy:</strong> Event and visit logged<br><strong>Status:</strong> Marked processed',
       col3: '<strong>Runbook:</strong> Check PgHero at /pghero for connection metrics.'
     },
@@ -471,8 +531,166 @@
   }
 
   // =========================================================================
-  // REAL-TIME SSE PULSE LISTENER
+  // REAL-TIME SSE PULSE LISTENER & SWIMLANE CARD RENDERER
   // =========================================================================
+  function renderSubstateBadges(badges) {
+    if (!badges || !badges.length) return '';
+    return '<div style="display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.45rem;">' + badges.map(function(b) {
+      var bg = '#f8fafc';
+      var color = '#64748b';
+      var icon = '⏳';
+      var border = '#e2e8f0';
+      if (b.status === 'completed') {
+        bg = '#f0fdf4';
+        color = '#166534';
+        icon = '✓';
+        border = '#bbf7d0';
+      } else if (b.status === 'in_progress') {
+        bg = '#eff6ff';
+        color = '#1d4ed8';
+        icon = '🔄';
+        border = '#bfdbfe';
+      } else if (b.status === 'failed') {
+        bg = '#fef2f2';
+        color = '#b91c1c';
+        icon = '❌';
+        border = '#fecaca';
+      }
+      return '<span style="font-size: 0.65rem; padding: 0.05rem 0.35rem; border-radius: 3px; font-weight: 600; background: ' + bg + '; color: ' + color + '; border: 1px solid ' + border + ';">' +
+        b.label + ' ' + icon +
+      '</span>';
+    }).join('') + '</div>';
+  }
+
+  function renderSwimlanesFromPayload(data) {
+    if (!data || !data.queue_items) return;
+    var qi = data.queue_items;
+
+    // 1. Pending Swimlane
+    var pendingCardsEl = document.getElementById('col-cards-pending');
+    if (pendingCardsEl && qi.pending) {
+      if (qi.pending.length === 0) {
+        pendingCardsEl.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">Queue empty. Drop recordings into pending/</div>';
+      } else {
+        pendingCardsEl.innerHTML = qi.pending.map(function(item) {
+          var sizeMb = (item.size_bytes / (1024 * 1024)).toFixed(1);
+          return '<div style="background: #faf8f5; border: 1px solid #fde68a; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
+              '<span style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">' +
+                '#' + item.fifo_index + ' ' + (item.is_next ? 'NEXT IN LINE' : 'FIFO') +
+              '</span>' +
+              '<span style="font-size: 0.72rem; color: #64748b;">' + (item.target_slug || '') + '</span>' +
+            '</div>' +
+            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">' + item.filename + '</div>' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b;">' +
+              '<span>' + sizeMb + ' MB</span>' +
+              '<span style="background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.2rem; font-weight: 600;">' + (item.target_series_name || '') + '</span>' +
+            '</div>' +
+            renderSubstateBadges(item.summary_badges) +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    // 2. Processing Swimlane
+    var procCardsEl = document.getElementById('col-cards-processing');
+    if (procCardsEl && qi.processing) {
+      if (qi.processing.length === 0) {
+        procCardsEl.innerHTML = '<div style="text-align: center; color: #15803d; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">🟢 Ingress slot idle. Concurrency Lock released. Ready for next FIFO candidate.</div>';
+      } else {
+        procCardsEl.innerHTML = qi.processing.map(function(item) {
+          return '<div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.375rem; padding: 0.85rem; font-size: 0.8rem;">' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">' +
+              '<span style="background: #2563eb; color: #ffffff; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.45rem; border-radius: 9999px;">' +
+                '⚡ IN FLIGHT (1 of 1)' +
+              '</span>' +
+              '<span style="font-size: 0.72rem; color: #1e40af; font-weight: 600;">' + (item.elapsed_seconds || 0) + 's active</span>' +
+            '</div>' +
+            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #1e3a8a; word-break: break-all; margin-bottom: 0.4rem;">' + item.filename + '</div>' +
+            '<div style="font-size: 0.72rem; color: #1e40af; font-weight: 700; margin-bottom: 0.35rem;">' +
+              'Active Step: <code style="background: #ffffff; padding: 0.1rem 0.35rem; border-radius: 0.2rem; border: 1px solid #bfdbfe;">' + item.current_step + '</code>' +
+            '</div>' +
+            renderSubstateBadges(item.summary_badges) +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    // 3. Blocked Swimlane
+    var blockedCardsEl = document.getElementById('col-cards-blocked');
+    if (blockedCardsEl && qi.blocked) {
+      if (qi.blocked.length === 0) {
+        blockedCardsEl.innerHTML = '<div style="text-align: center; color: #15803d; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">Quota nominal. Ready for uploads.</div>';
+      } else {
+        blockedCardsEl.innerHTML = qi.blocked.map(function(item) {
+          return '<div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
+              '<span style="background: #ffedd5; color: #9a3412; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">COOLDOWN</span>' +
+              '<span style="font-size: 0.72rem; color: #c2410c;">Reset: 02:00 CT</span>' +
+            '</div>' +
+            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #7c2d12; word-break: break-all; margin-bottom: 0.35rem;">' + item.filename + '</div>' +
+            '<div style="font-size: 0.72rem; color: #9a3412; margin-top: 0.25rem;">' + (item.error_message || '') + '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    // 4. Failed Swimlane
+    var failedCardsEl = document.getElementById('col-cards-failed');
+    if (failedCardsEl && qi.failed) {
+      if (qi.failed.length === 0) {
+        failedCardsEl.innerHTML = '<div style="text-align: center; color: #166534; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">Zero failures quarantined. Healthy.</div>';
+      } else {
+        failedCardsEl.innerHTML = qi.failed.map(function(item) {
+          return '<div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
+              '<span style="background: #fee2e2; color: #991b1b; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">QUARANTINE</span>' +
+              '<a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>' +
+            '</div>' +
+            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #991b1b; word-break: break-all; margin-bottom: 0.35rem;">' + item.filename + '</div>' +
+            '<div style="font-size: 0.72rem; color: #b91c1c; margin-top: 0.25rem;">' + (item.error_message || '') + '</div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+  }
+
+  function refreshDashboardTelemetry(btn) {
+    if (btn) {
+      btn.style.opacity = '0.6';
+      btn.innerText = 'Refreshing...';
+    }
+    fetch('/api/status')
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (data.queues) {
+          var pendingEl = document.getElementById('count-pending');
+          var procEl = document.getElementById('count-processing');
+          var blockEl = document.getElementById('count-blocked');
+          var failEl = document.getElementById('count-failed');
+          var doneEl = document.getElementById('count-processed');
+
+          if (pendingEl) pendingEl.innerText = data.queues.pending || 0;
+          if (procEl) procEl.innerText = data.queues.processing || 0;
+          if (blockEl) blockEl.innerText = data.queues.blocked || 0;
+          if (failEl) failEl.innerText = data.queues.failed || 0;
+          if (doneEl) doneEl.innerText = data.queues.processed || 0;
+        }
+        renderSwimlanesFromPayload(data);
+        if (btn) {
+          btn.style.opacity = '1';
+          btn.innerText = '🔄 Refresh Pulse';
+        }
+      })
+      .catch(function(err) {
+        console.error('Refresh error:', err);
+        if (btn) {
+          btn.style.opacity = '1';
+          btn.innerText = '🔄 Refresh Pulse';
+        }
+      });
+  }
+
   (function() {
     var source = new EventSource('/live/stream');
     var sseBadge = document.getElementById('sse-badge');
@@ -493,6 +711,8 @@
           if (failEl) failEl.innerText = data.queues.failed || 0;
           if (doneEl) doneEl.innerText = data.queues.processed || 0;
         }
+
+        renderSwimlanesFromPayload(data);
 
         if (data.quota && data.quota.in_cooldown) {
           var pill = document.getElementById('quota-status-pill');

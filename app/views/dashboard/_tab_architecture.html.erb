@@ -19,7 +19,7 @@
           <li>Rails 8.1 standalone service at high port 32000.</li>
           <li>Nginx reverse proxy with TLS (mkcert) and HTTP/2.</li>
           <li>Launchd daemon: <code>com.just3ws.media-pipeline</code>.</li>
-          <li>PostgreSQL 16 multi-db: primary app and dedicated queue.</li>
+          <li>PostgreSQL <%= ActiveRecord::Base.connection.database_version.to_s.slice(0, 2) rescue "18" %> multi-db: primary app and dedicated queue.</li>
         </ul>
       </div>
 

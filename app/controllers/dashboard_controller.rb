@@ -7,6 +7,19 @@ class DashboardController < ApplicationController
     @recent_assets = MediaAsset.order(updated_at: :desc).limit(25)
     @catalog_assets = MediaAsset.includes(:media_target).order(recorded_at: :desc, updated_at: :desc).limit(256)
 
+    # Configuration-Driven Pipeline & Swimlane Contexts
+    @pipeline_config = PipelineConfigService.pipeline
+    @pipeline_stages = PipelineConfigService.stages
+    @swimlanes = PipelineConfigService.swimlanes
+    @quota_config = PipelineConfigService.quota
+    @queue_items = {
+      pending: PipelineStatusService.pending_card_payloads,
+      processing: PipelineStatusService.processing_card_payloads,
+      processed: PipelineStatusService.processed_card_payloads,
+      blocked: PipelineStatusService.blocked_card_payloads,
+      failed: PipelineStatusService.failed_card_payloads
+    }
+
     # Analytics & Distributions
     @assets_by_target = @targets.to_h { |t| [t.series_name, t.media_assets.size] }
     @sync_distribution = MediaAsset.group(:sync_state).count
