@@ -97,6 +97,95 @@
     if (viewport) viewport.scrollTop = 0;
   }
 
+  // =========================================================================
+  // QUEUE EXECUTION TARGET FILTERING
+  // =========================================================================
+  function filterExecutionsByTarget(slug, btn) {
+    var buttons = document.querySelectorAll('.funnel-filter-btn');
+    buttons.forEach(function(b) {
+      b.style.background = '#f1f5f9';
+      b.style.color = '#475569';
+      b.style.border = '1px solid #cbd5e1';
+      b.style.fontWeight = '600';
+    });
+    if (btn) {
+      btn.style.background = '#0f766e';
+      btn.style.color = '#ffffff';
+      btn.style.border = 'none';
+      btn.style.fontWeight = '700';
+    }
+
+    var rows = document.querySelectorAll('#assets-table-body tr');
+    rows.forEach(function(row) {
+      var rowSlug = row.getAttribute('data-target-slug');
+      if (slug === 'all' || rowSlug === slug) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  // =========================================================================
+  // INTERACTIVE QUOTA BUDGET CALCULATOR
+  // =========================================================================
+  function calculateQuotaBudget() {
+    var uploadsInput = document.getElementById('quota-calc-uploads');
+    var captionsInput = document.getElementById('quota-calc-captions');
+    var updatesInput = document.getElementById('quota-calc-updates');
+
+    if (!uploadsInput || !captionsInput || !updatesInput) return;
+
+    var uploads = parseInt(uploadsInput.value, 10) || 0;
+    var captions = parseInt(captionsInput.value, 10) || 0;
+    var updates = parseInt(updatesInput.value, 10) || 0;
+
+    var total = (uploads * 1600) + (captions * 50) + (updates * 50);
+    var pool = 10000;
+    var pct = Math.min(100, Math.max(0, (total / pool) * 100));
+
+    var totalEl = document.getElementById('quota-calc-total-units');
+    var pctEl = document.getElementById('quota-calc-percent-used');
+    var barEl = document.getElementById('quota-calc-progress-bar');
+    var recEl = document.getElementById('quota-calc-recommendation');
+
+    if (totalEl) totalEl.innerText = total.toLocaleString() + ' units';
+    if (pctEl) {
+      pctEl.innerText = ((total / pool) * 100).toFixed(1) + '% of pool';
+      if (total > pool) {
+        pctEl.style.color = '#dc2626';
+      } else if (total > 8000) {
+        pctEl.style.color = '#d97706';
+      } else {
+        pctEl.style.color = '#16a34a';
+      }
+    }
+
+    if (barEl) {
+      barEl.style.width = pct + '%';
+      if (total > pool) {
+        barEl.style.background = '#dc2626';
+      } else if (total > 8000) {
+        barEl.style.background = '#d97706';
+      } else {
+        barEl.style.background = '#0f766e';
+      }
+    }
+
+    if (recEl) {
+      if (total > pool) {
+        recEl.innerText = 'Exceeds daily 10,000 quota pool. Will trigger YouTube 403 quotaExceeded error.';
+        recEl.style.color = '#dc2626';
+      } else if (total > 8000) {
+        recEl.innerText = 'Approaching quota exhaustion (>=80%). Consider staggering batch across multiple days.';
+        recEl.style.color = '#d97706';
+      } else {
+        recEl.innerText = 'Safe to execute in single batch today.';
+        recEl.style.color = '#16a34a';
+      }
+    }
+  }
+
   function loadTeleprompterAsset(assetId) {
     if (!assetId) return;
     fetch('/media_assets/' + assetId + '.json')
@@ -552,5 +641,6 @@
 
   window.addEventListener('DOMContentLoaded', function() {
     initSpatialMap();
+    calculateQuotaBudget();
   });
 </script>

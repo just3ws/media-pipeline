@@ -63,6 +63,62 @@
     </div>
   </div>
 
+  <!-- Interactive Quota Budgeting Calculator -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a;">Interactive API Quota Budgeting Calculator</h3>
+        <p style="font-size: 0.85rem; color: #64748b; margin: 0.25rem 0 0 0;">
+          Simulate planned batch updates against your daily 10,000 unit Google Cloud quota pool before triggering ingestion or publishing.
+        </p>
+      </div>
+      <span style="background: #f1f5f9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px;">
+        Daily Limit: 10,000 Units
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+      <div>
+        <label for="quota-calc-uploads" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
+          New Video Uploads (1,600 units each):
+        </label>
+        <input type="number" id="quota-calc-uploads" value="2" min="0" max="10" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+      </div>
+
+      <div>
+        <label for="quota-calc-captions" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
+          Caption Track Uploads (50 units each):
+        </label>
+        <input type="number" id="quota-calc-captions" value="10" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+      </div>
+
+      <div>
+        <label for="quota-calc-updates" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
+          Playlist / Metadata Updates (50 units each):
+        </label>
+        <input type="number" id="quota-calc-updates" value="15" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+      </div>
+    </div>
+
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+        <span style="font-size: 0.85rem; font-weight: 600; color: #334155;">Estimated Quota Burn:</span>
+        <strong id="quota-calc-total-units" style="color: #0f172a; font-size: 1.15rem; font-weight: 800;">4,450 units</strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">
+        <span>Daily Budget Share:</span>
+        <strong id="quota-calc-percent-used" style="color: #16a34a; font-weight: 700;">44.5% of pool</strong>
+      </div>
+      <div style="height: 8px; background: #e2e8f0; border-radius: 9999px; overflow: hidden;">
+        <div id="quota-calc-progress-bar" style="width: 44.5%; height: 100%; background: #0f766e; transition: width 0.2s ease;"></div>
+      </div>
+    </div>
+
+    <div id="quota-calc-recommendation" style="font-size: 0.85rem; color: #16a34a; font-weight: 700;">
+      Safe to execute in single batch today.
+    </div>
+  </div>
+
   <!-- Actionable Non-Compliant Items -->
   <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
     <h3 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0 0 1rem 0;">Flagged Audit Exceptions</h3>

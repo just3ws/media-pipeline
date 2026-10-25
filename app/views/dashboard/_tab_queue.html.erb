@@ -123,11 +123,23 @@
 
   <!-- Recent Executions -->
   <div>
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
       <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #0f172a;">Recent Pipeline Executions</h2>
-      <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.85rem; color: #2563eb; text-decoration: underline; font-weight: 600;">
-        Open Mission Control Queue &rarr;
-      </a>
+
+      <!-- Target Series Filter Buttons -->
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;">
+        <button type="button" class="funnel-filter-btn active" onclick="filterExecutionsByTarget('all', this)" style="background: #0f766e; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 4px; cursor: pointer;">
+          All Targets
+        </button>
+        <% @targets.each do |target| %>
+          <button type="button" class="funnel-filter-btn" onclick="filterExecutionsByTarget('<%= target.slug %>', this)" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 0.78rem; font-weight: 600; padding: 0.35rem 0.75rem; border-radius: 4px; cursor: pointer;">
+            <%= target.series_name %>
+          </button>
+        <% end %>
+        <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.85rem; color: #2563eb; text-decoration: underline; font-weight: 600; margin-left: 0.5rem;">
+          Mission Control Jobs &rarr;
+        </a>
+      </div>
     </div>
 
     <% if @recent_assets.any? %>
@@ -145,7 +157,7 @@
           </thead>
           <tbody id="assets-table-body">
             <% @recent_assets.each do |asset| %>
-              <tr style="border-bottom: 1px solid #f1f5f9;">
+              <tr style="border-bottom: 1px solid #f1f5f9;" data-target-slug="<%= asset.media_target&.slug %>">
                 <td style="padding: 0.85rem 1rem; font-weight: 500; color: #0f172a; max-width: 320px;">
                   <div><%= link_to (asset.title.presence || asset.filename), media_asset_path(asset), style: "color: #0f172a; text-decoration: none; font-weight: 600;" %></div>
                   <% if asset.error_message.present? %>
