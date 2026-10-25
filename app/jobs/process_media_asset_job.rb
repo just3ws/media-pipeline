@@ -310,33 +310,34 @@ class ProcessMediaAssetJob < ApplicationJob
     end
 
     retries = 0
-    max_retries = 8
+    max_retries = 30
+    last_size = File.exist?(dest_path) ? File.size(dest_path) : 0
 
-    # Stream virtual file in 64 KB user-space chunks with seek resumption to handle APFS FileProvider faults
+    # Stream virtual file in 1 MB chunks with seek resumption to handle APFS FileProvider faults
     while (current_size = File.exist?(dest_path) ? File.size(dest_path) : 0) < target_size
+      if current_size > last_size
+        retries = 0
+        last_size = current_size
+      end
+
       begin
         File.open(source_path, "rb") do |src|
           src.seek(current_size)
           File.open(dest_path, "ab") do |dst|
-            while (chunk = src.read(64 * 1024))
+            while (chunk = src.read(1024 * 1024))
               dst.write(chunk)
             end
           end
         end
       rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
         retries += 1
-        # Attempt kernel-level copy via system cat to trigger macOS FileProvider materialization
-        if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
-          return dest_path
-        end
-
         if retries <= max_retries
-          Rails.logger.warn("stage_working_file: APFS dataless fault on #{File.basename(source_path)} at #{File.size(dest_path)}/#{target_size} bytes. Retrying after 2s pause (#{retries}/#{max_retries}).")
-          sleep 2
+          Rails.logger.warn("stage_working_file: APFS dataless pause on #{File.basename(source_path)} at #{File.exist?(dest_path) ? File.size(dest_path) : 0}/#{target_size} bytes. Pausing 3s for CloudStorage download (#{retries}/#{max_retries}).")
+          sleep 3
           next
         else
           FileUtils.rm_f(dest_path) if File.exist?(dest_path)
-          raise "Cloud storage file streaming error after #{max_retries} retries: #{e.message}. Deferring."
+          raise "Cloud storage file streaming error after #{max_retries} attempts: #{e.message}. Deferring."
         end
       end
     end
