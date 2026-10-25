@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "media-pipeline": {
+      "command": "ruby",
+      "args": [
+        "bin/mcp_server.rb"
+      ],
+      "description": "Model Context Protocol (MCP) server exposing real-time media pipeline status, asset lifecycle query, and queue scanning."
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--no-usage-statistics",
+        "--viewport",
+        "1440x900"
+      ],
+      "description": "Chrome DevTools MCP server for browser automation, DOM and accessibility snapshots, network telemetry, and performance profiling."
+    }
+  }
+}

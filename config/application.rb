@@ -47,7 +47,8 @@ module MediaPipeline
       end
 
       {
-        time: event.time,
+        type: "request",
+        time: Time.now.utc.iso8601,
         remote_ip: event.payload[:remote_ip],
         user_agent: event.payload[:user_agent]
       }.merge(trace_context)

@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# bin/mp-service: macOS launchd service lifecycle management and diagnostics for media-pipeline
+set -euo pipefail
+
+SERVICE_NAME="com.just3ws.media-pipeline"
+PORT="32000"
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+PLIST_SRC="$REPO_DIR/config/$SERVICE_NAME.plist"
+USER_LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
+PLIST_DEST="$USER_LAUNCH_AGENTS/$SERVICE_NAME.plist"
+LOG_DIR="$HOME/.local/state/just3ws"
+LOG_FILE="$LOG_DIR/media_pipeline_server.log"
+HEALTH_URL="http://127.0.0.1:$PORT/up"
+STATUS_URL="http://127.0.0.1:$PORT/api/status"
+
+show_help() {
+  cat <<EOF
+Usage: mp service <command> [options]
+
+macOS launchd service management and health diagnostics for media-pipeline.
+
+Commands:
+  status        Check launchd registration, PID, port binding, and /up health
+  restart       Clean restart via launchctl kickstart -k
+  start         Load and start service in launchd
+  stop          Unload and stop service in launchd
+  logs          Inspect or follow server log (~/.local/state/just3ws)
+  doctor        Comprehensive diagnostics and actionable recovery recommendations
+  install       Install and bootstrap canonical plist into ~/Library/LaunchAgents
+  uninstall     Stop and remove plist from launchd
+
+Options:
+  -h, --help    Show this help message
+
+Log options (mp service logs):
+  -f            Follow log stream in real time
+  -n <lines>    Number of lines to view (default: 25)
+  --tsv         Filter for tab-separated structured wide log records
+  --errors      Filter for errors, exceptions, and failures
+
+Examples:
+  mp service status
+  mp service restart
+  mp service logs -f
+  mp service doctor
+EOF
+}
+
+get_uid() {
+  id -u
+}
+
+check_status() {
+  echo "=== media-pipeline Service Status ==="
+  local user_id
+  user_id="$(get_uid)"
+  local launch_info
+  launch_info="$(launchctl list "$SERVICE_NAME" 2>/dev/null || true)"
+
+  if [[ -n "$launch_info" ]]; then
+    local pid
+    pid="$(echo "$launch_info" | grep -E '^\s*"PID"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
+    local last_exit
+    last_exit="$(echo "$launch_info" | grep -E '^\s*"LastExitStatus"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
+
+    if [[ -n "$pid" && "$pid" != "0" ]]; then
+      echo "Launchd State:    ACTIVE (PID: $pid)"
+    else
+      echo "Launchd State:    LOADED (Not running, LastExitStatus: ${last_exit:-0})"
+    fi
+  else
+    echo "Launchd State:    NOT LOADED"
+  fi
+
+  # Port check
+  local port_pid
+  port_pid="$(lsof -ti tcp:"$PORT" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ' | xargs || true)"
+  if [[ -n "$port_pid" ]]; then
+    echo "Port $PORT:        LISTENING (PID: $port_pid)"
+  else
+    echo "Port $PORT:        NOT LISTENING"
+  fi
+
+  # HTTP Health check
+  local http_status
+  http_status="$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 "$HEALTH_URL" 2>/dev/null || echo "000")"
+  if [[ "$http_status" == "200" ]]; then
+    echo "Health /up:       200 OK (Healthy)"
+  else
+    echo "Health /up:       HTTP $http_status (Unreachable or starting)"
+  fi
+
+  # Log status
+  if [[ -f "$LOG_FILE" ]]; then
+    local log_size
+    log_size="$(du -h "$LOG_FILE" | awk '{print $1}')"
+    echo "Active Log:       $LOG_FILE ($log_size)"
+  else
+    echo "Active Log:       Missing ($LOG_FILE)"
+  fi
+}
+
+start_service() {
+  mkdir -p "$LOG_DIR"
+  if [[ ! -f "$PLIST_DEST" ]]; then
+    echo "Installing plist to $PLIST_DEST..."
+    install_service
+  fi
+
+  echo "Starting $SERVICE_NAME..."
+  local user_id
+  user_id="$(get_uid)"
+  launchctl bootstrap "gui/$user_id" "$PLIST_DEST" 2>/dev/null || launchctl load "$PLIST_DEST" 2>/dev/null || true
+  sleep 2
+  check_status
+}
+
+stop_service() {
+  echo "Stopping $SERVICE_NAME..."
+  local user_id
+  user_id="$(get_uid)"
+  launchctl bootout "gui/$user_id/$SERVICE_NAME" 2>/dev/null || launchctl unload "$PLIST_DEST" 2>/dev/null || true
+  sleep 1
+  echo "Stopped."
+}
+
+restart_service() {
+  echo "Restarting $SERVICE_NAME..."
+  local user_id
+  user_id="$(get_uid)"
+  if launchctl list "$SERVICE_NAME" >/dev/null 2>&1; then
+    launchctl kickstart -k "gui/$user_id/$SERVICE_NAME"
+  else
+    start_service
+    return
+  fi
+
+  echo -n "Waiting for $HEALTH_URL..."
+  for _ in {1..15}; do
+    if curl -s --max-time 1 "$HEALTH_URL" >/dev/null 2>&1; then
+      echo " Healthy!"
+      check_status
+      return 0
+    fi
+    echo -n "."
+    sleep 1
+  done
+  echo " Service restarted, but health check timed out. Run 'mp service doctor' for details."
+}
+
+show_logs() {
+  if [[ ! -f "$LOG_FILE" ]]; then
+    echo "Log file not found: $LOG_FILE" >&2
+    exit 1
+  fi
+
+  local lines=25
+  local follow=false
+  local filter_tsv=false
+  local filter_errors=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -f)
+        follow=true
+        shift
+        ;;
+      -n)
+        lines="$2"
+        shift 2
+        ;;
+      --tsv)
+        filter_tsv=true
+        shift
+        ;;
+      --errors)
+        filter_errors=true
+        shift
+        ;;
+      *)
+        shift
+        ;;
+    esac
+  done
+
+  if [[ "$follow" == true ]]; then
+    if [[ "$filter_tsv" == true ]]; then
+      tail -f -n "$lines" "$LOG_FILE" | grep --line-buffered -E $'^(method:|type:)'
+    elif [[ "$filter_errors" == true ]]; then
+      tail -f -n "$lines" "$LOG_FILE" | grep --line-buffered -i -E '(error|fatal|exception|failed)'
+    else
+      tail -f -n "$lines" "$LOG_FILE"
+    fi
+  else
+    if [[ "$filter_tsv" == true ]]; then
+      tail -n "$lines" "$LOG_FILE" | grep -E $'^(method:|type:)' || true
+    elif [[ "$filter_errors" == true ]]; then
+      tail -n "$lines" "$LOG_FILE" | grep -i -E '(error|fatal|exception|failed)' || true
+    else
+      tail -n "$lines" "$LOG_FILE"
+    fi
+  fi
+}
+
+run_doctor() {
+  echo "=== media-pipeline Service Doctor ==="
+  local warnings=0
+  local errors=0
+
+  # 1. Plist presence
+  if [[ -f "$PLIST_DEST" ]]; then
+    echo "[PASS] Plist installed at $PLIST_DEST"
+  else
+    echo "[FAIL] Plist missing from $PLIST_DEST"
+    echo "       Remedy: run 'mp service install'"
+    errors=$((errors + 1))
+  fi
+
+  # 2. Plist lint
+  if [[ -f "$PLIST_DEST" ]]; then
+    if plutil -lint "$PLIST_DEST" >/dev/null 2>&1; then
+      echo "[PASS] Plist syntax valid XML"
+    else
+      echo "[FAIL] Plist syntax invalid"
+      errors=$((errors + 1))
+    fi
+  fi
+
+  # 3. Ruby / mise shim
+  local ruby_shim="/Users/mike/.local/share/mise/shims/bundle"
+  if [[ -x "$ruby_shim" ]]; then
+    echo "[PASS] Mise bundle shim executable at $ruby_shim"
+  else
+    echo "[FAIL] Mise bundle shim missing or not executable: $ruby_shim"
+    errors=$((errors + 1))
+  fi
+
+  # 4. Working directory
+  if [[ -d "$REPO_DIR" && -f "$REPO_DIR/Gemfile" ]]; then
+    echo "[PASS] Working directory valid: $REPO_DIR"
+  else
+    echo "[FAIL] Working directory invalid: $REPO_DIR"
+    errors=$((errors + 1))
+  fi
+
+  # 5. PostgreSQL connection
+  if nc -z 127.0.0.1 5432 2>/dev/null; then
+    echo "[PASS] PostgreSQL 18 reachable on port 5432"
+  else
+    echo "[WARN] PostgreSQL not responding on 127.0.0.1:5432"
+    echo "       Remedy: run 'brew services start postgresql@18'"
+    warnings=$((warnings + 1))
+  fi
+
+  # 6. OTel Collector connection
+  if nc -z 127.0.0.1 4318 2>/dev/null; then
+    echo "[PASS] OpenTelemetry collector reachable on port 4318"
+  else
+    echo "[WARN] OTel collector not responding on 127.0.0.1:4318 (telemetry buffered/dropped)"
+    echo "       Remedy: run 'zsvc start otel'"
+    warnings=$((warnings + 1))
+  fi
+
+  # 7. Log directory and disk space
+  if [[ -d "$LOG_DIR" ]]; then
+    local free_kb
+    free_kb="$(df -k "$LOG_DIR" | awk 'NR==2 {print $4}')"
+    local free_gb=$((free_kb / 1024 / 1024))
+    if [[ $free_gb -ge 5 ]]; then
+      echo "[PASS] Log directory writable, free disk: ${free_gb}GB"
+    else
+      echo "[WARN] Low disk space in $LOG_DIR: ${free_gb}GB remaining"
+      echo "       Remedy: run 'log-rotate' or reclaim disk"
+      warnings=$((warnings + 1))
+    fi
+  else
+    echo "[FAIL] Log directory missing: $LOG_DIR"
+    echo "       Remedy: run 'mkdir -p $LOG_DIR'"
+    errors=$((errors + 1))
+  fi
+
+  # 8. Port status
+  local port_pid
+  port_pid="$(lsof -ti tcp:"$PORT" -sTCP:LISTEN 2>/dev/null | tr '\n' ' ' | xargs || true)"
+  if [[ -n "$port_pid" ]]; then
+    echo "[PASS] Port $PORT bound by PID: $port_pid"
+  else
+    echo "[WARN] Port $PORT not currently listening"
+    warnings=$((warnings + 1))
+  fi
+
+  # 9. Launchd LastExitStatus interpretation
+  local launch_info
+  launch_info="$(launchctl list "$SERVICE_NAME" 2>/dev/null || true)"
+  if [[ -n "$launch_info" ]]; then
+    local last_exit
+    last_exit="$(echo "$launch_info" | grep -E '^\s*"LastExitStatus"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
+    if [[ "$last_exit" == "0" || -z "$last_exit" ]]; then
+      echo "[PASS] Last launchd exit status: 0 (Clean)"
+    elif [[ "$last_exit" == "9" ]]; then
+      echo "[PASS] Last launchd exit status: 9 (SIGKILL: expected after launchctl kickstart -k)"
+    elif [[ "$last_exit" == "78" ]]; then
+      echo "[FAIL] Last launchd exit status: 78 (EX_CONFIG: permission denied, missing file or directory)"
+      echo "       Check working directory, log directory, or mise ruby shim permissions."
+      errors=$((errors + 1))
+    elif [[ "$last_exit" == "1" ]]; then
+      echo "[FAIL] Last launchd exit status: 1 (Process crashed or exited with error)"
+      echo "       Inspect recent log errors: 'mp service logs --errors'"
+      errors=$((errors + 1))
+    else
+      echo "[WARN] Last launchd exit status: $last_exit"
+      warnings=$((warnings + 1))
+    fi
+  fi
+
+  echo "-----------------------------------"
+  echo "Diagnostics complete: $errors error(s), $warnings warning(s)."
+  if [[ $errors -eq 0 && $warnings -eq 0 ]]; then
+    echo "System is 100% healthy."
+  fi
+}
+
+install_service() {
+  mkdir -p "$USER_LAUNCH_AGENTS" "$LOG_DIR"
+  cp "$PLIST_SRC" "$PLIST_DEST"
+  chmod 644 "$PLIST_DEST"
+  echo "Installed $PLIST_DEST"
+  local user_id
+  user_id="$(get_uid)"
+  launchctl bootstrap "gui/$user_id" "$PLIST_DEST" 2>/dev/null || launchctl load "$PLIST_DEST" 2>/dev/null || true
+  echo "Service bootstrapped into launchd."
+}
+
+uninstall_service() {
+  local user_id
+  user_id="$(get_uid)"
+  launchctl bootout "gui/$user_id/$SERVICE_NAME" 2>/dev/null || launchctl unload "$PLIST_DEST" 2>/dev/null || true
+  rm -f "$PLIST_DEST"
+  echo "Uninstalled $SERVICE_NAME from launchd."
+}
+
+cmd="${1:-status}"
+shift || true
+
+case "$cmd" in
+  status)
+    check_status
+    ;;
+  restart)
+    restart_service
+    ;;
+  start)
+    start_service
+    ;;
+  stop)
+    stop_service
+    ;;
+  logs)
+    show_logs "$@"
+    ;;
+  doctor)
+    run_doctor
+    ;;
+  install)
+    install_service
+    ;;
+  uninstall)
+    uninstall_service
+    ;;
+  -h|--help)
+    show_help
+    ;;
+  *)
+    echo "mp service: unknown command '$cmd'. Run 'mp service --help' for usage." >&2
+    exit 1
+    ;;
+esac

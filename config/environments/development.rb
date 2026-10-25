@@ -46,42 +46,27 @@ Rails.application.configure do
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 
-  # Correlate logs with OpenTelemetry trace_id and span_id
-  config.log_tags = [
-    :request_id,
-    ->(_req) {
-      span = OpenTelemetry::Trace.current_span
-      if span&.context&.valid?
-        "trace_id=#{span.context.hex_trace_id} span_id=#{span.context.hex_span_id}"
-      else
-        "untraced"
-      end
-    }
-  ]
+  # Pure structured LTSV wide logs: Lograge and ApplicationJob emit single-line
+  # tab-separated records with embedded trace_id and span_id. Leave log_tags empty
+  # so records begin cleanly at column 1 without bracketed prefixing.
+  config.log_level = :info
+  config.log_tags = []
 
   # Raise an error on page load if there are pending migrations.
   config.active_record.migration_error = :page_load
 
-  # Highlight code that triggered database queries in logs.
-  config.active_record.verbose_query_logs = true
-
-  # Append comments with runtime information tags to SQL queries in logs.
+  # Pure structured wide logs: suppress verbose query and enqueue noise
+  config.active_record.logger = nil
+  config.active_record.verbose_query_logs = false
   config.active_record.query_log_tags_enabled = false
-
-  # Highlight code that enqueued background job in logs.
-  config.active_job.verbose_enqueue_logs = true
-
-  # Highlight code that triggered redirect in logs.
+  config.active_job.verbose_enqueue_logs = false
   config.action_dispatch.verbose_redirect_logs = true
 
   # Suppress logger output for asset requests.
   config.assets.quiet = true
 
-  # Raises error for missing translations.
-  # config.i18n.raise_on_missing_translations = true
-
-  # Annotate rendered view with file names.
-  config.action_view.annotate_rendered_view_with_filenames = true
+  # Disable filename annotations in views to keep HTML clean
+  config.action_view.annotate_rendered_view_with_filenames = false
 
   # Uncomment if you wish to allow Action Cable access from any origin.
   # config.action_cable.disable_request_forgery_protection = true

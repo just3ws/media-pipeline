@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# bin/mp-devtools: Chrome DevTools MCP automation and debugging helper for media-pipeline
+set -euo pipefail
+
+DEFAULT_URL="https://media-pipeline.localhost"
+DEBUG_PORT="9222"
+
+show_help() {
+  cat <<EOF
+Usage: mp devtools <command> [options]
+
+Chrome DevTools MCP integration and browser debugging helper.
+
+Commands:
+  test          Verify chrome-devtools-mcp package and CLI availability
+  launch        Launch Google Chrome with remote debugging on port $DEBUG_PORT
+  audit [url]   Print Chrome DevTools inspection workflow and endpoints (default: $DEFAULT_URL)
+  config        Display MCP server JSON configuration for Antigravity and Claude
+
+Options:
+  -h, --help    Show this help message
+
+Examples:
+  mp devtools test
+  mp devtools launch
+  mp devtools audit
+  mp devtools config
+EOF
+}
+
+cmd_test() {
+  echo "Checking chrome-devtools-mcp installation via npx..."
+  if npx -y chrome-devtools-mcp@latest --version; then
+    echo "[PASS] chrome-devtools-mcp is ready."
+  else
+    echo "[FAIL] Could not execute chrome-devtools-mcp via npx." >&2
+    exit 1
+  fi
+}
+
+cmd_launch() {
+  local port="${1:-$DEBUG_PORT}"
+  echo "Launching Google Chrome with remote debugging on port $port..."
+  if [[ "$OSTYPE" == "darwin"* ]]; then
+    if open -a "Google Chrome" --args --remote-debugging-port="$port" "$DEFAULT_URL"; then
+      echo "Chrome launched. DevTools remote debugging listening on http://127.0.0.1:$port"
+    else
+      echo "Failed to launch Google Chrome on macOS." >&2
+      exit 1
+    fi
+  else
+    google-chrome --remote-debugging-port="$port" "$DEFAULT_URL" &
+  fi
+}
+
+cmd_audit() {
+  local target_url="${1:-$DEFAULT_URL}"
+  cat <<EOF
+=== Chrome DevTools MCP Inspection Workflow ===
+
+Target URL: $target_url
+
+1. Connect to active browser:
+   npx chrome-devtools-mcp@latest --browserUrl http://127.0.0.1:$DEBUG_PORT
+
+2. Or launch isolated headless/headed automation:
+   npx chrome-devtools-mcp@latest --viewport 1440x900 --no-usage-statistics
+
+3. DevTools Capabilities available via MCP:
+   - take_snapshot: Capture accessibility tree with element UIDs
+   - take_screenshot: Capture full-page or element visual state
+   - evaluate_script: Execute client-side JavaScript expressions
+   - navigate_page: Navigate to tabs, URLs, and view transitions
+   - performance_trace: Audit Core Web Vitals (LCP, CLS, INP)
+   - list_network_requests: Inspect fetch and SSE pulse network events
+
+4. Media Pipeline Endpoints for DevTools Verification:
+   - Cockpit:      $target_url/
+   - Status API:   $target_url/api/status
+   - Live SSE:     $target_url/live/stream
+   - Health Check: $target_url/up
+   - PgHero:       $target_url/pghero
+   - Mission Ctrl: $target_url/jobs
+EOF
+}
+
+cmd_config() {
+  cat <<EOF
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--no-usage-statistics",
+        "--viewport",
+        "1440x900"
+      ],
+      "description": "Chrome DevTools MCP server for browser automation, DOM and accessibility snapshots, network telemetry, and performance profiling."
+    }
+  }
+}
+EOF
+}
+
+cmd="${1:-audit}"
+shift || true
+
+case "$cmd" in
+  test)
+    cmd_test
+    ;;
+  launch)
+    cmd_launch "${1:-}"
+    ;;
+  audit)
+    cmd_audit "${1:-}"
+    ;;
+  config)
+    cmd_config
+    ;;
+  -h|--help)
+    show_help
+    ;;
+  *)
+    echo "mp devtools: unknown command '$cmd'. Run 'mp devtools --help' for usage." >&2
+    exit 1
+    ;;
+esac

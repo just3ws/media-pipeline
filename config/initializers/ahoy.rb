@@ -23,3 +23,7 @@ end
 Ahoy.api = true
 Ahoy.server_side_visits = :when_needed
 Ahoy.geocode = false
+
+Rails.application.config.after_initialize do
+  Ahoy.logger = nil
+end

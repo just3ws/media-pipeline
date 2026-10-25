@@ -14,12 +14,14 @@ Usage: mp <command> [options]
 Media Publication Pipeline (mp) management CLI.
 
 Commands:
+  service      Manage launchd service lifecycle (status, restart, start, stop, logs, doctor)
   status       Display real-time queue metrics, worker status, and quota
   assets       Query, inspect, and export media assets in TSV or JSON format
   scan         Trigger an immediate scan of Maildir ingress queues
   sync         Synchronize series targets from canonical config or just3ws.localhost
   backup       Create or list timestamped database backups
   mcp          Run the Model Context Protocol stdio server
+  devtools     Chrome DevTools MCP integration, remote debugging, and browser automation
   swiftbar     Output formatted pulse data for macOS SwiftBar menu bar
   verify       Run quality gates, security audits, and static analysis
 
@@ -51,6 +53,17 @@ case "$1" in
   -v|--version)
     echo "mp version $VERSION"
     exit 0
+    ;;
+  svc)
+    shift
+    exec "$BIN_DIR/mp-service" "$@"
+    ;;
+  restart|start|stop|doctor)
+    exec "$BIN_DIR/mp-service" "$@"
+    ;;
+  logs)
+    shift
+    exec "$BIN_DIR/mp-service" logs "$@"
     ;;
   *)
     cmd="mp-$1"
