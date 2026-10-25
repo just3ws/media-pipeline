@@ -149,6 +149,9 @@ class ProcessMediaAssetJob < ApplicationJob
 
       asset.update!(status: :processed)
       asset.record_event!("completed", from_status: "processing", to_status: "processed")
+
+      # Trigger next queue scan asynchronously after brief delay to release concurrency lock
+      ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
     end
   rescue YoutubeClient::QuotaExceededError => e
     YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
