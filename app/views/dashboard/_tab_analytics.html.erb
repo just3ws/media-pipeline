@@ -1,0 +1,48 @@
+<section id="tab-pane-analytics" class="yt-tab-pane" style="display: none;" aria-label="YouTube Analytics and Corpus Intelligence">
+  <!-- Visual Analytics Charts -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h3 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Catalog Distribution by Series</h3>
+      <%= pie_chart @assets_by_target, donut: true, height: "220px", legend: "bottom", colors: ["#2563eb", "#0f766e", "#b45309", "#7c3aed", "#64748b"] %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h3 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Remote Sync State Distribution</h3>
+      <%= bar_chart @sync_distribution, height: "220px", colors: ["#16a34a", "#b45309", "#dc2626"] %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h3 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Historical Recording Timeline</h3>
+      <%= area_chart @recording_timeline, height: "220px", xtitle: "Recorded Date", ytitle: "Assets", colors: ["#0284c7"] %>
+    </div>
+  </div>
+
+  <!-- Corpus Intelligence Full-Text Search -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Corpus Intelligence Transcript Search</h3>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+          Search across <%= @total_transcripts %> full-text transcripts from 2008 to present for concepts, spoken quotes, and engineering lessons.
+        </p>
+      </div>
+
+      <div style="font-size: 0.82rem; font-weight: 700; color: #166534; background: #dcfce7; padding: 0.35rem 0.75rem; border-radius: 9999px;">
+        <%= @total_transcripts %> Transcripts Indexed
+      </div>
+    </div>
+
+    <!-- Search Input -->
+    <div style="margin-bottom: 1.5rem;">
+      <input type="search" id="transcript-search-input" placeholder="Search spoken quotes (e.g., 'psychological safety', 'legacy', 'refactoring', 'architecture')..." onkeydown="handleTranscriptSearch(event)" autocomplete="off" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.65rem 0.85rem; font-size: 0.9rem; box-sizing: border-box;" aria-label="Search video transcripts">
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.35rem;">Press Enter to search database transcripts via PostgreSQL.</div>
+    </div>
+
+    <!-- Search Results Placeholder / Area -->
+    <div id="transcript-results-area" style="font-size: 0.88rem; color: #475569;">
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 2rem; text-align: center; color: #64748b;">
+        Type a keyword or phrase above and press Enter to query spoken transcripts across all 256 archive assets.
+      </div>
+    </div>
+  </div>
+</section>

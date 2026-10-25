@@ -1,0 +1,196 @@
+<section id="tab-pane-queue" class="yt-tab-pane" style="display: block;" aria-label="Live Ingress and Publishing Funnel">
+  <!-- Ingress Guide Banner -->
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 6px; padding: 0.85rem 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: #334155;">
+    <div>
+      <strong style="color: #0f172a;">Ingress Workflow:</strong>
+      Drop recordings into <code>~/.local/var/media_intake/&lt;target&gt;/pending/</code> or Google Drive. Workers auto-detect media every 2 minutes with a strict 1-item WIP limit.
+    </div>
+    <div style="display: flex; gap: 0.75rem;">
+      <a href="/api/status" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">JSON Status</a>
+      <span style="color: #cbd5e1;" aria-hidden="true">|</span>
+      <a href="/openapi.yaml" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">OpenAPI 3.1</a>
+    </div>
+  </div>
+
+  <!-- Live Pulse Metric Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;" aria-label="Pipeline Queue Metrics">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Pending Ingress</div>
+      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;" aria-live="polite"><%= @counts["pending"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting worker pickup</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">In-Flight Processing</div>
+      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;" aria-live="polite"><%= @counts["processing"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">WIP Limit: 1 active job</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Quota Blocked</div>
+      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;" aria-live="polite"><%= @counts["blocked"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Auto-resumes at 02:00 CT</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Failed / Redress</div>
+      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["failed"] || 0) > 0 ? "#dc2626" : "#475569" %>;" aria-live="polite"><%= @counts["failed"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Actionable in Mission Control</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Processed &amp; Mirrored</div>
+      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;" aria-live="polite"><%= @counts["processed"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Live on YouTube &amp; Drive</div>
+    </div>
+  </div>
+
+  <!-- Operational Health & Subsystems -->
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Subsystems -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Subsystem Telemetry</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+        <div style="border: 1px solid #f1f5f9; background: #f8fafc; border-radius: 8px; padding: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+            <span style="font-weight: 600; font-size: 0.85rem;">Solid Queue</span>
+            <span style="font-size: 0.7rem; background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px;">ACTIVE (1 THREAD)</span>
+          </div>
+          <div style="font-size: 0.75rem; color: #475569;">Queue: <code>media_processing</code></div>
+          <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Concurrency lock: <code>media_processing_wip_single</code></div>
+        </div>
+
+        <div style="border: 1px solid #f1f5f9; background: #f8fafc; border-radius: 8px; padding: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+            <span style="font-weight: 600; font-size: 0.85rem;">OpenTelemetry</span>
+            <span style="font-size: 0.7rem; background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px;">ONLINE</span>
+          </div>
+          <div style="font-size: 0.75rem; color: #475569;">Port 4318 (OTLP gRPC/HTTP)</div>
+          <div style="margin-top: 0.35rem; font-size: 0.75rem; display: flex; gap: 0.5rem;">
+            <a href="http://127.0.0.1:16686" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline;">Jaeger (16686)</a>
+            <span style="color: #cbd5e1;" aria-hidden="true">|</span>
+            <a href="http://127.0.0.1:5080" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline;">OpenObserve</a>
+          </div>
+        </div>
+
+        <div style="border: 1px solid #f1f5f9; background: #f8fafc; border-radius: 8px; padding: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+            <span style="font-weight: 600; font-size: 0.85rem;">Disk Safety Floor</span>
+            <span style="font-size: 0.7rem; background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px;">10 GB HEADROOM</span>
+          </div>
+          <div style="font-size: 0.75rem; color: #475569;">Ephemeral staging in <code>tmp/staging/</code></div>
+          <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Automatic purge after upload</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- YouTube Quota Status -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">YouTube API Quota</h2>
+      <div style="border: 1px solid #f1f5f9; background: #f8fafc; border-radius: 8px; padding: 0.85rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <span style="font-weight: 600; font-size: 0.85rem;">Daily Unit Budget</span>
+          <span id="quota-status-pill" style="font-size: 0.7rem; background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px;">READY</span>
+        </div>
+        <div style="font-size: 0.78rem; color: #475569;">Budget: 10,000 units/day</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Upload cost: 1,600 units per video</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Reset boundary: 02:00 CT (00:00 PT)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Configured Targets -->
+  <div style="margin-bottom: 2rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Configured Series Targets</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+      <% @targets.each do |target| %>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem;">
+            <span style="font-weight: 700; font-size: 0.95rem; color: #0f172a;"><%= target.series_name %></span>
+            <span style="font-size: 0.7rem; background: #e0e7ff; color: #3730a3; padding: 0.15rem 0.4rem; border-radius: 4px; font-weight: 600;"><%= target.slug %></span>
+          </div>
+          <div style="font-size: 0.8rem; color: #475569; margin-bottom: 0.5rem;">
+            Playlist: <a href="https://www.youtube.com/playlist?list=<%= target.playlist_id %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline;"><%= target.playlist_id %></a>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #334155; border-top: 1px solid #f1f5f9; padding-top: 0.5rem;">
+            <span>Tracked Assets</span>
+            <strong><%= target.media_assets.count %></strong>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Recent Executions -->
+  <div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="font-size: 1.1rem; font-weight: 700; margin: 0; color: #0f172a;">Recent Pipeline Executions</h2>
+      <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.85rem; color: #2563eb; text-decoration: underline; font-weight: 600;">
+        Open Mission Control Queue &rarr;
+      </a>
+    </div>
+
+    <% if @recent_assets.any? %>
+      <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155;">Asset Title / File</th>
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155;">Target</th>
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155;">Status</th>
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155;">YouTube ID</th>
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155;">Last Updated</th>
+              <th scope="col" style="padding: 0.75rem 1rem; font-weight: 600; color: #334155; text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="assets-table-body">
+            <% @recent_assets.each do |asset| %>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 0.85rem 1rem; font-weight: 500; color: #0f172a; max-width: 320px;">
+                  <div><%= link_to (asset.title.presence || asset.filename), media_asset_path(asset), style: "color: #0f172a; text-decoration: none; font-weight: 600;" %></div>
+                  <% if asset.error_message.present? %>
+                    <div style="font-size: 0.75rem; color: #b91c1c; margin-top: 0.25rem; font-family: monospace; background: #fef2f2; padding: 0.25rem 0.4rem; border-radius: 4px;" role="alert">
+                      <%= asset.error_message.truncate(140) %>
+                    </div>
+                  <% end %>
+                </td>
+                <td style="padding: 0.85rem 1rem; color: #475569;">
+                  <span style="font-size: 0.75rem; background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 4px;"><%= asset.media_target&.slug %></span>
+                </td>
+                <td style="padding: 0.85rem 1rem;">
+                  <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; background: <%= asset.status == "processed" ? "#dcfce7; color: #166534;" : (asset.status == "failed" ? "#fee2e2; color: #991b1b;" : (asset.status == "blocked" ? "#fef3c7; color: #92400e;" : (asset.status == "processing" ? "#dbeafe; color: #1e40af;" : "#f1f5f9; color: #334155;"))) %>">
+                    <%= asset.status %>
+                  </span>
+                </td>
+                <td style="padding: 0.85rem 1rem; color: #475569;">
+                  <% if asset.video_id.present? %>
+                    <a href="https://youtu.be/<%= asset.video_id %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline; font-family: monospace;">
+                      <%= asset.video_id %>
+                    </a>
+                  <% else %>
+                    <span style="color: #64748b;">None</span>
+                  <% end %>
+                </td>
+                <td style="padding: 0.85rem 1rem; color: #475569; font-size: 0.8rem;">
+                  <%= asset.updated_at.strftime("%Y-%m-%d %H:%M") %>
+                </td>
+                <td style="padding: 0.85rem 1rem; text-align: right;">
+                  <%= link_to "Edit", edit_media_asset_path(asset), style: "font-size: 0.75rem; background: #f1f5f9; color: #1e293b; padding: 0.25rem 0.5rem; border-radius: 4px; text-decoration: none; font-weight: 600; margin-right: 0.35rem;" %>
+                  <% if asset.failed? %>
+                    <a href="/jobs/failed" target="_blank" rel="noopener" style="font-size: 0.75rem; background: #dc2626; color: #ffffff; padding: 0.25rem 0.5rem; border-radius: 4px; text-decoration: none; font-weight: 600;">
+                      Redress
+                    </a>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 2.5rem; text-align: center; color: #475569;">
+        No media assets recorded in pipeline database yet.
+      </div>
+    <% end %>
+  </div>
+</section>

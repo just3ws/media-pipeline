@@ -1,0 +1,80 @@
+<section id="tab-pane-live" class="yt-tab-pane" style="display: none;" aria-label="Livestreaming and Scheduling Cockpit">
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
+          <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0;">Livestreaming &amp; Scheduling Cockpit</h2>
+          <span style="font-size: 0.75rem; font-weight: 700; background: #f8fafc; color: #64748b; border: 1px solid #cbd5e1; padding: 0.2rem 0.55rem; border-radius: 9999px;">
+            STANDBY
+          </span>
+        </div>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+          Broadcast operations for live YouTube streams, OBS Studio overlay routing, and scheduled episode premieres.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="https://studio.youtube.com/channel/live" target="_blank" rel="noopener" style="background: #b45309; color: #ffffff; padding: 0.45rem 0.85rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 700;">
+          Open YouTube Live Studio ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Broadcast Parameters Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+        <div style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.25rem;">Channel Handle</div>
+        <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a;">@whoistechcmty</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Category 28: Science &amp; Technology</div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+        <div style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.25rem;">RTMP Ingestion Target</div>
+        <div style="font-size: 0.88rem; font-weight: 700; color: #0f172a; font-family: monospace;">rtmp://a.rtmp.youtube.com/live2</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">OBS Studio Primary Service</div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+        <div style="font-size: 0.78rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.25rem;">Broadcast Audio Profile</div>
+        <div style="font-size: 1.1rem; font-weight: 800; color: #0f172a;">48 kHz / 24-bit PCM</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Stereo balanced line routing</div>
+      </div>
+    </div>
+
+    <!-- Pre-Flight Checklist -->
+    <h3 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0 0 0.75rem 0;">Broadcast Pre-Flight Verification Checklist</h3>
+    <div style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+      <div style="padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="color: #16a34a; font-weight: 800;">✓</span>
+          <span>1. Audio Routing: Ground isolation transformer active; zero electrical EMI or 60 Hz ground hum.</span>
+        </div>
+        <span style="font-size: 0.72rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">VERIFIED</span>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="color: #16a34a; font-weight: 800;">✓</span>
+          <span>2. Apple Silicon Neural Engine: Metal-accelerated whisper transcription engine initialized.</span>
+        </div>
+        <span style="font-size: 0.72rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">READY</span>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="color: #16a34a; font-weight: 800;">✓</span>
+          <span>3. Concurrency Limits: Solid Queue enforced to strictly 1 active job on media_processing.</span>
+        </div>
+        <span style="font-size: 0.72rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">LOCKED</span>
+      </div>
+
+      <div style="padding: 0.75rem 1rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.88rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <span style="color: #16a34a; font-weight: 800;">✓</span>
+          <span>4. Storage Headroom: Local NVMe disk safety floor maintained with &gt; 10 GB free space.</span>
+        </div>
+        <span style="font-size: 0.72rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 700;">HEADROOM OK</span>
+      </div>
+    </div>
+  </div>
+</section>

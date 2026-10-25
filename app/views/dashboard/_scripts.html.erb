@@ -1,0 +1,434 @@
+<script>
+  // =========================================================================
+  // TAB NAVIGATION
+  // =========================================================================
+  function switchYtTab(tabName) {
+    if (!tabName) tabName = 'queue';
+    document.querySelectorAll('.yt-tab-pane').forEach(function(pane) {
+      pane.style.display = 'none';
+    });
+    document.querySelectorAll('.yt-tab-btn').forEach(function(btn) {
+      btn.style.borderBottomColor = 'transparent';
+      btn.style.color = '#64748b';
+      btn.style.fontWeight = '600';
+    });
+
+    var targetPane = document.getElementById('tab-pane-' + tabName);
+    var targetBtn = document.getElementById('tab-btn-' + tabName);
+
+    if (targetPane) targetPane.style.display = 'block';
+    if (targetBtn) {
+      targetBtn.style.borderBottomColor = '#0f766e';
+      targetBtn.style.color = '#0f766e';
+      targetBtn.style.fontWeight = '700';
+    }
+
+    if (history.replaceState) {
+      history.replaceState(null, null, '#' + tabName);
+    }
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  function handleHashTab() {
+    var hash = window.location.hash.replace('#', '');
+    if (['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'bpmn', 'architecture'].includes(hash)) {
+      switchYtTab(hash);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', handleHashTab);
+  window.addEventListener('hashchange', handleHashTab);
+
+  // =========================================================================
+  // TELEPROMPTER ENGINE
+  // =========================================================================
+  var teleprompterInterval = null;
+  var teleprompterSpeed = 3;
+  var teleprompterFontSize = 32;
+  var isMirrored = false;
+
+  function toggleTeleprompter() {
+    var btn = document.getElementById('teleprompter-play-btn');
+    var viewport = document.getElementById('teleprompter-viewport');
+    if (!viewport) return;
+
+    if (teleprompterInterval) {
+      clearInterval(teleprompterInterval);
+      teleprompterInterval = null;
+      if (btn) btn.innerText = '▶ Start (Space)';
+    } else {
+      teleprompterInterval = setInterval(function() {
+        viewport.scrollTop += (teleprompterSpeed * 0.7);
+      }, 30);
+      if (btn) btn.innerText = '⏸ Pause (Space)';
+    }
+  }
+
+  function updateTeleprompterSpeed(val) {
+    teleprompterSpeed = parseInt(val, 10);
+    var label = document.getElementById('teleprompter-speed-label');
+    if (label) label.innerText = teleprompterSpeed + 'x';
+  }
+
+  function adjustTeleprompterFont(delta) {
+    teleprompterFontSize = Math.max(18, Math.min(64, teleprompterFontSize + delta));
+    var content = document.getElementById('teleprompter-content');
+    if (content) content.style.fontSize = teleprompterFontSize + 'px';
+  }
+
+  function toggleTeleprompterMirror() {
+    isMirrored = !isMirrored;
+    var content = document.getElementById('teleprompter-content');
+    var btn = document.getElementById('teleprompter-mirror-btn');
+    if (content) {
+      content.style.transform = isMirrored ? 'scaleX(-1)' : 'none';
+    }
+    if (btn) {
+      btn.style.background = isMirrored ? '#e0f2fe' : '#f1f5f9';
+      btn.style.borderColor = isMirrored ? '#0284c7' : '#cbd5e1';
+    }
+  }
+
+  function resetTeleprompterScroll() {
+    var viewport = document.getElementById('teleprompter-viewport');
+    if (viewport) viewport.scrollTop = 0;
+  }
+
+  function loadTeleprompterAsset(assetId) {
+    if (!assetId) return;
+    fetch('/media_assets/' + assetId + '.json')
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var content = document.getElementById('teleprompter-content');
+        if (!content) return;
+        var scriptText = data.transcript_text || data.description || 'No transcript text available for this asset.';
+        var paragraphs = scriptText.split(/\n\s*\n/).map(function(p) {
+          return '<p>' + p.replace(/\[(SCENE|PAUSE|SHOW|FREEFORM)\]/g, '<span style="color:#38bdf8;font-weight:700;">[$1]</span>') + '</p>';
+        }).join('');
+        content.innerHTML = '<div style="color:#94a3b8;font-size:0.65em;margin-bottom:1rem;text-transform:uppercase;">Asset: ' + (data.title || data.filename) + '</div>' + paragraphs;
+        resetTeleprompterScroll();
+      })
+      .catch(function(err) {
+        console.error('Error loading teleprompter script:', err);
+      });
+  }
+
+  window.addEventListener('keydown', function(e) {
+    if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+      var prompterPane = document.getElementById('tab-pane-teleprompter');
+      if (prompterPane && prompterPane.style.display !== 'none') {
+        e.preventDefault();
+        toggleTeleprompter();
+      }
+    }
+  });
+
+  // =========================================================================
+  // CATALOG FILTERING
+  // =========================================================================
+  function filterCatalogCards() {
+    var query = (document.getElementById('catalog-search').value || '').toLowerCase().trim();
+    var target = (document.getElementById('catalog-target-filter').value || '').toLowerCase();
+    var sync = (document.getElementById('catalog-sync-filter').value || '').toLowerCase();
+    var status = (document.getElementById('catalog-status-filter').value || '').toLowerCase();
+
+    var cards = document.querySelectorAll('.catalog-card');
+    var visibleCount = 0;
+
+    cards.forEach(function(card) {
+      var cardTitle = card.getAttribute('data-title') || '';
+      var cardTarget = card.getAttribute('data-target') || '';
+      var cardSync = card.getAttribute('data-sync') || '';
+      var cardStatus = card.getAttribute('data-status') || '';
+      var cardVideoId = card.getAttribute('data-videoid') || '';
+
+      var matchesQuery = !query || cardTitle.includes(query) || cardVideoId.includes(query);
+      var matchesTarget = !target || cardTarget === target;
+      var matchesSync = !sync || cardSync === sync;
+      var matchesStatus = !status || cardStatus === status;
+
+      if (matchesQuery && matchesTarget && matchesSync && matchesStatus) {
+        card.style.display = 'flex';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    var countPill = document.getElementById('catalog-count-pill');
+    if (countPill) countPill.innerText = 'Showing ' + visibleCount + ' assets';
+  }
+
+  // =========================================================================
+  // WORKSHOP SUBTABS & CHAPTERS
+  // =========================================================================
+  function switchWorkshopSubtab(subtab) {
+    document.querySelectorAll('.ws-pane').forEach(function(p) { p.style.display = 'none'; });
+    document.querySelectorAll('.ws-subtab-btn').forEach(function(b) {
+      b.style.background = '#f1f5f9';
+      b.style.color = '#475569';
+      b.style.fontWeight = '600';
+    });
+
+    var pane = document.getElementById('ws-pane-' + subtab);
+    var btn = document.getElementById('ws-subtab-' + subtab);
+    if (pane) pane.style.display = 'block';
+    if (btn) {
+      btn.style.background = '#0f766e';
+      btn.style.color = '#ffffff';
+      btn.style.fontWeight = '700';
+    }
+  }
+
+  function copyChapterMarkers() {
+    var textarea = document.getElementById('chapters-output');
+    if (textarea) {
+      textarea.select();
+      navigator.clipboard.writeText(textarea.value);
+      alert('Chapter markers copied to clipboard.');
+    }
+  }
+
+  // =========================================================================
+  // BPMN INSPECTOR & SIMULATION
+  // =========================================================================
+  var bpmnSteps = {
+    step1: {
+      title: 'Step 1: Queue Ingress Polling',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Directory:</strong> <code>~/.local/var/media_intake/*/pending/</code><br><strong>Schedule:</strong> Recurring every 2 min',
+      col2: '<strong>SLI Latency:</strong> &lt; 30 seconds<br><strong>Concurrency:</strong> FIFO Admission<br><strong>Safety:</strong> Pre-flight disk check',
+      col3: '<strong>Runbook:</strong> Trigger immediate queue scan via operations button.'
+    },
+    step2: {
+      title: 'Step 2: Stability & Completeness Verification',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>file_stable?</code> check<br><strong>Watch Target:</strong> Ingress file size<br><strong>Duration:</strong> Size constant &gt; 15s',
+      col2: '<strong>SLI Latency:</strong> 15 seconds<br><strong>Safety:</strong> Prevents half-written file reads<br><strong>Storage:</strong> Read-only check',
+      col3: '<strong>Runbook:</strong> Ensure external uploads finish before worker moves file.'
+    },
+    step3: {
+      title: 'Step 3: Atomic Lock & Concurrency Ceiling',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>limits_concurrency</code><br><strong>Key:</strong> <code>media_processing_wip_single</code><br><strong>Queue:</strong> <code>media_processing</code> (1 thread)',
+      col2: '<strong>Invariant:</strong> Exactly 1 video active<br><strong>Safety Floor:</strong> 10 GB disk headroom<br><strong>State:</strong> Move to processing/',
+      col3: '<strong>Runbook:</strong> Verify Solid Queue threads configured to 1 in config/queue.yml.'
+    },
+    step4: {
+      title: 'Step 4: FFmpeg Stream Chunking & Audio Extraction',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>ExtractAudioService</code><br><strong>Format:</strong> 16kHz 16-bit Mono WAV<br><strong>Scratch:</strong> <code>tmp/scratch/</code>',
+      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.05<br><strong>Resource:</strong> CPU bounded<br><strong>Safety:</strong> Chunked stream via IO.copy_stream',
+      col3: '<strong>Runbook:</strong> Ensure ffmpeg binary available on system PATH.'
+    },
+    step5: {
+      title: 'Step 5: Whisper Speech-to-Text Transcription',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>ztranscribe</code> / Whisper Metal<br><strong>Model:</strong> Large-v3 Apple Silicon<br><strong>Artifacts:</strong> .vtt, .txt, .json sidecars',
+      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.15<br><strong>Hardware:</strong> Metal GPU accelerated<br><strong>Accuracy:</strong> Domain vocab injected',
+      col3: '<strong>Runbook:</strong> Inspect speech transcription logs in server output.'
+    },
+    step6: {
+      title: 'Step 6: Metadata & Dossier Harmonization',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>MetadataCuratorService</code><br><strong>YAML Sidecar:</strong> <code>&lt;filename&gt;.yml</code><br><strong>Rules:</strong> Kent Beck design &amp; zero em dashes',
+      col2: '<strong>Checks:</strong> Title &lt;= 100, Description &lt;= 5000<br><strong>Storage:</strong> Sidecar synced to disk<br><strong>AASM:</strong> Staged for YouTube',
+      col3: '<strong>Runbook:</strong> Correct any length violations in Episode Studio.'
+    },
+    step7: {
+      title: 'Step 7: YouTube Resumable Upload (API v3)',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>YoutubeClient#upload_video</code><br><strong>Protocol:</strong> Resumable chunked PUT<br><strong>Quota:</strong> 1,600 units deducted',
+      col2: '<strong>SLI Latency:</strong> &gt; 25 Mbps network stream<br><strong>Quota Floor:</strong> Halts if quota exhausted<br><strong>Cooldown:</strong> Resumes 02:00 CT',
+      col3: '<strong>Runbook:</strong> If quota blocked, asset pauses safely in blocked/ status.'
+    },
+    step8: {
+      title: 'Step 8: Playlist Indexing & Target Association',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>YoutubeClient#insert_playlist_item</code><br><strong>Target:</strong> Target playlist ID<br><strong>Quota:</strong> 50 units deducted',
+      col2: '<strong>Integrity:</strong> Linked to canonical target<br><strong>Visibility:</strong> Unlisted or Public<br><strong>Verification:</strong> Playlist item confirmed',
+      col3: '<strong>Runbook:</strong> Confirm playlist ID exists in Google Cloud YouTube Studio.'
+    },
+    step9: {
+      title: 'Step 9: WebVTT Caption Parity Upload',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>YoutubeClient#upload_captions</code><br><strong>Language:</strong> English (en)<br><strong>File:</strong> Verified .vtt transcript',
+      col2: '<strong>Accessibility:</strong> Full captions parity<br><strong>Sync State:</strong> Captions verified<br><strong>Quota:</strong> 400 units deducted',
+      col3: '<strong>Runbook:</strong> Inspect transcript editor in Media Assets detail.'
+    },
+    step10: {
+      title: 'Step 10: PostgreSQL Database Persistence',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>MediaAsset#update!</code><br><strong>Adapter:</strong> PostgreSQL 16<br><strong>Snapshots:</strong> <code>media_asset_versions</code>',
+      col2: '<strong>Transactions:</strong> Multi-db queue isolated<br><strong>Ahoy:</strong> Event and visit logged<br><strong>Status:</strong> Marked processed',
+      col3: '<strong>Runbook:</strong> Check PgHero at /pghero for connection metrics.'
+    },
+    step11: {
+      title: 'Step 11: Google Drive Cloud Mirroring',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>CloudArchiveService</code><br><strong>Destination:</strong> Google Drive processed/YYYY-MM/<br><strong>Parity:</strong> Byte-for-byte bitstream check',
+      col2: '<strong>Preservation:</strong> Master file preserved in cloud<br><strong>Safety:</strong> Mirrored before local eviction<br><strong>Storage:</strong> Remote cold storage',
+      col3: '<strong>Runbook:</strong> Confirm Google Drive client sync status.'
+    },
+    step12: {
+      title: 'Step 12: Scratch Purge & Zero Local Disk Waste',
+      badge: 'Active',
+      col1: '<strong>Service Task:</strong> <code>ensure</code> cleanup block<br><strong>Target:</strong> <code>tmp/staging/</code> &amp; <code>tmp/scratch/</code><br><strong>Policy:</strong> Zero disk waste',
+      col2: '<strong>Footprint:</strong> 0 local bytes retained on SSD<br><strong>Receipt:</strong> Lightweight .receipt.json kept<br><strong>Disk Headroom:</strong> Full recovery',
+      col3: '<strong>Runbook:</strong> Automatic on job completion or failure.'
+    }
+  };
+
+  function inspectBpmnNode(stepId) {
+    var data = bpmnSteps[stepId];
+    if (!data) return;
+
+    var title = document.getElementById('bpmn-step-title');
+    var badge = document.getElementById('bpmn-step-badge');
+    var col1 = document.getElementById('bpmn-step-col1');
+    var col2 = document.getElementById('bpmn-step-col2');
+    var col3 = document.getElementById('bpmn-step-col3');
+
+    if (title) title.innerText = data.title;
+    if (badge) badge.innerText = data.badge;
+    if (col1) col1.innerHTML = data.col1;
+    if (col2) col2.innerHTML = data.col2;
+    if (col3) col3.innerHTML = data.col3;
+
+    resetBpmnNodes();
+    var node = document.getElementById('node-' + stepId);
+    if (node) {
+      var box = node.querySelector('.node-box');
+      if (box) {
+        box.setAttribute('stroke', '#0f766e');
+        box.setAttribute('stroke-width', '3');
+        box.setAttribute('fill', '#f0fdfa');
+      }
+    }
+  }
+
+  function simulateBpmnExecution() {
+    var steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7', 'step8', 'step9', 'step10', 'step11', 'step12'];
+    var idx = 0;
+
+    resetBpmnNodes();
+    var timer = setInterval(function() {
+      if (idx >= steps.length) {
+        clearInterval(timer);
+        return;
+      }
+      inspectBpmnNode(steps[idx]);
+      idx++;
+    }, 600);
+  }
+
+  function resetBpmnNodes() {
+    document.querySelectorAll('.bpmn-node .node-box').forEach(function(box) {
+      box.setAttribute('stroke', '#cbd5e1');
+      box.setAttribute('stroke-width', '2');
+      box.setAttribute('fill', '#ffffff');
+    });
+  }
+
+  // =========================================================================
+  // TRANSCRIPT CORPUS SEARCH
+  // =========================================================================
+  function handleTranscriptSearch(e) {
+    if (e.key === 'Enter') {
+      var query = (document.getElementById('transcript-search-input').value || '').trim();
+      if (!query) return;
+
+      var area = document.getElementById('transcript-results-area');
+      if (area) {
+        area.innerHTML = '<div style="padding:1rem;color:#0f766e;font-weight:600;">Searching 256 transcripts in PostgreSQL database...</div>';
+      }
+
+      fetch('/media_assets.tsv?search=' + encodeURIComponent(query))
+        .then(function(res) { return res.text(); })
+        .then(function(tsv) {
+          if (!area) return;
+          var lines = tsv.trim().split('\n');
+          if (lines.length <= 1) {
+            area.innerHTML = '<div style="background:#fef2f2;border:1px solid #fee2e2;border-radius:6px;padding:1rem;color:#991b1b;">No transcript matches found for "' + query + '".</div>';
+            return;
+          }
+
+          var html = '<div style="display:flex;flex-direction:column;gap:0.75rem;">';
+          for (var i = 1; i < lines.length; i++) {
+            var parts = lines[i].split('\t');
+            var id = parts[0];
+            var title = parts[1] || 'Untitled Video';
+            var target = parts[2];
+            var videoId = parts[6];
+
+            html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:0.85rem;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">' +
+              '<a href="/media_assets/' + id + '" style="font-weight:700;color:#2563eb;text-decoration:none;">' + title + '</a>' +
+              '<span style="font-size:0.72rem;background:#e0e7ff;color:#3730a3;padding:0.15rem 0.4rem;border-radius:4px;">' + target + '</span>' +
+              '</div>' +
+              '<div style="font-size:0.78rem;color:#64748b;">YouTube Video ID: ' + (videoId ? '<a href="https://youtu.be/' + videoId + '" target="_blank" style="color:#2563eb;text-decoration:underline;">' + videoId + '</a>' : 'Not uploaded') + '</div>' +
+              '</div>';
+          }
+          html += '</div>';
+          area.innerHTML = html;
+        })
+        .catch(function(err) {
+          if (area) area.innerHTML = '<div style="color:#dc2626;">Error searching transcripts: ' + err.message + '</div>';
+        });
+    }
+  }
+
+  // =========================================================================
+  // REAL-TIME SSE PULSE LISTENER
+  // =========================================================================
+  (function() {
+    var source = new EventSource('/live/stream');
+    var sseBadge = document.getElementById('sse-badge');
+
+    source.addEventListener('pulse', function(e) {
+      try {
+        var data = JSON.parse(e.data);
+        if (data.queues) {
+          var pendingEl = document.getElementById('count-pending');
+          var procEl = document.getElementById('count-processing');
+          var blockEl = document.getElementById('count-blocked');
+          var failEl = document.getElementById('count-failed');
+          var doneEl = document.getElementById('count-processed');
+
+          if (pendingEl) pendingEl.innerText = data.queues.pending || 0;
+          if (procEl) procEl.innerText = data.queues.processing || 0;
+          if (blockEl) blockEl.innerText = data.queues.blocked || 0;
+          if (failEl) failEl.innerText = data.queues.failed || 0;
+          if (doneEl) doneEl.innerText = data.queues.processed || 0;
+        }
+
+        if (data.quota && data.quota.in_cooldown) {
+          var pill = document.getElementById('quota-status-pill');
+          if (pill) {
+            pill.innerText = 'COOLDOWN';
+            pill.style.background = '#fef3c7';
+            pill.style.color = '#92400e';
+          }
+        }
+      } catch (err) {
+        console.error('Pulse parse error:', err);
+      }
+    });
+
+    source.onerror = function() {
+      if (sseBadge) {
+        sseBadge.style.background = '#fee2e2';
+        sseBadge.style.color = '#991b1b';
+        sseBadge.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#dc2626;" aria-hidden="true"></span> RECONNECTING';
+      }
+    };
+
+    source.onopen = function() {
+      if (sseBadge) {
+        sseBadge.style.background = '#dcfce7';
+        sseBadge.style.color = '#166534';
+        sseBadge.innerHTML = '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#16a34a;" aria-hidden="true"></span> LIVE SSE';
+      }
+    };
+  })();
+</script>

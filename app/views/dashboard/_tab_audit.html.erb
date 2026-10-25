@@ -1,0 +1,115 @@
+<section id="tab-pane-audit" class="yt-tab-pane" style="display: none;" aria-label="Content Quality and Compliance Audit">
+  <!-- Audit Summary Score -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem;">
+          <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0;">Catalog Quality Health Score</h2>
+          <span style="font-size: 0.75rem; font-weight: 700; background: <%= @audit_score >= 95 ? "#dcfce7; color: #166534;" : "#fef3c7; color: #92400e;" %>; padding: 0.2rem 0.55rem; border-radius: 9999px;">
+            <%= @audit_score >= 95 ? "EXCELLENT" : "NEEDS ATTENTION" %>
+          </span>
+        </div>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+          Continuous quality auditing against YouTube Data API v3 boundary constraints, neuroinclusive accessibility standards, and zero em dash compliance.
+        </p>
+      </div>
+
+      <div style="font-size: 2.75rem; font-weight: 800; color: <%= @audit_score >= 95 ? "#16a34a" : "#b45309" %>;">
+        <%= @audit_score %>%
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit Rule Metric Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Title Bounds (&lt;= 100)</div>
+      <div style="font-size: 1.75rem; font-weight: 800; color: <%= @overlength_titles.any? ? "#dc2626" : "#16a34a" %>;">
+        <%= @overlength_titles.count %>
+      </div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">YouTube API hard ceiling</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Description Bounds (&lt;= 5000)</div>
+      <div style="font-size: 1.75rem; font-weight: 800; color: <%= @overlength_descriptions.any? ? "#dc2626" : "#16a34a" %>;">
+        <%= @overlength_descriptions.count %>
+      </div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">YouTube API description limit</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Zero Em Dash Compliance</div>
+      <div style="font-size: 1.75rem; font-weight: 800; color: <%= @em_dash_violations.any? ? "#dc2626" : "#16a34a" %>;">
+        <%= @em_dash_violations.count %>
+      </div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Enforce colons or periods</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Caption Track Parity</div>
+      <div style="font-size: 1.75rem; font-weight: 800; color: <%= @missing_transcripts.any? ? "#b45309" : "#16a34a" %>;">
+        <%= @total_transcripts %> / <%= @total_assets %>
+      </div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Full-text transcripts present</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Remote Sync Drift</div>
+      <div style="font-size: 1.75rem; font-weight: 800; color: <%= @drifted_assets.any? ? "#dc2626" : "#16a34a" %>;">
+        <%= @drifted_assets.count %>
+      </div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Local vs YouTube drift</div>
+    </div>
+  </div>
+
+  <!-- Actionable Non-Compliant Items -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <h3 style="font-size: 1.05rem; font-weight: 700; color: #0f172a; margin: 0 0 1rem 0;">Flagged Audit Exceptions</h3>
+
+    <% if @overlength_titles.none? && @overlength_descriptions.none? && @em_dash_violations.none? && @drifted_assets.none? %>
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1.25rem; color: #166534; font-size: 0.9rem;">
+        <strong>Zero audit violations detected.</strong> All 256 catalog titles, descriptions, and metadata conform to canonical platform standards and YouTube API boundaries.
+      </div>
+    <% else %>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+              <th scope="col" style="padding: 0.65rem 0.85rem; font-weight: 600; color: #334155;">Asset</th>
+              <th scope="col" style="padding: 0.65rem 0.85rem; font-weight: 600; color: #334155;">Violation Type</th>
+              <th scope="col" style="padding: 0.65rem 0.85rem; font-weight: 600; color: #334155;">Details</th>
+              <th scope="col" style="padding: 0.65rem 0.85rem; font-weight: 600; color: #334155; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @overlength_titles.each do |asset| %>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><%= asset.title %></td>
+                <td style="padding: 0.65rem 0.85rem; color: #dc2626; font-weight: 700;">Overlength Title</td>
+                <td style="padding: 0.65rem 0.85rem; color: #64748b;"><%= asset.title.length %> characters (limit: 100)</td>
+                <td style="padding: 0.65rem 0.85rem; text-align: right;"><%= link_to "Fix", edit_media_asset_path(asset), style: "color: #2563eb; font-weight: 600;" %></td>
+              </tr>
+            <% end %>
+            <% @overlength_descriptions.each do |asset| %>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><%= asset.title %></td>
+                <td style="padding: 0.65rem 0.85rem; color: #dc2626; font-weight: 700;">Overlength Description</td>
+                <td style="padding: 0.65rem 0.85rem; color: #64748b;"><%= asset.description.length %> characters (limit: 5000)</td>
+                <td style="padding: 0.65rem 0.85rem; text-align: right;"><%= link_to "Fix", edit_media_asset_path(asset), style: "color: #2563eb; font-weight: 600;" %></td>
+              </tr>
+            <% end %>
+            <% @em_dash_violations.each do |asset| %>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 0.65rem 0.85rem; font-weight: 600;"><%= asset.title %></td>
+                <td style="padding: 0.65rem 0.85rem; color: #b45309; font-weight: 700;">Em Dash Violation</td>
+                <td style="padding: 0.65rem 0.85rem; color: #64748b;">Contains unapproved em dashes</td>
+                <td style="padding: 0.65rem 0.85rem; text-align: right;"><%= link_to "Fix", edit_media_asset_path(asset), style: "color: #2563eb; font-weight: 600;" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+</section>

@@ -1,0 +1,92 @@
+<section id="tab-pane-architecture" class="yt-tab-pane" style="display: none;" aria-label="System Architecture and Contracts">
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="margin-bottom: 1.5rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+      <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Panoramic View 4D System Cartography</h2>
+      <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+        Architectural contracts, system boundaries, and invariants governing the media-pipeline service and its relationship to the static site.
+      </p>
+    </div>
+
+    <!-- 4 Cartography Dimension Cards -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+      <!-- 1. Structural -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">1. Structural View</h3>
+          <span style="font-size: 0.7rem; font-weight: 700; background: #e0e7ff; color: #3730a3; padding: 0.15rem 0.45rem; border-radius: 4px;">SERVICES</span>
+        </div>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #475569; display: flex; flex-direction: column; gap: 0.35rem;">
+          <li>Rails 8.1 standalone service at high port 32000.</li>
+          <li>Nginx reverse proxy with TLS (mkcert) and HTTP/2.</li>
+          <li>Launchd daemon: <code>com.just3ws.media-pipeline</code>.</li>
+          <li>PostgreSQL 16 multi-db: primary app and dedicated queue.</li>
+        </ul>
+      </div>
+
+      <!-- 2. Behavioral -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">2. Behavioral View</h3>
+          <span style="font-size: 0.7rem; font-weight: 700; background: #fef3c7; color: #92400e; padding: 0.15rem 0.45rem; border-radius: 4px;">INVARIANTS</span>
+        </div>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #475569; display: flex; flex-direction: column; gap: 0.35rem;">
+          <li>Strict single-item WIP limit: exactly 1 active video job.</li>
+          <li>AASM state machine: staged, pending, processing, processed.</li>
+          <li>10 GB disk safety floor halts intake before disk starvation.</li>
+          <li>Safe chunked file streaming via <code>IO.copy_stream</code>.</li>
+        </ul>
+      </div>
+
+      <!-- 3. Telemetry -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">3. Telemetry View</h3>
+          <span style="font-size: 0.7rem; font-weight: 700; background: #dcfce7; color: #166534; padding: 0.15rem 0.45rem; border-radius: 4px;">OBSERVABILITY</span>
+        </div>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #475569; display: flex; flex-direction: column; gap: 0.35rem;">
+          <li>OpenTelemetry SDK streaming to port 4318 (OTLP).</li>
+          <li>Jaeger distributed traces (16686) and OpenObserve (5080).</li>
+          <li>Ahoy visits and events correlated with trace and span IDs.</li>
+          <li>Structured TSV and Lograge logging with Marginalia SQL tags.</li>
+        </ul>
+      </div>
+
+      <!-- 4. Governance -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0;">4. Governance View</h3>
+          <span style="font-size: 0.7rem; font-weight: 700; background: #f1f5f9; color: #334155; padding: 0.15rem 0.45rem; border-radius: 4px;">CRAFTSMANSHIP</span>
+        </div>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #475569; display: flex; flex-direction: column; gap: 0.35rem;">
+          <li>Kent Beck Kent Beck Simple Design: passes tests, reveals intent.</li>
+          <li>The Ponytail Principle against premature technical debt.</li>
+          <li>Strict zero em dash policy across all code and documentation.</li>
+          <li>Dual licensing: AGPLv3 for software, CC BY-NC-SA 4.0 for docs.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Multi-Repo Boundaries & Lateral Collaboration -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem 0;">Cross-Repository Boundary Contracts</h3>
+      <p style="font-size: 0.85rem; color: #475569; margin: 0 0 1rem 0;">
+        The media intake and video publishing engine operates as an independent service in <code>github.com/just3ws/media-pipeline</code>, communicating with the static portfolio site (<code>just3ws.github.io</code>) via canonical JSON and YAML contracts.
+      </p>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem;">
+        <div style="flex: 1; min-width: 240px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.85rem;">
+          <strong style="color: #0f172a;">media-pipeline.localhost:</strong>
+          <div style="color: #64748b; font-size: 0.78rem; margin-top: 0.25rem;">
+            Stateful, multi-threaded video processing, whisper STT, YouTube API uploads, and PostgreSQL persistence.
+          </div>
+        </div>
+        <div style="flex: 1; min-width: 240px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.85rem;">
+          <strong style="color: #0f172a;">www.just3ws.localhost:</strong>
+          <div style="color: #64748b; font-size: 0.78rem; margin-top: 0.25rem;">
+            Static Jekyll site consuming exported <code>_data/video_assets.yml</code> and <code>_data/transcripts/</code> for public presentation.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

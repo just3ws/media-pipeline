@@ -1,0 +1,38 @@
+<header style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 1.25rem; margin-bottom: 1.5rem;" role="banner">
+  <div>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <h1 style="margin: 0; font-size: 1.85rem; font-weight: 800; color: #0f172a; letter-spacing: -0.025em;">YouTube Operations &amp; Media Pipeline Cockpit</h1>
+      <span id="sse-badge" style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.6rem; border-radius: 9999px; background: #dcfce7; color: #166534;" role="status" aria-label="Real-time telemetry connection status">
+        <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a;" aria-hidden="true"></span>
+        LIVE SSE
+      </span>
+      <span style="font-size: 0.75rem; font-weight: 700; background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.55rem; border-radius: 9999px;">
+        PostgreSQL 16
+      </span>
+      <span style="font-size: 0.75rem; font-weight: 700; background: #fef3c7; color: #92400e; padding: 0.2rem 0.55rem; border-radius: 9999px;">
+        Strict 1-Item WIP Limit
+      </span>
+    </div>
+    <p style="margin: 0.35rem 0 0 0; color: #475569; font-size: 0.95rem;">
+      Unified control plane for managing the WHOIS Tech Community and UGtastic archives on YouTube: autonomous ingestion, forensic audio DSP, transcription, and telemetry.
+    </p>
+  </div>
+
+  <!-- Primary Controls Navigation -->
+  <nav style="display: flex; gap: 0.75rem; align-items: center;" aria-label="Primary pipeline actions">
+    <a href="/media_assets" style="background: #0f172a; color: #ffffff; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 0.85rem;" aria-label="Manage video assets and social copy">
+      Media Assets
+    </a>
+    <%= button_to "Trigger Queue Scan", "/operations/scan", method: :post, "aria-label": "Trigger immediate scan of Maildir ingress queues", style: "background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;" %>
+    <%= button_to "Sync Targets", "/operations/sync_targets", method: :post, "aria-label": "Synchronize series targets from canonical config", style: "background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;" %>
+    <a href="/graphiql" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open GraphiQL interactive query interface in new tab">
+      GraphiQL IDE
+    </a>
+    <a href="/pghero" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open PgHero database performance dashboard in new tab">
+      PgHero
+    </a>
+    <a href="/jobs" target="_blank" rel="noopener" style="background: #2563eb; color: #ffffff; padding: 0.55rem 1.1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05);" aria-label="Open Mission Control background jobs dashboard in new tab">
+      Mission Control Jobs
+    </a>
+  </nav>
+</header>

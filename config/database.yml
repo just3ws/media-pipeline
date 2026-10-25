@@ -2,19 +2,34 @@ default: &default
   adapter: postgresql
   encoding: unicode
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 16 } %>
-  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  host: <%= ENV["DB_HOST"] %>
   port: <%= ENV.fetch("DB_PORT", 5432) %>
   username: <%= ENV.fetch("DB_USER", "mike") %>
   password: <%= ENV.fetch("DB_PASSWORD", "") %>
 
 development:
-  <<: *default
-  database: media_pipeline_development
+  primary:
+    <<: *default
+    database: media_pipeline_development
+  queue:
+    <<: *default
+    database: media_pipeline_development_queue
+    migrations_paths: db/queue_migrate
 
 test:
-  <<: *default
-  database: <%= ENV.fetch("TEST_DB_NAME", "media_pipeline_test") %>
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("TEST_DB_NAME", "media_pipeline_test") %>
+  queue:
+    <<: *default
+    database: <%= ENV.fetch("TEST_QUEUE_DB_NAME", "media_pipeline_test_queue") %>
+    migrations_paths: db/queue_migrate
 
 production:
-  <<: *default
-  database: <%= ENV.fetch("DATABASE_URL") { "media_pipeline_production" } %>
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("DATABASE_URL") { "media_pipeline_production" } %>
+  queue:
+    <<: *default
+    database: <%= ENV.fetch("QUEUE_DATABASE_URL") { "media_pipeline_production_queue" } %>
+    migrations_paths: db/queue_migrate

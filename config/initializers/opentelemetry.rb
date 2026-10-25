@@ -13,7 +13,9 @@ OpenTelemetry.logger = Logger.new($stderr, level: Logger::WARN)
 configure_otel = lambda do
   OpenTelemetry::SDK.configure do |c|
     c.service_name = ENV["OTEL_SERVICE_NAME"]
-    c.use_all
+    # Disable PG gem C-extension hook to avoid Ruby 4.0 / arm64 connect_start segfault;
+    # ActiveRecord instrumentation provides comprehensive query tracing safely.
+    c.use_all("OpenTelemetry::Instrumentation::PG" => { enabled: false })
   end
 rescue StandardError => e
   Rails.logger.warn "[OTel] Failed to initialize: #{e.message}"

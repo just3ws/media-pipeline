@@ -1,0 +1,96 @@
+<section id="tab-pane-status" class="yt-tab-pane" style="display: none;" aria-label="Archive and Sync Catalog">
+  <!-- Search & Filter Deck -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+      <!-- Search Input -->
+      <div style="flex: 1; min-width: 260px;">
+        <input type="search" id="catalog-search" placeholder="Search 256 canonical archive videos by title, filename, or YouTube ID..." oninput="filterCatalogCards()" autocomplete="off" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; font-size: 0.88rem; box-sizing: border-box;" aria-label="Search archive videos">
+      </div>
+
+      <!-- Filters -->
+      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+        <select id="catalog-target-filter" onchange="filterCatalogCards()" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b;" aria-label="Filter by target series">
+          <option value="">All Series Targets (<%= @targets.size %>)</option>
+          <% @targets.each do |target| %>
+            <option value="<%= target.slug %>"><%= target.series_name %> (<%= target.media_assets.size %>)</option>
+          <% end %>
+        </select>
+
+        <select id="catalog-sync-filter" onchange="filterCatalogCards()" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b;" aria-label="Filter by sync state">
+          <option value="">All Sync States</option>
+          <option value="in_sync">In Sync</option>
+          <option value="pending_verification">Pending Verification</option>
+          <option value="drift_detected">Drift Detected</option>
+        </select>
+
+        <select id="catalog-status-filter" onchange="filterCatalogCards()" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b;" aria-label="Filter by pipeline status">
+          <option value="">All Statuses</option>
+          <option value="processed">Processed</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="blocked">Blocked</option>
+          <option value="failed">Failed</option>
+        </select>
+
+        <span id="catalog-count-pill" style="font-size: 0.8rem; font-weight: 700; color: #475569; background: #f1f5f9; padding: 0.55rem 0.85rem; border-radius: 6px;">
+          Showing <%= @catalog_assets.size %> assets
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cards Grid -->
+  <div id="catalog-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
+    <% @catalog_assets.each do |asset| %>
+      <div class="catalog-card" data-title="<%= (asset.title.presence || asset.filename).downcase %>" data-target="<%= asset.media_target&.slug %>" data-sync="<%= asset.sync_state %>" data-status="<%= asset.status %>" data-videoid="<%= asset.video_id&.downcase %>" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+        <div>
+          <!-- Header Badges -->
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+            <span style="font-size: 0.7rem; font-weight: 700; background: #e0e7ff; color: #3730a3; padding: 0.2rem 0.5rem; border-radius: 4px;">
+              <%= asset.media_target&.slug %>
+            </span>
+            <div style="display: flex; gap: 0.35rem;">
+              <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; background: <%= asset.status == "processed" ? "#dcfce7; color: #166534;" : (asset.status == "failed" ? "#fee2e2; color: #991b1b;" : (asset.status == "blocked" ? "#fef3c7; color: #92400e;" : "#f1f5f9; color: #334155;")) %>">
+                <%= asset.status %>
+              </span>
+              <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; background: <%= asset.sync_state == "in_sync" ? "#dcfce7; color: #166534;" : (asset.sync_state == "drift_detected" ? "#fee2e2; color: #991b1b;" : "#fef3c7; color: #92400e;") %>">
+                <%= asset.sync_state %>
+              </span>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem 0; line-height: 1.35;">
+            <%= link_to (asset.title.presence || asset.filename), media_asset_path(asset), style: "color: #0f172a; text-decoration: none;" %>
+          </h3>
+
+          <!-- Metadata List -->
+          <div style="font-size: 0.78rem; color: #64748b; display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem;">
+            <% if asset.video_id.present? %>
+              <div>
+                YouTube: <a href="https://youtu.be/<%= asset.video_id %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline; font-family: monospace;"><%= asset.video_id %></a>
+              </div>
+            <% end %>
+            <% if asset.recorded_at.present? %>
+              <div>Recorded: <%= asset.recorded_at.strftime("%Y-%m-%d") %></div>
+            <% end %>
+            <% if asset.duration_seconds.present? %>
+              <div>Duration: <%= (asset.duration_seconds / 60.0).round(1) %> min</div>
+            <% end %>
+            <% if asset.latitude.present? && asset.longitude.present? %>
+              <div style="color: #0f766e; font-weight: 600;">
+                📍 GPS: <%= asset.latitude.round(4) %>, <%= asset.longitude.round(4) %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div style="border-top: 1px solid #f1f5f9; padding-top: 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+          <%= link_to "View Details", media_asset_path(asset), style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+          <%= link_to "Edit Metadata", edit_media_asset_path(asset), style: "background: #f1f5f9; color: #1e293b; padding: 0.3rem 0.6rem; border-radius: 4px; text-decoration: none; font-weight: 600;" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</section>
