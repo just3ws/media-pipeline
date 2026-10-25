@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# bin/mp-corrupt: List intake files quarantined as zero-byte or unreadable (incomplete Drive syncs).
+set -euo pipefail
+LEDGER="$HOME/.local/state/just3ws/media_intake_corrupt.ltsv"
+case "${1:-}" in
+  -h|--help) echo "Usage: mp corrupt [--raw]   List quarantined intake files from $LEDGER"; exit 0 ;;
+  --raw) cat "$LEDGER" 2>/dev/null; exit 0 ;;
+esac
+[[ -s "$LEDGER" ]] || { echo "No corrupt intake files recorded."; exit 0; }
+awk -F'\t' '{for(i=1;i<=NF;i++){split($i,kv,":");k=kv[1];sub(/^[^:]*:/,"",$i);v[k]=$i} printf "%s  %-32s %-20s %12s bytes  %s\n", v["time"], v["file"], v["reason"], v["bytes"], v["to"]}' "$LEDGER"

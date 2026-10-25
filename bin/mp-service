@@ -227,12 +227,29 @@ run_doctor() {
   fi
 
   # 3. Ruby / mise shim
-  local ruby_shim="/Users/mike/.local/share/mise/shims/bundle"
+  local ruby_shim="$HOME/.local/share/mise/installs/ruby/4.0.6/bin/ruby"
   if [[ -x "$ruby_shim" ]]; then
     echo "[PASS] Mise bundle shim executable at $ruby_shim"
   else
     echo "[FAIL] Mise bundle shim missing or not executable: $ruby_shim"
     errors=$((errors + 1))
+  fi
+
+  # 3b. Full Disk Access (TCC grant is bound to the exact ruby binary; breaks on ruby upgrade)
+  local granted_ruby="$HOME/.local/share/mise/installs/ruby/4.0.6/bin/ruby"
+  local active_ruby
+  active_ruby="$(cd "$REPO_DIR" 2>/dev/null && mise which ruby 2>/dev/null || true)"
+  if [[ -n "$active_ruby" && "$active_ruby" != "$granted_ruby" ]]; then
+    echo "[WARN] Active ruby $active_ruby differs from Full Disk Access grant ($granted_ruby)"
+    echo "       Remedy: System Settings > Privacy & Security > Full Disk Access, add $active_ruby, then update granted_ruby here"
+    warnings=$((warnings + 1))
+  fi
+  if [[ -f "$LOG_FILE" ]] && tail -n 2000 "$LOG_FILE" | grep -qE "EPERM.*CloudStorage|Access error.*CloudStorage"; then
+    echo "[WARN] Recent EPERM on CloudStorage in service log: Full Disk Access not effective"
+    echo "       Remedy: grant Full Disk Access to $active_ruby and run 'mp service restart'"
+    warnings=$((warnings + 1))
+  else
+    echo "[PASS] No recent CloudStorage permission errors in service log"
   fi
 
   # 4. Working directory

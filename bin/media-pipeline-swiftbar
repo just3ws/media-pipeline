@@ -106,6 +106,11 @@ puts "  In-Flight Processing: #{processing} | color=#{processing.positive? ? '#2
 puts "  Quota Blocked: #{blocked} | color=#{blocked.positive? ? '#d97706' : '#64748b'}"
 puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed/jobs"
 puts "  Processed Masters: #{processed} | color=#16a34a"
+corrupt_ledger = File.expand_path("~/.local/state/just3ws/media_intake_corrupt.ltsv")
+corrupt_count = File.exist?(corrupt_ledger) ? File.readlines(corrupt_ledger).count { |l| !l.strip.empty? } : 0
+if corrupt_count.positive?
+  puts "  ⚠️ Corrupt Intake Files: #{corrupt_count} (re-upload needed) | color=#dc2626 bash=/usr/bin/open param1=-t param2=#{corrupt_ledger} terminal=false"
+end
 puts "---"
 
 # Target Series with Nested Inspection

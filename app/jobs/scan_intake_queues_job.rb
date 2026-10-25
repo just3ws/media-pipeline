@@ -94,6 +94,10 @@ class ScanIntakeQueuesJob < ApplicationJob
 
         begin
           Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
+            if (reason = IntakeQuarantineService.corrupt_reason(video_path))
+              IntakeQuarantineService.quarantine!(video_path, reason)
+              next
+            end
             next unless stable_file?(video_path)
 
             fname = File.basename(video_path)
