@@ -1,0 +1,86 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe YoutubeQuotaService do
+  let(:test_cooldown_file) { Rails.root.join("tmp/test_quota_cooldown.json").to_s }
+
+  before do
+    stub_const("YoutubeQuotaService::COOLDOWN_FILE", test_cooldown_file)
+    FileUtils.rm_f(test_cooldown_file)
+  end
+
+  after do
+    FileUtils.rm_f(test_cooldown_file)
+  end
+
+  describe ".next_reset_time" do
+    it "computes the next 00:00:00 PT reset time" do
+      reset = described_class.next_reset_time
+      expect(reset).to be_a(Time).or be_a(ActiveSupport::TimeWithZone)
+      expect(reset.hour).to eq(0)
+      expect(reset.min).to eq(0)
+      expect(reset.sec).to eq(0)
+      expect(reset.time_zone.name).to eq("America/Los_Angeles")
+    end
+  end
+
+  describe ".in_cooldown?" do
+    it "returns false when cooldown file does not exist" do
+      expect(described_class.in_cooldown?).to be false
+    end
+
+    it "returns true when current time is before resets_at" do
+      future_time = 2.hours.from_now.utc.iso8601
+      File.write(test_cooldown_file, JSON.dump({ "resets_at" => future_time }))
+      expect(described_class.in_cooldown?).to be true
+    end
+
+    it "returns false when resets_at has passed" do
+      past_time = 2.hours.ago.utc.iso8601
+      File.write(test_cooldown_file, JSON.dump({ "resets_at" => past_time }))
+      expect(described_class.in_cooldown?).to be false
+    end
+  end
+
+  describe ".record_cooldown!" do
+    it "persists cooldown marker file with next reset time" do
+      reset = described_class.record_cooldown!("upstream_quota_blocked", "Quota exceeded")
+      expect(File.exist?(test_cooldown_file)).to be true
+      data = JSON.parse(File.read(test_cooldown_file))
+      expect(data["reason"]).to eq("upstream_quota_blocked")
+      expect(data["diagnostic"]).to eq("Quota exceeded")
+      expect(data["resets_at"]).to eq(reset.utc.iso8601)
+    end
+  end
+
+  describe ".unblock_expired_assets!" do
+    let(:target) { MediaTarget.create!(series_name: "Errata", slug: "errata", channel_handle: "@whoistechcmty", playlist_id: "PL123") }
+
+    before do
+      allow(described_class).to receive(:unblock_maildir_queues!).and_return(0)
+    end
+
+    it "does not unblock assets while cooldown is still active" do
+      future_time = 2.hours.from_now.utc.iso8601
+      File.write(test_cooldown_file, JSON.dump({ "resets_at" => future_time }))
+      asset = MediaAsset.create!(media_target: target, filename: "video.mp4", status: :blocked)
+
+      count = described_class.unblock_expired_assets!
+      expect(count).to eq(0)
+      expect(asset.reload.status).to eq("blocked")
+    end
+
+    it "unblocks blocked assets and clears cooldown file when expired" do
+      past_time = 10.minutes.ago.utc.iso8601
+      File.write(test_cooldown_file, JSON.dump({ "resets_at" => past_time }))
+      asset = MediaAsset.create!(media_target: target, filename: "video.mp4", status: :blocked)
+
+      count = described_class.unblock_expired_assets!
+      expect(count).to eq(1)
+      expect(asset.reload.status).to eq("pending")
+      expect(asset.error_message).to be_nil
+      expect(File.exist?(test_cooldown_file)).to be false
+    end
+  end
+end

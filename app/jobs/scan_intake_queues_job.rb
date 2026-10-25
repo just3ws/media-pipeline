@@ -11,14 +11,25 @@ class ScanIntakeQueuesJob < ApplicationJob
   def perform
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("queues.scan") do |span|
-      # WIP Limit: Guarantee at most one active video asset in flight or pending
+      # 1. Automatic Quota Reset Sweeper: Unblocks any quota-blocked assets if cooldown expired
+      unblocked = YoutubeQuotaService.unblock_expired_assets!
+      span.set_attribute("queues.unblocked_after_reset_count", unblocked) if unblocked.positive?
+
+      # 2. Quota Cooldown Pre-flight: Halt scan if quota exhaustion cooldown is active
+      if YoutubeQuotaService.in_cooldown?
+        Rails.logger.info("ScanIntakeQueuesJob: YouTube API quota cooldown active until 2:00 AM CT. Halting scan.")
+        span.set_attribute("youtube.quota_in_cooldown", true)
+        return 0
+      end
+
+      # 3. WIP Limit: Guarantee at most one active video asset in flight or pending
       if in_flight_processing?
         Rails.logger.info("ScanIntakeQueuesJob: In-flight or pending media asset exists. WIP limit (1) enforced.")
         span.set_attribute("queues.wip_throttled", true)
         return 0
       end
 
-      # Safety Floor: Abort scan if disk headroom is below 10 GB
+      # 4. Safety Floor: Abort scan if disk headroom is below 10 GB
       if available_disk_space_bytes < MIN_FREE_DISK_BYTES
         Rails.logger.warn("ScanIntakeQueuesJob: Disk headroom degraded (< 10 GB). Halting scan.")
         span.set_attribute("queues.disk_degraded", true)

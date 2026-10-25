@@ -89,9 +89,9 @@ class ProcessMediaAssetJob < ApplicationJob
       asset.record_version_snapshot(source: "stt_initial")
 
       # 5. YouTube API Quota Pre-flight
-      if quota_in_cooldown?
+      if YoutubeQuotaService.in_cooldown?
         asset.update!(status: :blocked, error_message: "Daily YouTube API quota in cooldown until 2:00 AM CT")
-        asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked")
+        asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
         span.set_attribute("youtube.quota_blocked", true)
         return
       end
@@ -150,7 +150,28 @@ class ProcessMediaAssetJob < ApplicationJob
       asset.update!(status: :processed)
       asset.record_event!("completed", from_status: "processing", to_status: "processed")
     end
+  rescue YoutubeClient::QuotaExceededError => e
+    YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
+    asset.update(
+      status: :blocked,
+      error_message: "YouTube Data API quota exceeded. Paused in blocked state until 2:00 AM CT.",
+      error_context: e.backtrace&.take(10)&.join("\n")
+    )
+    asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
+    Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
   rescue StandardError => e
+    if e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
+      YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
+      asset.update(
+        status: :blocked,
+        error_message: "YouTube Data API quota exceeded. Paused in blocked state until 2:00 AM CT.",
+        error_context: e.backtrace&.take(10)&.join("\n")
+      )
+      asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
+      Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
+      return
+    end
+
     asset.update(
       status: :failed,
       error_message: e.message,
@@ -254,14 +275,7 @@ class ProcessMediaAssetJob < ApplicationJob
   end
 
   def quota_in_cooldown?
-    cooldown_marker = File.expand_path("~/.local/state/just3ws/youtube_quota_cooldown.json")
-    return false unless File.exist?(cooldown_marker)
-
-    data = JSON.parse(File.read(cooldown_marker)) rescue {}
-    resets_at = Time.parse(data["resets_at"]) rescue nil
-    return false unless resets_at
-
-    Time.now < resets_at
+    YoutubeQuotaService.in_cooldown?
   end
 
   def stage_working_file(source_path)
@@ -284,11 +298,11 @@ class ProcessMediaAssetJob < ApplicationJob
       raise "WIP limit exceeded: #{existing_other.size} active download already in staging."
     end
 
-    # Stream virtual file in 4 MB user-space chunks to prevent macOS FileProvider fcopyfile deadlock
+    # Stream virtual file in 64 KB user-space chunks to prevent macOS FileProvider fcopyfile deadlock
     unless File.exist?(dest_path) && File.size(dest_path) == File.size(source_path)
       File.open(source_path, "rb") do |src|
         File.open(dest_path, "wb") do |dst|
-          while (chunk = src.read(4 * 1024 * 1024))
+          while (chunk = src.read(64 * 1024))
             dst.write(chunk)
           end
         end
@@ -297,6 +311,11 @@ class ProcessMediaAssetJob < ApplicationJob
 
     dest_path
   rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+    # Fallback to system cat which uses BSD st_blksize
+    if system("cat", source_path, out: dest_path) && File.exist?(dest_path) && File.size(dest_path).positive?
+      return dest_path
+    end
+
     FileUtils.rm_f(dest_path) if dest_path && File.exist?(dest_path)
     raise "Cloud storage file streaming error: #{e.message}. Deferring."
   end

@@ -39,9 +39,9 @@ class PipelineStatusService
         processed: counts["processed"] || 0
       },
       quota: {
-        in_cooldown: false,
-        resets_at: nil,
-        reason: nil
+        in_cooldown: YoutubeQuotaService.in_cooldown?,
+        resets_at: (YoutubeQuotaService.next_reset_time.iso8601 if YoutubeQuotaService.in_cooldown?),
+        reason: (File.exist?(YoutubeQuotaService::COOLDOWN_FILE) ? (JSON.parse(File.read(YoutubeQuotaService::COOLDOWN_FILE))["reason"] rescue nil) : nil)
       },
       telemetry: {
         collector_online: otel_collector_online?,

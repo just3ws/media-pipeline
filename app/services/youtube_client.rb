@@ -8,6 +8,8 @@ require "uri"
 require "signet/oauth_2/client"
 
 class YoutubeClient
+  class QuotaExceededError < StandardError; end
+
   API_BASE = "https://www.googleapis.com/youtube/v3"
   CREDENTIAL_PATHS = [
     ENV["YT_CREDENTIALS_PATH"],
@@ -134,6 +136,9 @@ class YoutubeClient
     req.body = JSON.generate(payload)
 
     init_res = http.request(req)
+    if init_res.code.to_i == 403 && (init_res.body.include?("quota") || init_res.body.include?("exceeded"))
+      raise QuotaExceededError, "YouTube upload initiation quota exceeded (HTTP 403): #{init_res.body}"
+    end
     unless init_res.code.to_i == 200 && init_res["Location"]
       raise "Failed to initiate resumable upload (#{init_res.code}): #{init_res.body}"
     end
@@ -229,6 +234,9 @@ class YoutubeClient
     req.body = JSON.generate(body) if body
 
     res = http.request(req)
+    if res.code.to_i == 403 && (res.body.include?("quota") || res.body.include?("exceeded"))
+      raise QuotaExceededError, "YouTube API quota exceeded (HTTP 403): #{res.body}"
+    end
     if res.code.to_i == 401 && retry_auth && authenticated?
       fetch_access_token!
       return make_request(uri, method: method, body: body, retry_auth: false)
