@@ -61,7 +61,8 @@ class ScanIntakeQueuesJob < ApplicationJob
   private
 
   def in_flight_processing?
-    MediaAsset.where(status: [:processing, :pending]).exists? ||
+    MediaAsset.where(status: :processing).exists? ||
+      MediaAsset.where(status: :pending).where.not(file_path: [nil, ""]).where("updated_at > ?", 1.hour.ago).exists? ||
       SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
   end
 
@@ -85,16 +86,19 @@ class ScanIntakeQueuesJob < ApplicationJob
 
           fname = File.basename(video_path)
           asset = MediaAsset.find_by(media_target: target, filename: fname)
-          # Skip if already processed, processing, or blocked
-          next if asset && (asset.processed? || asset.processing? || asset.blocked?)
+          # Skip if already processed, processing, blocked, or failed
+          next if asset && (asset.processed? || asset.processing? || asset.blocked? || asset.failed?)
 
           candidates << [target, video_path, File.mtime(video_path)]
         end
       end
     end
 
-    # Return the oldest candidate file (FIFO order)
-    oldest = candidates.min_by { |_target, _path, mtime| mtime }
+    # Prioritize local NVMe intake candidates before virtual cloud storage files, then FIFO by mtime
+    oldest = candidates.min_by do |_target, path, mtime|
+      is_cloud = path.to_s.include?("CloudStorage") ? 1 : 0
+      [is_cloud, mtime]
+    end
     oldest ? [oldest[0], oldest[1]] : nil
   end
 

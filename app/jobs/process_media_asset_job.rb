@@ -45,19 +45,24 @@ class ProcessMediaAssetJob < ApplicationJob
 
       # 2. Extract EXIF, Geolocation, and duration
       exif = VideoMetadataExtractor.extract(working_file)
+      lat = exif[:latitude].presence || sidecar_data&.dig("latitude")
+      lng = exif[:longitude].presence || sidecar_data&.dig("longitude")
+      alt = exif[:altitude].presence || sidecar_data&.dig("altitude")
+      rec = exif[:recorded_at].presence || sidecar_data&.dig("recorded_at") || asset.created_at
+
       asset.update!(
-        latitude: exif[:latitude],
-        longitude: exif[:longitude],
-        altitude: exif[:altitude],
-        recorded_at: exif[:recorded_at] || asset.created_at,
+        latitude: lat,
+        longitude: lng,
+        altitude: alt,
+        recorded_at: rec,
         duration_seconds: exif[:duration_seconds],
         exif_metadata: exif[:exif_metadata]
       )
-      if exif[:latitude].present?
+      if lat.present?
         asset.record_event!("geolocation_extracted", details: {
-          "latitude" => exif[:latitude],
-          "longitude" => exif[:longitude],
-          "recorded_at" => exif[:recorded_at]
+          "latitude" => lat,
+          "longitude" => lng,
+          "recorded_at" => rec
         })
       end
 
@@ -91,40 +96,51 @@ class ProcessMediaAssetJob < ApplicationJob
         return
       end
 
-      # 6. Upload Video
-      client = YoutubeClient.new
-      payload = {
-        snippet: {
-          title: metadata[:title],
-          description: metadata[:description],
-          tags: metadata[:tags],
-          categoryId: target.category_id || "28"
-        },
-        status: {
-          privacyStatus: metadata[:privacy],
-          selfDeclaredMadeForKids: false
+      # 6. Upload Video (or simulated upload if in dry run mode)
+      is_dry_run = ENV["PIPELINE_DRY_RUN"] == "true" || sidecar_data&.dig("dry_run") == true
+
+      if is_dry_run
+        video_id = "sim_#{SecureRandom.hex(6)}"
+        Rails.logger.info("ProcessMediaAssetJob: Dry run active. Simulated upload with video_id=#{video_id}")
+        asset.update!(video_id: video_id, status: :uploaded)
+        asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id, "dry_run" => true })
+        span.set_attribute("youtube.video_id", video_id)
+        span.set_attribute("youtube.dry_run", true)
+      else
+        client = YoutubeClient.new
+        payload = {
+          snippet: {
+            title: metadata[:title],
+            description: metadata[:description],
+            tags: metadata[:tags],
+            categoryId: target.category_id || "28"
+          },
+          status: {
+            privacyStatus: metadata[:privacy],
+            selfDeclaredMadeForKids: false
+          }
         }
-      }
 
-      upload_result = client.upload_video(working_file, payload)
-      video_id = upload_result["id"]
-      asset.update!(video_id: video_id, status: :uploaded)
-      asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })
-      span.set_attribute("youtube.video_id", video_id)
+        upload_result = client.upload_video(working_file, payload)
+        video_id = upload_result["id"]
+        asset.update!(video_id: video_id, status: :uploaded)
+        asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })
+        span.set_attribute("youtube.video_id", video_id)
 
-      # 7. Upload captions if available
-      if transcript[:vtt].present?
-        begin
-          client.upload_caption(video_id, transcript[:vtt])
-        rescue StandardError => e
-          Rails.logger.warn("Caption upload skipped: #{e.message}")
+        # 7. Upload captions if available
+        if transcript[:vtt].present?
+          begin
+            client.upload_caption(video_id, transcript[:vtt])
+          rescue StandardError => e
+            Rails.logger.warn("Caption upload skipped: #{e.message}")
+          end
         end
-      end
 
-      # 8. Add to Series Playlist
-      if target.playlist_id.present?
-        client.add_playlist_item(target.playlist_id, video_id)
-        asset.update!(youtube_playlist_id: target.playlist_id)
+        # 8. Add to Series Playlist
+        if target.playlist_id.present?
+          client.add_playlist_item(target.playlist_id, video_id)
+          asset.update!(youtube_playlist_id: target.playlist_id)
+        end
       end
 
       # 9. Cloud Archive Mirror & Local NVMe SSD Release
@@ -268,11 +284,13 @@ class ProcessMediaAssetJob < ApplicationJob
       raise "WIP limit exceeded: #{existing_other.size} active download already in staging."
     end
 
-    # Stream virtual file chunk by chunk to avoid macOS FileProvider deadlock
+    # Stream virtual file in 4 MB user-space chunks to prevent macOS FileProvider fcopyfile deadlock
     unless File.exist?(dest_path) && File.size(dest_path) == File.size(source_path)
       File.open(source_path, "rb") do |src|
         File.open(dest_path, "wb") do |dst|
-          IO.copy_stream(src, dst)
+          while (chunk = src.read(4 * 1024 * 1024))
+            dst.write(chunk)
+          end
         end
       end
     end

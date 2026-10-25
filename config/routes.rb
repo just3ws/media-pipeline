@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   # Operations Control Deck
   post "operations/scan" => "operations#scan"
   post "operations/sync_targets" => "operations#sync_targets"
+  post "operations/verify_all_sync" => "operations#verify_all_sync"
 
   get "up" => "rails/health#show", as: :rails_health_check
   root "dashboard#index"

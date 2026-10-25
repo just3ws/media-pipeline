@@ -35,6 +35,8 @@
         <span id="catalog-count-pill" style="font-size: 0.8rem; font-weight: 700; color: #475569; background: #f1f5f9; padding: 0.55rem 0.85rem; border-radius: 6px;">
           Showing <%= @catalog_assets.size %> assets
         </span>
+
+        <%= button_to "Validate Remote Sync", operations_verify_all_sync_path, method: :post, style: "background: #2563eb; color: #ffffff; border: none; padding: 0.55rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;" %>
       </div>
     </div>
   </div>

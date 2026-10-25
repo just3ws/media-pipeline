@@ -1,23 +1,39 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# bin/mp-sync: Synchronize series targets and dossiers from canonical config or just3ws.localhost
+# bin/mp-sync: Synchronize series targets and validate remote catalog sync state
 
 require "optparse"
 require "json"
 require "net/http"
 require "uri"
 
+verify_assets = false
+
 parser = OptionParser.new do |opts|
   opts.banner = "Usage: mp sync [options] or mp-sync [options]"
   opts.separator ""
   opts.separator "Options:"
+  opts.on("-v", "--verify", "Validate sync state of catalog assets against remote services") do
+    verify_assets = true
+  end
   opts.on("-h", "--help", "Show this help message") do
     puts opts
     exit 0
   end
 end
 parser.parse!
+
+if verify_assets
+  puts "Validating catalog sync state across remote services..."
+  require_relative "../config/environment"
+  results = SyncValidatorService.validate_all
+  puts "Sync validation complete:"
+  results.each do |k, v|
+    puts "  #{k}: #{v}"
+  end
+  exit 0
+end
 
 API_URL = "http://127.0.0.1:32000/operations/sync_targets"
 

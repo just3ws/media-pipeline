@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class OperationsController < ApplicationController
-  skip_before_action :verify_authenticity_token, only: [:scan, :sync_targets]
+  skip_before_action :verify_authenticity_token, only: [:scan, :sync_targets, :verify_all_sync]
 
   def scan
     ScanIntakeQueuesJob.perform_later
@@ -16,6 +16,14 @@ class OperationsController < ApplicationController
     respond_to do |format|
       format.html { redirect_to root_path, notice: "Targets synced from canonical source." }
       format.json { render json: { status: "ok", count: MediaTarget.count } }
+    end
+  end
+
+  def verify_all_sync
+    ValidateSyncStateJob.perform_later
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "status"), notice: "Catalog sync verification job enqueued." }
+      format.json { render json: { status: "enqueued", message: "ValidateSyncStateJob scheduled" } }
     end
   end
 end

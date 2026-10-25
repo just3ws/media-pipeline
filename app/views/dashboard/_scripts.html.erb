@@ -27,11 +27,14 @@
       history.replaceState(null, null, '#' + tabName);
     }
     window.dispatchEvent(new Event('resize'));
+    if (tabName === 'map' && spatialMap) {
+      setTimeout(function() { spatialMap.invalidateSize(); }, 150);
+    }
   }
 
   function handleHashTab() {
     var hash = window.location.hash.replace('#', '');
-    if (['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'bpmn', 'architecture'].includes(hash)) {
+    if (['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'map', 'bpmn', 'architecture'].includes(hash)) {
       switchYtTab(hash);
     }
   }
@@ -431,4 +434,123 @@
       }
     };
   })();
+
+  // =========================================================================
+  // SPATIAL CARTOGRAPHY & MOVEMENT MAP (LEAFLET)
+  // =========================================================================
+  var spatialMap = null;
+  var spatialMarkers = [];
+  var mappedAssetsData = <%= raw (@mapped_assets || []).to_json %>;
+
+  function initSpatialMap() {
+    var mapContainer = document.getElementById('spatial-movement-map');
+    if (!mapContainer || typeof L === 'undefined') return;
+
+    if (spatialMap) return;
+
+    // Center on Chicago and Midwest
+    spatialMap = L.map('spatial-movement-map').setView([42.25, -88.1], 7);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(spatialMap);
+
+    renderMapMarkers(mappedAssetsData);
+  }
+
+  function renderMapMarkers(assets) {
+    if (!spatialMap) return;
+
+    spatialMarkers.forEach(function(m) { spatialMap.removeLayer(m); });
+    spatialMarkers = [];
+
+    // Group assets by exact lat and lng
+    var clusters = {};
+    assets.forEach(function(a) {
+      var key = a.lat.toFixed(4) + ',' + a.lng.toFixed(4);
+      if (!clusters[key]) {
+        clusters[key] = {
+          name: a.location_name,
+          lat: a.lat,
+          lng: a.lng,
+          items: []
+        };
+      }
+      clusters[key].items.push(a);
+    });
+
+    var venueListHtml = '';
+    var clusterKeys = Object.keys(clusters);
+
+    clusterKeys.forEach(function(key) {
+      var group = clusters[key];
+      var marker = L.circleMarker([group.lat, group.lng], {
+        radius: Math.min(22, Math.max(9, group.items.length * 1.6)),
+        fillColor: '#2563eb',
+        color: '#1e40af',
+        weight: 2,
+        opacity: 0.9,
+        fillOpacity: 0.75
+      }).addTo(spatialMap);
+
+      var popupHtml = '<div style="font-family:sans-serif;max-width:280px;max-height:220px;overflow-y:auto;">' +
+        '<div style="font-weight:700;font-size:0.95rem;color:#0f172a;margin-bottom:0.25rem;">' + group.name + '</div>' +
+        '<div style="font-size:0.75rem;color:#64748b;margin-bottom:0.5rem;">Coordinates: ' + group.lat.toFixed(4) + ', ' + group.lng.toFixed(4) + ' (' + group.items.length + ' videos)</div>' +
+        '<ul style="margin:0;padding-left:1.2rem;font-size:0.8rem;color:#334155;line-height:1.4;">';
+
+      group.items.slice(0, 5).forEach(function(item) {
+        popupHtml += '<li><a href="/media_assets/' + item.id + '" style="color:#2563eb;text-decoration:none;font-weight:600;">' + item.title + '</a> <span style="color:#94a3b8;font-size:0.72rem;">(' + (item.recorded_at || 'archive') + ')</span></li>';
+      });
+      if (group.items.length > 5) {
+        popupHtml += '<li style="color:#64748b;font-style:italic;">+ ' + (group.items.length - 5) + ' more videos</li>';
+      }
+      popupHtml += '</ul></div>';
+
+      marker.bindPopup(popupHtml);
+      spatialMarkers.push(marker);
+
+      // Card in directory
+      venueListHtml += '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem;background:#f8fafc;">' +
+        '<div style="font-weight:700;font-size:0.88rem;color:#0f172a;margin-bottom:0.25rem;">' + group.name + '</div>' +
+        '<div style="font-size:0.75rem;color:#64748b;margin-bottom:0.5rem;">' + group.items.length + ' video recordings &bull; ' + group.lat.toFixed(4) + ', ' + group.lng.toFixed(4) + '</div>' +
+        '<div style="font-size:0.78rem;color:#334155;">Latest: <strong>' + group.items[0].title + '</strong> (' + (group.items[0].recorded_at || 'archive') + ')</div>' +
+        '</div>';
+    });
+
+    var listEl = document.getElementById('map-venue-list');
+    if (listEl) listEl.innerHTML = venueListHtml;
+
+    var countEl = document.getElementById('map-active-count');
+    if (countEl) countEl.innerText = 'Showing ' + assets.length + ' assets across ' + clusterKeys.length + ' mapped sites';
+  }
+
+  function filterMapMarkers() {
+    var query = (document.getElementById('map-search').value || '').toLowerCase().trim();
+    var year = document.getElementById('map-year-filter').value;
+
+    var filtered = mappedAssetsData.filter(function(a) {
+      var matchesQuery = !query ||
+        a.title.toLowerCase().includes(query) ||
+        a.location_name.toLowerCase().includes(query) ||
+        a.transcript_snippet.toLowerCase().includes(query);
+
+      var matchesYear = !year || (a.year && a.year === year);
+
+      return matchesQuery && matchesYear;
+    });
+
+    renderMapMarkers(filtered);
+  }
+
+  function resetMapFilter() {
+    document.getElementById('map-search').value = '';
+    document.getElementById('map-year-filter').value = '';
+    renderMapMarkers(mappedAssetsData);
+    if (spatialMap) spatialMap.setView([42.25, -88.1], 7);
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    initSpatialMap();
+  });
 </script>

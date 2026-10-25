@@ -27,6 +27,24 @@ class DashboardController < ApplicationController
     @recent_versions = MediaAssetVersion.includes(:media_asset).order(created_at: :desc).limit(15)
     @recent_events = MediaAssetEvent.includes(:media_asset).order(created_at: :desc).limit(20)
     @teleprompter_assets = MediaAsset.where.not(transcript_text: [nil, ""]).order(updated_at: :desc).limit(30)
+
+    # Spatial History & Movement Cartography
+    @mapped_assets = MediaAsset.where.not(latitude: nil).select(
+      :id, :title, :filename, :video_id, :latitude, :longitude, :altitude, :recorded_at, :exif_metadata, :transcript_text
+    ).map do |a|
+      {
+        id: a.id,
+        title: a.title.presence || a.filename,
+        video_id: a.video_id,
+        lat: a.latitude.to_f,
+        lng: a.longitude.to_f,
+        alt: a.altitude,
+        recorded_at: a.recorded_at&.strftime("%Y-%m-%d"),
+        year: a.recorded_at&.year&.to_s,
+        location_name: a.exif_metadata&.dig("location_name") || "Recorded Site",
+        transcript_snippet: a.transcript_text.to_s.truncate(140)
+      }
+    end
   end
 
   private
