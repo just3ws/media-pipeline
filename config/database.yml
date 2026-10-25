@@ -2,9 +2,10 @@ default: &default
   adapter: postgresql
   encoding: unicode
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 16 } %>
-  host: localhost
-  port: 5432
-  username: mike
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USER", "mike") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "") %>
 
 development:
   <<: *default
@@ -12,7 +13,7 @@ development:
 
 test:
   <<: *default
-  database: media_pipeline_test
+  database: <%= ENV.fetch("TEST_DB_NAME", "media_pipeline_test") %>
 
 production:
   <<: *default
