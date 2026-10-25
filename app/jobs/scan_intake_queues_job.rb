@@ -22,6 +22,11 @@ class ScanIntakeQueuesJob < ApplicationJob
         return 0
       end
 
+      # 2b. Corrupt File Sweeper: Quarantines settled zero-byte or corrupt files before WIP check
+      intake_roots = find_intake_roots
+      quarantined = sweep_corrupt_files!(intake_roots)
+      span.set_attribute("queues.corrupt_quarantined_count", quarantined) if quarantined.positive?
+
       # 3. WIP Limit: Guarantee at most one active video asset in flight or pending
       if in_flight_processing?
         Rails.logger.info("ScanIntakeQueuesJob: In-flight or pending media asset exists. WIP limit (1) enforced.")
@@ -82,6 +87,28 @@ class ScanIntakeQueuesJob < ApplicationJob
     output[3].to_i * 1024
   rescue StandardError
     10.gigabytes
+  end
+
+  def sweep_corrupt_files!(intake_roots)
+    quarantined = 0
+    MediaTarget.find_each do |target|
+      intake_roots.each do |base_dir|
+        pending_dir = File.join(base_dir, target.slug, "pending")
+        next unless Dir.exist?(pending_dir) rescue false
+
+        begin
+          Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
+            next unless (reason = IntakeQuarantineService.corrupt_reason(video_path))
+
+            IntakeQuarantineService.quarantine!(video_path, reason)
+            quarantined += 1
+          end
+        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
+          Rails.logger.warn("[ScanIntakeQueuesJob] Access error in #{pending_dir}: #{e.class}: #{e.message}")
+        end
+      end
+    end
+    quarantined
   end
 
   def find_first_eligible_candidate(intake_roots)

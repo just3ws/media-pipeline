@@ -16,6 +16,11 @@ class IntakeQuarantineService
       return nil if now - File.mtime(path) < SETTLE_SECONDS
 
       return "zero_bytes" if File.size(path).zero?
+
+      # ponytail: CloudStorage virtual placeholders incur network/disk stalls on ffprobe;
+      # zero-byte detection catches sync failures; upgrade trigger: corrupt moov atom in cloud storage.
+      return nil if path.to_s.include?("CloudStorage")
+
       return "ffprobe_unreadable" unless probe_ok?(path)
 
       nil

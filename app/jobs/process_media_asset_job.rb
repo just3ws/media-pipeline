@@ -372,7 +372,10 @@ class ProcessMediaAssetJob < ApplicationJob
     if source_for_mirror.present? && File.exist?(source_for_mirror)
       FileUtils.cp(source_for_mirror, cloud_dest)
       if File.exist?(cloud_dest) && File.size(cloud_dest) == File.size(source_for_mirror)
-        FileUtils.rm_f(asset.file_path) if File.exist?(asset.file_path) && !asset.file_path.include?("CloudStorage")
+        if File.exist?(asset.file_path) && !asset.file_path.include?("CloudStorage")
+          FileUtils.rm_f(asset.file_path)
+          FileUtils.rm_f("#{asset.file_path}.state.json")
+        end
       end
     end
   end
