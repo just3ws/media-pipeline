@@ -3,17 +3,18 @@
 class PipelineStatusService
   def self.payload
     counts = MediaAsset.group(:status).count
+    target_counts = MediaAsset.group(:media_target_id).count
 
     targets = MediaTarget.all.map do |t|
       {
         slug: t.slug,
         series_name: t.series_name,
         playlist_id: t.playlist_id,
-        asset_count: t.media_assets.count
+        asset_count: target_counts[t.id] || 0
       }
     end
 
-    recent_events = MediaAsset.order(updated_at: :desc).limit(10).map do |a|
+    recent_events = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(10).map do |a|
       {
         id: a.id,
         filename: a.filename,
@@ -85,7 +86,7 @@ class PipelineStatusService
   def self.processing_card_payloads
     assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :processing)
     assets.map do |a|
-      latest_event = a.media_asset_events.order(created_at: :desc).first
+      latest_event = a.media_asset_events.max_by(&:created_at)
       elapsed = (Time.current - a.updated_at).to_i
       {
         id: a.id,
