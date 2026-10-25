@@ -747,17 +747,199 @@
         failedCardsEl.innerHTML = '<div style="text-align: center; color: #166534; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">Zero failures quarantined. Healthy.</div>';
       } else {
         failedCardsEl.innerHTML = qi.failed.map(function(item) {
-          return '<div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
+          return '<div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">' +
             '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
               '<span style="background: #fee2e2; color: #991b1b; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">QUARANTINE</span>' +
-              '<a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>' +
+              '<div style="display: flex; gap: 0.4rem; align-items: center;">' +
+                '<button type="button" onclick="openJobDetailModal(' + item.id + ')" style="background: none; border: none; padding: 0; font-size: 0.72rem; color: #2563eb; font-weight: 700; cursor: pointer; text-decoration: underline;">🔍 Report</button>' +
+                '<a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>' +
+              '</div>' +
             '</div>' +
             '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #991b1b; word-break: break-all; margin-bottom: 0.35rem;">' + item.filename + '</div>' +
-            '<div style="font-size: 0.72rem; color: #b91c1c; margin-top: 0.25rem;">' + (item.error_message || '') + '</div>' +
+            '<div style="font-size: 0.72rem; color: #b91c1c; margin-bottom: 0.45rem; line-height: 1.35;">' + (item.error_message || '') + '</div>' +
+            '<button type="button" onclick="requeueMediaAsset(' + item.id + ', this)" style="width: 100%; background: #ffffff; border: 1px solid #dc2626; color: #dc2626; padding: 0.35rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem; transition: all 0.15s ease;">' +
+              '🔄 Re-queue to Pending' +
+            '</button>' +
           '</div>';
         }).join('');
       }
     }
+  }
+
+  // =========================================================================
+  // JOB DETAIL MODAL & OPERATIONS
+  // =========================================================================
+  var activeModalAssetId = null;
+
+  function openJobDetailModal(assetId) {
+    var modal = document.getElementById('job-detail-modal');
+    if (!modal) return;
+    activeModalAssetId = assetId;
+    modal.style.display = 'flex';
+    document.getElementById('modal-loading').style.display = 'block';
+    document.getElementById('modal-content').style.display = 'none';
+
+    fetch('/operations/asset_report/' + assetId)
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(asset) {
+        document.getElementById('modal-loading').style.display = 'none';
+        document.getElementById('modal-content').style.display = 'flex';
+
+        // Filename & Status
+        document.getElementById('modal-filename').innerText = asset.filename || 'Unknown';
+        document.getElementById('modal-series').innerText = asset.target_series_name || asset.target_slug || 'General';
+        var sizeMb = asset.file_size_bytes ? (asset.file_size_bytes / (1024 * 1024)).toFixed(1) + ' MB' : 'Unknown';
+        document.getElementById('modal-filesize').innerText = sizeMb;
+        document.getElementById('modal-updated').innerText = asset.updated_at ? new Date(asset.updated_at).toLocaleTimeString() : 'N/A';
+
+        var statusBadge = document.getElementById('modal-status-badge');
+        statusBadge.innerText = asset.status;
+        if (asset.status === 'failed') {
+          statusBadge.style.background = '#fee2e2';
+          statusBadge.style.color = '#991b1b';
+        } else if (asset.status === 'processing') {
+          statusBadge.style.background = '#dbeafe';
+          statusBadge.style.color = '#1e40af';
+        } else if (asset.status === 'processed') {
+          statusBadge.style.background = '#dcfce7';
+          statusBadge.style.color = '#166534';
+        } else {
+          statusBadge.style.background = '#f1f5f9';
+          statusBadge.style.color = '#475569';
+        }
+
+        // Stages
+        var stagesEl = document.getElementById('modal-stages');
+        stagesEl.innerHTML = renderSubstateBadges(asset.summary_badges);
+
+        // Error Box
+        var errorBox = document.getElementById('modal-error-box');
+        if (asset.error_message) {
+          errorBox.style.display = 'block';
+          document.getElementById('modal-error-message').innerText = asset.error_message;
+          if (asset.error_context) {
+            document.getElementById('modal-error-details').style.display = 'block';
+            document.getElementById('modal-error-context').innerText = asset.error_context;
+          } else {
+            document.getElementById('modal-error-details').style.display = 'none';
+          }
+        } else {
+          errorBox.style.display = 'none';
+        }
+
+        // Requeue button
+        var requeueBtn = document.getElementById('modal-requeue-btn');
+        if (asset.status === 'failed' || asset.status === 'blocked') {
+          requeueBtn.style.display = 'block';
+          requeueBtn.onclick = function() {
+            requeueMediaAsset(asset.id, requeueBtn);
+          };
+        } else {
+          requeueBtn.style.display = 'none';
+        }
+
+        // Event History
+        var eventsEl = document.getElementById('modal-events');
+        if (asset.events && asset.events.length > 0) {
+          eventsEl.innerHTML = '<table style="width: 100%; border-collapse: collapse; text-align: left;">' +
+            '<thead><tr style="background: #f1f5f9; color: #475569; font-weight: 700; border-bottom: 1px solid #cbd5e1;">' +
+              '<th style="padding: 0.4rem 0.6rem;">Time</th>' +
+              '<th style="padding: 0.4rem 0.6rem;">Event</th>' +
+              '<th style="padding: 0.4rem 0.6rem;">Transition</th>' +
+              '<th style="padding: 0.4rem 0.6rem;">Details</th>' +
+            '</tr></thead><tbody>' +
+            asset.events.map(function(ev) {
+              var timeStr = new Date(ev.created_at).toLocaleTimeString();
+              var trans = (ev.from_status || '?') + ' &rarr; ' + (ev.to_status || '?');
+              var detailsStr = '';
+              if (ev.details && Object.keys(ev.details).length > 0) {
+                detailsStr = Object.entries(ev.details).map(function(pair) {
+                  return pair[0] + ': ' + pair[1];
+                }).join(' | ');
+              }
+              return '<tr style="border-bottom: 1px solid #f1f5f9;">' +
+                '<td style="padding: 0.4rem 0.6rem; color: #64748b; font-family: ui-monospace, monospace;">' + timeStr + '</td>' +
+                '<td style="padding: 0.4rem 0.6rem; font-weight: 700; color: #0f172a;"><code style="background: #e2e8f0; padding: 0.1rem 0.3rem; border-radius: 3px;">' + ev.event_type + '</code></td>' +
+                '<td style="padding: 0.4rem 0.6rem; color: #475569;">' + trans + '</td>' +
+                '<td style="padding: 0.4rem 0.6rem; color: #64748b; font-size: 0.7rem; word-break: break-all;">' + detailsStr + '</td>' +
+              '</tr>';
+            }).join('') + '</tbody></table>';
+        } else {
+          eventsEl.innerHTML = '<div style="padding: 1rem; color: #94a3b8; text-align: center;">No lifecycle events logged for this asset.</div>';
+        }
+      })
+      .catch(function(err) {
+        document.getElementById('modal-loading').style.display = 'none';
+        document.getElementById('modal-content').style.display = 'flex';
+        document.getElementById('modal-error-box').style.display = 'block';
+        document.getElementById('modal-error-message').innerText = 'Failed to load report: ' + err.message;
+      });
+  }
+
+  function closeJobDetailModal() {
+    var modal = document.getElementById('job-detail-modal');
+    if (modal) modal.style.display = 'none';
+    activeModalAssetId = null;
+  }
+
+  function requeueMediaAsset(assetId, btn) {
+    if (!assetId) return;
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Re-queuing...';
+      btn.style.opacity = '0.6';
+    }
+    fetch('/operations/requeue/' + assetId, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function(data) {
+      closeJobDetailModal();
+      refreshDashboardTelemetry();
+    })
+    .catch(function(err) {
+      alert('Error requeuing asset: ' + err.message);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = '🔄 Re-queue to Pending';
+        btn.style.opacity = '1';
+      }
+    });
+  }
+
+  function requeueAllFailedAssets(btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Re-queuing All...';
+      btn.style.opacity = '0.6';
+    }
+    fetch('/operations/requeue_all_failed', {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function(res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function(data) {
+      refreshDashboardTelemetry();
+    })
+    .catch(function(err) {
+      alert('Error requeuing all failed assets: ' + err.message);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = '🔄 Requeue All';
+        btn.style.opacity = '1';
+      }
+    });
+  }
   }
 
   function refreshDashboardTelemetry(btn) {

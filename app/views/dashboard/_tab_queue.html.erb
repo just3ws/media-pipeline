@@ -298,7 +298,14 @@
             <div style="font-weight: 800; font-size: 0.875rem; color: #991b1b;">6. Failed (Quarantine)</div>
             <div style="font-size: 0.72rem; color: #dc2626;">Isolated for operator review</div>
           </div>
-          <span id="col-count-failed" style="background: #fee2e2; color: #991b1b; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["failed"] || 0 %></span>
+          <div style="display: flex; align-items: center; gap: 0.4rem;">
+            <% if (@counts["failed"] || 0) > 0 %>
+              <button type="button" onclick="requeueAllFailedAssets(this)" style="background: #ffffff; border: 1px solid #f87171; color: #dc2626; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; cursor: pointer;">
+                🔄 Requeue All
+              </button>
+            <% end %>
+            <span id="col-count-failed" style="background: #fee2e2; color: #991b1b; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["failed"] || 0 %></span>
+          </div>
         </div>
         <div id="col-cards-failed" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
           <% if @queue_items[:failed].empty? %>
@@ -307,15 +314,23 @@
             </div>
           <% else %>
             <% @queue_items[:failed].each do |item| %>
-              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">
+              <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                   <span style="background: #fee2e2; color: #991b1b; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">
                     QUARANTINE
                   </span>
-                  <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>
+                  <div style="display: flex; gap: 0.4rem; align-items: center;">
+                    <button type="button" onclick="openJobDetailModal(<%= item[:id] %>)" style="background: none; border: none; padding: 0; font-size: 0.72rem; color: #2563eb; font-weight: 700; cursor: pointer; text-decoration: underline;">
+                      🔍 Report
+                    </button>
+                    <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>
+                  </div>
                 </div>
                 <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #991b1b; word-break: break-all; margin-bottom: 0.35rem;"><%= item[:filename] %></div>
-                <div style="font-size: 0.72rem; color: #b91c1c; margin-top: 0.25rem;"><%= item[:error_message] %></div>
+                <div style="font-size: 0.72rem; color: #b91c1c; margin-bottom: 0.45rem; line-height: 1.35;"><%= item[:error_message] %></div>
+                <button type="button" onclick="requeueMediaAsset(<%= item[:id] %>, this)" style="width: 100%; background: #ffffff; border: 1px solid #dc2626; color: #dc2626; padding: 0.35rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem; transition: all 0.15s ease;">
+                  🔄 Re-queue to Pending
+                </button>
               </div>
             <% end %>
           <% end %>
@@ -486,5 +501,84 @@
         No media assets recorded in pipeline yet.
       </div>
     <% end %>
+  </div>
+
+  <!-- Job Detail & Diagnostics Modal -->
+  <div id="job-detail-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;">
+    <div style="background: #ffffff; border-radius: 0.75rem; max-width: 780px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2), 0 8px 10px -6px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; overflow: hidden;">
+      <!-- Modal Header -->
+      <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <h3 id="modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a;">Job Diagnostics &amp; Subprocess Report</h3>
+          <span id="modal-status-badge" style="font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; text-transform: uppercase;"></span>
+        </div>
+        <button type="button" onclick="closeJobDetailModal()" style="background: none; border: none; font-size: 1.5rem; line-height: 1; color: #64748b; cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 0.25rem;">&times;</button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div id="modal-body" style="padding: 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem;">
+        <!-- Loading Spinner -->
+        <div id="modal-loading" style="text-align: center; padding: 2.5rem; color: #64748b;">
+          <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔄</div>
+          <div>Loading forensic report...</div>
+        </div>
+
+        <div id="modal-content" style="display: none; flex-direction: column; gap: 1.25rem;">
+          <!-- Asset Overview Grid -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.85rem;">
+            <div>
+              <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; text-transform: uppercase;">File Name</div>
+              <div id="modal-filename" style="font-family: ui-monospace, monospace; font-size: 0.8rem; font-weight: 700; color: #0f172a; word-break: break-all;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Target Series</div>
+              <div id="modal-series" style="font-size: 0.8rem; font-weight: 600; color: #0f172a;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; text-transform: uppercase;">File Size</div>
+              <div id="modal-filesize" style="font-size: 0.8rem; font-weight: 600; color: #0f172a;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.7rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Updated</div>
+              <div id="modal-updated" style="font-size: 0.8rem; font-weight: 600; color: #0f172a;"></div>
+            </div>
+          </div>
+
+          <!-- Subprocess Stage Badges -->
+          <div>
+            <div style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em;">Subprocess Stages</div>
+            <div id="modal-stages" style="display: flex; flex-wrap: wrap; gap: 0.4rem;"></div>
+          </div>
+
+          <!-- Error Callout & Stack Trace -->
+          <div id="modal-error-box" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.5rem; padding: 1rem;">
+            <div style="font-weight: 700; color: #991b1b; font-size: 0.85rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
+              <span>⚠️ Error Diagnostic</span>
+            </div>
+            <div id="modal-error-message" style="font-size: 0.8rem; color: #b91c1c; line-height: 1.4; margin-bottom: 0.75rem; font-family: ui-monospace, monospace; word-break: break-all;"></div>
+            <details id="modal-error-details" style="display: none;">
+              <summary style="font-size: 0.75rem; color: #991b1b; cursor: pointer; font-weight: 600;">View Call Stack &amp; Context</summary>
+              <pre id="modal-error-context" style="margin-top: 0.5rem; background: #1e293b; color: #fca5a5; padding: 0.75rem; border-radius: 0.375rem; font-size: 0.72rem; overflow-x: auto; max-height: 180px;"></pre>
+            </details>
+          </div>
+
+          <!-- Forensic Event Stream -->
+          <div>
+            <div style="font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em;">Lifecycle Event History</div>
+            <div id="modal-events" style="border: 1px solid #e2e8f0; border-radius: 0.5rem; overflow: hidden; font-size: 0.75rem;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="padding: 0.85rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; background: #f8fafc;">
+        <button id="modal-requeue-btn" type="button" style="display: none; background: #dc2626; color: #ffffff; border: none; padding: 0.45rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 700; cursor: pointer;">
+          🔄 Re-queue to Pending
+        </button>
+        <button type="button" onclick="closeJobDetailModal()" style="background: #ffffff; border: 1px solid #cbd5e1; color: #334155; padding: 0.45rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
+          Close
+        </button>
+      </div>
+    </div>
   </div>
 </section>

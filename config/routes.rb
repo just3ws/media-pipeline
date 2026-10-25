@@ -23,6 +23,9 @@ Rails.application.routes.draw do
   post "operations/scan" => "operations#scan"
   post "operations/pause" => "operations#pause"
   post "operations/resume" => "operations#resume"
+  post "operations/requeue/:id" => "operations#requeue", as: :operations_requeue
+  post "operations/requeue_all_failed" => "operations#requeue_all_failed", as: :operations_requeue_all_failed
+  get "operations/asset_report/:id" => "operations#asset_report", as: :operations_asset_report
   post "operations/sync_targets" => "operations#sync_targets"
   post "operations/verify_all_sync" => "operations#verify_all_sync"
 

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class OperationsController < ApplicationController
-  skip_before_action :verify_authenticity_token, only: [:scan, :pause, :resume, :sync_targets, :verify_all_sync]
+  skip_before_action :verify_authenticity_token, only: [:scan, :pause, :resume, :requeue, :requeue_all_failed, :sync_targets, :verify_all_sync]
 
   def scan
     ScanIntakeQueuesJob.perform_later
@@ -25,6 +25,67 @@ class OperationsController < ApplicationController
       format.html { redirect_to root_path, notice: "Processing queue resumed." }
       format.json { render json: { status: "resumed", queue: "media_processing" } }
     end
+  end
+
+  def requeue
+    asset = MediaAsset.find(params[:id])
+    asset.update!(status: :pending, error_message: nil, error_context: nil)
+    asset.record_event!("requeued", from_status: "failed", to_status: "pending")
+    ScanIntakeQueuesJob.perform_later
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), notice: "Asset #{asset.filename} requeued to pending." }
+      format.json { render json: { status: "requeued", id: asset.id, filename: asset.filename } }
+    end
+  end
+
+  def requeue_all_failed
+    count = MediaAsset.where(status: :failed).count
+    MediaAsset.where(status: :failed).find_each do |asset|
+      asset.update!(status: :pending, error_message: nil, error_context: nil)
+      asset.record_event!("requeued", from_status: "failed", to_status: "pending")
+    end
+    ScanIntakeQueuesJob.perform_later if count.positive?
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), notice: "#{count} failed asset(s) requeued to pending." }
+      format.json { render json: { status: "requeued_all", count: count } }
+    end
+  end
+
+  def asset_report
+    asset = MediaAsset.includes(:media_target, :media_asset_events).find(params[:id])
+    report = {
+      id: asset.id,
+      filename: asset.filename,
+      title: asset.title.presence || asset.filename,
+      status: asset.status,
+      file_path: asset.file_path,
+      target_slug: asset.media_target&.slug,
+      target_series_name: asset.media_target&.series_name,
+      playlist_id: asset.youtube_playlist_id || asset.media_target&.playlist_id,
+      video_id: asset.video_id,
+      youtube_url: asset.video_id.present? ? "https://www.youtube.com/watch?v=#{asset.video_id}" : nil,
+      file_size_bytes: asset.file_size_bytes || (File.size(asset.file_path) rescue 0),
+      duration_seconds: asset.duration_seconds,
+      duration_formatted: asset.duration_seconds ? "#{asset.duration_seconds / 60}:#{(asset.duration_seconds % 60).to_s.rjust(2, '0')}" : nil,
+      error_message: asset.error_message,
+      error_context: asset.error_context,
+      summary_badges: PipelineStatusService.build_substate_badges(asset),
+      created_at: asset.created_at.iso8601,
+      updated_at: asset.updated_at.iso8601,
+      events: asset.media_asset_events.order(created_at: :asc).map do |ev|
+        {
+          id: ev.id,
+          event_type: ev.event_type,
+          from_status: ev.from_status,
+          to_status: ev.to_status,
+          duration_ms: ev.duration_ms,
+          details: ev.details || {},
+          created_at: ev.created_at.iso8601
+        }
+      end
+    }
+
+    render json: report
   end
 
   def sync_targets
