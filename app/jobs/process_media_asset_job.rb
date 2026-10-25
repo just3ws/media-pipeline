@@ -26,6 +26,14 @@ class ProcessMediaAssetJob < ApplicationJob
     target = asset.media_target
     working_file = nil
 
+    # Idempotency Guard: if asset has already uploaded to YouTube, transition to processed
+    if asset.video_id.present?
+      asset.update!(status: :processed, error_message: nil, error_context: nil)
+      asset.record_event!("completed", from_status: asset.status, to_status: "processed", details: { "video_id" => asset.video_id, "idempotent" => true })
+      Rails.logger.info("ProcessMediaAssetJob: Asset #{asset.id} (#{asset.filename}) already uploaded (#{asset.video_id}). Marked processed.")
+      return
+    end
+
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("media.process_asset", attributes: {
       "asset.id" => asset.id,
