@@ -671,6 +671,20 @@
     if (!data || !data.queue_items) return;
     var qi = data.queue_items;
 
+    if (data.queues) {
+      var colCountPending = document.getElementById('col-count-pending');
+      var colCountProcessing = document.getElementById('col-count-processing');
+      var colCountBlocked = document.getElementById('col-count-blocked');
+      var colCountFailed = document.getElementById('col-count-failed');
+      var colCountProcessed = document.getElementById('col-count-processed');
+
+      if (colCountPending) colCountPending.innerText = data.queues.pending || 0;
+      if (colCountProcessing) colCountProcessing.innerText = data.queues.processing || 0;
+      if (colCountBlocked) colCountBlocked.innerText = data.queues.blocked || 0;
+      if (colCountFailed) colCountFailed.innerText = data.queues.failed || 0;
+      if (colCountProcessed) colCountProcessed.innerText = data.queues.processed || 0;
+    }
+
     // 1. Pending Swimlane
     var pendingCardsEl = document.getElementById('col-cards-pending');
     if (pendingCardsEl && qi.pending) {
@@ -939,7 +953,6 @@
         btn.style.opacity = '1';
       }
     });
-  }
   }
 
   function refreshDashboardTelemetry(btn) {

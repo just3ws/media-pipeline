@@ -304,13 +304,8 @@ class ProcessMediaAssetJob < ApplicationJob
     target_size = File.size(source_path)
     return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
 
-    # First attempt: Direct kernel-level copy to trigger macOS FileProvider materialization
-    if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
-      return dest_path
-    end
-
     retries = 0
-    max_retries = 30
+    max_retries = 120
     last_size = File.exist?(dest_path) ? File.size(dest_path) : 0
 
     # Stream virtual file in 1 MB chunks with seek resumption to handle APFS FileProvider faults
@@ -336,7 +331,6 @@ class ProcessMediaAssetJob < ApplicationJob
           sleep 3
           next
         else
-          FileUtils.rm_f(dest_path) if File.exist?(dest_path)
           raise "Cloud storage file streaming error after #{max_retries} attempts: #{e.message}. Deferring."
         end
       end

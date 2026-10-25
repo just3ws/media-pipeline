@@ -31,7 +31,13 @@ class OperationsController < ApplicationController
     asset = MediaAsset.find(params[:id])
     asset.update!(status: :pending, error_message: nil, error_context: nil)
     asset.record_event!("requeued", from_status: "failed", to_status: "pending")
-    ScanIntakeQueuesJob.perform_later
+
+    if !MediaAsset.where(status: :processing).exists? && !SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
+      ProcessMediaAssetJob.perform_later(asset.id)
+    else
+      ScanIntakeQueuesJob.perform_later
+    end
+
     respond_to do |format|
       format.html { redirect_to root_path(anchor: "queue"), notice: "Asset #{asset.filename} requeued to pending." }
       format.json { render json: { status: "requeued", id: asset.id, filename: asset.filename } }
