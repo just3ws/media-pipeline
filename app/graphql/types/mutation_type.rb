@@ -7,5 +7,6 @@ module Types
     field :trigger_scan, mutation: Mutations::TriggerScan
     field :sync_targets, mutation: Mutations::SyncTargets
     field :retry_asset, mutation: Mutations::RetryAsset
+    field :update_media_asset, mutation: Mutations::UpdateMediaAsset
   end
 end

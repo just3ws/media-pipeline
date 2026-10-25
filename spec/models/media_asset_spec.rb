@@ -2,6 +2,42 @@
 
 require "rails_helper"
 
+# == Schema Information
+#
+# Table name: media_assets
+#
+#  id                  :integer          not null, primary key
+#  description         :text
+#  error_context       :text
+#  error_message       :text
+#  file_path           :string
+#  file_size_bytes     :integer
+#  filename            :string
+#  lessons_learned     :text
+#  privacy             :string
+#  publication_notes   :text
+#  published_at        :datetime
+#  sidecar_data        :json
+#  social_copy         :text
+#  status              :string
+#  tags                :json
+#  title               :string
+#  transcript_text     :text
+#  transcript_vtt      :text
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  media_target_id     :integer          not null
+#  video_id            :string
+#  youtube_playlist_id :string
+#
+# Indexes
+#
+#  index_media_assets_on_media_target_id  (media_target_id)
+#
+# Foreign Keys
+#
+#  media_target_id  (media_target_id => media_targets.id)
+#
 RSpec.describe MediaAsset, type: :model do
   let(:target) do
     MediaTarget.create!(
@@ -141,6 +177,52 @@ RSpec.describe MediaAsset, type: :model do
 
     it ".errored returns failed assets" do
       expect(described_class.errored).to contain_exactly(failed_asset)
+    end
+  end
+
+  describe "publication propagation and sidecar export" do
+    let(:asset) do
+      described_class.create!(
+        media_target: target,
+        filename: "presentation.mp4",
+        status: "processed",
+        title: "SCMC Presentation",
+        description: "Making the rules legible",
+        tags: ["ruby", "architecture"],
+        video_id: "vid_999",
+        social_copy: "Mastodon post blurb",
+        lessons_learned: "Clear architecture reduces team anxiety."
+      )
+    end
+
+    it "#sync_to_youtube! calls YouTube API client" do
+      client = instance_double(YoutubeClient)
+      expect(client).to receive(:update_video).with(
+        "vid_999",
+        hash_including("snippet", "status")
+      ).and_return({ "id" => "vid_999" })
+
+      expect(asset.sync_to_youtube!(client: client)).to eq({ "id" => "vid_999" })
+    end
+
+    it "#export_sidecar_yaml! writes structured yaml" do
+      Dir.mktmpdir do |dir|
+        dest = File.join(dir, "presentation.yml")
+        expect(asset.export_sidecar_yaml!(dest)).to be true
+        expect(File.exist?(dest)).to be true
+
+        data = YAML.load_file(dest)
+        expect(data["title"]).to eq("SCMC Presentation")
+        expect(data["social_copy"]).to eq("Mastodon post blurb")
+        expect(data["lessons_learned"]).to eq("Clear architecture reduces team anxiety.")
+      end
+    end
+
+    it "#knowledge_payload returns structured datalake context" do
+      payload = asset.knowledge_payload
+      expect(payload["video_id"]).to eq("vid_999")
+      expect(payload["title"]).to eq("SCMC Presentation")
+      expect(payload["lessons_learned"]).to eq("Clear architecture reduces team anxiety.")
     end
   end
 end

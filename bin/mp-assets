@@ -1,0 +1,93 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-assets: Query, inspect, and export media assets in TSV or JSON format
+
+require "optparse"
+require "json"
+
+options = {
+  format: :tsv,
+  status: nil,
+  target: nil,
+  search: nil,
+  limit: 50
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp assets [options] or mp-assets [options]"
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-t", "--tsv", "Output clean Tab-Separated Values (default)") { options[:format] = :tsv }
+  opts.on("-j", "--json", "Output structured JSON payload") { options[:format] = :json }
+  opts.on("-s", "--status STATUS", "Filter by asset status (pending, processing, blocked, failed, processed)") do |s|
+    options[:status] = s
+  end
+  opts.on("--target SLUG", "Filter by media target series slug") { |slug| options[:target] = slug }
+  opts.on("-q", "--search QUERY", "Search by title or filename") { |q| options[:search] = q }
+  opts.on("-l", "--limit N", Integer, "Limit number of results (default 50)") { |n| options[:limit] = n }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!
+
+require_relative "../config/environment"
+
+scope = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(options[:limit])
+scope = scope.where(status: options[:status]) if options[:status].present?
+
+if options[:target].present?
+  target = MediaTarget.find_by(slug: options[:target])
+  scope = target ? scope.where(media_target_id: target.id) : scope.none
+end
+
+if options[:search].present?
+  pattern = "%#{options[:search]}%"
+  scope = scope.where("title LIKE ? OR filename LIKE ?", pattern, pattern)
+end
+
+assets = scope.to_a
+
+if options[:format] == :json
+  payload = assets.map do |a|
+    {
+      id: a.id,
+      filename: a.filename,
+      title: a.title,
+      status: a.status,
+      target: a.media_target&.slug,
+      video_id: a.video_id,
+      social_copy: a.social_copy,
+      publication_notes: a.publication_notes,
+      lessons_learned: a.lessons_learned,
+      published_at: a.published_at&.iso8601,
+      updated_at: a.updated_at.iso8601
+    }
+  end
+  puts JSON.pretty_generate(payload)
+  exit 0
+end
+
+# Default TSV Output
+headers = %w[ID STATUS TARGET VIDEO_ID UPDATED_AT TITLE LESSONS_LEARNED]
+puts headers.join("\t")
+
+assets.each do |a|
+  title = (a.title || a.filename).to_s.gsub(/[\r\n\t]/, " ")
+  lessons = (a.lessons_learned || "none").to_s.gsub(/[\r\n\t]/, " ")
+  lessons = "#{lessons[0..60]}..." if lessons.length > 60
+
+  row = [
+    a.id,
+    a.status,
+    a.media_target&.slug || "unknown",
+    a.video_id || "none",
+    a.updated_at.strftime("%Y-%m-%d %H:%M"),
+    title,
+    lessons
+  ]
+  puts row.join("\t")
+end

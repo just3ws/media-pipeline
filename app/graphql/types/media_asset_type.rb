@@ -20,6 +20,10 @@ module Types
     field :error_context, String, null: true
     field :transcript_text, String, null: true
     field :transcript_vtt, String, null: true
+    field :social_copy, String, null: true, description: "Pre-formatted social broadcast copy"
+    field :publication_notes, String, null: true, description: "Internal production and editorial notes"
+    field :lessons_learned, String, null: true, description: "Technical and operational lessons learned for the knowledge base"
+    field :published_at, GraphQL::Types::ISO8601DateTime, null: true, description: "Original publication timestamp"
     field :created_at, GraphQL::Types::ISO8601DateTime, null: false
     field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
 

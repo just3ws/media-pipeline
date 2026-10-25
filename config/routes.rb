@@ -5,6 +5,13 @@ Rails.application.routes.draw do
   post "/graphql", to: "graphql#execute"
   mount MissionControl::Jobs::Engine, at: "/jobs"
 
+  # Media Assets & Central Publication Surface
+  resources :media_assets, only: [:index, :show, :edit, :update] do
+    member do
+      post :propagate
+    end
+  end
+
   # Real-time Telemetry & SSE Stream
   get "live/stream" => "live_stream#stream"
   get "api/status" => "api#status"

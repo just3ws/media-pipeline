@@ -20,6 +20,7 @@ parser = OptionParser.new do |opts|
 
   opts.on("-c", "--compact", "Output single-line health pulse") { options[:format] = :compact }
   opts.on("-j", "--json", "Output pure structured JSON payload") { options[:format] = :json }
+  opts.on("-t", "--tsv", "Output clean Tab-Separated Values") { options[:format] = :tsv }
   opts.on("-q", "--queues", "Display only target queue metrics") { options[:section] = :queues }
   opts.on("-h", "--help", "Show this help message") do
     puts opts
@@ -64,17 +65,34 @@ if data.nil?
   }
 end
 
-if options[:format] == :json
-  puts JSON.pretty_generate(data)
-  exit 0
-end
-
 queues = data["queues"] || {}
 pending = queues["pending"] || 0
 processing = queues["processing"] || 0
 blocked = queues["blocked"] || 0
 failed = queues["failed"] || 0
 processed = queues["processed"] || 0
+
+if options[:format] == :json
+  puts JSON.pretty_generate(data)
+  exit 0
+end
+
+if options[:format] == :tsv
+  puts %w[SECTION KEY VALUE DETAILS].join("\t")
+  puts ["queue", "pending", pending, "Awaiting worker pickup"].join("\t")
+  puts ["queue", "processing", processing, "In-flight DSP/Whisper"].join("\t")
+  puts ["queue", "blocked", blocked, "YouTube quota cooldown"].join("\t")
+  puts ["queue", "failed", failed, "Needs redress"].join("\t")
+  puts ["queue", "processed", processed, "Live on YouTube and Drive"].join("\t")
+  quota_val = (data["quota"] || {})["in_cooldown"] ? "cooldown" : "ready"
+  puts ["quota", "youtube", quota_val, "Resets at 2:00 AM CT"].join("\t")
+  telem_val = (data["telemetry"] || {})["collector_online"] ? "online" : "offline"
+  puts ["telemetry", "opentelemetry", telem_val, "Port 4318"].join("\t")
+  (data["targets"] || []).each do |t|
+    puts ["target", t["slug"], t["series_name"], "assets:#{t['asset_count'] || 0}"].join("\t")
+  end
+  exit 0
+end
 
 if options[:format] == :compact
   health = failed.positive? ? "ERR" : (blocked.positive? ? "BLOCKED" : (processing.positive? ? "ACTIVE" : "READY"))

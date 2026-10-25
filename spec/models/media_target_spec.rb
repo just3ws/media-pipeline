@@ -2,6 +2,32 @@
 
 require "rails_helper"
 
+# == Schema Information
+#
+# Table name: media_targets
+#
+#  id                   :integer          not null, primary key
+#  archetype            :string
+#  channel_handle       :string
+#  default_privacy      :string
+#  description_template :text
+#  ephemerality_enabled :boolean
+#  intro_structure      :text
+#  outro_structure      :text
+#  publication_context  :text
+#  series_name          :string
+#  slug                 :string
+#  tags                 :json
+#  created_at           :datetime         not null
+#  updated_at           :datetime         not null
+#  category_id          :string
+#  playlist_id          :string
+#  vault_playlist_id    :string
+#
+# Indexes
+#
+#  index_media_targets_on_slug  (slug) UNIQUE
+#
 RSpec.describe MediaTarget, type: :model do
   describe "validations" do
     subject(:target) do

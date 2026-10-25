@@ -6,11 +6,13 @@
 #
 #  id                   :integer          not null, primary key
 #  archetype            :string
+#  channel_handle       :string
 #  default_privacy      :string
 #  description_template :text
 #  ephemerality_enabled :boolean
 #  intro_structure      :text
 #  outro_structure      :text
+#  publication_context  :text
 #  series_name          :string
 #  slug                 :string
 #  tags                 :json

@@ -25,10 +25,13 @@ module MediaPipeline
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
-    # Lograge structured JSON logging with OpenTelemetry trace correlation
+    # Disable ANSI colorized logging for clean, legible plain-text logs
+    config.colorize_logging = false
+
+    # Lograge structured LTSV (Labeled Tab-Separated Values) logging with OTel correlation
     config.lograge.enabled = true
     config.lograge.support_action_cable = true
-    config.lograge.formatter = Lograge::Formatters::Json.new
+    config.lograge.formatter = Lograge::Formatters::LTSV.new
     config.lograge.custom_options = lambda do |event|
       span = OpenTelemetry::Trace.current_span
       trace_context = if span&.context&.valid?

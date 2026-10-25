@@ -37,6 +37,27 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
       parsed = JSON.parse(stdout)
       expect(parsed["service"]).to eq("media-pipeline")
     end
+
+    it "supports --tsv format" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-status", "--tsv")
+      expect(status.success?).to be true
+      expect(stdout).to include("SECTION\tKEY\tVALUE\tDETAILS")
+      expect(stdout).to include("queue\tpending\t")
+    end
+  end
+
+  describe "bin/mp-assets" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-assets", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp assets [options]")
+    end
+
+    it "outputs assets in TSV format by default" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-assets", "--limit", "2")
+      expect(status.success?).to be true
+      expect(stdout).to include("ID\tSTATUS\tTARGET\tVIDEO_ID\tUPDATED_AT\tTITLE\tLESSONS_LEARNED")
+    end
   end
 
   describe "bin/mp-backup" do

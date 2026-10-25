@@ -1,0 +1,74 @@
+<div style="max-width: 800px; margin: 0 auto; margin-bottom: 2rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;">
+      Edit Publication & Context
+    </h1>
+    <p style="color: #475569; margin: 0; font-size: 0.95rem;">
+      Manage metadata, YouTube descriptions, social blurbs, and knowledgebase takeaways. Saving automatically syncs live to YouTube if already published.
+    </p>
+  </div>
+
+  <% if @media_asset.errors.any? %>
+    <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem;" role="alert">
+      <h2 style="font-size: 0.95rem; font-weight: 700; margin-top: 0; margin-bottom: 0.5rem;">Please address the following:</h2>
+      <ul style="margin: 0; padding-left: 1.25rem; font-size: 0.85rem;">
+        <% @media_asset.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: @media_asset, local: true, style: "background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem;" do |f| %>
+    <!-- Title -->
+    <div style="margin-bottom: 1.25rem;">
+      <%= f.label :title, "Video Title (YouTube limit: 100 characters)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= f.text_field :title, maxlength: 100, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; font-weight: 600;" %>
+    </div>
+
+    <!-- Target Series & Privacy Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+      <div>
+        <%= f.label :media_target_id, "Target Series & Playlist", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+        <%= f.collection_select :media_target_id, MediaTarget.all, :id, :series_name, {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+      </div>
+      <div>
+        <%= f.label :privacy, "YouTube Privacy", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+        <%= f.select :privacy, [["Unlisted", "unlisted"], ["Public", "public"], ["Private", "private"]], {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+      </div>
+    </div>
+
+    <!-- YouTube Description -->
+    <div style="margin-bottom: 1.25rem;">
+      <%= f.label :description, "YouTube Description (Limit: 5,000 characters)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= f.text_area :description, rows: 6, maxlength: 5000, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; font-family: monospace; line-height: 1.4;" %>
+    </div>
+
+    <!-- Social Media Copy -->
+    <div style="margin-bottom: 1.25rem;">
+      <%= f.label :social_copy, "Social Media Copy (Mastodon, LinkedIn, X, Newsletter)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= f.text_area :social_copy, rows: 4, placeholder: "Craft social broadcast copy with hashtags and key takeaway links...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+    </div>
+
+    <!-- Lessons Learned for Knowledge Base -->
+    <div style="margin-bottom: 1.25rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem;">
+      <%= f.label :lessons_learned, "Lessons Learned (Knowledge Base & Datalake)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #1e40af; margin-bottom: 0.35rem;" %>
+      <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem;">
+        Record audio settings, speech quirks, technical mistakes, or conversational breakthroughs for posterity.
+      </div>
+      <%= f.text_area :lessons_learned, rows: 4, placeholder: "Document operational or editorial lessons learned for this item...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+    </div>
+
+    <!-- Publication Notes -->
+    <div style="margin-bottom: 1.5rem;">
+      <%= f.label :publication_notes, "Internal Production Notes", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= f.text_area :publication_notes, rows: 3, placeholder: "Notes for future review or video editing context...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+    </div>
+
+    <!-- Actions -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 1.25rem;">
+      <%= link_to "Cancel", media_asset_path(@media_asset), style: "color: #64748b; text-decoration: none; font-weight: 600; font-size: 0.9rem;" %>
+      <%= f.submit "Save & Propagate", style: "background: #2563eb; color: #ffffff; border: none; padding: 0.65rem 1.5rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.95rem;" %>
+    </div>
+  <% end %>
+</div>

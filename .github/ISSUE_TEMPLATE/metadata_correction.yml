@@ -1,0 +1,24 @@
+name: Metadata or Typo Correction
+description: Request or report metadata typos, description changes, or knowledge base adjustments
+title: "chore(metadata): "
+labels: ["metadata", "editorial"]
+body:
+  - type: input
+    id: video_id
+    attributes:
+      label: YouTube Video ID or Slug
+      placeholder: "e.g. CdYwA0SG34M or phalanx-duel-early-walkthrough"
+    validations:
+      required: true
+  - type: textarea
+    id: correction_details
+    attributes:
+      label: Required Corrections
+      description: Specify the exact title, description, or social media updates.
+    validations:
+      required: true
+  - type: textarea
+    id: lessons_learned
+    attributes:
+      label: Lessons Learned / Knowledge Base Notes
+      description: Contextual takeaways for the engineering datalake.

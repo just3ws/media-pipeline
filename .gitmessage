@@ -1,0 +1,20 @@
+# <type>(<scope>): <short summary in imperative mood, 50 chars or less>
+#
+# Remember: ZERO EM DASHES in commit messages, comments, or documentation.
+#
+# Allowed types:
+#   feat:     A new capability or user-facing feature
+#   fix:      A bug fix or error resolution
+#   docs:     Documentation only changes
+#   style:    Formatting, missing semi-colons, etc (no production code change)
+#   refactor: Refactoring code without changing behavior
+#   perf:     A code change that improves performance
+#   test:     Adding or correcting tests
+#   chore:    Build tools, linters, or auxiliary tool updates
+#
+# Scopes:
+#   cli, api, graphql, intake, stt, youtube, jobs, dashboard, quality, otel
+#
+# Detailed body (optional, wrap at 72 chars):
+# - Explain the problem being solved
+# - Document the boundary interactions and trade-offs

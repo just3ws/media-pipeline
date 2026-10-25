@@ -15,6 +15,7 @@ Media Publication Pipeline (mp) management CLI.
 
 Commands:
   status       Display real-time queue metrics, worker status, and quota
+  assets       Query, inspect, and export media assets in TSV or JSON format
   scan         Trigger an immediate scan of Maildir ingress queues
   sync         Synchronize series targets from canonical config or just3ws.localhost
   backup       Create or list timestamped database backups

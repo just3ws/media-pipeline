@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Operational Runbooks
+    url: https://media-pipeline.localhost/
+    about: Inspect live queues, Mission Control jobs, and trigger scans.
+  - name: Panoramic Cartography
+    url: https://media-pipeline.localhost/docs/panoramic-view
+    about: Consult 4D system cartography and boundary invariants.

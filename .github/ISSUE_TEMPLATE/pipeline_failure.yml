@@ -1,0 +1,43 @@
+name: Pipeline Incident Report
+description: Report an intake failure, Whisper STT error, or YouTube upload problem
+title: "fix(pipeline): "
+labels: ["pipeline", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please provide details on the failing media asset or worker state.
+  - type: input
+    id: asset_id
+    attributes:
+      label: Asset ID or Filename
+      description: The ID in media-pipeline or the exact video filename.
+      placeholder: "e.g. 96 or VID_20261023_115119649.mp4"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Pipeline Stage Failed
+      options:
+        - "Ingest (Maildir detection)"
+        - "Audio Extraction (ffmpeg)"
+        - "Transcription (Whisper / ztranscribe)"
+        - "YouTube Upload (API v3)"
+        - "Quota Cooldown (upstream 403)"
+        - "Cloud Archival (Google Drive)"
+    validations:
+      required: true
+  - type: textarea
+    id: error_context
+    attributes:
+      label: Error Context and Trace Output
+      description: Copy error messages from Mission Control Jobs or the terminal.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected_behavior
+    attributes:
+      label: Expected Behavior
+      description: What should have happened instead.

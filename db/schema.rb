@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_23_235621) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_24_204840) do
   create_table "media_assets", force: :cascade do |t|
     t.integer "media_target_id", null: false
     t.string "filename"
@@ -30,6 +30,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_23_235621) do
     t.text "transcript_vtt"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "social_copy"
+    t.text "publication_notes"
+    t.text "lessons_learned"
+    t.datetime "published_at"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
   end
 
@@ -48,6 +52,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_23_235621) do
     t.text "outro_structure"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "channel_handle"
+    t.text "publication_context"
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 

@@ -11,8 +11,12 @@
 #  file_path           :string
 #  file_size_bytes     :integer
 #  filename            :string
+#  lessons_learned     :text
 #  privacy             :string
+#  publication_notes   :text
+#  published_at        :datetime
 #  sidecar_data        :json
+#  social_copy         :text
 #  status              :string
 #  tags                :json
 #  title               :string
@@ -79,4 +83,57 @@ class MediaAsset < ApplicationRecord
   scope :in_flight, -> { where(status: :processing) }
   scope :completed, -> { where(status: :processed) }
   scope :errored, -> { where(status: :failed) }
+
+  def sync_to_youtube!(client: YoutubeClient.new)
+    return false unless video_id.present?
+
+    snippet = {
+      "title" => title,
+      "description" => description,
+      "tags" => Array(tags),
+      "categoryId" => media_target&.category_id || "28"
+    }
+
+    status_payload = {
+      "privacyStatus" => privacy.presence || media_target&.default_privacy || "unlisted"
+    }
+
+    client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
+  end
+
+  def export_sidecar_yaml!(dest_path = nil)
+    target_path = dest_path || (file_path ? "#{File.dirname(file_path)}/#{File.basename(file_path, '.*')}.yml" : nil)
+    return false unless target_path
+
+    payload = {
+      "title" => title,
+      "target" => media_target&.slug,
+      "playlist_id" => youtube_playlist_id || media_target&.playlist_id,
+      "description" => description,
+      "tags" => tags,
+      "privacy" => privacy,
+      "social_copy" => social_copy,
+      "publication_notes" => publication_notes,
+      "lessons_learned" => lessons_learned,
+      "published_at" => published_at&.iso8601,
+      "updated_at" => Time.current.iso8601
+    }
+
+    FileUtils.mkdir_p(File.dirname(target_path))
+    File.write(target_path, payload.to_yaml)
+    true
+  end
+
+  def knowledge_payload
+    {
+      "id" => id,
+      "video_id" => video_id,
+      "title" => title,
+      "series" => media_target&.series_name,
+      "target_slug" => media_target&.slug,
+      "lessons_learned" => lessons_learned,
+      "publication_notes" => publication_notes,
+      "published_at" => published_at&.iso8601
+    }
+  end
 end
