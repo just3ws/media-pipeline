@@ -35,6 +35,7 @@ class PipelineStatusService
       pipeline_config: PipelineConfigService.pipeline,
       stages: PipelineConfigService.stages,
       swimlanes: PipelineConfigService.swimlanes,
+      queue_paused: (defined?(SolidQueue::Queue) ? (SolidQueue::Queue.find_by_name("media_processing")&.paused? || false) : false),
       queues: {
         pending: counts["pending"] || 0,
         processing: counts["processing"] || 0,

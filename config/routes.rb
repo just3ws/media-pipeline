@@ -21,6 +21,8 @@ Rails.application.routes.draw do
 
   # Operations Control Deck
   post "operations/scan" => "operations#scan"
+  post "operations/pause" => "operations#pause"
+  post "operations/resume" => "operations#resume"
   post "operations/sync_targets" => "operations#sync_targets"
   post "operations/verify_all_sync" => "operations#verify_all_sync"
 

@@ -304,6 +304,11 @@ class ProcessMediaAssetJob < ApplicationJob
     target_size = File.size(source_path)
     return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
 
+    # First attempt: Direct kernel-level copy to trigger macOS FileProvider materialization
+    if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
+      return dest_path
+    end
+
     retries = 0
     max_retries = 8
 

@@ -22,6 +22,7 @@ end
 PIPELINE_URL = "http://127.0.0.1:32000/api/status"
 PUBLIC_HOST = "https://media-pipeline.localhost"
 JUST3WS_HOST = "https://www.just3ws.localhost"
+LOCAL_INGRESS_ROOT = File.expand_path("~/.local/var/media_intake/whoistechcmty")
 
 def fetch_pipeline_status
   uri = URI(PIPELINE_URL)
@@ -52,26 +53,44 @@ if data.nil?
 end
 
 queues = data["queues"] || {}
-pending = queues["pending"] || 0
-processing = queues["processing"] || 0
-blocked = queues["blocked"] || 0
-failed = queues["failed"] || 0
+queue_items = data["queue_items"] || {}
+pending_items = queue_items["pending"] || []
+processing_items = queue_items["processing"] || []
+failed_items = queue_items["failed"] || []
+blocked_items = queue_items["blocked"] || []
+
+pending = queues["pending"] || pending_items.size
+processing = queues["processing"] || processing_items.size
+blocked = queues["blocked"] || blocked_items.size
+failed = queues["failed"] || failed_items.size
 processed = queues["processed"] || 0
+is_paused = data["queue_paused"] == true
 
 # Determine Menu Bar Badge
 badge_color = if failed.positive?
                 "#ef4444" # Red alert
               elsif processing.positive?
                 "#3b82f6" # Active blue
+              elsif is_paused
+                "#f59e0b" # Paused amber
               elsif blocked.positive?
-                "#f59e0b" # Warning amber
+                "#f59e0b" # Quota warning amber
               elsif pending.positive?
                 "#10b981" # Green
               else
                 "#64748b" # Muted gray
               end
 
-status_symbol = processing.positive? ? "⚡" : (failed.positive? ? "⚠️" : "🎥")
+status_symbol = if is_paused
+                  "⏸️"
+                elsif processing.positive?
+                  "⚡"
+                elsif failed.positive?
+                  "⚠️"
+                else
+                  "🎥"
+                end
+
 puts "#{status_symbol} P:#{pending} | color=#{badge_color} font=Menlo size=12"
 puts "---"
 
@@ -89,12 +108,52 @@ puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626'
 puts "  Processed Masters: #{processed} | color=#16a34a"
 puts "---"
 
-# Targets Breakdown
+# Target Series with Nested Inspection
 targets = data["targets"] || []
 if targets.any?
-  puts "Series Targets | font=Menlo-Bold size=11"
+  puts "Series Targets & Queues | font=Menlo-Bold size=11"
   targets.each do |t|
-    puts "  #{t['series_name']} (#{t['asset_count']} assets) | href=https://www.youtube.com/playlist?list=#{t['playlist_id']} size=11"
+    slug = t["slug"]
+    t_pending = pending_items.select { |p| p["target_slug"] == slug }
+    t_processing = processing_items.select { |p| p["target_slug"] == slug }
+    t_failed = failed_items.select { |p| p["target_slug"] == slug }
+    t_dir = File.join(LOCAL_INGRESS_ROOT, slug)
+
+    target_icon = case slug
+                  when "ramblin-amblin" then "🏃"
+                  when "the-sound-above" then "🎙️"
+                  when "errata" then "📻"
+                  when "phalanx-duel" then "⚔️"
+                  else "🎬"
+                  end
+
+    puts "-- #{target_icon} #{t['series_name']} (#{t['asset_count']} done) | href=https://www.youtube.com/playlist?list=#{t['playlist_id']} size=11 font=bold"
+
+    # Pending candidates submenu
+    pending_label_color = t_pending.any? ? "#2563eb" : "#64748b"
+    puts "---- ⏳ Pending (#{t_pending.size} candidates) | color=#{pending_label_color} size=11"
+    t_pending.each do |item|
+      size_mb = item["size_bytes"] ? (item["size_bytes"].to_f / 1_048_576.0).round(1) : 0.0
+      next_tag = item["is_next"] ? "#1 NEXT: " : "##{item['fifo_index']}: "
+      puts "------ ⏳ #{next_tag}#{item['filename']} (#{size_mb} MB) | size=10 color=#0f172a"
+    end
+
+    # In-Flight processing submenu
+    proc_label_color = t_processing.any? ? "#0f766e" : "#64748b"
+    puts "---- 🔄 In-Flight (#{t_processing.size} active) | color=#{proc_label_color} size=11"
+    t_processing.each do |item|
+      puts "------ 🔄 #{item['filename']} (#{item['current_step']}) | size=10 color=#0f766e"
+    end
+
+    # Failed items submenu
+    failed_label_color = t_failed.any? ? "#dc2626" : "#64748b"
+    puts "---- ❌ Failed (#{t_failed.size} errors) | color=#{failed_label_color} size=11"
+    t_failed.each do |item|
+      puts "------ ⚠️ #{item['filename']}: #{item['error_message']} | size=10 color=#dc2626 href=#{PUBLIC_HOST}/jobs/failed/jobs"
+    end
+
+    # Finder link
+    puts "---- 📂 Open Series Folder in Finder | bash=/usr/bin/open param1=\"#{t_dir}\" terminal=false size=10"
   end
   puts "---"
 end
@@ -102,12 +161,17 @@ end
 # Telemetry & Quota
 quota = data["quota"] || {}
 telemetry = data["telemetry"] || {}
+daily_budget = quota["daily_budget"] || 10_000
+cost_per_video = quota.dig("costs", "video_upload") || 1600
+estimated_pending_units = pending * cost_per_video
+headroom_pct = [0, 100 - (estimated_pending_units * 100.0 / daily_budget)].max.round(1)
 
 puts "Subsystems & Observability | font=Menlo-Bold size=11"
 if quota["in_cooldown"]
   puts "  YouTube Quota: COOLDOWN (Resets at 2:00 AM CT) | color=#d97706"
 else
-  puts "  YouTube Quota: READY (10,000 units/day) | color=#16a34a"
+  quota_color = headroom_pct > 30 ? "#16a34a" : "#d97706"
+  puts "  YouTube Quota: READY (#{daily_budget} units/day, #{headroom_pct}% headroom) | color=#{quota_color}"
 end
 
 if telemetry["collector_online"]
@@ -115,15 +179,27 @@ if telemetry["collector_online"]
 else
   puts "  OpenTelemetry: OFFLINE | color=#ef4444"
 end
+
+queue_state_label = is_paused ? "PAUSED" : "ACTIVE"
+queue_state_color = is_paused ? "#d97706" : "#16a34a"
+puts "  Processing Queue: #{queue_state_label} | color=#{queue_state_color}"
 puts "---"
 
 # Operational Actions
-puts "Operations & Redress | font=Menlo-Bold size=11"
+puts "Operations & Actions | font=Menlo-Bold size=11"
+puts "  ⚡ Process Next Candidate (FIFO) | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/scan terminal=false refresh=true"
+
+if is_paused
+  puts "  ▶️ Resume Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/resume terminal=false refresh=true"
+else
+  puts "  ⏸️ Pause Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/pause terminal=false refresh=true"
+end
+
+puts "  📂 Open Ingress Root in Finder | bash=/usr/bin/open param1=\"#{LOCAL_INGRESS_ROOT}\" terminal=false"
 puts "  Open Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
 puts "  Open Jaeger Traces | href=http://127.0.0.1:16686"
 puts "  Open OpenObserve Telemetry | href=http://127.0.0.1:5080"
-puts "  Trigger Ingress Queue Scan | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/scan terminal=false"
-puts "  Sync Targets from Canonical Config | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/sync_targets terminal=false"
+puts "  🔄 Refresh SwiftBar Pulse | refresh=true"
 puts "---"
 
 # Lateral References to just3ws.localhost
@@ -132,3 +208,4 @@ puts "  just3ws.localhost Canonical Site | href=#{JUST3WS_HOST}"
 puts "  The Sound Above Curriculum | href=#{JUST3WS_HOST}/series/the-sound-above/"
 puts "  Audio Dehum Verification Cockpit | href=#{JUST3WS_HOST}/dehum/"
 puts "  CareerOS Datalake (JSON) | href=#{JUST3WS_HOST}/career_datalake.json"
+puts "  Patreon Creator Hub | href=https://patreon.com/whoistechcmty"
