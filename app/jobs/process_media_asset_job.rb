@@ -324,8 +324,13 @@ class ProcessMediaAssetJob < ApplicationJob
             end
           end
         end
-      rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+      rescue Errno::EPERM, Errno::EDEADLK, Errno::ETIMEDOUT => e
         retries += 1
+        Rails.logger.warn("stage_working_file: Fallback copy via system cp on #{File.basename(source_path)} (#{e.class}: #{e.message})")
+        if system("/bin/cp", source_path, dest_path) && File.exist?(dest_path) && File.size(dest_path) == target_size
+          break
+        end
+
         if retries <= max_retries
           Rails.logger.warn("stage_working_file: APFS dataless pause on #{File.basename(source_path)} at #{File.exist?(dest_path) ? File.size(dest_path) : 0}/#{target_size} bytes. Pausing 3s for CloudStorage download (#{retries}/#{max_retries}).")
           sleep 3

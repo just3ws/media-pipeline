@@ -39,7 +39,7 @@
 class MediaAsset < ApplicationRecord
   include AASM
 
-  belongs_to :media_target
+  belongs_to :media_target, counter_cache: true
   has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
   has_many :media_asset_versions, -> { order(created_at: :desc) }, dependent: :destroy
 

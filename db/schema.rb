@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_25_005915) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_25_155200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -86,7 +86,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_005915) do
     t.integer "media_target_id", null: false
     t.string "filename"
     t.string "file_path"
-    t.integer "file_size_bytes"
+    t.bigint "file_size_bytes"
     t.string "status"
     t.string "title"
     t.text "description"
@@ -136,6 +136,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_005915) do
     t.datetime "updated_at", null: false
     t.string "channel_handle"
     t.text "publication_context"
+    t.integer "media_assets_count", default: 0, null: false
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 

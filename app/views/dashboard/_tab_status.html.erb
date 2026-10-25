@@ -12,7 +12,7 @@
         <select id="catalog-target-filter" onchange="filterCatalogCards()" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.82rem; background: #ffffff; color: #1e293b;" aria-label="Filter by target series">
           <option value="">All Series Targets (<%= @targets.size %>)</option>
           <% @targets.each do |target| %>
-            <option value="<%= target.slug %>"><%= target.series_name %> (<%= target.media_assets.size %>)</option>
+            <option value="<%= target.slug %>"><%= target.series_name %> (<%= target.media_assets_count %>)</option>
           <% end %>
         </select>
 

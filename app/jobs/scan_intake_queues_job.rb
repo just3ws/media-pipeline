@@ -89,17 +89,21 @@ class ScanIntakeQueuesJob < ApplicationJob
     MediaTarget.find_each do |target|
       intake_roots.each do |base_dir|
         pending_dir = File.join(base_dir, target.slug, "pending")
-        next unless Dir.exist?(pending_dir)
+        next unless Dir.exist?(pending_dir) rescue false
 
-        Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
-          next unless stable_file?(video_path)
+        begin
+          Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
+            next unless stable_file?(video_path)
 
-          fname = File.basename(video_path)
-          asset = MediaAsset.find_by(media_target: target, filename: fname)
-          # Skip if already processed, processing, blocked, or failed
-          next if asset && (asset.processed? || asset.processing? || asset.blocked? || asset.failed?)
+            fname = File.basename(video_path)
+            asset = MediaAsset.find_by(media_target: target, filename: fname)
+            # Skip if already processed, processing, blocked, or failed
+            next if asset && (asset.processed? || asset.processing? || asset.blocked? || asset.failed?)
 
-          candidates << [target, video_path, File.mtime(video_path)]
+            candidates << [target, video_path, File.mtime(video_path)]
+          end
+        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
+          Rails.logger.warn("[ScanIntakeQueuesJob] Access error in #{pending_dir}: #{e.class}: #{e.message}")
         end
       end
     end
@@ -115,8 +119,12 @@ class ScanIntakeQueuesJob < ApplicationJob
   def find_intake_roots
     roots = [LOCAL_BASE]
     gdrive_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
-    gdrive_match = Dir.glob(gdrive_pattern).first
-    roots << gdrive_match if gdrive_match && Dir.exist?(gdrive_match)
+    gdrive_match = begin
+      Dir.glob(gdrive_pattern).first
+    rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
+      nil
+    end
+    roots << gdrive_match if gdrive_match && (Dir.exist?(gdrive_match) rescue false)
     roots
   end
 

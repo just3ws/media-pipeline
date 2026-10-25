@@ -2,9 +2,9 @@
 
 class DashboardController < ApplicationController
   def index
-    @targets = MediaTarget.includes(:media_assets).all
+    @targets = MediaTarget.all
     @counts = MediaAsset.group(:status).count
-    @recent_assets = MediaAsset.order(updated_at: :desc).limit(25)
+    @recent_assets = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(25)
     @catalog_assets = MediaAsset.includes(:media_target).order(recorded_at: :desc, updated_at: :desc).limit(256)
 
     # Configuration-Driven Pipeline & Swimlane Contexts
@@ -21,7 +21,7 @@ class DashboardController < ApplicationController
     }
 
     # Analytics & Distributions
-    @assets_by_target = @targets.to_h { |t| [t.series_name, t.media_assets.size] }
+    @assets_by_target = @targets.to_h { |t| [t.series_name, t.media_assets_count] }
     @sync_distribution = MediaAsset.group(:sync_state).count
     @recording_timeline = MediaAsset.where.not(recorded_at: nil).group("DATE(recorded_at)").count
     @total_assets = MediaAsset.count

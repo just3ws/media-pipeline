@@ -74,25 +74,37 @@ class YoutubeQuotaService
       count = 0
       intake_roots = [
         File.expand_path("~/.local/var/media_intake/whoistechcmty"),
-        Dir.glob(File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")).first
-      ].compact.select { |d| Dir.exist?(d) }
+        begin
+          Dir.glob(File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")).first
+        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
+          nil
+        end
+      ].compact.select do |d|
+        Dir.exist?(d)
+      rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
+        false
+      end
 
       intake_roots.each do |root|
-        Dir.glob(File.join(root, "*", "blocked")).each do |blocked_dir|
-          target_dir = File.dirname(blocked_dir)
-          pending_dir = File.join(target_dir, "pending")
-          FileUtils.mkdir_p(pending_dir)
+        begin
+          Dir.glob(File.join(root, "*", "blocked")).each do |blocked_dir|
+            target_dir = File.dirname(blocked_dir)
+            pending_dir = File.join(target_dir, "pending")
+            FileUtils.mkdir_p(pending_dir)
 
-          # Move media and companion files from blocked/ to pending/
-          Dir.glob(File.join(blocked_dir, "*")).each do |f|
-            next if f.end_with?(".blocked.json")
-            dest = File.join(pending_dir, File.basename(f))
-            FileUtils.mv(f, dest) unless File.exist?(dest)
-            count += 1 if f =~ /\.(mp4|mov|m4v|mkv)\z/i
+            # Move media and companion files from blocked/ to pending/
+            Dir.glob(File.join(blocked_dir, "*")).each do |f|
+              next if f.end_with?(".blocked.json")
+              dest = File.join(pending_dir, File.basename(f))
+              FileUtils.mv(f, dest) unless File.exist?(dest)
+              count += 1 if f =~ /\.(mp4|mov|m4v|mkv)\z/i
+            end
+
+            # Clean up .blocked.json manifests
+            Dir.glob(File.join(blocked_dir, "*.blocked.json")).each { |bf| FileUtils.rm_f(bf) }
           end
-
-          # Clean up .blocked.json manifests
-          Dir.glob(File.join(blocked_dir, "*.blocked.json")).each { |bf| FileUtils.rm_f(bf) }
+        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
+          Rails.logger.warn("[YoutubeQuotaService] Cannot inspect #{root} due to OS filesystem restrictions: #{e.class}: #{e.message}")
         end
       end
       count
