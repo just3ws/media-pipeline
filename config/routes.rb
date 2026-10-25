@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   if Rails.env.development?
     mount GraphiQL::Rails::Engine, at: "/graphiql", graphql_path: "/graphql"
+    mount PgHero::Engine, at: "/pghero"
   end
   post "/graphql", to: "graphql#execute"
   mount MissionControl::Jobs::Engine, at: "/jobs"
@@ -9,6 +10,7 @@ Rails.application.routes.draw do
   resources :media_assets, only: [:index, :show, :edit, :update] do
     member do
       post :propagate
+      post :verify_sync
     end
   end
 

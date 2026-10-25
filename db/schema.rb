@@ -10,7 +10,78 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_24_204840) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_25_005915) do
+  # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_catalog.plpgsql"
+
+  create_table "ahoy_events", force: :cascade do |t|
+    t.integer "visit_id"
+    t.integer "user_id"
+    t.string "name"
+    t.text "properties"
+    t.datetime "time"
+    t.index ["name", "time"], name: "index_ahoy_events_on_name_and_time"
+    t.index ["user_id"], name: "index_ahoy_events_on_user_id"
+    t.index ["visit_id"], name: "index_ahoy_events_on_visit_id"
+  end
+
+  create_table "ahoy_visits", force: :cascade do |t|
+    t.string "visit_token"
+    t.string "visitor_token"
+    t.integer "user_id"
+    t.string "ip"
+    t.text "user_agent"
+    t.text "referrer"
+    t.string "referring_domain"
+    t.text "landing_page"
+    t.string "browser"
+    t.string "os"
+    t.string "device_type"
+    t.string "country"
+    t.string "region"
+    t.string "city"
+    t.float "latitude"
+    t.float "longitude"
+    t.string "utm_source"
+    t.string "utm_medium"
+    t.string "utm_term"
+    t.string "utm_content"
+    t.string "utm_campaign"
+    t.string "app_version"
+    t.string "os_version"
+    t.string "platform"
+    t.datetime "started_at"
+    t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
+    t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
+    t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
+  end
+
+  create_table "media_asset_events", force: :cascade do |t|
+    t.integer "media_asset_id", null: false
+    t.string "event_type", null: false
+    t.string "from_status"
+    t.string "to_status"
+    t.integer "duration_ms"
+    t.json "details"
+    t.datetime "created_at", null: false
+    t.index ["media_asset_id", "created_at"], name: "index_media_asset_events_on_media_asset_id_and_created_at"
+    t.index ["media_asset_id"], name: "index_media_asset_events_on_media_asset_id"
+  end
+
+  create_table "media_asset_versions", force: :cascade do |t|
+    t.integer "media_asset_id", null: false
+    t.string "title"
+    t.text "description"
+    t.json "tags"
+    t.text "social_copy"
+    t.text "lessons_learned"
+    t.string "privacy"
+    t.string "source", default: "manual_edit"
+    t.datetime "created_at", null: false
+    t.index ["media_asset_id", "created_at"], name: "index_media_asset_versions_on_media_asset_id_and_created_at"
+    t.index ["media_asset_id"], name: "index_media_asset_versions_on_media_asset_id"
+  end
+
   create_table "media_assets", force: :cascade do |t|
     t.integer "media_target_id", null: false
     t.string "filename"
@@ -34,7 +105,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_204840) do
     t.text "publication_notes"
     t.text "lessons_learned"
     t.datetime "published_at"
+    t.string "original_filename"
+    t.float "duration_seconds"
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
+    t.float "altitude"
+    t.datetime "recorded_at"
+    t.json "exif_metadata"
+    t.string "sync_state", default: "pending_verification"
+    t.json "sync_details"
+    t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
+    t.index ["sync_state"], name: "index_media_assets_on_sync_state"
   end
 
   create_table "media_targets", force: :cascade do |t|
@@ -57,5 +139,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_24_204840) do
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 
+  add_foreign_key "media_asset_events", "media_assets"
+  add_foreign_key "media_asset_versions", "media_assets"
   add_foreign_key "media_assets", "media_targets"
 end

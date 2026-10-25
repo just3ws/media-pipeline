@@ -76,6 +76,24 @@
     </div>
   </section>
 
+  <!-- Visual Analytics & Catalog Distribution -->
+  <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;" aria-label="Visual Analytics and Catalog Distribution">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h2 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Catalog Distribution by Series</h2>
+      <%= pie_chart @assets_by_target, donut: true, height: "220px", legend: "bottom", colors: ["#2563eb", "#0f766e", "#b45309", "#7c3aed", "#64748b"] %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h2 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Remote Sync State Distribution</h2>
+      <%= bar_chart @sync_distribution, height: "220px", colors: ["#16a34a", "#b45309", "#dc2626"] %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <h2 style="font-size: 1rem; font-weight: 700; margin: 0 0 1rem 0; color: #0f172a;">Historical Recording Timeline</h2>
+      <%= area_chart @recording_timeline, height: "220px", xtitle: "Recorded Date", ytitle: "Assets", colors: ["#0284c7"] %>
+    </div>
+  </section>
+
   <!-- Subsystem Telemetry & Lateral Resources -->
   <section style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;" aria-label="Subsystems and Lateral Resources">
     <!-- Subsystems -->

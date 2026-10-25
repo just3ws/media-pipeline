@@ -4,8 +4,9 @@ source "https://rubygems.org"
 gem "rails", "~> 8.1.4"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
-# Use sqlite3 as the database for Active Record
-gem "sqlite3", ">= 2.1"
+# Use PostgreSQL as the database for Active Record
+gem "pg", "~> 1.5"
+gem "sqlite3", ">= 2.1", require: false
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -46,6 +47,10 @@ group :development, :test do
 
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem "brakeman", require: false
+
+  # Performance and N+1 query detection
+  gem "bullet", require: "bullet"
+  gem "pghero"
 
   # Git hook manager [https://github.com/sds/overcommit]
   gem "overcommit", require: false
@@ -90,5 +95,8 @@ gem "webmock", "~> 3.34"
 
 gem "graphql", "~> 2.6"
 gem "graphiql-rails", group: :development
+
+gem "ahoy_matey", "~> 5.2"
+gem "chartkick", "~> 5.1"
 
 gem "erb_lint", "~> 0.9.0", groups: [:development, :test]

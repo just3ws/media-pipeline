@@ -5,49 +5,112 @@ require "fileutils"
 class ScanIntakeQueuesJob < ApplicationJob
   queue_as :default
 
-  BASE_DIR = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+  LOCAL_BASE = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+  MIN_FREE_DISK_BYTES = 10.gigabytes
 
   def perform
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
-    tracer.in_span("queues.scan", attributes: { "base_dir" => BASE_DIR }) do |span|
-      discovered = 0
-      MediaTarget.find_each do |target|
-        pending_dir = File.join(BASE_DIR, target.slug, "pending")
-        next unless Dir.exist?(pending_dir)
-
-        Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).sort.each do |video_path|
-          next unless stable_file?(video_path)
-
-          filename = File.basename(video_path)
-          asset = MediaAsset.find_or_initialize_by(
-            media_target: target,
-            filename: filename
-          )
-
-          next if asset.persisted? && (asset.processing? || asset.processed?)
-
-          asset.assign_attributes(
-            file_path: video_path,
-            file_size_bytes: File.size(video_path),
-            status: :pending
-          )
-          asset.save!
-          discovered += 1
-
-          ProcessMediaAssetJob.perform_later(asset.id)
-        end
+    tracer.in_span("queues.scan") do |span|
+      # WIP Limit: Guarantee at most one active video asset in flight or pending
+      if in_flight_processing?
+        Rails.logger.info("ScanIntakeQueuesJob: In-flight or pending media asset exists. WIP limit (1) enforced.")
+        span.set_attribute("queues.wip_throttled", true)
+        return 0
       end
-      span.set_attribute("queues.discovered_count", discovered)
+
+      # Safety Floor: Abort scan if disk headroom is below 10 GB
+      if available_disk_space_bytes < MIN_FREE_DISK_BYTES
+        Rails.logger.warn("ScanIntakeQueuesJob: Disk headroom degraded (< 10 GB). Halting scan.")
+        span.set_attribute("queues.disk_degraded", true)
+        return 0
+      end
+
+      intake_roots = find_intake_roots
+      candidate = find_first_eligible_candidate(intake_roots)
+
+      if candidate
+        target, video_path = candidate
+        filename = File.basename(video_path)
+
+        asset = MediaAsset.find_or_initialize_by(
+          media_target: target,
+          filename: filename
+        )
+
+        asset.assign_attributes(
+          original_filename: asset.original_filename.presence || filename,
+          file_path: video_path,
+          file_size_bytes: File.size(video_path),
+          status: :pending
+        )
+        asset.save!
+        asset.record_event!("detected", from_status: nil, to_status: "pending", details: { "path" => video_path, "bytes" => File.size(video_path) })
+
+        # Enqueue strictly this single asset to maintain WIP = 1
+        ProcessMediaAssetJob.perform_later(asset.id)
+        span.set_attribute("queues.discovered_count", 1)
+        Rails.logger.info("ScanIntakeQueuesJob: Enqueued single asset #{asset.id} (#{filename}) under WIP limit.")
+        1
+      else
+        span.set_attribute("queues.discovered_count", 0)
+        0
+      end
     end
   end
 
   private
 
+  def in_flight_processing?
+    MediaAsset.where(status: [:processing, :pending]).exists? ||
+      SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
+  end
+
+  def available_disk_space_bytes
+    output = `df -k / | tail -1`.strip.split(/\s+/)
+    output[3].to_i * 1024
+  rescue StandardError
+    10.gigabytes
+  end
+
+  def find_first_eligible_candidate(intake_roots)
+    candidates = []
+
+    MediaTarget.find_each do |target|
+      intake_roots.each do |base_dir|
+        pending_dir = File.join(base_dir, target.slug, "pending")
+        next unless Dir.exist?(pending_dir)
+
+        Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
+          next unless stable_file?(video_path)
+
+          fname = File.basename(video_path)
+          asset = MediaAsset.find_by(media_target: target, filename: fname)
+          # Skip if already processed, processing, or blocked
+          next if asset && (asset.processed? || asset.processing? || asset.blocked?)
+
+          candidates << [target, video_path, File.mtime(video_path)]
+        end
+      end
+    end
+
+    # Return the oldest candidate file (FIFO order)
+    oldest = candidates.min_by { |_target, _path, mtime| mtime }
+    oldest ? [oldest[0], oldest[1]] : nil
+  end
+
+  def find_intake_roots
+    roots = [LOCAL_BASE]
+    gdrive_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
+    gdrive_match = Dir.glob(gdrive_pattern).first
+    roots << gdrive_match if gdrive_match && Dir.exist?(gdrive_match)
+    roots
+  end
+
   def stable_file?(path)
     return false unless File.exist?(path)
 
     s1 = File.size(path)
-    sleep 0.5
+    sleep 0.2
     return false unless File.exist?(path)
 
     s2 = File.size(path)

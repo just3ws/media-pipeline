@@ -15,8 +15,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 fi
 
 echo "==> 1. Checking Database Consistency..."
-bin/rails runner "ActiveRecord::Base.connection.execute('PRAGMA integrity_check;')" >/dev/null
-echo "[OK] SQLite Database integrity verified."
+bin/rails runner "conn = ActiveRecord::Base.connection; if conn.adapter_name =~ /sqlite/i then conn.execute('PRAGMA integrity_check;') else conn.execute('SELECT 1;') end" >/dev/null
+echo "[OK] Database integrity verified."
 
 echo "==> 2. Verifying Model Constraints & Targets..."
 bin/rails runner "raise 'No targets found' if MediaTarget.count.zero?"

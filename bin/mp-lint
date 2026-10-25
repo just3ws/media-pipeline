@@ -17,7 +17,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 fi
 
 echo "==> 1. Running RuboCop (Ruby Source)..."
-bin/rubocop --format simple
+bundle exec rubocop --no-server --format simple
 echo "[OK] RuboCop clean across all Ruby sources."
 
 echo "==> 2. Running ERB Lint (HTML Templates)..."

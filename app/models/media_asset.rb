@@ -40,10 +40,14 @@ class MediaAsset < ApplicationRecord
   include AASM
 
   belongs_to :media_target
+  has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
+  has_many :media_asset_versions, -> { order(created_at: :desc) }, dependent: :destroy
 
   validates :filename, presence: true
   validates :title, length: { maximum: 100 }, allow_blank: true
   validates :description, length: { maximum: 5000 }, allow_blank: true
+
+  after_update :record_version_snapshot, if: :saved_change_to_content?
 
   aasm column: :status do
     state :staged
@@ -135,5 +139,40 @@ class MediaAsset < ApplicationRecord
       "publication_notes" => publication_notes,
       "published_at" => published_at&.iso8601
     }
+  end
+
+  def record_event!(event_type, from_status: nil, to_status: nil, duration_ms: nil, details: {})
+    media_asset_events.create!(
+      event_type: event_type,
+      from_status: from_status || status,
+      to_status: to_status || status,
+      duration_ms: duration_ms,
+      details: details,
+      created_at: Time.current
+    )
+  end
+
+  def record_version_snapshot(source: "manual_edit")
+    media_asset_versions.create!(
+      title: title,
+      description: description,
+      tags: tags,
+      social_copy: social_copy,
+      lessons_learned: lessons_learned,
+      privacy: privacy,
+      source: source,
+      created_at: Time.current
+    )
+  end
+
+  private
+
+  def saved_change_to_content?
+    saved_change_to_title? ||
+      saved_change_to_description? ||
+      saved_change_to_tags? ||
+      saved_change_to_social_copy? ||
+      saved_change_to_lessons_learned? ||
+      saved_change_to_privacy?
   end
 end

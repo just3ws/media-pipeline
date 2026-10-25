@@ -5,7 +5,10 @@ require "fileutils"
 require "yaml"
 
 class ProcessMediaAssetJob < ApplicationJob
-  queue_as :default
+  queue_as :media_processing
+  limits_concurrency to: 1, key: ->(_asset_id) { "media_processing_global" }
+
+  MIN_FREE_DISK_BYTES = 10.gigabytes
 
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
     asset = MediaAsset.find_by(id: job.arguments.first)
@@ -21,6 +24,7 @@ class ProcessMediaAssetJob < ApplicationJob
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
     target = asset.media_target
+    working_file = nil
 
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("media.process_asset", attributes: {
@@ -29,20 +33,45 @@ class ProcessMediaAssetJob < ApplicationJob
       "target.slug" => target.slug
     }) do |span|
       asset.update!(status: :processing, error_message: nil, error_context: nil)
+      asset.record_event!("processing_started", from_status: "pending", to_status: "processing")
+
+      # Stage cloud storage files locally to avoid macOS FileProvider deadlock
+      working_file = stage_working_file(asset.file_path)
 
       # 1. Inspect companion sidecars
-      sidecar_data = load_sidecar(asset.file_path)
+      sidecar_data = load_sidecar(working_file)
+      sidecar_data = load_sidecar(asset.file_path) if sidecar_data.blank?
       asset.update!(sidecar_data: sidecar_data) if sidecar_data.present?
 
-      # 2. Extract Audio
-      wav_path = extract_audio(asset.file_path)
+      # 2. Extract EXIF, Geolocation, and duration
+      exif = VideoMetadataExtractor.extract(working_file)
+      asset.update!(
+        latitude: exif[:latitude],
+        longitude: exif[:longitude],
+        altitude: exif[:altitude],
+        recorded_at: exif[:recorded_at] || asset.created_at,
+        duration_seconds: exif[:duration_seconds],
+        exif_metadata: exif[:exif_metadata]
+      )
+      if exif[:latitude].present?
+        asset.record_event!("geolocation_extracted", details: {
+          "latitude" => exif[:latitude],
+          "longitude" => exif[:longitude],
+          "recorded_at" => exif[:recorded_at]
+        })
+      end
 
-      # 3. Transcribe with ztranscribe on Apple Silicon Metal
+      # 3. Extract Audio
+      wav_path = extract_audio(working_file)
+      asset.record_event!("audio_extracted", details: { "wav_path" => wav_path })
+
+      # 4. Transcribe with ztranscribe on Apple Silicon Metal
       transcript = transcribe_audio(wav_path, target)
       asset.update!(
         transcript_text: transcript[:text],
         transcript_vtt: transcript[:vtt]
       )
+      asset.record_event!("transcription_completed", details: { "chars" => transcript[:text]&.length })
 
       # 4. Resolve Metadata bounds
       metadata = resolve_metadata(asset, target, sidecar_data, transcript)
@@ -52,10 +81,12 @@ class ProcessMediaAssetJob < ApplicationJob
         tags: metadata[:tags],
         privacy: metadata[:privacy]
       )
+      asset.record_version_snapshot(source: "stt_initial")
 
       # 5. YouTube API Quota Pre-flight
       if quota_in_cooldown?
         asset.update!(status: :blocked, error_message: "Daily YouTube API quota in cooldown until 2:00 AM CT")
+        asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked")
         span.set_attribute("youtube.quota_blocked", true)
         return
       end
@@ -75,9 +106,10 @@ class ProcessMediaAssetJob < ApplicationJob
         }
       }
 
-      upload_result = client.upload_video(asset.file_path, payload)
+      upload_result = client.upload_video(working_file, payload)
       video_id = upload_result["id"]
       asset.update!(video_id: video_id, status: :uploaded)
+      asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })
       span.set_attribute("youtube.video_id", video_id)
 
       # 7. Upload captions if available
@@ -96,9 +128,11 @@ class ProcessMediaAssetJob < ApplicationJob
       end
 
       # 9. Cloud Archive Mirror & Local NVMe SSD Release
-      mirror_and_release(asset, target)
+      mirror_and_release(asset, target, working_file)
+      asset.record_event!("cloud_mirrored_and_released")
 
       asset.update!(status: :processed)
+      asset.record_event!("completed", from_status: "processing", to_status: "processed")
     end
   rescue StandardError => e
     asset.update(
@@ -106,7 +140,16 @@ class ProcessMediaAssetJob < ApplicationJob
       error_message: e.message,
       error_context: e.backtrace&.take(15)&.join("\n")
     )
+    asset.record_event!("failed", from_status: "processing", to_status: "failed", details: { "error" => e.message })
     raise
+  ensure
+    # Cleanup temporary staging copy if it was created
+    if working_file.present? && working_file != asset.file_path && File.exist?(working_file)
+      FileUtils.rm_f(working_file)
+    end
+    # Cleanup scratch audio files to conserve disk
+    scratch_dir = Rails.root.join("tmp/scratch/#{File.basename(asset.filename, '.*')}")
+    FileUtils.rm_rf(scratch_dir) if Dir.exist?(scratch_dir)
   end
 
   private
@@ -205,18 +248,62 @@ class ProcessMediaAssetJob < ApplicationJob
     Time.now < resets_at
   end
 
-  def mirror_and_release(asset, target)
+  def stage_working_file(source_path)
+    return source_path if source_path.blank? || !File.exist?(source_path)
+    return source_path unless source_path.to_s.include?("CloudStorage")
+
+    # Guard: Ensure minimum free disk headroom before downloading cloud files
+    if available_disk_space_bytes < MIN_FREE_DISK_BYTES
+      raise "Local NVMe storage degraded (< 10.0 GB available). Halting cloud file download."
+    end
+
+    staging_dir = Rails.root.join("tmp/staging")
+    FileUtils.mkdir_p(staging_dir)
+    dest_path = File.join(staging_dir, File.basename(source_path))
+
+    # WIP limit: strictly guarantee at most one active staged file
+    existing = Dir.glob(File.join(staging_dir, "*.{mp4,mov,m4v,mkv}"))
+    existing_other = existing.reject { |p| p == dest_path }
+    if existing_other.any?
+      raise "WIP limit exceeded: #{existing_other.size} active download already in staging."
+    end
+
+    # Stream virtual file chunk by chunk to avoid macOS FileProvider deadlock
+    unless File.exist?(dest_path) && File.size(dest_path) == File.size(source_path)
+      File.open(source_path, "rb") do |src|
+        File.open(dest_path, "wb") do |dst|
+          IO.copy_stream(src, dst)
+        end
+      end
+    end
+
+    dest_path
+  rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+    FileUtils.rm_f(dest_path) if dest_path && File.exist?(dest_path)
+    raise "Cloud storage file streaming error: #{e.message}. Deferring."
+  end
+
+  def available_disk_space_bytes
+    output = `df -k / | tail -1`.strip.split(/\s+/)
+    output[3].to_i * 1024
+  rescue StandardError
+    10.gigabytes
+  end
+
+  def mirror_and_release(asset, target, working_file = nil)
     cloud_base = "/Users/mike/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/Media Intake/whoistechcmty"
     return unless Dir.exist?(cloud_base)
 
     target_archive_dir = File.join(cloud_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
     FileUtils.mkdir_p(target_archive_dir)
 
+    source_for_mirror = (working_file.present? && File.exist?(working_file)) ? working_file : asset.file_path
     cloud_dest = File.join(target_archive_dir, asset.filename)
-    if File.exist?(asset.file_path)
-      FileUtils.cp(asset.file_path, cloud_dest)
-      if File.exist?(cloud_dest) && File.size(cloud_dest) == File.size(asset.file_path)
-        FileUtils.rm_f(asset.file_path)
+
+    if source_for_mirror.present? && File.exist?(source_for_mirror)
+      FileUtils.cp(source_for_mirror, cloud_dest)
+      if File.exist?(cloud_dest) && File.size(cloud_dest) == File.size(source_for_mirror)
+        FileUtils.rm_f(asset.file_path) if File.exist?(asset.file_path) && !asset.file_path.include?("CloudStorage")
       end
     end
   end

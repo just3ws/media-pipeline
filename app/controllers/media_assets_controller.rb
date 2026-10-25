@@ -79,6 +79,17 @@ class MediaAssetsController < ApplicationController
     end
   end
 
+  def verify_sync
+    res = SyncValidatorService.validate_asset(@media_asset)
+    if res[:status] == "in_sync"
+      redirect_to media_asset_path(@media_asset), notice: "Verified: local asset and YouTube video are in complete sync."
+    elsif res[:status] == "drift_detected"
+      redirect_to media_asset_path(@media_asset), alert: "Drift detected between local database and YouTube: #{res[:diffs].join(', ')}."
+    else
+      redirect_to media_asset_path(@media_asset), alert: "Sync verification result: #{res[:status]} (#{res[:error] || res[:diffs]&.join(', ')})"
+    end
+  end
+
   private
 
   def set_media_asset
