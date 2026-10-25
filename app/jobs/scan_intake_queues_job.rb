@@ -73,7 +73,6 @@ class ScanIntakeQueuesJob < ApplicationJob
 
   def in_flight_processing?
     MediaAsset.where(status: :processing).exists? ||
-      MediaAsset.where(status: :pending).where.not(file_path: [nil, ""]).where("updated_at > ?", 1.hour.ago).exists? ||
       SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
   end
 

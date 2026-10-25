@@ -298,26 +298,42 @@ class ProcessMediaAssetJob < ApplicationJob
       raise "WIP limit exceeded: #{existing_other.size} active download already in staging."
     end
 
-    # Stream virtual file in 64 KB user-space chunks to prevent macOS FileProvider fcopyfile deadlock
-    unless File.exist?(dest_path) && File.size(dest_path) == File.size(source_path)
-      File.open(source_path, "rb") do |src|
-        File.open(dest_path, "wb") do |dst|
-          while (chunk = src.read(64 * 1024))
-            dst.write(chunk)
+    target_size = File.size(source_path)
+    return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
+
+    retries = 0
+    max_retries = 8
+
+    # Stream virtual file in 64 KB user-space chunks with seek resumption to handle APFS FileProvider faults
+    while (current_size = File.exist?(dest_path) ? File.size(dest_path) : 0) < target_size
+      begin
+        File.open(source_path, "rb") do |src|
+          src.seek(current_size)
+          File.open(dest_path, "ab") do |dst|
+            while (chunk = src.read(64 * 1024))
+              dst.write(chunk)
+            end
           end
+        end
+      rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+        retries += 1
+        if retries <= max_retries
+          Rails.logger.warn("stage_working_file: APFS dataless fault on #{File.basename(source_path)} at #{File.size(dest_path)}/#{target_size} bytes. Retrying after 2s pause (#{retries}/#{max_retries}).")
+          sleep 2
+          next
+        else
+          # Fallback to system cat as last resort
+          if system("cat", source_path, out: [dest_path, "w"]) && File.exist?(dest_path) && File.size(dest_path) == target_size
+            return dest_path
+          end
+
+          FileUtils.rm_f(dest_path) if File.exist?(dest_path)
+          raise "Cloud storage file streaming error after #{max_retries} retries: #{e.message}. Deferring."
         end
       end
     end
 
     dest_path
-  rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
-    # Fallback to system cat which uses BSD st_blksize
-    if system("cat", source_path, out: dest_path) && File.exist?(dest_path) && File.size(dest_path).positive?
-      return dest_path
-    end
-
-    FileUtils.rm_f(dest_path) if dest_path && File.exist?(dest_path)
-    raise "Cloud storage file streaming error: #{e.message}. Deferring."
   end
 
   def available_disk_space_bytes

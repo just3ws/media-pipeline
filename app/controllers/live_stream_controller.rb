@@ -8,10 +8,12 @@ class LiveStreamController < ApplicationController
     response.headers["Cache-Control"] = "no-cache"
     response.headers["X-Accel-Buffering"] = "no"
 
-    60.times do
-      payload = PipelineStatusService.payload
-      response.stream.write("event: pulse\ndata: #{payload.to_json}\n\n")
-      sleep 2
+    ActiveSupport::Dependencies.interlock.permit_concurrent_loads do
+      60.times do
+        payload = PipelineStatusService.payload
+        response.stream.write("event: pulse\ndata: #{payload.to_json}\n\n")
+        sleep 2
+      end
     end
   rescue ActionController::Live::ClientDisconnected, IOError
     # Client disconnected cleanly
