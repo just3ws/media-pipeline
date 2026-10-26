@@ -364,6 +364,11 @@ class ProcessMediaAssetJob < ApplicationJob
     target_size = File.size(source_path)
     return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
 
+    # Check if a copy already exists in canonical local NVMe ingress
+    local_base = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+    local_candidate = Dir.glob(File.join(local_base, "*", "pending", File.basename(source_path))).first
+    return local_candidate if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
+
     retries = 0
     max_retries = 120
     last_size = File.exist?(dest_path) ? File.size(dest_path) : 0
@@ -384,13 +389,15 @@ class ProcessMediaAssetJob < ApplicationJob
             end
           end
         end
-      rescue Errno::EPERM, Errno::EDEADLK, Errno::ETIMEDOUT => e
-        retries += 1
+      rescue Errno::EPERM => e
         Rails.logger.warn("stage_working_file: Fallback copy via system cp on #{File.basename(source_path)} (#{e.class}: #{e.message})")
         if system("/bin/cp", source_path, dest_path) && File.exist?(dest_path) && File.size(dest_path) == target_size
           break
         end
 
+        raise "Cloud storage file access denied by OS permissions (#{e.message}). Ensure Full Disk Access is active or stage file to ~/.local/var/media_intake."
+      rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+        retries += 1
         if retries <= max_retries
           Rails.logger.warn("stage_working_file: APFS dataless pause on #{File.basename(source_path)} at #{File.exist?(dest_path) ? File.size(dest_path) : 0}/#{target_size} bytes. Pausing 3s for CloudStorage download (#{retries}/#{max_retries}).")
           sleep 3

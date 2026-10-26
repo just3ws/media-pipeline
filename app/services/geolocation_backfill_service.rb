@@ -13,7 +13,7 @@ class GeolocationBackfillService
     "pechakucha" => { name: "PechaKucha Chicago (Chicago, IL)", lat: 41.8322, lng: -87.6515, alt: 180.0 },
     "camp-tesomas" => { name: "Camp Tesomas (Rhinelander, WI)", lat: 45.6372, lng: -89.4121, alt: 480.0 },
     "phalanx-duel" => { name: "Phalanx Duel Camp Tesomas Genesis (Rhinelander, WI)", lat: 45.6372, lng: -89.4121, alt: 480.0 },
-    "scmc" => { name: "Software Craftsmanship Meetup (Chicago, IL)", lat: 41.8781, lng: -87.6298, alt: 181.0 }
+    "scmc" => { name: "Software Craftsmanship McHenry County (McHenry, IL)", lat: 42.3334, lng: -88.2762, alt: 242.0 }
   }.freeze
 
   VIDEO_ASSETS_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
