@@ -8,6 +8,16 @@ module Admin
       @recent_versions = MediaAssetVersion.includes(:media_asset).order(created_at: :desc).limit(10)
     end
 
+    def stage_drive
+      staged = CloudStagingService.sync_candidates(limit: 1)
+      if staged.any?
+        ScanIntakeQueuesJob.perform_later
+        redirect_to admin_operations_path, notice: "Staged #{staged.first[:filename]} to NVMe ingress and triggered conveyor."
+      else
+        redirect_to admin_operations_path, notice: "No eligible uningested candidates found in Google Drive."
+      end
+    end
+
     def sweep_corrupt
       count = IntakeQuarantineService.sweep! rescue 0
       redirect_to admin_operations_path, notice: "Quarantine sweep completed: #{count} corrupt or zero-byte file(s) isolated."

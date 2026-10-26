@@ -9,6 +9,7 @@ Rails.application.routes.draw do
   # Process Supervision & Operations Admin Deck
   namespace :admin do
     get "operations" => "operations#index"
+    post "operations/stage_drive" => "operations#stage_drive", as: :stage_drive
     post "operations/sweep_corrupt" => "operations#sweep_corrupt", as: :sweep_corrupt
     post "operations/rotate_logs" => "operations#rotate_logs", as: :rotate_logs
     post "operations/run_doctor" => "operations#run_doctor", as: :run_doctor

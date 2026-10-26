@@ -20,6 +20,16 @@ RSpec.describe "Admin::Operations", type: :request do
     end
   end
 
+  describe "POST /admin/operations/stage_drive" do
+    it "executes candidate staging and redirects" do
+      allow(CloudStagingService).to receive(:sync_candidates).and_return([])
+      post admin_stage_drive_path
+      expect(response).to redirect_to(admin_operations_path)
+      follow_redirect!
+      expect(flash[:notice]).to be_present
+    end
+  end
+
   describe "POST /admin/operations/sweep_corrupt" do
     it "executes quarantine sweep and redirects" do
       post admin_sweep_corrupt_path

@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-sync-drive: Sync candidate video files from Google Drive to local NVMe ingress
+
+require "optparse"
+
+options = {
+  limit: 1,
+  dry_run: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp-sync-drive [options]"
+  opts.separator ""
+  opts.separator "Stages candidate videos from Google Drive cloud storage to canonical local NVMe ingress."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-l", "--limit N", Integer, "Maximum candidates to stage per target series (default: 1)") do |n|
+    options[:limit] = n
+  end
+
+  opts.on("-n", "--dry-run", "Inspect candidates without copying") do
+    options[:dry_run] = true
+  end
+
+  opts.on("-h", "--help", "Show this message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!(ARGV)
+
+require_relative "../config/environment"
+
+puts "==> Scanning Google Drive ingress for uningested candidates..."
+staged = CloudStagingService.sync_candidates(limit: options[:limit], dry_run: options[:dry_run])
+
+if staged.empty?
+  puts "No new candidates to stage from Google Drive."
+else
+  puts "Successfully staged #{staged.size} candidate(s):"
+  staged.each do |item|
+    size_mb = (item[:size_bytes] / 1024.0 / 1024.0).round(1)
+    tag = item[:dry_run] ? "[DRY-RUN]" : "[STAGED]"
+    puts "  #{tag} #{item[:target]}: #{item[:filename]} (#{size_mb} MB, recorded #{item[:age]})"
+  end
+
+  unless options[:dry_run]
+    puts "==> Triggering intake queue scan..."
+    ScanIntakeQueuesJob.perform_later
+    puts "Autonomous intake scan enqueued."
+  end
+end

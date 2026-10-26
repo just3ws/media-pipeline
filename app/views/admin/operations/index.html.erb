@@ -41,6 +41,7 @@
     <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Operator Actions &amp; Lifecycle Controls</h2>
     <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
       <%= button_to "🔄 Scan Ingress Queues", "/operations/scan", method: :post, style: "background: #2563eb; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
+      <%= button_to "📥 Stage Drive Candidate", admin_stage_drive_path, method: :post, style: "background: #0f766e; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
       <% if @snapshot.dig(:queue, :paused) %>
         <%= button_to "▶️ Resume Queue", "/operations/resume", method: :post, style: "background: #16a34a; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
       <% else %>

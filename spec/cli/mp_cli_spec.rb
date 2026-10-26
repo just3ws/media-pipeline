@@ -92,6 +92,14 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
     end
   end
 
+  describe "bin/mp-sync-drive" do
+    it "outputs help flag information" do
+      stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-sync-drive", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp-sync-drive [options]")
+    end
+  end
+
   describe "bin/mp-verify" do
     it "outputs help flag information" do
       stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-verify", "--help")
