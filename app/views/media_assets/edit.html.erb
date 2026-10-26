@@ -1,11 +1,80 @@
-<div style="max-width: 800px; margin: 0 auto; margin-bottom: 2rem;">
-  <div style="margin-bottom: 1.5rem;">
-    <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;">
-      Edit Publication & Context
-    </h1>
-    <p style="color: #475569; margin: 0; font-size: 0.95rem;">
-      Manage metadata, YouTube descriptions, social blurbs, and knowledgebase takeaways. Saving automatically syncs live to YouTube if already published.
-    </p>
+<div style="max-width: 840px; margin: 0 auto; margin-bottom: 2.5rem;">
+  <!-- Breadcrumb Navigation -->
+  <div style="margin-bottom: 1.25rem; font-size: 0.85rem; color: #64748b; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+    <%= link_to "Operations Cockpit", root_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+    <span>&rarr;</span>
+    <%= link_to "Media Assets", media_assets_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+    <span>&rarr;</span>
+    <%= link_to @media_asset.filename, media_asset_path(@media_asset), style: "color: #2563eb; text-decoration: underline; font-family: ui-monospace, monospace; font-size: 0.8rem;" %>
+    <span>&rarr;</span>
+    <span style="color: #0f172a; font-weight: 700;">Edit Record</span>
+  </div>
+
+  <!-- Header & Title -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0 0 0.35rem 0;">
+        Edit Media Record &amp; Publication Context
+      </h1>
+      <p style="color: #475569; margin: 0; font-size: 0.92rem;">
+        Asset #<%= @media_asset.id %> | File: <code><%= @media_asset.filename %></code> | Series: <strong><%= @media_asset.media_target&.series_name || "Unassigned" %></strong>
+      </p>
+    </div>
+    <div>
+      <%= link_to "View Details", media_asset_path(@media_asset), class: "btn", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.9rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
+    </div>
+  </div>
+
+  <!-- Pipeline Lifecycle State & Guidance Banner -->
+  <%
+    state_style = case @media_asset.status
+    when "processed" then { bg: "#f0fdf4", border: "#bbf7d0", text: "#166534", badge_bg: "#dcfce7", badge_text: "#166534", icon: "✅" }
+    when "processing" then { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", badge_bg: "#dbeafe", badge_text: "#1e40af", icon: "⚡" }
+    when "blocked" then { bg: "#fff7ed", border: "#fed7aa", text: "#9a3412", badge_bg: "#ffedd5", badge_text: "#9a3412", icon: "⏳" }
+    when "failed" then { bg: "#fef2f2", border: "#fecaca", text: "#991b1b", badge_bg: "#fee2e2", badge_text: "#991b1b", icon: "⚠️" }
+    else { bg: "#fffbeb", border: "#fde68a", text: "#92400e", badge_bg: "#fef3c7", badge_text: "#92400e", icon: "ℹ️" }
+    end
+  %>
+  <div style="background: <%= state_style[:bg] %>; border: 1px solid <%= state_style[:border] %>; border-radius: 8px; padding: 1.15rem 1.25rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.1rem;"><%= state_style[:icon] %></span>
+        <strong style="color: <%= state_style[:text] %>; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.03em;">
+          Pipeline Status: <%= @media_asset.status %>
+        </strong>
+      </div>
+      <span style="background: <%= state_style[:badge_bg] %>; color: <%= state_style[:badge_text] %>; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 9999px; text-transform: uppercase;">
+        <%= @media_asset.status %>
+      </span>
+    </div>
+
+    <!-- Contextual Guidance Notice -->
+    <div style="font-size: 0.88rem; color: <%= state_style[:text] %>; line-height: 1.45; margin-bottom: 0.75rem;">
+      <% if @media_asset.status == "processing" %>
+        <strong>Active Pipeline Warning:</strong> This video is currently being processed by the worker (Audio DSP or Whisper Metal STT). Editing now may race with autonomous STT metadata synthesis. You can view the record or wait for processing to finish before updating YouTube metadata.
+      <% elsif @media_asset.status == "pending" %>
+        <strong>Pre-Flight Ingress Mode:</strong> This video is awaiting worker pickup. Any custom title, description, tags, or privacy settings you save now will be preserved as pre-flight overrides when the pipeline starts processing, rather than being replaced by automated synthesis.
+      <% elsif @media_asset.status == "processed" %>
+        <strong>Post-Publication Management:</strong> This video is live on YouTube (<%= link_to @media_asset.video_id, "https://youtu.be/#{@media_asset.video_id}", target: "_blank", rel: "noopener", style: "color: #2563eb; text-decoration: underline; font-weight: 700; font-family: ui-monospace, monospace;" %>). You can update the local record only, or push your edits directly to the remote YouTube video without a full re-upload.
+      <% elsif @media_asset.status == "failed" %>
+        <strong>Quarantined Failure:</strong> <%= @media_asset.error_message %>. Review or correct parameters before re-queuing to pending.
+      <% elsif @media_asset.status == "blocked" %>
+        <strong>Quota Cooldown:</strong> Daily upload limit reached. Ingress will resume automatically at 02:00 CT.
+      <% end %>
+    </div>
+
+    <!-- Substate Checklist Badges -->
+    <% badges = PipelineStatusService.build_substate_badges(@media_asset) rescue [] %>
+    <% if badges.any? %>
+      <div style="border-top: 1px solid <%= state_style[:border] %>; padding-top: 0.65rem; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+        <span style="font-size: 0.72rem; font-weight: 700; color: <%= state_style[:text] %>; margin-right: 0.25rem;">Subprocesses:</span>
+        <% badges.each do |b| %>
+          <span style="font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px; font-weight: 600; background: <%= b[:status] == "completed" ? "#f0fdf4" : (b[:status] == "in_progress" ? "#eff6ff" : "#ffffff") %>; color: <%= b[:status] == "completed" ? "#166534" : (b[:status] == "in_progress" ? "#1d4ed8" : "#64748b") %>; border: 1px solid <%= b[:status] == "completed" ? "#bbf7d0" : (b[:status] == "in_progress" ? "#bfdbfe" : "#cbd5e1") %>;">
+            <%= b[:label] %> <%= b[:status] == "completed" ? "✓" : (b[:status] == "in_progress" ? "🔄" : "⏳") %>
+          </span>
+        <% end %>
+      </div>
+    <% end %>
   </div>
 
   <% if @media_asset.errors.any? %>
@@ -19,11 +88,14 @@
     </div>
   <% end %>
 
-  <%= form_with model: @media_asset, local: true, style: "background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem;" do |f| %>
+  <%= form_with model: @media_asset, local: true, style: "background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);" do |f| %>
     <!-- Title -->
     <div style="margin-bottom: 1.25rem;">
       <%= f.label :title, "Video Title (YouTube limit: 100 characters)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
       <%= f.text_field :title, maxlength: 100, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; font-weight: 600;" %>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+        For pending files, setting a title here overrides automated Whisper hook synthesis.
+      </div>
     </div>
 
     <!-- Target Series & Privacy Grid -->
@@ -31,17 +103,28 @@
       <div>
         <%= f.label :media_target_id, "Target Series & Playlist", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
         <%= f.collection_select :media_target_id, MediaTarget.all, :id, :series_name, {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+        <% if @media_asset.media_target&.playlist_id.present? %>
+          <div style="font-size: 0.72rem; margin-top: 0.3rem;">
+            Playlist: <a href="https://www.youtube.com/playlist?list=<%= @media_asset.media_target.playlist_id %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline;"><%= @media_asset.media_target.playlist_id %> ↗</a>
+          </div>
+        <% end %>
       </div>
       <div>
         <%= f.label :privacy, "YouTube Privacy", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
         <%= f.select :privacy, [["Unlisted", "unlisted"], ["Public", "public"], ["Private", "private"]], {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+        <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.3rem;">
+          Ephemerality policy rolls older public videos to sovereign archive playlist as private.
+        </div>
       </div>
     </div>
 
     <!-- YouTube Description -->
     <div style="margin-bottom: 1.25rem;">
       <%= f.label :description, "YouTube Description (Limit: 5,000 characters)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
-      <%= f.text_area :description, rows: 6, maxlength: 5000, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; font-family: monospace; line-height: 1.4;" %>
+      <%= f.text_area :description, rows: 6, maxlength: 5000, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; font-family: ui-monospace, monospace; line-height: 1.4;" %>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">
+        Include spoken overview, technical chapter timestamps (00:00), and provenance notes.
+      </div>
     </div>
 
     <!-- YouTube Tags -->
@@ -53,7 +136,7 @@
     <!-- Social Media Copy -->
     <div style="margin-bottom: 1.25rem;">
       <%= f.label :social_copy, "Social Media Copy (Mastodon, LinkedIn, X, Newsletter)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
-      <%= f.text_area :social_copy, rows: 4, placeholder: "Craft social broadcast copy with hashtags and key takeaway links...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+      <%= f.text_area :social_copy, rows: 3, placeholder: "Craft social broadcast copy with hashtags and key takeaway links...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
     </div>
 
     <!-- Lessons Learned for Knowledge Base -->
@@ -62,19 +145,38 @@
       <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem;">
         Record audio settings, speech quirks, technical mistakes, or conversational breakthroughs for posterity.
       </div>
-      <%= f.text_area :lessons_learned, rows: 4, placeholder: "Document operational or editorial lessons learned for this item...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+      <%= f.text_area :lessons_learned, rows: 3, placeholder: "Document operational or editorial lessons learned for this item...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
     </div>
 
     <!-- Publication Notes -->
     <div style="margin-bottom: 1.5rem;">
       <%= f.label :publication_notes, "Internal Production Notes", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
-      <%= f.text_area :publication_notes, rows: 3, placeholder: "Notes for future review or video editing context...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
+      <%= f.text_area :publication_notes, rows: 2, placeholder: "Notes for future review or video editing context...", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; line-height: 1.4;" %>
     </div>
 
-    <!-- Actions -->
-    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 1.25rem;">
-      <%= link_to "Cancel", media_asset_path(@media_asset), style: "color: #64748b; text-decoration: none; font-weight: 600; font-size: 0.9rem;" %>
-      <%= f.submit "Save & Propagate", style: "background: #2563eb; color: #ffffff; border: none; padding: 0.65rem 1.5rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.95rem;" %>
+    <!-- Action Buttons with Explicit Operator Choice -->
+    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+      <div>
+        <%= link_to "Cancel", media_asset_path(@media_asset), style: "color: #64748b; text-decoration: none; font-weight: 600; font-size: 0.9rem;" %>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+        <% if @media_asset.video_id.present? %>
+          <!-- Choice 1: Save local record only -->
+          <button type="submit" name="commit_action" value="save_local" style="background: #ffffff; border: 1px solid #cbd5e1; color: #334155; padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+            💾 Save Local Record Only
+          </button>
+          <!-- Choice 2: Save and push to YouTube immediately -->
+          <button type="submit" name="commit_action" value="save_and_push" style="background: #2563eb; color: #ffffff; border: none; padding: 0.65rem 1.5rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+            🚀 Save &amp; Push to YouTube Now
+          </button>
+        <% else %>
+          <!-- Pre-flight mode: Save metadata overrides -->
+          <button type="submit" name="commit_action" value="save_local" style="background: #2563eb; color: #ffffff; border: none; padding: 0.65rem 1.5rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+            💾 Save Pre-Flight Metadata
+          </button>
+        <% end %>
+      </div>
     </div>
   <% end %>
 </div>

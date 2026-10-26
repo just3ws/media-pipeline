@@ -332,8 +332,10 @@ class ProcessMediaAssetJob < ApplicationJob
     date_human = recorded_at.strftime("%B %-d, %Y")
 
     # 1. Title Resolution
-    # Sidecar override > Speech hook > Date fallback. Never raw VID_...
-    raw_title = if sidecar[:title].present?
+    # DB pre-flight override > Sidecar override > Speech hook > Date fallback. Never raw VID_...
+    raw_title = if asset.title.present? && !asset.title.start_with?("VID_")
+                  asset.title
+    elsif sidecar[:title].present?
                   sidecar[:title]
     elsif transcript[:text].present?
                   hook = VideoMetadataExtractor.extract_hook_from_text(transcript[:text])
@@ -345,8 +347,11 @@ class ProcessMediaAssetJob < ApplicationJob
     title = raw_title.to_s.strip.slice(0, 100)
 
     # 2. Description Resolution
+    # DB pre-flight override > Sidecar override > Template + Spoken Overview
     desc_parts = []
-    if sidecar[:description].present?
+    if asset.description.present? && !asset.description.start_with?("Staged for intake")
+      desc_parts << asset.description
+    elsif sidecar[:description].present?
       desc_parts << sidecar[:description]
     else
       desc_parts << target.description_template.strip if target.description_template.present?
@@ -359,11 +364,17 @@ class ProcessMediaAssetJob < ApplicationJob
     end
 
     clean_desc = desc_parts.join("\n\n").gsub(/[<>]/, "").strip.slice(0, 5000)
-    tags = (Array(sidecar[:tags]) + Array(target.tags)).uniq.map(&:to_s).take(20)
+    tags = if asset.tags.present? && Array(asset.tags).any?
+             Array(asset.tags).map(&:to_s).take(20)
+    else
+             (Array(sidecar[:tags]) + Array(target.tags)).uniq.map(&:to_s).take(20)
+    end
 
     # 3. Privacy Resolution
-    # If ephemerality is enabled (e.g. ramblin-amblin), new uploads go active as public
-    privacy = if sidecar[:privacy].present?
+    # DB pre-flight override > Sidecar override > Ephemerality > Target default
+    privacy = if asset.privacy.present?
+                asset.privacy
+    elsif sidecar[:privacy].present?
                 sidecar[:privacy]
     elsif target.ephemerality_enabled?
                 "public"

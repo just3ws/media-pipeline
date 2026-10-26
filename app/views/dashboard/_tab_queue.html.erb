@@ -157,9 +157,16 @@
                   <span style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">
                     #<%= item[:fifo_index] %> <%= item[:is_next] ? "NEXT IN LINE" : "FIFO" %>
                   </span>
-                  <span style="font-size: 0.72rem; color: #64748b;"><%= item[:target_slug] %></span>
+                  <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #2563eb; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
+                    <span style="font-size: 0.72rem; color: #64748b;"><%= item[:target_slug] %></span>
+                  </div>
                 </div>
-                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;"><%= item[:filename] %></div>
+                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">
+                  <a href="<%= media_asset_path(item[:id]) %>" style="color: #0f172a; text-decoration: underline;">
+                    <%= item[:filename] %>
+                  </a>
+                </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b;">
                   <span><%= (item[:size_bytes].to_f / 1.megabyte).round(1) %> MB</span>
                   <span style="background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.2rem; font-weight: 600;"><%= item[:target_series_name] %></span>
@@ -198,9 +205,16 @@
                   <span style="background: #2563eb; color: #ffffff; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.45rem; border-radius: 9999px;">
                     ⚡ IN FLIGHT (1 of 1)
                   </span>
-                  <span style="font-size: 0.72rem; color: #1e40af; font-weight: 600;"><%= item[:elapsed_seconds] %>s active</span>
+                  <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #1e40af; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
+                    <span style="font-size: 0.72rem; color: #1e40af; font-weight: 600;"><%= item[:elapsed_seconds] %>s active</span>
+                  </div>
                 </div>
-                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #1e3a8a; word-break: break-all; margin-bottom: 0.4rem;"><%= item[:filename] %></div>
+                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #1e3a8a; word-break: break-all; margin-bottom: 0.4rem;">
+                  <a href="<%= media_asset_path(item[:id]) %>" style="color: #1e3a8a; text-decoration: underline;">
+                    <%= item[:filename] %>
+                  </a>
+                </div>
                 <div style="font-size: 0.72rem; color: #1e40af; font-weight: 700; margin-bottom: 0.35rem;">
                   Active Step: <code style="background: #ffffff; padding: 0.1rem 0.35rem; border-radius: 0.2rem; border: 1px solid #bfdbfe;"><%= item[:current_step] %></code>
                 </div>
@@ -233,19 +247,33 @@
                 <span style="background: #dcfce7; color: #166534; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.4rem; border-radius: 4px;">
                   <%= item[:target_series_name] %>
                 </span>
-                <% if item[:duration_formatted].present? %>
-                  <span style="font-size: 0.72rem; color: #64748b; font-family: ui-monospace, monospace; font-weight: 600;"><%= item[:duration_formatted] %></span>
-                <% end %>
+                <div style="display: flex; gap: 0.35rem; align-items: center;">
+                  <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #166534; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
+                  <% if item[:duration_formatted].present? %>
+                    <span style="font-size: 0.72rem; color: #64748b; font-family: ui-monospace, monospace; font-weight: 600;"><%= item[:duration_formatted] %></span>
+                  <% end %>
+                </div>
               </div>
-              <div style="font-weight: 700; color: #0f172a; margin-bottom: 0.35rem; line-height: 1.25;"><%= item[:title] %></div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #64748b; margin-bottom: 0.35rem;">
-                <% if item[:video_id].present? %>
-                  <a href="<%= item[:youtube_url] %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline; font-family: ui-monospace, monospace;">
-                    YT: <%= item[:video_id] %> &rarr;
-                  </a>
-                <% else %>
-                  <span style="color: #64748b;">Cloud Archive Only</span>
-                <% end %>
+              <div style="font-weight: 700; color: #0f172a; margin-bottom: 0.35rem; line-height: 1.25;">
+                <a href="<%= media_asset_path(item[:id]) %>" style="color: #0f172a; text-decoration: underline;">
+                  <%= item[:title] %>
+                </a>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: #64748b; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.35rem;">
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <% if item[:video_id].present? %>
+                    <a href="<%= item[:youtube_url] %>" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline; font-family: ui-monospace, monospace;">
+                      YT: <%= item[:video_id] %> &rarr;
+                    </a>
+                  <% else %>
+                    <span style="color: #64748b;">Cloud Archive Only</span>
+                  <% end %>
+                  <% if item[:playlist_id].present? %>
+                    <a href="https://www.youtube.com/playlist?list=<%= item[:playlist_id] %>" target="_blank" rel="noopener" style="color: #0f766e; text-decoration: underline; font-weight: 600;">
+                      Playlist ↗
+                    </a>
+                  <% end %>
+                </div>
                 <% if item[:has_captions] %>
                   <span style="background: #ecfdf5; color: #047857; padding: 0.05rem 0.35rem; border-radius: 3px; font-weight: 600;">WebVTT ✓</span>
                 <% end %>
@@ -281,9 +309,16 @@
                   <span style="background: #ffedd5; color: #9a3412; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">
                     COOLDOWN
                   </span>
-                  <span style="font-size: 0.72rem; color: #c2410c;">Reset: 02:00 CT</span>
+                  <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #9a3412; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
+                    <span style="font-size: 0.72rem; color: #c2410c;">Reset: 02:00 CT</span>
+                  </div>
                 </div>
-                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #7c2d12; word-break: break-all; margin-bottom: 0.35rem;"><%= item[:filename] %></div>
+                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #7c2d12; word-break: break-all; margin-bottom: 0.35rem;">
+                  <a href="<%= media_asset_path(item[:id]) %>" style="color: #7c2d12; text-decoration: underline;">
+                    <%= item[:filename] %>
+                  </a>
+                </div>
                 <div style="font-size: 0.72rem; color: #9a3412; margin-top: 0.25rem;"><%= item[:error_message] %></div>
               </div>
             <% end %>
@@ -323,10 +358,15 @@
                     <button type="button" onclick="openJobDetailModal(<%= item[:id] %>)" style="background: none; border: none; padding: 0; font-size: 0.72rem; color: #2563eb; font-weight: 700; cursor: pointer; text-decoration: underline;">
                       🔍 Report
                     </button>
+                    <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #991b1b; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
                     <a href="/jobs" target="_blank" rel="noopener" style="font-size: 0.72rem; color: #dc2626; font-weight: 700; text-decoration: underline;">Mission Control &rarr;</a>
                   </div>
                 </div>
-                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #991b1b; word-break: break-all; margin-bottom: 0.35rem;"><%= item[:filename] %></div>
+                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #991b1b; word-break: break-all; margin-bottom: 0.35rem;">
+                  <a href="<%= media_asset_path(item[:id]) %>" style="color: #991b1b; text-decoration: underline;">
+                    <%= item[:filename] %>
+                  </a>
+                </div>
                 <div style="font-size: 0.72rem; color: #b91c1c; margin-bottom: 0.45rem; line-height: 1.35;"><%= item[:error_message] %></div>
                 <button type="button" onclick="requeueMediaAsset(<%= item[:id] %>, this)" style="width: 100%; background: #ffffff; border: 1px solid #dc2626; color: #dc2626; padding: 0.35rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem; transition: all 0.15s ease;">
                   🔄 Re-queue to Pending
@@ -454,7 +494,14 @@
             <% @recent_assets.each do |asset| %>
               <tr data-target-slug="<%= asset.media_target&.slug %>" style="border-bottom: 1px solid #f1f5f9;">
                 <td style="padding: 0.75rem 1rem;">
-                  <div style="font-weight: 600; color: #0f172a;"><%= asset.title.presence || asset.filename %></div>
+                  <div style="font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                    <a href="<%= media_asset_path(asset) %>" style="color: #0f172a; text-decoration: underline;">
+                      <%= asset.title.presence || asset.filename %>
+                    </a>
+                    <a href="<%= edit_media_asset_path(asset) %>" style="font-size: 0.72rem; color: #2563eb; text-decoration: underline; font-weight: 700;">
+                      [Edit]
+                    </a>
+                  </div>
                   <div style="font-size: 0.75rem; color: #64748b; font-family: ui-monospace, monospace;"><%= asset.filename %></div>
                 </td>
                 <td style="padding: 0.75rem 1rem;">

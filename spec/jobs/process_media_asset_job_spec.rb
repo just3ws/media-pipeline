@@ -72,5 +72,26 @@ RSpec.describe ProcessMediaAssetJob, type: :job do
       expect(asset.video_id).to eq("yt_test_id")
       expect(asset.media_asset_events.where(event_type: "transcription_reused")).to exist
     end
+
+    it "preserves manual pre-flight title and description during metadata resolution" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: "VID_20261026_112233.mp4",
+        file_path: temp_video.path,
+        status: :pending,
+        title: "Operator Pre-Flight Custom Title",
+        description: "Operator custom pre-flight description text.",
+        tags: ["craftsmanship", "systems"],
+        privacy: "unlisted"
+      )
+
+      job = described_class.new
+      metadata = job.send(:resolve_metadata, asset, target, {}, { text: "Spoken hook text that should not override custom title" })
+
+      expect(metadata[:title]).to eq("Operator Pre-Flight Custom Title")
+      expect(metadata[:description]).to eq("Operator custom pre-flight description text.")
+      expect(metadata[:tags]).to eq(%w[craftsmanship systems])
+      expect(metadata[:privacy]).to eq("unlisted")
+    end
   end
 end

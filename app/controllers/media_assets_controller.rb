@@ -42,17 +42,24 @@ class MediaAssetsController < ApplicationController
       privacy: @media_asset.privacy
     }
 
+    commit_action = params[:commit_action].presence || (params[:commit]&.include?("Push") ? "save_and_push" : "save_local")
+
     if @media_asset.update(media_asset_params)
       sync_message = nil
 
-      # Propagate to YouTube if published and metadata changed
-      if @media_asset.video_id.present? && youtube_metadata_changed?(previous_attrs)
-        begin
-          @media_asset.sync_to_youtube!
-          sync_message = "Propagated updates to YouTube (video #{@media_asset.video_id})."
-        rescue StandardError => e
-          sync_message = "Local changes saved, but YouTube sync failed: #{e.message}"
+      if @media_asset.video_id.present?
+        if commit_action == "save_and_push"
+          begin
+            @media_asset.sync_to_youtube!
+            sync_message = "Propagated updates to YouTube (video #{@media_asset.video_id})."
+          rescue StandardError => e
+            sync_message = "Local changes saved, but YouTube sync failed: #{e.message}"
+          end
+        else
+          sync_message = "Saved locally. YouTube video #{@media_asset.video_id} was not updated (use 'Save & Push to YouTube Now' or 'Propagate' when ready)."
         end
+      else
+        sync_message = "Saved pre-flight metadata. Pipeline will preserve your custom settings when processing begins."
       end
 
       # Update sidecar on disk and sync to canonical static site knowledge system

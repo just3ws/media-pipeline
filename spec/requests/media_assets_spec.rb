@@ -57,23 +57,25 @@ RSpec.describe "MediaAssets", type: :request do
   end
 
   describe "GET /media_assets/:id/edit" do
-    it "renders the edit form" do
+    it "renders the edit form with pipeline state banner and action choices" do
       get edit_media_asset_path(asset)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Edit Publication & Context")
+      expect(response.body).to include("Edit Media Record")
+      expect(response.body).to include("Pipeline Status: processed")
+      expect(response.body).to include("Save Local Record Only")
+      expect(response.body).to include("Save &amp; Push to YouTube Now")
       expect(response.body).to include("Initial Title")
     end
   end
 
   describe "PATCH /media_assets/:id" do
-    it "updates metadata and redirects to show" do
-      client_double = instance_double(YoutubeClient)
-      allow(YoutubeClient).to receive(:new).and_return(client_double)
-      allow(client_double).to receive(:update_video).and_return({ "id" => "yt_123456" })
+    it "updates metadata locally without calling YouTube when save_local is chosen" do
+      expect(YoutubeClient).not_to receive(:new)
 
       patch media_asset_path(asset), params: {
+        commit_action: "save_local",
         media_asset: {
-          title: "Updated Title",
+          title: "Updated Title Locally",
           social_copy: "New broadcast blurb",
           lessons_learned: "Fixed the mic level."
         }
@@ -81,13 +83,62 @@ RSpec.describe "MediaAssets", type: :request do
 
       expect(response).to redirect_to(media_asset_path(asset))
       follow_redirect!
-      expect(response.body).to include("Updated Title")
-      expect(response.body).to include("Fixed the mic level.")
+      expect(response.body).to include("Updated Title Locally")
+      expect(response.body).to include("YouTube video yt_123456 was not updated")
 
       asset.reload
-      expect(asset.title).to eq("Updated Title")
+      expect(asset.title).to eq("Updated Title Locally")
       expect(asset.social_copy).to eq("New broadcast blurb")
       expect(asset.lessons_learned).to eq("Fixed the mic level.")
+    end
+
+    it "pushes metadata updates to YouTube when save_and_push is chosen" do
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:update_video).with("yt_123456", any_args).and_return({ "id" => "yt_123456" })
+
+      patch media_asset_path(asset), params: {
+        commit_action: "save_and_push",
+        media_asset: {
+          title: "Pushed to YouTube Title",
+          social_copy: "New broadcast blurb"
+        }
+      }
+
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(response.body).to include("Pushed to YouTube Title")
+      expect(response.body).to include("Propagated updates to YouTube")
+
+      asset.reload
+      expect(asset.title).to eq("Pushed to YouTube Title")
+    end
+
+    it "saves pre-flight metadata on an unprocessed asset without attempting YouTube sync" do
+      pending_asset = MediaAsset.create!(
+        media_target: target,
+        filename: "VID_20261026_090000.mp4",
+        status: "pending"
+      )
+
+      expect(YoutubeClient).not_to receive(:new)
+
+      patch media_asset_path(pending_asset), params: {
+        commit_action: "save_local",
+        media_asset: {
+          title: "Custom Pre-Flight Title",
+          description: "Custom pre-flight description notes."
+        }
+      }
+
+      expect(response).to redirect_to(media_asset_path(pending_asset))
+      follow_redirect!
+      expect(response.body).to include("Custom Pre-Flight Title")
+      expect(response.body).to include("Saved pre-flight metadata")
+
+      pending_asset.reload
+      expect(pending_asset.title).to eq("Custom Pre-Flight Title")
+      expect(pending_asset.description).to eq("Custom pre-flight description notes.")
     end
   end
 
