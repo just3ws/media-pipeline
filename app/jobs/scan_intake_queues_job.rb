@@ -77,9 +77,22 @@ class ScanIntakeQueuesJob < ApplicationJob
   private
 
   def in_flight_processing?
-    MediaAsset.where(status: :processing).exists? ||
-      SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil)
-        .where.missing(:failed_execution).exists?
+    return true if MediaAsset.where(status: :processing).exists?
+
+    # Check for active solid queue executions (either queued/ready or currently claimed by a worker)
+    active_job_ids = SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_processing" }).pluck(:job_id) +
+                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_processing" }).pluck(:job_id)
+
+    return false if active_job_ids.empty?
+
+    # Verify that the active executions belong to pending or in-flight assets
+    SolidQueue::Job.where(id: active_job_ids).any? do |job|
+      asset_id = job.arguments&.dig("arguments", 0) || job.arguments&.first
+      next true unless asset_id
+
+      asset = MediaAsset.find_by(id: asset_id)
+      !asset || asset.processing? || asset.pending?
+    end
   end
 
   def available_disk_space_bytes
@@ -125,7 +138,6 @@ class ScanIntakeQueuesJob < ApplicationJob
               IntakeQuarantineService.quarantine!(video_path, reason)
               next
             end
-            next unless stable_file?(video_path)
 
             fname = File.basename(video_path)
             asset = MediaAsset.find_by(media_target: target, filename: fname)
@@ -141,11 +153,17 @@ class ScanIntakeQueuesJob < ApplicationJob
     end
 
     # Prioritize local NVMe intake candidates before virtual cloud storage files, then FIFO by age
-    oldest = candidates.min_by do |_target, path, age|
+    sorted_candidates = candidates.sort_by do |_target, path, age|
       is_cloud = path.to_s.include?("CloudStorage") ? 1 : 0
       [is_cloud, age]
     end
-    oldest ? [oldest[0], oldest[1]] : nil
+
+    # Test multi-sample file stability strictly on the top candidates in chronological order
+    sorted_candidates.each do |target, video_path, _age|
+      return [target, video_path] if stable_file?(video_path)
+    end
+
+    nil
   end
 
   def file_age_timestamp(path)
