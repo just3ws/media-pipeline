@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "app/jobs/process_media_asset_job.rb": {
-    "mtime": 1793046748.2059727,
-    "seen": 1793047091.996375,
-    "ast_hash": "16eca85f243509ea0430dbe06497de88",
+    "mtime": 1793047387.7600424,
+    "seen": 1793047526.863245,
+    "ast_hash": "67301d231b6e288d2eaa03655273eeaa",
     "semantic_hash": ""
   },
   "app/jobs/scan_intake_queues_job.rb": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "app/services/ephemerality_service.rb": {
-    "mtime": 1793046726.1853101,
-    "seen": 1793047091.996383,
-    "ast_hash": "caad5f4f4ca72041fdbeabfe60a93ac0",
+    "mtime": 1793047307.8257222,
+    "seen": 1793047526.863254,
+    "ast_hash": "31446ba09f40a8ddbbc85676df2936cd",
     "semantic_hash": ""
   },
   "app/services/geolocation_backfill_service.rb": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "app/services/youtube_quota_service.rb": {
-    "mtime": 1793033749.6717215,
-    "seen": 1793035122.1266189,
-    "ast_hash": "77a2d1f4e6b94b49ff0e9b76300d6df8",
+    "mtime": 1793047309.630599,
+    "seen": 1793047526.863264,
+    "ast_hash": "dc121b6501464a103a9d59d0e797651b",
     "semantic_hash": ""
   },
   "app/views/pwa/service-worker.js": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "config/routes.rb": {
-    "mtime": 1793046772.255073,
-    "seen": 1793047091.996416,
-    "ast_hash": "937097aff2790a93f2b2c9715b9f2b6b",
+    "mtime": 1793047380.279058,
+    "seen": 1793047526.8632882,
+    "ast_hash": "e6887d4497dd99f6921ca12a824fe00e",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -990,9 +990,9 @@
     "semantic_hash": ""
   },
   "spec/services/ephemerality_service_spec.rb": {
-    "mtime": 1793046905.5110881,
-    "seen": 1793047091.996435,
-    "ast_hash": "e10d120e69883807407a522c6fc5cde9",
+    "mtime": 1793047431.4460032,
+    "seen": 1793047526.863308,
+    "ast_hash": "73a5f9f881fd2fd9fa9de147edbb98e9",
     "semantic_hash": ""
   },
   "spec/services/google_drive_client_spec.rb": {
@@ -1212,9 +1212,9 @@
     "semantic_hash": ""
   },
   "config/recurring.yml": {
-    "mtime": 1793022837.4157603,
-    "seen": 1793023007.224681,
-    "ast_hash": "95de481b7689f560038fe2da1063eb81",
+    "mtime": 1793047312.1345096,
+    "seen": 1793047526.8633258,
+    "ast_hash": "ab221683aade7da8661cfe16d81ee391",
     "semantic_hash": ""
   },
   "config/storage.yml": {
@@ -1584,9 +1584,9 @@
     "semantic_hash": ""
   },
   "app/controllers/admin/operations_controller.rb": {
-    "mtime": 1793034602.3026097,
-    "seen": 1793035122.126584,
-    "ast_hash": "48d09df254a09cf1565add7922db0473",
+    "mtime": 1793047382.2905903,
+    "seen": 1793047526.863224,
+    "ast_hash": "27dd4cb7a50f829f79589628b48b40f7",
     "semantic_hash": ""
   },
   "app/services/operations_health_service.rb": {
@@ -1596,9 +1596,9 @@
     "semantic_hash": ""
   },
   "spec/requests/admin_operations_spec.rb": {
-    "mtime": 1793026134.993677,
-    "seen": 1793026328.353471,
-    "ast_hash": "b50c8657caf5c91463de70814101f251",
+    "mtime": 1793047432.903403,
+    "seen": 1793047526.863303,
+    "ast_hash": "6ae46c99cb730085493dc9d5b1fe3171",
     "semantic_hash": ""
   },
   "app/jobs/maintenance_vacuum_job.rb": {
@@ -1629,6 +1629,36 @@
     "mtime": 1793046655.6641068,
     "seen": 1793047091.996423,
     "ast_hash": "21a093048c5dcccdea26ecc61791c09d",
+    "semantic_hash": ""
+  },
+  "app/jobs/ephemerality_sweep_job.rb": {
+    "mtime": 1793047270.1200125,
+    "seen": 1793047526.863243,
+    "ast_hash": "ce848e619e93af4553f9e29f9eef2405",
+    "semantic_hash": ""
+  },
+  "app/services/cadence_analyzer_service.rb": {
+    "mtime": 1793047268.1823575,
+    "seen": 1793047526.863252,
+    "ast_hash": "ac4353b87eb2bd4022e4d684579c0dda",
+    "semantic_hash": ""
+  },
+  "app/services/pipeline_classifier_service.rb": {
+    "mtime": 1793047266.55841,
+    "seen": 1793047526.8632581,
+    "ast_hash": "1d5119c02305106fca4478034ef28107",
+    "semantic_hash": ""
+  },
+  "spec/services/cadence_analyzer_service_spec.rb": {
+    "mtime": 1793047414.7534487,
+    "seen": 1793047526.863307,
+    "ast_hash": "b4445c9f6b988f090269a27c7445c865",
+    "semantic_hash": ""
+  },
+  "spec/services/pipeline_classifier_service_spec.rb": {
+    "mtime": 1793047413.133512,
+    "seen": 1793047526.86331,
+    "ast_hash": "987b305e5926afaefee641ec2a63d0c1",
     "semantic_hash": ""
   }
 }

@@ -49,6 +49,15 @@ RSpec.describe "Admin::Operations", type: :request do
     end
   end
 
+  describe "POST /admin/operations/clear_failed_jobs" do
+    it "discards stale failed Solid Queue executions and redirects" do
+      post admin_clear_failed_jobs_path
+      expect(response).to redirect_to(admin_operations_path)
+      follow_redirect!
+      expect(flash[:notice]).to include("Discarded")
+    end
+  end
+
   describe "POST /admin/operations/rotate_logs" do
     it "executes log rotation and redirects" do
       post admin_rotate_logs_path

@@ -28,6 +28,15 @@ module Admin
       redirect_to admin_operations_path, notice: "Ephemerality horizon and playlist deduplication sweep executed across #{swept} target series."
     end
 
+    def clear_failed_jobs
+      count = 0
+      if defined?(SolidQueue::FailedExecution)
+        count = SolidQueue::FailedExecution.count
+        SolidQueue::FailedExecution.find_each(&:discard)
+      end
+      redirect_to admin_operations_path, notice: "Discarded #{count} stale failed Solid Queue execution(s)."
+    end
+
     def rotate_logs
       log_path = PipelineConfigService.server_log
       if File.exist?(log_path)
