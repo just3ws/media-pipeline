@@ -3,6 +3,8 @@ Rails.application.routes.draw do
     mount GraphiQL::Rails::Engine, at: "/graphiql", graphql_path: "/graphql"
     mount PgHero::Engine, at: "/pghero"
   end
+  get "/ahoy" => "ahoy_dashboard#index", as: :ahoy_dashboard
+  get "/analytics" => redirect("/ahoy")
   post "/graphql", to: "graphql#execute"
   get "/jobs/failed", to: redirect("/jobs/failed/jobs")
   mount MissionControl::Jobs::Engine, at: "/jobs"

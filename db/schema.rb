@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_131212) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_26_133259) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "vector"
@@ -69,7 +69,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_131212) do
     t.datetime "updated_at", null: false
     t.index ["embedding"], name: "index_media_asset_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["media_asset_id", "chunk_index"], name: "index_media_asset_chunks_on_media_asset_id_and_chunk_index", unique: true
-    t.index ["media_asset_id"], name: "index_media_asset_chunks_on_media_asset_id"
     t.index ["search_vector"], name: "index_media_asset_chunks_on_search_vector", using: :gin
   end
 
@@ -82,7 +81,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_131212) do
     t.json "details"
     t.datetime "created_at", null: false
     t.index ["media_asset_id", "created_at"], name: "index_media_asset_events_on_media_asset_id_and_created_at"
-    t.index ["media_asset_id"], name: "index_media_asset_events_on_media_asset_id"
   end
 
   create_table "media_asset_versions", force: :cascade do |t|
@@ -96,7 +94,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_131212) do
     t.string "source", default: "manual_edit"
     t.datetime "created_at", null: false
     t.index ["media_asset_id", "created_at"], name: "index_media_asset_versions_on_media_asset_id_and_created_at"
-    t.index ["media_asset_id"], name: "index_media_asset_versions_on_media_asset_id"
   end
 
   create_table "media_assets", force: :cascade do |t|

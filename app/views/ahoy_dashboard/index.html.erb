@@ -1,0 +1,179 @@
+<div style="margin-bottom: 2rem;">
+  <!-- Breadcrumb Navigation -->
+  <nav aria-label="Breadcrumb" style="margin-bottom: 1.25rem; font-size: 0.85rem; color: #64748b; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+    <%= link_to "Operations Cockpit", root_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+    <span>&rarr;</span>
+    <span style="color: #0f172a; font-weight: 700;">Ahoy Analytics Dashboard</span>
+  </nav>
+
+  <!-- Header -->
+  <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0;">
+          Ahoy Sovereign Analytics
+        </h1>
+        <span style="background: #e0f2fe; color: #0369a1; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">
+          First-Party / Zero Third-Party Trackers
+        </span>
+      </div>
+      <p style="color: #475569; margin: 0; font-size: 0.9rem;">
+        Autonomous visit, session, and event telemetry stored locally in PostgreSQL 18.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <%= link_to "PgHero", "/pghero", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
+      <%= link_to "Mission Control Jobs", "/jobs", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
+      <%= link_to "Back to Cockpit", root_path, style: "background: #0f172a; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.85rem;" %>
+    </div>
+  </header>
+
+  <!-- Key Metrics Row -->
+  <section aria-label="Key Traffic Metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Total Visits</div>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #0f172a;"><%= number_with_delimiter(@total_visits) %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Unique Visitors</div>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #2563eb;"><%= number_with_delimiter(@unique_visitors) %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Visits (Last 7 Days)</div>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #0f766e;"><%= number_with_delimiter(@visits_7d) %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Visits Today</div>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #166534;"><%= number_with_delimiter(@visits_today) %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Tracked Events</div>
+      <div style="font-size: 1.6rem; font-weight: 800; color: #7c3aed;"><%= number_with_delimiter(@total_events) %></div>
+    </div>
+  </section>
+
+  <!-- Trend Charts Row -->
+  <section aria-label="Traffic Trends" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 1rem;">Visits Timeline (Last 30 Days)</h2>
+      <% if @visits_timeline.any? %>
+        <%= area_chart @visits_timeline, height: "220px", colors: ["#2563eb"], xtitle: "Date", ytitle: "Visits" %>
+      <% else %>
+        <div style="padding: 3rem; text-align: center; color: #94a3b8; font-size: 0.9rem;">No visits recorded in the last 30 days.</div>
+      <% end %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 1rem;">Events Timeline (Last 30 Days)</h2>
+      <% if @events_timeline.any? %>
+        <%= line_chart @events_timeline, height: "220px", colors: ["#7c3aed"], xtitle: "Date", ytitle: "Events" %>
+      <% else %>
+        <div style="padding: 3rem; text-align: center; color: #94a3b8; font-size: 0.9rem;">No events recorded in the last 30 days.</div>
+      <% end %>
+    </div>
+  </section>
+
+  <!-- Breakdown Grids Row -->
+  <section aria-label="Demographics and Technology Breakdown" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Browsers</h2>
+      <% if @browsers.any? %>
+        <%= pie_chart @browsers, donut: true, height: "180px", legend: "bottom", colors: ["#2563eb", "#0f766e", "#f59e0b", "#dc2626", "#8b5cf6", "#64748b"] %>
+      <% else %>
+        <div style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No browser data recorded.</div>
+      <% end %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Operating Systems</h2>
+      <% if @os_systems.any? %>
+        <%= bar_chart @os_systems, height: "180px", colors: ["#0f766e"] %>
+      <% else %>
+        <div style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No OS data recorded.</div>
+      <% end %>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Device Types</h2>
+      <% if @devices.any? %>
+        <%= pie_chart @devices, height: "180px", legend: "bottom", colors: ["#2563eb", "#10b981", "#f97316"] %>
+      <% else %>
+        <div style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No device data recorded.</div>
+      <% end %>
+    </div>
+  </section>
+
+  <!-- Recent Activity Tables -->
+  <section aria-label="Recent Activity Stream" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem;">
+    <!-- Recent Visits Table -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Recent Visits</h2>
+      <% if @recent_visits.any? %>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 2px solid #e2e8f0; color: #64748b;">
+                <th style="padding: 0.4rem 0.5rem;">Time</th>
+                <th style="padding: 0.4rem 0.5rem;">Location</th>
+                <th style="padding: 0.4rem 0.5rem;">Browser / OS</th>
+                <th style="padding: 0.4rem 0.5rem;">Landing Page</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @recent_visits.each do |v| %>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.5rem; font-family: monospace; color: #475569;"><%= v.started_at&.strftime("%m-%d %H:%M") || "n/a" %></td>
+                  <td style="padding: 0.5rem;"><%= [v.city, v.country].compact.join(", ").presence || "Local" %></td>
+                  <td style="padding: 0.5rem;"><%= [v.browser, v.os].compact.join(" / ").presence || "Unknown" %></td>
+                  <td style="padding: 0.5rem; font-family: monospace; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= v.landing_page.presence || "/" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No visits recorded yet.</div>
+      <% end %>
+    </div>
+
+    <!-- Recent Events Table -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Recent Events</h2>
+      <% if @recent_events.any? %>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 2px solid #e2e8f0; color: #64748b;">
+                <th style="padding: 0.4rem 0.5rem;">Time</th>
+                <th style="padding: 0.4rem 0.5rem;">Event</th>
+                <th style="padding: 0.4rem 0.5rem;">Properties</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @recent_events.each do |e| %>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.5rem; font-family: monospace; color: #475569;"><%= e.time&.strftime("%m-%d %H:%M:%S") || "n/a" %></td>
+                  <td style="padding: 0.5rem;">
+                    <span style="font-weight: 700; color: #7c3aed; background: #f3e8ff; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem;">
+                      <%= e.name %>
+                    </span>
+                  </td>
+                  <td style="padding: 0.5rem; font-family: monospace; font-size: 0.75rem; color: #64748b; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                    <%= e.properties.to_json %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No events recorded yet.</div>
+      <% end %>
+    </div>
+  </section>
+</div>

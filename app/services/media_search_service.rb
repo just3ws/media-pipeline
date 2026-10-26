@@ -9,7 +9,7 @@ class MediaSearchService
       return [] if sanitized.blank?
 
       # 1. Lexical Search
-      lexical_scope = MediaAssetChunk.includes(:media_asset).lexical_search(sanitized)
+      lexical_scope = MediaAssetChunk.includes(media_asset: :media_target).lexical_search(sanitized)
       lexical_scope = lexical_scope.joins(:media_asset).where(media_assets: { media_target_id: target_id }) if target_id.present?
       lexical_results = lexical_scope.limit(limit * 2).to_a
 
@@ -17,7 +17,7 @@ class MediaSearchService
       query_vector = EmbeddingService.embed(sanitized)
       vector_results = []
       if query_vector.present?
-        vector_scope = MediaAssetChunk.includes(:media_asset).where.not(embedding: nil)
+        vector_scope = MediaAssetChunk.includes(media_asset: :media_target).where.not(embedding: nil)
         vector_scope = vector_scope.joins(:media_asset).where(media_assets: { media_target_id: target_id }) if target_id.present?
         vector_results = vector_scope.nearest_neighbors(:embedding, query_vector, distance: "cosine").first(limit * 2)
       end
