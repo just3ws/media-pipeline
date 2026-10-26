@@ -116,7 +116,7 @@ class GoogleDriveClient
   end
 
   def local_cloud_storage_root
-    gdrive_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
+    gdrive_pattern = File.join(PipelineConfigService.cloud_root_pattern, PipelineConfigService.channel_dir)
     Dir.glob(gdrive_pattern).first
   end
 

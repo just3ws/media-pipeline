@@ -7,7 +7,7 @@ class LegacyMigrationService
   VIDEO_ASSETS_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
   TELEMETRY_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/youtube_pipeline_telemetry.json"
   TRANSCRIPTS_DIR = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/transcripts"
-  INTAKE_BASE = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+  INTAKE_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
 
   def self.run
     TargetSyncService.sync

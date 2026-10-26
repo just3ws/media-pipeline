@@ -10,6 +10,12 @@ pipeline:
   poll_interval_seconds: 120
   scan_batch_limit: 10
 
+storage:
+  local_root: "~/ai/media-pipeline"
+  cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline"
+  channel_dir: "whoistechcmty"
+  corrupt_ledger: "~/.local/state/just3ws/media_intake_corrupt.ltsv"
+
 quota:
   daily_budget: 10000
   costs:

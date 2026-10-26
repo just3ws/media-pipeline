@@ -3,11 +3,11 @@
 require "fileutils"
 
 class CloudStagingService
-  LOCAL_BASE = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+  LOCAL_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
 
   def self.sync_candidates(limit: 1, dry_run: false)
     staged = []
-    intake_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
+    intake_pattern = File.join(PipelineConfigService.cloud_root_pattern, PipelineConfigService.channel_dir)
     cloud_base = Dir.glob(intake_pattern).first
     return [] unless cloud_base && Dir.exist?(cloud_base)
 
@@ -15,7 +15,7 @@ class CloudStagingService
       cloud_pending = File.join(cloud_base, target.slug, "pending")
       next unless Dir.exist?(cloud_pending)
 
-      local_pending = File.join(LOCAL_BASE, target.slug, "pending")
+      local_pending = File.join(PipelineConfigService.local_base, target.slug, "pending")
       FileUtils.mkdir_p(local_pending) unless dry_run
 
       unless dry_run

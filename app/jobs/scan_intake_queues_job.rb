@@ -6,7 +6,7 @@ class ScanIntakeQueuesJob < ApplicationJob
   queue_as :default
   limits_concurrency to: 1, key: -> { "scan_intake_queues_global" }
 
-  LOCAL_BASE = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+  LOCAL_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
   MIN_FREE_DISK_BYTES = 10.gigabytes
 
   def perform
@@ -191,19 +191,7 @@ class ScanIntakeQueuesJob < ApplicationJob
   end
 
   def find_intake_roots
-    roots = [LOCAL_BASE]
-    gdrive_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
-    gdrive_match = begin
-      match = Dir.glob(gdrive_pattern).first
-      if match && Dir.exist?(match)
-        Dir.children(match)
-        match
-      end
-    rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
-      nil
-    end
-    roots << gdrive_match if gdrive_match
-    roots
+    PipelineConfigService.intake_roots
   end
 
   def stable_file?(path)

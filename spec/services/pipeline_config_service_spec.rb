@@ -36,6 +36,12 @@ RSpec.describe PipelineConfigService do
       content = File.read(described_class::CONFIG_PATH)
       expect(content).not_to include("\u2014")
     end
+
+    it "provides configurable storage root and channel directory" do
+      expect(described_class.storage["local_root"]).to eq("~/ai/media-pipeline")
+      expect(described_class.channel_dir).to eq("whoistechcmty")
+      expect(described_class.local_base).to end_with("/whoistechcmty")
+    end
   end
 
   describe ".stage" do

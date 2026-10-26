@@ -430,7 +430,7 @@ class ProcessMediaAssetJob < ApplicationJob
     return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
 
     # Check if a copy already exists in canonical local NVMe ingress
-    local_base = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+    local_base = PipelineConfigService.local_base
     local_candidate = Dir.glob(File.join(local_base, "*", "pending", File.basename(source_path))).first
     return local_candidate if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
 
@@ -460,7 +460,7 @@ class ProcessMediaAssetJob < ApplicationJob
           break
         end
 
-        raise "Cloud storage file access denied by OS permissions (#{e.message}). Ensure Full Disk Access is active or stage file to ~/.local/var/media_intake."
+        raise "Cloud storage file access denied by OS permissions (#{e.message}). Ensure Full Disk Access is active or stage file to #{PipelineConfigService.local_root}."
       rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
         retries += 1
         if retries <= max_retries
@@ -484,7 +484,8 @@ class ProcessMediaAssetJob < ApplicationJob
   end
 
   def mirror_and_release(asset, target, working_file = nil)
-    cloud_base = "/Users/mike/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/Media Intake/whoistechcmty"
+    cloud_base = Dir.glob(File.join(PipelineConfigService.cloud_root_pattern, PipelineConfigService.channel_dir)).first ||
+                 "/Users/mike/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty"
     return unless Dir.exist?(cloud_base)
 
     target_archive_dir = File.join(cloud_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
@@ -503,6 +504,9 @@ class ProcessMediaAssetJob < ApplicationJob
           FileUtils.rm_f(asset.file_path)
           FileUtils.rm_f("#{asset.file_path}.state.json")
         end
+
+        cloud_pending_file = File.join(cloud_base, target.slug, "pending", asset.filename)
+        FileUtils.rm_f(cloud_pending_file) rescue nil
       end
     end
   end

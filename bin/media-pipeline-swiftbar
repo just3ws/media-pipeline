@@ -22,7 +22,7 @@ end
 PIPELINE_URL = "http://127.0.0.1:32000/api/status"
 PUBLIC_HOST = "https://media-pipeline.localhost"
 JUST3WS_HOST = "https://www.just3ws.localhost"
-LOCAL_INGRESS_ROOT = File.expand_path("~/.local/var/media_intake/whoistechcmty")
+LOCAL_INGRESS_ROOT = File.expand_path(ENV.fetch("MEDIA_PIPELINE_ROOT", "~/ai/media-pipeline")) + "/whoistechcmty"
 
 def fetch_pipeline_status
   uri = URI(PIPELINE_URL)

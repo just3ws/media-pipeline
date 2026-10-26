@@ -11,15 +11,15 @@ require "fileutils"
 # 4. Updates YouTube video title, description, and WebVTT captions
 # 5. Syncs transcript dossier and video_assets entry to just3ws.github.io
 class RetroactiveEnrichmentService
-  PROCESSED_ARCHIVE_DIR = File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/Media Intake/whoistechcmty/ramblin-amblin/processed/2026-10")
+  PROCESSED_ARCHIVE_DIR = File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty/ramblin-amblin/processed/2026-10")
 
   class << self
     def enrich_asset!(asset, client: YoutubeClient.new)
       target = asset.media_target
       candidates = [
         File.join(PROCESSED_ARCHIVE_DIR, asset.filename),
-        File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/Media Intake/whoistechcmty/ramblin-amblin/pending/#{asset.filename}"),
-        File.expand_path("~/.local/var/media_intake/whoistechcmty/ramblin-amblin/pending/#{asset.filename}"),
+        File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty/ramblin-amblin/pending/#{asset.filename}"),
+        File.join(PipelineConfigService.local_base, "ramblin-amblin/pending/#{asset.filename}"),
         asset.file_path
       ].compact
       file_path = candidates.find { |p| File.exist?(p) }

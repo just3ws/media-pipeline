@@ -81,14 +81,7 @@ class YoutubeQuotaService
 
     def unblock_maildir_queues!
       count = 0
-      intake_roots = [
-        File.expand_path("~/.local/var/media_intake/whoistechcmty"),
-        begin
-          Dir.glob(File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")).first
-        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
-          nil
-        end
-      ].compact.select do |d|
+      intake_roots = PipelineConfigService.intake_roots.select do |d|
         Dir.exist?(d) && Dir.children(d)
       rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
         false

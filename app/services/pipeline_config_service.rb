@@ -49,6 +49,47 @@ class PipelineConfigService
     pipeline["safety_floor_gb"] || 10.0
   end
 
+  def self.storage
+    config["storage"] || {}
+  end
+
+  def self.channel_dir
+    storage["channel_dir"] || "whoistechcmty"
+  end
+
+  def self.local_root
+    return File.expand_path(ENV["MEDIA_PIPELINE_ROOT"]) if ENV["MEDIA_PIPELINE_ROOT"].present?
+    return Rails.root.join("tmp/test_media_pipeline").to_s if Rails.env.test?
+
+    File.expand_path(storage["local_root"] || "~/ai/media-pipeline")
+  end
+
+  def self.local_base
+    File.join(local_root, channel_dir)
+  end
+
+  def self.cloud_root_pattern
+    return ENV["MEDIA_PIPELINE_CLOUD_ROOT"] if ENV["MEDIA_PIPELINE_CLOUD_ROOT"].present?
+
+    File.expand_path(storage["cloud_root_pattern"] || "~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline")
+  end
+
+  def self.cloud_base
+    return nil if Rails.env.test? && ENV["MEDIA_PIPELINE_CLOUD_ROOT"].blank?
+
+    match = Dir.glob(File.join(cloud_root_pattern, channel_dir)).first
+    return nil unless match && Dir.exist?(match)
+
+    Dir.children(match)
+    match
+  rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
+    nil
+  end
+
+  def self.intake_roots
+    [local_base, cloud_base].compact.uniq
+  end
+
   def self.load_config
     if File.exist?(CONFIG_PATH)
       YAML.load_file(CONFIG_PATH) || {}
