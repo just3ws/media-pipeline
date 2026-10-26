@@ -29,6 +29,7 @@ class OperationsController < ApplicationController
 
   def requeue
     asset = MediaAsset.find(params[:id])
+    asset.restore_to_pending!
     asset.update!(status: :pending, error_message: nil, error_context: nil)
     asset.record_event!("requeued", from_status: "failed", to_status: "pending")
 
@@ -47,6 +48,7 @@ class OperationsController < ApplicationController
   def requeue_all_failed
     count = MediaAsset.where(status: :failed).count
     MediaAsset.where(status: :failed).find_each do |asset|
+      asset.restore_to_pending!
       asset.update!(status: :pending, error_message: nil, error_context: nil)
       asset.record_event!("requeued", from_status: "failed", to_status: "pending")
     end

@@ -30,4 +30,49 @@ RSpec.describe ScanIntakeQueuesJob, type: :job do
       expect(result).to eq(0)
     end
   end
+
+  describe "#stable_file?" do
+    let(:job) { described_class.new }
+    let(:temp_file) { Tempfile.new(["sample", ".mp4"]) }
+
+    after { temp_file.unlink }
+
+    it "returns true when file size remains stable and positive across samples" do
+      temp_file.write("sample video payload")
+      temp_file.flush
+
+      expect(job.send(:stable_file?, temp_file.path)).to be true
+    end
+
+    it "returns false when file is zero bytes" do
+      temp_file.flush
+      expect(job.send(:stable_file?, temp_file.path)).to be false
+    end
+
+    it "returns false when file size changes between samples" do
+      temp_file.write("initial")
+      temp_file.flush
+
+      allow(File).to receive(:size).and_call_original
+      allow(File).to receive(:size).with(temp_file.path).and_return(100, 200)
+
+      expect(job.send(:stable_file?, temp_file.path)).to be false
+    end
+  end
+
+  describe "#file_age_timestamp" do
+    let(:job) { described_class.new }
+
+    it "parses recording timestamp directly from camera filename" do
+      ts = job.send(:file_age_timestamp, "/path/to/VID_20261022_105246955.mp4")
+      expect(ts).to eq(Time.utc(2026, 10, 22, 10, 52, 46))
+    end
+
+    it "falls back to birthtime or mtime when filename does not have camera timestamp" do
+      temp = Tempfile.new(["arbitrary_name", ".mp4"])
+      expect(job.send(:file_age_timestamp, temp.path)).to be_a(Time)
+      temp.close
+      temp.unlink
+    end
+  end
 end

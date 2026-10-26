@@ -4,7 +4,7 @@
 development:
   scan_intake_queues:
     class: ScanIntakeQueuesJob
-    schedule: every 10 minutes
+    schedule: every 1 minute
   daily_database_backup:
     command: "DatabaseBackupService.perform('development')"
     schedule: every day at 3am

@@ -145,6 +145,43 @@ class MediaAsset < ApplicationRecord
     true
   end
 
+  def transition_queue_dir!(new_queue_name)
+    return file_path unless file_path.present? && File.exist?(file_path)
+
+    parent_dir = File.dirname(file_path)
+    base_target_dir = File.dirname(parent_dir)
+    dest_dir = File.join(base_target_dir, new_queue_name.to_s)
+    FileUtils.mkdir_p(dest_dir)
+
+    dest_path = File.join(dest_dir, filename)
+    if file_path != dest_path
+      FileUtils.mv(file_path, dest_path)
+      stem = File.basename(filename, ".*")
+      [".yml", ".state.json"].each do |ext|
+        sidecar = File.join(parent_dir, "#{stem}#{ext}")
+        FileUtils.mv(sidecar, File.join(dest_dir, "#{stem}#{ext}")) if File.exist?(sidecar)
+      end
+      update!(file_path: dest_path)
+    end
+    dest_path
+  rescue StandardError => e
+    Rails.logger.warn("transition_queue_dir!(#{new_queue_name}) error for asset #{id}: #{e.message}")
+    file_path
+  end
+
+  def restore_to_pending!
+    transition_queue_dir!("pending")
+    if file_path.present?
+      base_target_dir = File.dirname(File.dirname(file_path))
+      FileUtils.rm_f(File.join(base_target_dir, "failed", "#{filename}.error.log"))
+      FileUtils.rm_f(File.join(base_target_dir, "failed", "#{filename}.state.json"))
+      FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{filename}.blocked.json"))
+      FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{filename}.state.json"))
+    end
+  rescue StandardError => e
+    Rails.logger.warn("restore_to_pending! error for asset #{id}: #{e.message}")
+  end
+
   def knowledge_payload
     {
       "id" => id,

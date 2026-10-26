@@ -224,5 +224,56 @@ RSpec.describe MediaAsset, type: :model do
       expect(payload["title"]).to eq("SCMC Presentation")
       expect(payload["lessons_learned"]).to eq("Clear architecture reduces team anxiety.")
     end
+
+    it "#transition_queue_dir! moves file and companion sidecar to new queue directory" do
+      Dir.mktmpdir do |base_dir|
+        target_dir = File.join(base_dir, "test-series")
+        pending_dir = File.join(target_dir, "pending")
+        FileUtils.mkdir_p(pending_dir)
+
+        sample_video = File.join(pending_dir, "video1.mp4")
+        File.write(sample_video, "video data")
+        sidecar = File.join(pending_dir, "video1.yml")
+        File.write(sidecar, "title: test")
+
+        test_asset = described_class.create!(
+          media_target: target,
+          filename: "video1.mp4",
+          file_path: sample_video,
+          status: :pending
+        )
+
+        new_path = test_asset.transition_queue_dir!("processing")
+        expect(new_path).to eq(File.join(target_dir, "processing", "video1.mp4"))
+        expect(File.exist?(new_path)).to be true
+        expect(File.exist?(File.join(target_dir, "processing", "video1.yml"))).to be true
+        expect(File.exist?(sample_video)).to be false
+        expect(test_asset.reload.file_path).to eq(new_path)
+      end
+    end
+
+    it "#restore_to_pending! relocates file to pending and clears error artifacts" do
+      Dir.mktmpdir do |base_dir|
+        target_dir = File.join(base_dir, "test-series")
+        failed_dir = File.join(target_dir, "failed")
+        FileUtils.mkdir_p(failed_dir)
+
+        sample_video = File.join(failed_dir, "video1.mp4")
+        File.write(sample_video, "video data")
+        err_log = File.join(failed_dir, "video1.mp4.error.log")
+        File.write(err_log, "error trace")
+
+        test_asset = described_class.create!(
+          media_target: target,
+          filename: "video1.mp4",
+          file_path: sample_video,
+          status: :failed
+        )
+
+        test_asset.restore_to_pending!
+        expect(File.exist?(File.join(target_dir, "pending", "video1.mp4"))).to be true
+        expect(File.exist?(err_log)).to be false
+      end
+    end
   end
 end

@@ -41,6 +41,7 @@ class ProcessMediaAssetJob < ApplicationJob
       "target.slug" => target.slug
     }) do |span|
       asset.update!(status: :processing, error_message: nil, error_context: nil)
+      asset.transition_queue_dir!("processing")
       asset.record_event!("processing_started", from_status: "pending", to_status: "processing")
 
       # Stage cloud storage files locally to avoid macOS FileProvider deadlock
@@ -74,17 +75,26 @@ class ProcessMediaAssetJob < ApplicationJob
         })
       end
 
-      # 3. Extract Audio
-      wav_path = extract_audio(working_file)
-      asset.record_event!("audio_extracted", details: { "wav_path" => wav_path })
+      # 3. Audio Extraction & 4. Transcription Resumption Guard
+      transcript =
+        if asset.transcript_text.present? && asset.transcript_vtt.present?
+          Rails.logger.info("ProcessMediaAssetJob: Asset #{asset.id} already has completed transcription. Skipping audio DSP and Whisper STT.")
+          asset.record_event!("transcription_reused", details: { "chars" => asset.transcript_text.length })
+          { text: asset.transcript_text, vtt: asset.transcript_vtt }
+        else
+          # 3. Extract Audio
+          wav_path = extract_audio(working_file)
+          asset.record_event!("audio_extracted", details: { "wav_path" => wav_path })
 
-      # 4. Transcribe with ztranscribe on Apple Silicon Metal
-      transcript = transcribe_audio(wav_path, target)
-      asset.update!(
-        transcript_text: transcript[:text],
-        transcript_vtt: transcript[:vtt]
-      )
-      asset.record_event!("transcription_completed", details: { "chars" => transcript[:text]&.length })
+          # 4. Transcribe with ztranscribe on Apple Silicon Metal
+          t_data = transcribe_audio(wav_path, target)
+          asset.update!(
+            transcript_text: t_data[:text],
+            transcript_vtt: t_data[:vtt]
+          )
+          asset.record_event!("transcription_completed", details: { "chars" => t_data[:text]&.length })
+          t_data
+        end
 
       # 4. Resolve Metadata bounds
       metadata = resolve_metadata(asset, target, sidecar_data, transcript)
@@ -186,6 +196,16 @@ class ProcessMediaAssetJob < ApplicationJob
       error_message: "YouTube Data API quota exceeded. Paused in blocked state until 2:00 AM CT.",
       error_context: e.backtrace&.take(10)&.join("\n")
     )
+    blocked_path = asset.transition_queue_dir!("blocked")
+    if blocked_path.present? && File.exist?(blocked_path)
+      blocked_json = File.join(File.dirname(blocked_path), "#{asset.filename}.blocked.json")
+      File.write(blocked_json, JSON.pretty_generate({
+        "blocked_at" => Time.current.iso8601,
+        "reason" => "upstream_quota_blocked",
+        "resets_at" => "2:00 AM CT (00:00 PT)",
+        "error" => e.message
+      }))
+    end
     asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
     Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
   rescue StandardError => e
@@ -196,6 +216,16 @@ class ProcessMediaAssetJob < ApplicationJob
         error_message: "YouTube Data API quota exceeded. Paused in blocked state until 2:00 AM CT.",
         error_context: e.backtrace&.take(10)&.join("\n")
       )
+      blocked_path = asset.transition_queue_dir!("blocked")
+      if blocked_path.present? && File.exist?(blocked_path)
+        blocked_json = File.join(File.dirname(blocked_path), "#{asset.filename}.blocked.json")
+        File.write(blocked_json, JSON.pretty_generate({
+          "blocked_at" => Time.current.iso8601,
+          "reason" => "upstream_quota_blocked",
+          "resets_at" => "2:00 AM CT (00:00 PT)",
+          "error" => e.message
+        }))
+      end
       asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
       Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
       return
@@ -206,6 +236,11 @@ class ProcessMediaAssetJob < ApplicationJob
       error_message: e.message,
       error_context: e.backtrace&.take(15)&.join("\n")
     )
+    failed_path = asset.transition_queue_dir!("failed")
+    if failed_path.present? && File.exist?(failed_path)
+      err_log = File.join(File.dirname(failed_path), "#{asset.filename}.error.log")
+      File.write(err_log, "Failed at: #{Time.current.iso8601}\nError: #{e.message}\n\nBacktrace:\n#{e.backtrace&.take(20)&.join("\n")}\n")
+    end
     asset.record_event!("failed", from_status: "processing", to_status: "failed", details: { "error" => e.message })
     raise
   ensure

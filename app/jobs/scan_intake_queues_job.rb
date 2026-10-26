@@ -132,7 +132,7 @@ class ScanIntakeQueuesJob < ApplicationJob
             # Skip if already processed, processing, blocked, or failed
             next if asset && (asset.processed? || asset.processing? || asset.blocked? || asset.failed?)
 
-            candidates << [target, video_path, File.mtime(video_path)]
+            candidates << [target, video_path, file_age_timestamp(video_path)]
           end
         rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
           Rails.logger.warn("[ScanIntakeQueuesJob] Access error in #{pending_dir}: #{e.class}: #{e.message}")
@@ -140,12 +140,35 @@ class ScanIntakeQueuesJob < ApplicationJob
       end
     end
 
-    # Prioritize local NVMe intake candidates before virtual cloud storage files, then FIFO by mtime
-    oldest = candidates.min_by do |_target, path, mtime|
+    # Prioritize local NVMe intake candidates before virtual cloud storage files, then FIFO by age
+    oldest = candidates.min_by do |_target, path, age|
       is_cloud = path.to_s.include?("CloudStorage") ? 1 : 0
-      [is_cloud, mtime]
+      [is_cloud, age]
     end
     oldest ? [oldest[0], oldest[1]] : nil
+  end
+
+  def file_age_timestamp(path)
+    filename = File.basename(path)
+    # 1. Parse camera timestamp directly from VID_YYYYMMDD_HHMMSS or YYYYMMDD_HHMMSS
+    if filename =~ /(?:VID_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/
+      begin
+        return Time.utc(Regexp.last_match(1).to_i, Regexp.last_match(2).to_i, Regexp.last_match(3).to_i,
+                        Regexp.last_match(4).to_i, Regexp.last_match(5).to_i, Regexp.last_match(6).to_i)
+      rescue ArgumentError
+        # Invalid date components fallback
+      end
+    end
+
+    # 2. APFS creation time / birthtime if supported
+    begin
+      return File.birthtime(path)
+    rescue NotImplementedError, Errno::ENOSYS
+      # Fallback
+    end
+
+    # 3. Modification time fallback
+    File.mtime(path) rescue Time.current
   end
 
   def find_intake_roots
@@ -163,11 +186,21 @@ class ScanIntakeQueuesJob < ApplicationJob
   def stable_file?(path)
     return false unless File.exist?(path)
 
+    s0 = File.size(path)
+    return false if s0.zero?
+
+    sleep_duration_1 = Rails.env.test? ? 0.01 : 3.0
+    sleep(sleep_duration_1)
+    return false unless File.exist?(path)
+
     s1 = File.size(path)
-    sleep 0.2
+    return false if s1 != s0
+
+    sleep_duration_2 = Rails.env.test? ? 0.01 : 2.0
+    sleep(sleep_duration_2)
     return false unless File.exist?(path)
 
     s2 = File.size(path)
-    s1 == s2 && s1.positive?
+    s2 == s1 && s2.positive?
   end
 end
