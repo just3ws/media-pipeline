@@ -40,7 +40,16 @@ class YoutubeQuotaService
       }
 
       File.write(COOLDOWN_FILE, JSON.pretty_generate(payload))
+      notify_cooldown!(reason, reset_time)
       reset_time
+    end
+
+    def notify_cooldown!(reason, reset_time)
+      message = "YouTube Data API quota exceeded (#{reason}). Conveyor paused until #{reset_time.strftime('%H:%M %Z')}."
+      system("osascript", "-e", "display notification #{message.inspect} with title \"Media Pipeline: Quota Cooldown\"",
+             out: File::NULL, err: File::NULL)
+    rescue StandardError
+      nil
     end
 
     def clear_cooldown!

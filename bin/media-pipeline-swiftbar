@@ -201,7 +201,10 @@ else
 end
 
 puts "  📂 Open Ingress Root in Finder | bash=/usr/bin/open param1=\"#{LOCAL_INGRESS_ROOT}\" terminal=false"
-puts "  Open Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
+puts "  🩺 Operations & Process Health | href=#{PUBLIC_HOST}/admin/operations"
+puts "  📈 Ahoy Analytics Dashboard | href=#{PUBLIC_HOST}/ahoy"
+puts "  🐘 PgHero Database Performance | href=#{PUBLIC_HOST}/pghero"
+puts "  💼 Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
 puts "  Open Jaeger Traces | href=http://127.0.0.1:16686"
 puts "  Open OpenObserve Telemetry | href=http://127.0.0.1:5080"
 puts "  🔄 Refresh SwiftBar Pulse | refresh=true"

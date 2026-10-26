@@ -8,6 +8,9 @@ development:
   daily_database_backup:
     command: "DatabaseBackupService.perform('development')"
     schedule: every day at 3am
+  maintenance_vacuum:
+    class: MaintenanceVacuumJob
+    schedule: every sunday at 3am
 
 production:
   clear_solid_queue_finished_jobs:
@@ -19,3 +22,6 @@ production:
   daily_database_backup:
     command: "DatabaseBackupService.perform('production')"
     schedule: every day at 3am
+  maintenance_vacuum:
+    class: MaintenanceVacuumJob
+    schedule: every sunday at 3am
