@@ -24,6 +24,10 @@ RSpec.describe "MediaAssets", type: :request do
     )
   end
 
+  before do
+    allow(SiteSyncService).to receive(:sync_asset!)
+  end
+
   describe "GET /media_assets" do
     it "renders the assets index page successfully" do
       get media_assets_path
