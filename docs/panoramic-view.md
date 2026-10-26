@@ -22,9 +22,9 @@ The platform coordinates decoupled components across system boundaries:
 ```mermaid
 flowchart TD
     subgraph Storage ["Storage and Cloud Layers"]
-        LocalNVMe["Local NVMe SSD (~/.local/var/media_intake/)"]
-        GDrive["Google Drive Cloud Archive (Media Intake/)"]
-        SQLiteDB["SQLite3 WAL (storage/development.sqlite3)"]
+        LocalNVMe["Local NVMe SSD (~/ai/media-pipeline/)"]
+        GDrive["Google Drive Cloud Archive (My Drive/media-pipeline/)"]
+        SQLiteDB["PostgreSQL 18 (media_pipeline_development)"]
     end
 
     subgraph Service ["media-pipeline Microservice (Port 32000)"]

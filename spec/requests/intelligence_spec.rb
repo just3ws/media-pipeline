@@ -76,9 +76,9 @@ RSpec.describe "Intelligence", type: :request do
       expect(json["citations"]).not_to be_empty
     end
 
-    it "returns unprocessable entity for blank question" do
+    it "returns unprocessable content for blank question" do
       post "/api/ask", params: { q: "" }
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to have_http_status(:unprocessable_content)
     end
   end
 end

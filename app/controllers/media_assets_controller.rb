@@ -69,7 +69,7 @@ class MediaAssetsController < ApplicationController
       flash[:notice] = ["Asset ##{@media_asset.id} saved cleanly.", sync_message].compact.join(" ")
       redirect_to media_asset_path(@media_asset)
     else
-      render :edit, status: :unprocessable_entity
+      render :edit, status: :unprocessable_content
     end
   end
 

@@ -53,7 +53,7 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
 
 ## 3. Storage Hierarchy and Zero Disk Waste
 
-1. **Local NVMe SSD (`~/.local/var/media_intake`)**: Fast working storage for active audio extraction and STT.
-2. **Google Drive Cloud Archive (`My Drive/Media Intake`)**: Long-term archive for video masters.
+1. **Local NVMe SSD (`~/ai/media-pipeline`)**: Fast working storage for active audio extraction and STT.
+2. **Google Drive Cloud Archive (`My Drive/media-pipeline`)**: Long-term archive for video masters.
 3. **Automatic Master Release**: When an asset is successfully uploaded to YouTube and verified on Google Drive,
    the local video file is removed, retaining only lightweight JSON receipts.

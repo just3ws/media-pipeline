@@ -19,7 +19,7 @@ class IntelligenceController < ApplicationController
     target_id = params[:target_id].presence
 
     if question.blank?
-      render json: { error: "Question parameter is required" }, status: :unprocessable_entity
+      render json: { error: "Question parameter is required" }, status: :unprocessable_content
       return
     end
 
