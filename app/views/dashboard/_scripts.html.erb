@@ -588,51 +588,184 @@
   }
 
   // =========================================================================
-  // TRANSCRIPT CORPUS SEARCH
+  // CORPUS INTELLIGENCE: HYBRID VECTOR SEARCH & LOCAL LLM
   // =========================================================================
-  function handleTranscriptSearch(e) {
-    if (e.key === 'Enter') {
-      var query = (document.getElementById('transcript-search-input').value || '').trim();
-      if (!query) return;
+  var currentSearchMode = 'hybrid';
 
-      var area = document.getElementById('transcript-results-area');
-      if (area) {
-        area.innerHTML = '<div style="padding:1rem;color:#0f766e;font-weight:600;">Searching 256 transcripts in PostgreSQL database...</div>';
+  function setSearchMode(mode) {
+    currentSearchMode = mode;
+    var btnHybrid = document.getElementById('search-mode-hybrid');
+    var btnAi = document.getElementById('search-mode-ai');
+    var input = document.getElementById('transcript-search-input');
+    var submitBtn = document.getElementById('corpus-query-btn');
+
+    if (mode === 'hybrid') {
+      if (btnHybrid) {
+        btnHybrid.style.background = '#2563eb';
+        btnHybrid.style.color = '#ffffff';
+        btnHybrid.style.borderColor = '#2563eb';
       }
+      if (btnAi) {
+        btnAi.style.background = '#ffffff';
+        btnAi.style.color = '#475569';
+        btnAi.style.borderColor = '#cbd5e1';
+      }
+      if (input) input.placeholder = "Search concepts or spoken quotes across transcripts...";
+      if (submitBtn) submitBtn.textContent = "Search";
+    } else {
+      if (btnAi) {
+        btnAi.style.background = '#7c3aed';
+        btnAi.style.color = '#ffffff';
+        btnAi.style.borderColor = '#7c3aed';
+      }
+      if (btnHybrid) {
+        btnHybrid.style.background = '#ffffff';
+        btnHybrid.style.color = '#475569';
+        btnHybrid.style.borderColor = '#cbd5e1';
+      }
+      if (input) input.placeholder = "Ask a question (e.g. 'What was discussed about refactoring legacy systems?')...";
+      if (submitBtn) submitBtn.textContent = "Ask AI";
+    }
+  }
 
-      fetch('/media_assets.tsv?search=' + encodeURIComponent(query))
-        .then(function(res) { return res.text(); })
-        .then(function(tsv) {
-          if (!area) return;
-          var lines = tsv.trim().split('\n');
-          if (lines.length <= 1) {
-            area.innerHTML = '<div style="background:#fef2f2;border:1px solid #fee2e2;border-radius:6px;padding:1rem;color:#991b1b;">No transcript matches found for "' + query + '".</div>';
+  function executeCorpusQuery() {
+    var input = document.getElementById('transcript-search-input');
+    var query = (input ? input.value : '').trim();
+    if (!query) return;
+
+    var targetSelect = document.getElementById('search-target-filter');
+    var targetId = targetSelect ? targetSelect.value : '';
+    var area = document.getElementById('transcript-results-area');
+    if (!area) return;
+
+    if (currentSearchMode === 'hybrid') {
+      area.innerHTML = '<div style="padding:1.5rem;text-align:center;color:#0f766e;font-weight:600;"><span style="display:inline-block;animation:spin 1s linear infinite;margin-right:0.5rem;">⚙️</span> Computing 768-dim vector embeddings and scanning PostgreSQL full-text index...</div>';
+
+      var url = '/api/search?q=' + encodeURIComponent(query);
+      if (targetId) url += '&target_id=' + encodeURIComponent(targetId);
+
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          var results = data.results || [];
+          if (results.length === 0) {
+            area.innerHTML = '<div style="background:#fef2f2;border:1px solid #fee2e2;border-radius:6px;padding:1rem;color:#991b1b;">No matches found for "' + escapeHtml(query) + '". Try broader keywords or concepts.</div>';
             return;
           }
 
-          var html = '<div style="display:flex;flex-direction:column;gap:0.75rem;">';
-          for (var i = 1; i < lines.length; i++) {
-            var parts = lines[i].split('\t');
-            var id = parts[0];
-            var title = parts[1] || 'Untitled Video';
-            var target = parts[2];
-            var videoId = parts[6];
+          var html = '<div style="margin-bottom:0.75rem;font-size:0.8rem;color:#64748b;font-weight:600;">Found ' + results.length + ' semantic matches (ranked by Reciprocal Rank Fusion):</div>';
+          html += '<div style="display:flex;flex-direction:column;gap:0.85rem;">';
 
-            html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:0.85rem;">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.25rem;">' +
-              '<a href="/media_assets/' + id + '" style="font-weight:700;color:#2563eb;text-decoration:none;">' + title + '</a>' +
-              '<span style="font-size:0.72rem;background:#e0e7ff;color:#3730a3;padding:0.15rem 0.4rem;border-radius:4px;">' + target + '</span>' +
+          for (var i = 0; i < results.length; i++) {
+            var r = results[i];
+            var timestampStr = formatSecs(r.start_seconds);
+
+            var ytLink = r.youtube_url ?
+              '<a href="' + r.youtube_url + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:0.25rem;font-size:0.75rem;font-weight:700;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;padding:0.2rem 0.5rem;border-radius:4px;text-decoration:none;">▶️ ' + timestampStr + ' ↗</a>' :
+              '<span style="font-size:0.75rem;font-weight:600;color:#64748b;background:#f1f5f9;padding:0.2rem 0.5rem;border-radius:4px;">⏱️ ' + timestampStr + '</span>';
+
+            var matchBadges = '';
+            if (r.matches && r.matches.indexOf('vector') !== -1) {
+              matchBadges += '<span style="font-size:0.68rem;font-weight:700;color:#166534;background:#dcfce7;padding:0.15rem 0.4rem;border-radius:4px;">Vector 768d</span> ';
+            }
+            if (r.matches && r.matches.indexOf('lexical') !== -1) {
+              matchBadges += '<span style="font-size:0.68rem;font-weight:700;color:#1e40af;background:#dbeafe;padding:0.15rem 0.4rem;border-radius:4px;">Lexical FTS</span> ';
+            }
+
+            html += '<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;box-shadow:0 1px 2px rgba(0,0,0,0.03);">' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.5rem;flex-wrap:wrap;">' +
+              '<div>' +
+              '<a href="/media_assets/' + r.asset_id + '" style="font-weight:700;font-size:0.95rem;color:#2563eb;text-decoration:none;">' + escapeHtml(r.title) + '</a>' +
+              '<span style="font-size:0.72rem;color:#64748b;margin-left:0.5rem;">' + escapeHtml(r.series_name || '') + '</span>' +
               '</div>' +
-              '<div style="font-size:0.78rem;color:#64748b;">YouTube Video ID: ' + (videoId ? '<a href="https://youtu.be/' + videoId + '" target="_blank" style="color:#2563eb;text-decoration:underline;">' + videoId + '</a>' : 'Not uploaded') + '</div>' +
+              '<div style="display:flex;align-items:center;gap:0.4rem;">' +
+              matchBadges +
+              ytLink +
+              '</div>' +
+              '</div>' +
+              '<div style="background:#f8fafc;border-left:3px solid #3b82f6;padding:0.6rem 0.85rem;border-radius:0 4px 4px 0;font-size:0.85rem;line-height:1.5;color:#334155;white-space:pre-wrap;">' +
+              escapeHtml(r.content) +
+              '</div>' +
               '</div>';
           }
+
           html += '</div>';
           area.innerHTML = html;
         })
         .catch(function(err) {
-          if (area) area.innerHTML = '<div style="color:#dc2626;">Error searching transcripts: ' + err.message + '</div>';
+          area.innerHTML = '<div style="color:#dc2626;padding:1rem;">Search failed: ' + escapeHtml(err.message) + '</div>';
+        });
+    } else {
+      // AI RAG Mode
+      area.innerHTML = '<div style="padding:1.5rem;text-align:center;color:#6b21a8;font-weight:600;"><span style="display:inline-block;animation:spin 1s linear infinite;margin-right:0.5rem;">🧠</span> Retrieving relevant passages and running inference on Apple Silicon Metal GPU (LLaMA 3.1 8B)...</div>';
+
+      var url = '/api/ask?q=' + encodeURIComponent(query);
+      if (targetId) url += '&target_id=' + encodeURIComponent(targetId);
+
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.error) {
+            area.innerHTML = '<div style="background:#fef2f2;border:1px solid #fee2e2;border-radius:6px;padding:1rem;color:#991b1b;">' + escapeHtml(data.error) + '</div>';
+            return;
+          }
+
+          var citationsHtml = '';
+          var citations = data.citations || [];
+          if (citations.length > 0) {
+            citationsHtml += '<div style="margin-top:1.25rem;border-top:1px solid #e2e8f0;padding-top:1rem;">' +
+              '<div style="font-size:0.8rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:0.5rem;">Ground Truth Citations (' + citations.length + ' Passages)</div>' +
+              '<div style="display:flex;flex-direction:column;gap:0.5rem;">';
+
+            for (var c = 0; c < citations.length; c++) {
+              var cite = citations[c];
+              var ts = formatSecs(cite.start_seconds);
+              var yt = cite.youtube_url ? '<a href="' + cite.youtube_url + '" target="_blank" rel="noopener" style="color:#2563eb;text-decoration:underline;">' + ts + ' ↗</a>' : ts;
+
+              citationsHtml += '<div style="font-size:0.8rem;background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:0.6rem 0.85rem;">' +
+                '<div style="font-weight:700;color:#0f172a;margin-bottom:0.25rem;">' +
+                '<a href="/media_assets/' + cite.asset_id + '" style="color:#2563eb;text-decoration:none;">' + escapeHtml(cite.title) + '</a> @ ' + yt +
+                '</div>' +
+                '<div style="color:#475569;font-size:0.78rem;">' + escapeHtml(cite.content.substring(0, 160)) + '...</div>' +
+                '</div>';
+            }
+            citationsHtml += '</div></div>';
+          }
+
+          var formattedAnswer = escapeHtml(data.answer).replace(/\n/g, '<br>');
+
+          area.innerHTML = '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:1.25rem;box-shadow:0 1px 3px rgba(0,0,0,0.04);">' +
+            '<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">' +
+            '<span style="font-size:1.1rem;">🧠</span>' +
+            '<span style="font-weight:700;color:#581c87;font-size:0.95rem;">Local Sovereign Intelligence Answer</span>' +
+            '<span style="font-size:0.7rem;background:#f3e8ff;color:#7e22ce;padding:0.15rem 0.45rem;border-radius:4px;font-weight:600;">LLaMA 3.1 8B (Metal GPU)</span>' +
+            '</div>' +
+            '<div style="color:#1e1b4b;font-size:0.92rem;line-height:1.6;">' + formattedAnswer + '</div>' +
+            citationsHtml +
+            '</div>';
+        })
+        .catch(function(err) {
+          area.innerHTML = '<div style="color:#dc2626;padding:1rem;">Inference request failed: ' + escapeHtml(err.message) + '</div>';
         });
     }
+  }
+
+  function formatSecs(seconds) {
+    if (!seconds && seconds !== 0) return '00:00';
+    var total = Math.floor(seconds);
+    var mins = Math.floor(total / 60);
+    var secs = total % 60;
+    return (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   // =========================================================================

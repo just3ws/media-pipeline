@@ -66,7 +66,7 @@ class YoutubeClient
   def get_video(video_id)
     fetch_access_token! if @access_token.nil?
 
-    uri = URI("#{API_BASE}/videos?part=snippet,status,contentDetails&id=#{video_id}")
+    uri = URI("#{API_BASE}/videos?part=snippet,status,contentDetails,statistics&id=#{video_id}")
     res = make_request(uri)
 
     if res.is_a?(Net::HTTPSuccess)

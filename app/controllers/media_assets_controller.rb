@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:show, :edit, :update, :propagate]
+  before_action :set_media_asset, only: [:show, :edit, :update, :propagate, :verify_sync, :set_privacy, :sync_captions, :sync_playlist, :refresh_stats]
 
   def index
     @scope = MediaAsset.includes(:media_target).order(updated_at: :desc)
@@ -97,6 +97,85 @@ class MediaAssetsController < ApplicationController
       redirect_to media_asset_path(@media_asset), alert: "Drift detected between local database and YouTube: #{res[:diffs].join(', ')}."
     else
       redirect_to media_asset_path(@media_asset), alert: "Sync verification result: #{res[:status]} (#{res[:error] || res[:diffs]&.join(', ')})"
+    end
+  end
+
+  def set_privacy
+    new_privacy = params[:privacy].to_s.downcase
+    unless %w[public unlisted private].include?(new_privacy)
+      redirect_to media_asset_path(@media_asset), alert: "Invalid privacy setting: #{new_privacy}"
+      return
+    end
+
+    begin
+      @media_asset.update_privacy!(new_privacy, sync_remote: true)
+      redirect_to media_asset_path(@media_asset), notice: "Visibility updated to #{new_privacy.upcase} (persisted locally and synced to YouTube)."
+    rescue YoutubeClient::QuotaExceededError => e
+      redirect_to media_asset_path(@media_asset), alert: "Privacy updated locally to #{new_privacy}, but YouTube quota exceeded: #{e.message}"
+    rescue StandardError => e
+      redirect_to media_asset_path(@media_asset), alert: "Failed to update YouTube privacy: #{e.message}"
+    end
+  end
+
+  def sync_captions
+    if @media_asset.video_id.blank?
+      redirect_to media_asset_path(@media_asset), alert: "Cannot sync captions: video has not been uploaded to YouTube."
+      return
+    end
+    if @media_asset.transcript_vtt.blank?
+      redirect_to media_asset_path(@media_asset), alert: "Cannot sync captions: WebVTT transcript is empty."
+      return
+    end
+
+    begin
+      @media_asset.sync_captions_to_youtube!
+      redirect_to media_asset_path(@media_asset), notice: "Successfully uploaded WebVTT captions to YouTube video #{@media_asset.video_id}."
+    rescue YoutubeClient::QuotaExceededError => e
+      redirect_to media_asset_path(@media_asset), alert: "YouTube quota exceeded while uploading captions: #{e.message}"
+    rescue StandardError => e
+      redirect_to media_asset_path(@media_asset), alert: "Failed to upload captions: #{e.message}"
+    end
+  end
+
+  def sync_playlist
+    if @media_asset.video_id.blank?
+      redirect_to media_asset_path(@media_asset), alert: "Cannot sync playlist: video has not been uploaded to YouTube."
+      return
+    end
+
+    begin
+      target_playlist = params[:playlist_id].presence || @media_asset.youtube_playlist_id.presence || @media_asset.media_target&.playlist_id
+      if target_playlist.blank?
+        redirect_to media_asset_path(@media_asset), alert: "No playlist configured for this target."
+        return
+      end
+
+      @media_asset.sync_playlist_to_youtube!(target_playlist_id: target_playlist)
+      redirect_to media_asset_path(@media_asset), notice: "Added video #{@media_asset.video_id} to playlist #{target_playlist}."
+    rescue YoutubeClient::QuotaExceededError => e
+      redirect_to media_asset_path(@media_asset), alert: "YouTube quota exceeded while updating playlist: #{e.message}"
+    rescue StandardError => e
+      redirect_to media_asset_path(@media_asset), alert: "Failed to add to playlist: #{e.message}"
+    end
+  end
+
+  def refresh_stats
+    if @media_asset.video_id.blank?
+      redirect_to media_asset_path(@media_asset), alert: "Cannot refresh stats: video has not been uploaded to YouTube."
+      return
+    end
+
+    begin
+      stats = @media_asset.refresh_remote_stats!
+      if stats
+        redirect_to media_asset_path(@media_asset), notice: "Refreshed YouTube stats: #{stats[:views]} views, #{stats[:likes]} likes, #{stats[:comments]} comments, remote privacy: #{stats[:privacy]}."
+      else
+        redirect_to media_asset_path(@media_asset), alert: "Could not fetch video stats from YouTube."
+      end
+    rescue YoutubeClient::QuotaExceededError => e
+      redirect_to media_asset_path(@media_asset), alert: "YouTube quota exceeded while fetching stats: #{e.message}"
+    rescue StandardError => e
+      redirect_to media_asset_path(@media_asset), alert: "Failed to refresh stats: #{e.message}"
     end
   end
 

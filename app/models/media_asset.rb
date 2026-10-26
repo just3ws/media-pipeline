@@ -42,6 +42,8 @@ class MediaAsset < ApplicationRecord
   belongs_to :media_target, counter_cache: true
   has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
   has_many :media_asset_versions, -> { order(created_at: :desc) }, dependent: :destroy
+  has_many :chunks, class_name: "MediaAssetChunk", dependent: :destroy
+  has_neighbors :embedding
 
   validates :filename, presence: true
   validates :title, length: { maximum: 100 }, allow_blank: true
@@ -103,6 +105,53 @@ class MediaAsset < ApplicationRecord
     }
 
     client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
+  end
+
+  def update_privacy!(new_privacy, sync_remote: true)
+    update!(privacy: new_privacy)
+    export_sidecar_yaml! if file_path.present?
+    SiteSyncService.sync_asset!(self)
+    sync_to_youtube! if sync_remote && video_id.present?
+  end
+
+  def sync_captions_to_youtube!(client: YoutubeClient.new)
+    return false unless video_id.present? && transcript_vtt.present?
+
+    client.upload_caption(video_id, transcript_vtt)
+  end
+
+  def sync_playlist_to_youtube!(target_playlist_id: nil, client: YoutubeClient.new)
+    return false unless video_id.present?
+
+    target_id = target_playlist_id.presence || youtube_playlist_id.presence || media_target&.playlist_id
+    return false unless target_id.present?
+
+    client.add_playlist_item(target_id, video_id)
+    update!(youtube_playlist_id: target_id)
+    true
+  end
+
+  def refresh_remote_stats!(client: YoutubeClient.new)
+    return false unless video_id.present?
+
+    video = client.get_video(video_id)
+    return false unless video
+
+    status_obj = video["status"] || {}
+    statistics = video["statistics"] || {}
+
+    remote_privacy = status_obj["privacyStatus"]
+    update_columns(
+      privacy: remote_privacy.presence || privacy,
+      updated_at: Time.current
+    )
+    {
+      video_id: video_id,
+      privacy: remote_privacy,
+      views: statistics["viewCount"].to_i,
+      likes: statistics["likeCount"].to_i,
+      comments: statistics["commentCount"].to_i
+    }
   end
 
   LOCAL_SIDECAR_BASE = File.expand_path("~/.local/state/just3ws/sidecars")

@@ -12,12 +12,18 @@ Rails.application.routes.draw do
     member do
       post :propagate
       post :verify_sync
+      post :set_privacy
+      post :sync_captions
+      post :sync_playlist
+      post :refresh_stats
     end
   end
 
   # Real-time Telemetry & SSE Stream
   get "live/stream" => "live_stream#stream"
   get "api/status" => "api#status"
+  get "api/search" => "intelligence#search"
+  match "api/ask" => "intelligence#ask", via: [:get, :post]
 
   # Operations Control Deck
   post "operations/scan" => "operations#scan"

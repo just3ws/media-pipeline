@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_25_155200) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_26_131212) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "vector"
 
   create_table "ahoy_events", force: :cascade do |t|
     t.integer "visit_id"
@@ -54,6 +55,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_155200) do
     t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
     t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
+  end
+
+  create_table "media_asset_chunks", force: :cascade do |t|
+    t.bigint "media_asset_id", null: false
+    t.integer "chunk_index", null: false
+    t.float "start_seconds"
+    t.float "end_seconds"
+    t.text "content", null: false
+    t.vector "embedding", limit: 768
+    t.virtual "search_vector", type: :tsvector, as: "to_tsvector('english'::regconfig, COALESCE(content, ''::text))", stored: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["embedding"], name: "index_media_asset_chunks_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
+    t.index ["media_asset_id", "chunk_index"], name: "index_media_asset_chunks_on_media_asset_id_and_chunk_index", unique: true
+    t.index ["media_asset_id"], name: "index_media_asset_chunks_on_media_asset_id"
+    t.index ["search_vector"], name: "index_media_asset_chunks_on_search_vector", using: :gin
   end
 
   create_table "media_asset_events", force: :cascade do |t|
@@ -114,6 +131,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_155200) do
     t.json "exif_metadata"
     t.string "sync_state", default: "pending_verification"
     t.json "sync_details"
+    t.vector "embedding", limit: 768
+    t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
     t.index ["sync_state"], name: "index_media_assets_on_sync_state"
@@ -140,6 +159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_25_155200) do
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 
+  add_foreign_key "media_asset_chunks", "media_assets"
   add_foreign_key "media_asset_events", "media_assets"
   add_foreign_key "media_asset_versions", "media_assets"
   add_foreign_key "media_assets", "media_targets"

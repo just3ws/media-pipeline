@@ -182,6 +182,13 @@ class ProcessMediaAssetJob < ApplicationJob
         Rails.logger.warn("SiteSyncService error: #{e.message}")
       end
 
+      # 11. Vector and Chunk Semantic Indexing (pgvector + nomic-embed)
+      begin
+        AssetVectorIndexService.index_asset!(asset)
+      rescue StandardError => e
+        Rails.logger.warn("AssetVectorIndexService error: #{e.message}")
+      end
+
       asset.update!(status: :processed)
       asset.export_sidecar_yaml!
       asset.record_event!("completed", from_status: "processing", to_status: "processed")

@@ -154,4 +154,73 @@ RSpec.describe "MediaAssets", type: :request do
       expect(flash[:notice]).to include("Successfully propagated")
     end
   end
+
+  describe "POST /media_assets/:id/set_privacy" do
+    it "updates privacy locally and syncs to YouTube" do
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "private" })).and_return({ "id" => "yt_123456" })
+
+      post set_privacy_media_asset_path(asset), params: { privacy: "private" }
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("Visibility updated to PRIVATE")
+
+      asset.reload
+      expect(asset.privacy).to eq("private")
+    end
+
+    it "rejects invalid privacy options" do
+      post set_privacy_media_asset_path(asset), params: { privacy: "invalid_status" }
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:alert]).to include("Invalid privacy setting")
+    end
+  end
+
+  describe "POST /media_assets/:id/sync_captions" do
+    it "uploads WebVTT captions to YouTube" do
+      asset.update!(transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSpoken content")
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:upload_caption).with("yt_123456", asset.transcript_vtt).and_return({ "id" => "cap_123" })
+
+      post sync_captions_media_asset_path(asset)
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("Successfully uploaded WebVTT captions")
+    end
+  end
+
+  describe "POST /media_assets/:id/sync_playlist" do
+    it "adds video to target playlist" do
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:add_playlist_item).with("PLTest123", "yt_123456").and_return({ "id" => "pli_123" })
+
+      post sync_playlist_media_asset_path(asset)
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("Added video yt_123456 to playlist PLTest123")
+    end
+  end
+
+  describe "POST /media_assets/:id/refresh_stats" do
+    it "refreshes stats from YouTube" do
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:get_video).with("yt_123456").and_return({
+        "status" => { "privacyStatus" => "public" },
+        "statistics" => { "viewCount" => "42", "likeCount" => "7", "commentCount" => "2" }
+      })
+
+      post refresh_stats_media_asset_path(asset)
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("Refreshed YouTube stats: 42 views, 7 likes, 2 comments, remote privacy: public")
+
+      asset.reload
+      expect(asset.privacy).to eq("public")
+    end
+  end
 end
