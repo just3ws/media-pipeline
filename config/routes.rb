@@ -5,6 +5,15 @@ Rails.application.routes.draw do
   end
   get "/ahoy" => "ahoy_dashboard#index", as: :ahoy_dashboard
   get "/analytics" => redirect("/ahoy")
+
+  # Process Supervision & Operations Admin Deck
+  namespace :admin do
+    get "operations" => "operations#index"
+    post "operations/sweep_corrupt" => "operations#sweep_corrupt", as: :sweep_corrupt
+    post "operations/rotate_logs" => "operations#rotate_logs", as: :rotate_logs
+    post "operations/run_doctor" => "operations#run_doctor", as: :run_doctor
+  end
+  get "/admin" => redirect("/admin/operations")
   post "/graphql", to: "graphql#execute"
   get "/jobs/failed", to: redirect("/jobs/failed/jobs")
   mount MissionControl::Jobs::Engine, at: "/jobs"

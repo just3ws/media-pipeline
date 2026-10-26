@@ -1,0 +1,194 @@
+<div style="margin-bottom: 2rem;">
+  <!-- Breadcrumb Navigation -->
+  <nav aria-label="Breadcrumb" style="margin-bottom: 1.25rem; font-size: 0.85rem; color: #64748b; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+    <%= link_to "Operations Cockpit", root_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+    <span>&rarr;</span>
+    <span style="color: #0f172a; font-weight: 700;">System Operations &amp; Process Health</span>
+  </nav>
+
+  <!-- Header -->
+  <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0;">
+          Process Health &amp; Operational Cockpit
+        </h1>
+        <span style="background: #dcfce7; color: #166534; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 700;">
+          Continuous Autonomous Conveyor
+        </span>
+      </div>
+      <p style="color: #475569; margin: 0; font-size: 0.9rem;">
+        Real-time telemetry, daemon supervision, queue depths, and hardware utilization on Apple Silicon Metal GPU.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
+      <%= link_to "PgHero", "/pghero", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
+      <%= link_to "Ahoy Analytics", "/ahoy", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
+      <%= link_to "Mission Control Jobs", "/jobs", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
+      <%= link_to "Back to Cockpit", root_path, style: "background: #0f172a; color: #ffffff; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.82rem;" %>
+    </div>
+  </header>
+
+  <% if notice %>
+    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 0.88rem;" role="status">
+      <%= notice %>
+    </div>
+  <% end %>
+
+  <!-- Operator Action Control Deck -->
+  <section aria-label="Process Management Controls" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+    <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Operator Actions &amp; Lifecycle Controls</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
+      <%= button_to "🔄 Scan Ingress Queues", "/operations/scan", method: :post, style: "background: #2563eb; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
+      <% if @snapshot.dig(:queue, :paused) %>
+        <%= button_to "▶️ Resume Queue", "/operations/resume", method: :post, style: "background: #16a34a; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
+      <% else %>
+        <%= button_to "⏸️ Pause Queue", "/operations/pause", method: :post, style: "background: #f59e0b; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
+      <% end %>
+      <%= button_to "🧹 Sweep Corrupt Files", admin_sweep_corrupt_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
+      <%= button_to "🗜️ Rotate Active Log", admin_rotate_logs_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
+      <%= button_to "🩺 Run Service Doctor", admin_run_doctor_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
+    </div>
+  </section>
+
+  <!-- Daemon & Infrastructure Health Grid -->
+  <section aria-label="Daemons and System Services" style="margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-top: 0; margin-bottom: 0.85rem;">Platform Daemons &amp; Service Endpoints</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+      <% @snapshot[:daemons].each do |d| %>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+            <div>
+              <div style="font-weight: 700; font-size: 0.95rem; color: #0f172a;"><%= d[:name] %></div>
+              <div style="font-size: 0.75rem; font-family: monospace; color: #64748b;"><%= d[:daemon] %></div>
+            </div>
+            <span style="font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 9999px; background: <%= d[:status][:state] == "healthy" ? "#dcfce7; color: #166534;" : "#fee2e2; color: #991b1b;" %>">
+              <%= d[:status][:state].upcase %>
+            </span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; border-top: 1px solid #f1f5f9; padding-top: 0.5rem; margin-top: 0.5rem;">
+            <span style="color: #64748b;">Port: <strong><%= d[:port] %></strong></span>
+            <span style="color: #334155; font-weight: 600;"><%= d[:status][:message] %></span>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <!-- System Health & Resource Allocation -->
+  <section aria-label="System Hardware & Runtime Health" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+    <!-- Host Resource Utilization -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Runtime &amp; Host Resources</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Memory RSS</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #0f172a;"><%= @snapshot.dig(:host, :memory_rss_mb) %> MB</div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Disk Free</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #0f766e;"><%= @snapshot.dig(:host, :disk_avail) %></div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Ruby Engine</div>
+          <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a;">Ruby <%= @snapshot.dig(:host, :ruby_version) %></div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Process PID</div>
+          <div style="font-size: 0.95rem; font-weight: 700; font-family: monospace; color: #0f172a;"><%= @snapshot.dig(:host, :pid) %></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Solid Queue Concurrency & Depth -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Solid Queue Concurrency Engine</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Worker Processes</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #2563eb;"><%= @snapshot.dig(:queue, :processes) %></div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">WIP Concurrency</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: #166534;">1 Worker Max</div>
+        </div>
+      </div>
+      <div style="font-size: 0.8rem; color: #475569;">
+        Queue Depths:
+        <% (@snapshot.dig(:queue, :queues) || {}).each do |q_name, size| %>
+          <span style="display: inline-block; background: #e0e7ff; color: #3730a3; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 600; margin-right: 0.35rem; font-family: monospace;">
+            <%= q_name %>: <%= size %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <!-- Throughput Analytics & Daily Processing Trend -->
+  <section aria-label="Throughput Statistics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
+    <!-- Throughput Overview Deck -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Pipeline Throughput Totals</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Processed Videos</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: #16a34a;"><%= @snapshot.dig(:throughput, :processed_count) %></div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Released NVMe Space</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: #0f766e;"><%= @snapshot.dig(:throughput, :total_gb_processed) %> GB</div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+          <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Vector Chunks (768d)</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: #7c3aed;"><%= @snapshot.dig(:throughput, :total_chunks) %></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Processed Chart -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Daily Ingest Throughput (Last 14 Days)</h2>
+      <%= column_chart @snapshot.dig(:throughput, :daily_processed), height: "180px", colors: ["#2563eb"], xtitle: "Date", ytitle: "Assets" %>
+    </div>
+  </section>
+
+  <!-- Recent System & Version Events -->
+  <section aria-label="System Event Log" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+    <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.75rem;">Recent Lifecycle &amp; Version Audit Events</h2>
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+        <thead>
+          <tr style="border-bottom: 2px solid #e2e8f0; color: #64748b;">
+            <th style="padding: 0.4rem 0.5rem;">Time</th>
+            <th style="padding: 0.4rem 0.5rem;">Asset ID</th>
+            <th style="padding: 0.4rem 0.5rem;">Event Type</th>
+            <th style="padding: 0.4rem 0.5rem;">State Transition</th>
+            <th style="padding: 0.4rem 0.5rem;">Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @recent_events.each do |e| %>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.45rem 0.5rem; font-family: monospace; color: #475569;"><%= e.created_at.strftime("%H:%M:%S") %></td>
+              <td style="padding: 0.45rem 0.5rem;">
+                <%= link_to "##{e.media_asset_id}", media_asset_path(e.media_asset_id), style: "color: #2563eb; font-weight: 700; text-decoration: none;" %>
+              </td>
+              <td style="padding: 0.45rem 0.5rem; font-weight: 600; color: #0f172a;"><%= e.event_type %></td>
+              <td style="padding: 0.45rem 0.5rem; font-size: 0.75rem;">
+                <% if e.from_status.present? || e.to_status.present? %>
+                  <code><%= e.from_status || "nil" %></code> &rarr; <code><%= e.to_status || "nil" %></code>
+                <% else %>
+                  <span style="color: #94a3b8;">in-place</span>
+                <% end %>
+              </td>
+              <td style="padding: 0.45rem 0.5rem; font-family: monospace; font-size: 0.75rem; color: #64748b; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <%= e.details.to_json %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

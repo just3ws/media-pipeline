@@ -102,3 +102,7 @@ gem "chartkick", "~> 5.1"
 gem "erb_lint", "~> 0.9.0", groups: [:development, :test]
 
 gem "neighbor", "~> 1.2"
+
+gem "ruby-lsp", "~> 0.26.11", groups: [:development, :test]
+
+gem "ruby-lsp-rails", "~> 0.4.8", group: :development
