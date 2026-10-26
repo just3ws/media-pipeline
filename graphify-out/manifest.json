@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "bin/mcp_server.rb": {
-    "mtime": 1792848388.2445998,
-    "seen": 1793022047.953537,
-    "ast_hash": "f84e1d29b0bd5e3e79145836ce2e00c7",
+    "mtime": 1793023722.422759,
+    "seen": 1793023884.478957,
+    "ast_hash": "d780d5c82fdd244dd6b438ce8678b043",
     "semantic_hash": ""
   },
   "bin/media-pipeline-swiftbar": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "bin/mp-mcp": {
-    "mtime": 1792848388.2445998,
-    "seen": 1793022047.953541,
-    "ast_hash": "f84e1d29b0bd5e3e79145836ce2e00c7",
+    "mtime": 1793023722.422759,
+    "seen": 1793023884.478963,
+    "ast_hash": "d780d5c82fdd244dd6b438ce8678b043",
     "semantic_hash": ""
   },
   "bin/mp-metadata": {
@@ -1470,9 +1470,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1792872244.9039493,
-    "seen": 1793022047.9535942,
-    "ast_hash": "14920bb99c19fcfcc737aa106cc5e7ae",
+    "mtime": 1793023589.4105806,
+    "seen": 1793023884.4790342,
+    "ast_hash": "20c7a388e7bc74b160f2a83e461a7dca",
     "semantic_hash": ""
   },
   "docs/cli.md": {
@@ -1482,21 +1482,21 @@
     "semantic_hash": ""
   },
   "docs/erd.md": {
-    "mtime": 1792851343.7974033,
-    "seen": 1793022047.953595,
-    "ast_hash": "980356a16ab8a46d603bea9de85cdbf3",
+    "mtime": 1793023516.538828,
+    "seen": 1793023884.479035,
+    "ast_hash": "2ca5e3f8453f1cb636b58df11847b53e",
     "semantic_hash": ""
   },
   "docs/feature-migration-matrix.md": {
-    "mtime": 1793002018.0100183,
-    "seen": 1793022047.953595,
-    "ast_hash": "ca7ae2c3bd1f8644a6afb646829daeec",
+    "mtime": 1793023614.8207588,
+    "seen": 1793023884.4790359,
+    "ast_hash": "73f101aa62b1c8a793ab4a0bff1c6a39",
     "semantic_hash": ""
   },
   "docs/openapi.yaml": {
-    "mtime": 1792849919.3085172,
-    "seen": 1793022047.9535959,
-    "ast_hash": "f5cbd5cadfc4c438c764916347561d9d",
+    "mtime": 1793023538.6895976,
+    "seen": 1793023884.4790359,
+    "ast_hash": "89a280e43b6e98d449d7d7873395edbb",
     "semantic_hash": ""
   },
   "docs/operations.md": {
@@ -1518,9 +1518,9 @@
     "semantic_hash": ""
   },
   "docs/purpose-specification.md": {
-    "mtime": 1793002026.3755028,
-    "seen": 1793022047.953598,
-    "ast_hash": "1ea251800a5a5e42e4215bf62dd3c326",
+    "mtime": 1793023647.0175343,
+    "seen": 1793023884.479038,
+    "ast_hash": "f5607e452ae3ea5c118d96550d2e5307",
     "semantic_hash": ""
   },
   "public/400.html": {
