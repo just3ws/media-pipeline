@@ -149,11 +149,27 @@ class ProcessMediaAssetJob < ApplicationJob
           client.add_playlist_item(target.playlist_id, video_id)
           asset.update!(youtube_playlist_id: target.playlist_id)
         end
+
+        # 8b. Digital Ephemerality Horizon Sweep (public active window + vault retirement)
+        if target.ephemerality_enabled?
+          begin
+            EphemeralityService.reconcile!(target, client: client)
+          rescue StandardError => e
+            Rails.logger.warn("Ephemerality reconciliation error: #{e.message}")
+          end
+        end
       end
 
       # 9. Cloud Archive Mirror & Local NVMe SSD Release
       mirror_and_release(asset, target, working_file)
       asset.record_event!("cloud_mirrored_and_released")
+
+      # 10. Canonical Site Knowledge System Sync (_data/transcripts & _data/video_assets.yml)
+      begin
+        SiteSyncService.sync_asset!(asset)
+      rescue StandardError => e
+        Rails.logger.warn("SiteSyncService error: #{e.message}")
+      end
 
       asset.update!(status: :processed)
       asset.record_event!("completed", from_status: "processing", to_status: "processed")
@@ -231,19 +247,36 @@ class ProcessMediaAssetJob < ApplicationJob
     return { text: "", vtt: "" } unless ztranscribe_bin && File.exist?(ztranscribe_bin)
 
     out_dir = File.dirname(wav_path)
+    stem = File.basename(wav_path, ".*")
     prompt = "UGtastic, Software Craftsmanship, Chicago Alt.NET, NUnit, NHibernate, StructureMap, Ruby, Rails, RSpec, Obtiva"
 
     cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
     _out, _err, _status = Open3.capture3(*cmd)
 
-    stem = File.basename(wav_path, ".*")
-    txt_file = File.join(out_dir, "#{stem}.txt")
-    vtt_file = File.join(out_dir, "#{stem}.vtt")
+    # ztranscribe outputs to out_dir/stem/stem.txt or out_dir/stem.txt
+    expected_dir = File.join(out_dir, stem)
+    txt_file = File.join(expected_dir, "#{stem}.txt")
+    vtt_file = File.join(expected_dir, "#{stem}.vtt")
+
+    # Fallback to direct out_dir if ztranscribe puts output directly in out_dir
+    txt_file = File.join(out_dir, "#{stem}.txt") unless File.exist?(txt_file)
+    vtt_file = File.join(out_dir, "#{stem}.vtt") unless File.exist?(vtt_file)
 
     text = File.exist?(txt_file) ? File.read(txt_file).strip : ""
     vtt = File.exist?(vtt_file) ? File.read(vtt_file).strip : ""
 
-    { text: text, vtt: vtt }
+    # Cleanup nested dir
+    FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir
+
+    { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt) }
+  end
+
+  def clean_transcript_text(str)
+    return "" if str.blank?
+
+    cleaned = str.encode("UTF-8", invalid: :replace, undef: :replace, replace: "")
+    cleaned = cleaned.gsub(/(\b[A-Za-z\s]{5,30}\b)(?:\s+\1){3,}/i, '\1')
+    cleaned.strip
   end
 
   def find_ztranscribe_binary
@@ -255,32 +288,51 @@ class ProcessMediaAssetJob < ApplicationJob
   end
 
   def resolve_metadata(asset, target, sidecar, transcript)
-    # Title resolution: Sidecar > Clean Transcript snippet > Filename fallback
+    sidecar = sidecar.with_indifferent_access rescue (sidecar || {})
+    transcript ||= {}
+    recorded_at = asset.recorded_at || VideoMetadataExtractor.new(asset.file_path).send(:parse_time, nil) || Time.now
+    date_str = recorded_at.strftime("%Y-%m-%d")
+    date_human = recorded_at.strftime("%B %-d, %Y")
+
+    # 1. Title Resolution
+    # Sidecar override > Speech hook > Date fallback. Never raw VID_...
     raw_title = if sidecar[:title].present?
                   sidecar[:title]
     elsif transcript[:text].present?
-                  words = transcript[:text].split.take(8).join(" ")
-                  "#{target.series_name}: #{words}"
+                  hook = VideoMetadataExtractor.extract_hook_from_text(transcript[:text])
+                  hook.present? ? "#{target.series_name} (#{date_str}): #{hook}" : "#{target.series_name} (#{date_str})"
     else
-                  File.basename(asset.filename, ".*")
+                  "#{target.series_name} (#{date_str})"
     end
 
     title = raw_title.to_s.strip.slice(0, 100)
 
-    # Description resolution: Sidecar > Template > Fallback
-    raw_desc = if sidecar[:description].present?
-                 sidecar[:description]
-    elsif target.description_template.present?
-                 target.description_template
+    # 2. Description Resolution
+    desc_parts = []
+    if sidecar[:description].present?
+      desc_parts << sidecar[:description]
     else
-                 "Recorded with Mike Hall. Series: #{target.series_name}."
+      desc_parts << target.description_template.strip if target.description_template.present?
+      notes = sidecar[:notes] || sidecar[:prompt]
+      desc_parts << "\nField Notes & Origin Context:\n#{notes.strip}" if notes.present?
+
+      snippet = transcript[:text].to_s.strip.split("\n").first(4).join(" ")
+      desc_parts << "\nSpoken Overview:\n\"#{snippet[0..300]}...\"" if snippet.present?
+      desc_parts << "\nRecorded: #{date_human}"
     end
 
-    # Strip angle brackets to satisfy YouTube API constraints
-    clean_desc = raw_desc.to_s.gsub(/[<>]/, "").strip.slice(0, 5000)
-
+    clean_desc = desc_parts.join("\n\n").gsub(/[<>]/, "").strip.slice(0, 5000)
     tags = (Array(sidecar[:tags]) + Array(target.tags)).uniq.map(&:to_s).take(20)
-    privacy = sidecar[:privacy] || target.default_privacy || "unlisted"
+
+    # 3. Privacy Resolution
+    # If ephemerality is enabled (e.g. ramblin-amblin), new uploads go active as public
+    privacy = if sidecar[:privacy].present?
+                sidecar[:privacy]
+    elsif target.ephemerality_enabled?
+                "public"
+    else
+                target.default_privacy || "unlisted"
+    end
 
     { title: title, description: clean_desc, tags: tags, privacy: privacy }
   end

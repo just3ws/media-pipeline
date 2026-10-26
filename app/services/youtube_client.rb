@@ -84,8 +84,8 @@ class YoutubeClient
     uri = URI("#{API_BASE}/videos?part=snippet,status")
     body = {
       "id" => video_id,
-      "snippet" => snippet_payload["snippet"],
-      "status" => snippet_payload["status"]
+      "snippet" => snippet_payload["snippet"] || snippet_payload[:snippet],
+      "status" => snippet_payload["status"] || snippet_payload[:status]
     }.compact
 
     res = make_request(uri, method: :put, body: body)
@@ -93,6 +93,64 @@ class YoutubeClient
       JSON.parse(res.body)
     else
       raise "YouTube API Error updating video #{video_id}: #{res.code} #{res.body}"
+    end
+  end
+
+  def set_video_privacy(video_id, privacy_status)
+    fetch_access_token! if @access_token.nil?
+
+    video = get_video(video_id)
+    return false unless video
+
+    snippet = video["snippet"] || {}
+    desc = snippet["description"].to_s.gsub(/[<>]/, "")
+    desc = desc[0...4990].strip + "\n..." if desc.length > 5000
+
+    payload = {
+      "snippet" => {
+        "title" => snippet["title"].to_s[0...100],
+        "description" => desc,
+        "categoryId" => snippet["categoryId"] || "28"
+      },
+      "status" => (video["status"] || {}).merge("privacyStatus" => privacy_status)
+    }
+    update_video(video_id, payload)
+  end
+
+  def get_playlist_items(playlist_id)
+    fetch_access_token! if @access_token.nil?
+
+    items = []
+    page_token = nil
+
+    loop do
+      url = "#{API_BASE}/playlistItems?part=snippet,contentDetails&playlistId=#{playlist_id}&maxResults=50&fields=nextPageToken,items(id,snippet(title,publishedAt,resourceId/videoId),contentDetails/videoId)"
+      url += "&pageToken=#{page_token}" if page_token
+      uri = URI(url)
+      res = make_request(uri)
+
+      if res.is_a?(Net::HTTPSuccess)
+        data = JSON.parse(res.body)
+        items.concat(data["items"] || [])
+        page_token = data["nextPageToken"]
+        break unless page_token
+      else
+        break
+      end
+    end
+
+    items
+  end
+
+  def delete_playlist_item(playlist_item_id)
+    fetch_access_token! if @access_token.nil?
+
+    uri = URI("#{API_BASE}/playlistItems?id=#{playlist_item_id}")
+    res = make_request(uri, method: :delete)
+    if res.is_a?(Net::HTTPSuccess) || res.code.to_i == 204
+      true
+    else
+      raise "YouTube API Error deleting playlist item #{playlist_item_id} (#{res.code}): #{res.body}"
     end
   end
 

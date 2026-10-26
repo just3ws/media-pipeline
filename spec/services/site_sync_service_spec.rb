@@ -1,0 +1,61 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe SiteSyncService do
+  let(:tmp_dir) { Dir.mktmpdir }
+  let(:video_assets_path) { File.join(tmp_dir, "_data", "video_assets.yml") }
+  let(:transcripts_dir) { File.join(tmp_dir, "_data", "transcripts") }
+
+  let(:target) do
+    MediaTarget.create!(
+      slug: "ramblin-amblin",
+      series_name: "Ramblin' & Amblin'",
+      playlist_id: "PLtest"
+    )
+  end
+
+  let(:asset) do
+    MediaAsset.create!(
+      media_target: target,
+      filename: "VID_20261022_105246955.mp4",
+      title: "Ramblin' & Amblin' (2026-10-22): Test Spoken Hook",
+      video_id: "test_vid_123",
+      status: "uploaded",
+      recorded_at: Time.parse("2026-10-22 10:52:46 UTC"),
+      transcript_text: "Hello world this is a test transcript",
+      transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nHello world this is a test transcript\n"
+    )
+  end
+
+  before do
+    FileUtils.mkdir_p(File.dirname(video_assets_path))
+    FileUtils.mkdir_p(transcripts_dir)
+    File.write(video_assets_path, { "items" => [] }.to_yaml)
+
+    stub_const("SiteSyncService::SITE_ROOT", tmp_dir)
+  end
+
+  after do
+    FileUtils.rm_rf(tmp_dir)
+  end
+
+  it "syncs transcript file and updates video_assets.yml" do
+    described_class.sync_asset!(asset)
+
+    slug = "ramblin-amblin-2026-10-22-test-spoken-hook"
+    transcript_file = File.join(transcripts_dir, "#{slug}.yml")
+    expect(File).to exist(transcript_file)
+
+    transcript_data = YAML.safe_load_file(transcript_file)
+    expect(transcript_data["speaker_map"]["M1"]["name"]).to eq("Mike Hall")
+    expect(transcript_data["turns"]).not_to be_empty
+
+    assets_data = YAML.safe_load_file(video_assets_path)
+    entry = assets_data["items"].find { |a| a["id"] == slug }
+    expect(entry).not_to be_nil
+    expect(entry["title"]).to eq("Ramblin' & Amblin' (2026-10-22): Test Spoken Hook")
+    youtube_platform = entry["platforms"].find { |p| p["platform"] == "youtube" }
+    expect(youtube_platform["asset_id"]).to eq("test_vid_123")
+  end
+end

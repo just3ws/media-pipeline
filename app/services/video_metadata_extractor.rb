@@ -11,6 +11,25 @@ class VideoMetadataExtractor
     new(video_path).extract
   end
 
+  def self.extract_hook_from_text(text)
+    clean = text.to_s.gsub(/\s+/, " ").strip
+    first_sentence = clean.split(/[.?!]/).first.to_s.strip
+    return nil if first_sentence.empty?
+
+    trimmed = first_sentence
+    while trimmed =~ /^(hey|hello|hi|so|yeah|yes|alright|okay|today|we are|i am|i'm|just|um|uh|well)[,\s]+/i
+      trimmed = trimmed.sub(/^(hey|hello|hi|so|yeah|yes|alright|okay|today|we are|i am|i'm|just|um|uh|well)[,\s]+/i, "").strip
+    end
+
+    words = trimmed.split
+    summary = words.take(8).join(" ")
+    summary = summary.gsub(/\b(?:ucastic|ugtastic)\b/i, "UGtastic")
+    summary = summary.gsub(/\bblind\s+sight\b/i, "Blindsight")
+    summary = summary.sub(/\s+is a book$/i, "")
+    summary[0] = summary[0].upcase if summary[0]
+    summary.presence
+  end
+
   def initialize(video_path)
     @video_path = video_path
   end
@@ -84,10 +103,19 @@ class VideoMetadataExtractor
   end
 
   def parse_time(time_str)
-    return nil if time_str.blank?
+    return Time.parse(time_str) if time_str.present? rescue nil
 
-    Time.parse(time_str)
-  rescue ArgumentError
+    # Extract timestamp from canonical camera filename: VID_YYYYMMDD_HHMMSS
+    if @video_path && (fn_match = File.basename(@video_path).match(/VID_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/))
+      begin
+        return Time.new(fn_match[1].to_i, fn_match[2].to_i, fn_match[3].to_i, fn_match[4].to_i, fn_match[5].to_i, fn_match[6].to_i)
+      rescue ArgumentError
+        nil
+      end
+    end
+
+    File.exist?(@video_path) ? File.mtime(@video_path) : nil
+  rescue StandardError
     nil
   end
 
