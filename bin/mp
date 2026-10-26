@@ -19,6 +19,7 @@ Commands:
   assets       Query, inspect, and export media assets in TSV or JSON format
   scan         Trigger an immediate scan of Maildir ingress queues
   corrupt      List zero-byte or unreadable intake files moved to corrupt/
+  metadata     Inspect, edit, and propagate video titles, descriptions, and tags
   sync         Synchronize series targets from canonical config or just3ws.localhost
   backup       Create or list timestamped database backups
   mcp          Run the Model Context Protocol stdio server

@@ -55,8 +55,9 @@ class MediaAssetsController < ApplicationController
         end
       end
 
-      # Update sidecar on disk if present
+      # Update sidecar on disk and sync to canonical static site knowledge system
       @media_asset.export_sidecar_yaml! if @media_asset.file_path.present?
+      SiteSyncService.sync_asset!(@media_asset)
 
       flash[:notice] = ["Asset ##{@media_asset.id} saved cleanly.", sync_message].compact.join(" ")
       redirect_to media_asset_path(@media_asset)
@@ -73,6 +74,8 @@ class MediaAssetsController < ApplicationController
 
     begin
       @media_asset.sync_to_youtube!
+      @media_asset.export_sidecar_yaml! if @media_asset.file_path.present?
+      SiteSyncService.sync_asset!(@media_asset)
       redirect_to media_asset_path(@media_asset), notice: "Successfully propagated title, description, and tags to YouTube!"
     rescue StandardError => e
       redirect_to media_asset_path(@media_asset), alert: "Failed to propagate to YouTube: #{e.message}"
@@ -97,7 +100,7 @@ class MediaAssetsController < ApplicationController
   end
 
   def media_asset_params
-    params.require(:media_asset).permit(
+    p = params.require(:media_asset).permit(
       :title,
       :description,
       :privacy,
@@ -106,8 +109,14 @@ class MediaAssetsController < ApplicationController
       :publication_notes,
       :lessons_learned,
       :published_at,
+      :tags_list,
       tags: []
     )
+    if p[:tags_list].present?
+      p[:tags] = p[:tags_list].split(",").map(&:strip).reject(&:blank?)
+      p.delete(:tags_list)
+    end
+    p
   end
 
   def youtube_metadata_changed?(prev)

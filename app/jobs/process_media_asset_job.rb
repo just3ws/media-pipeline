@@ -95,6 +95,7 @@ class ProcessMediaAssetJob < ApplicationJob
         privacy: metadata[:privacy]
       )
       asset.record_version_snapshot(source: "stt_initial")
+      asset.export_sidecar_yaml!
 
       # 5. YouTube API Quota Pre-flight
       if YoutubeQuotaService.in_cooldown?
@@ -172,6 +173,7 @@ class ProcessMediaAssetJob < ApplicationJob
       end
 
       asset.update!(status: :processed)
+      asset.export_sidecar_yaml!
       asset.record_event!("completed", from_status: "processing", to_status: "processed")
 
       # Trigger next queue scan asynchronously after brief delay to release concurrency lock
@@ -431,6 +433,9 @@ class ProcessMediaAssetJob < ApplicationJob
     if source_for_mirror.present? && File.exist?(source_for_mirror)
       FileUtils.cp(source_for_mirror, cloud_dest)
       if File.exist?(cloud_dest) && File.size(cloud_dest) == File.size(source_for_mirror)
+        archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
+        asset.export_sidecar_yaml!(archive_sidecar)
+
         if File.exist?(asset.file_path) && !asset.file_path.include?("CloudStorage")
           FileUtils.rm_f(asset.file_path)
           FileUtils.rm_f("#{asset.file_path}.state.json")

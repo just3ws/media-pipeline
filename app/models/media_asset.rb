@@ -105,13 +105,24 @@ class MediaAsset < ApplicationRecord
     client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
   end
 
+  LOCAL_SIDECAR_BASE = File.expand_path("~/.local/state/just3ws/sidecars")
+
+  def local_sidecar_path
+    slug = media_target&.slug.presence || "general"
+    stem = File.basename(filename.presence || file_path.presence || "asset_#{id}", ".*")
+    File.join(LOCAL_SIDECAR_BASE, slug, "#{stem}.yml")
+  end
+
   def export_sidecar_yaml!(dest_path = nil)
-    target_path = dest_path || (file_path ? "#{File.dirname(file_path)}/#{File.basename(file_path, '.*')}.yml" : nil)
+    target_path = dest_path || local_sidecar_path
     return false unless target_path
 
     payload = {
+      "id" => id,
+      "video_id" => video_id,
       "title" => title,
       "target" => media_target&.slug,
+      "series" => media_target&.series_name,
       "playlist_id" => youtube_playlist_id || media_target&.playlist_id,
       "description" => description,
       "tags" => tags,
@@ -125,6 +136,12 @@ class MediaAsset < ApplicationRecord
 
     FileUtils.mkdir_p(File.dirname(target_path))
     File.write(target_path, payload.to_yaml)
+
+    if dest_path.present? && target_path != local_sidecar_path
+      FileUtils.mkdir_p(File.dirname(local_sidecar_path))
+      File.write(local_sidecar_path, payload.to_yaml)
+    end
+
     true
   end
 

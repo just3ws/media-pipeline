@@ -1,0 +1,209 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-metadata: Inspect, edit, and propagate video titles, descriptions, and tags
+
+require "optparse"
+require "yaml"
+require "tempfile"
+
+subcommand = ARGV.shift || "help"
+
+require_relative "../config/environment"
+
+def find_asset(identifier)
+  asset = if identifier.to_s =~ /\A\d+\z/
+            MediaAsset.find_by(id: identifier.to_i)
+          else
+            MediaAsset.find_by(video_id: identifier) || MediaAsset.find_by(filename: identifier)
+          end
+
+  unless asset
+    warn "Error: MediaAsset '#{identifier}' not found."
+    exit 1
+  end
+  asset
+end
+
+case subcommand
+when "show"
+  id = ARGV.shift
+  if id.nil?
+    warn "Usage: mp metadata show <id_or_video_id>"
+    exit 1
+  end
+
+  asset = find_asset(id)
+  target = asset.media_target
+
+  puts "=========================================================================="
+  puts "MEDIA ASSET METADATA: ##{asset.id} (#{asset.filename})"
+  puts "=========================================================================="
+  puts "Series Target:  #{target&.series_name} (#{target&.slug})"
+  puts "Status:         #{asset.status.upcase}"
+  puts "YouTube ID:     #{asset.video_id.presence || 'None (Not uploaded)'}"
+  puts "YouTube URL:    #{asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : 'N/A'}"
+  puts "Playlist:       #{asset.youtube_playlist_id || target&.playlist_id || 'None'}"
+  puts "Privacy:        #{asset.privacy || target&.default_privacy || 'unlisted'}"
+  puts "Local Sidecar:  #{File.join(MediaAsset::LOCAL_SIDECAR_BASE, target&.slug || 'general', "#{File.basename(asset.filename.to_s, '.*')}.yml")}"
+  puts "--------------------------------------------------------------------------"
+  puts "TITLE (length: #{asset.title.to_s.length}/100):"
+  puts "  #{asset.title}"
+  puts ""
+  puts "TAGS (#{Array(asset.tags).size}):"
+  puts "  #{Array(asset.tags).join(', ')}"
+  puts ""
+  puts "DESCRIPTION (length: #{asset.description.to_s.length}/5000):"
+  puts "--------------------------------------------------------------------------"
+  puts asset.description
+  puts "=========================================================================="
+
+when "set"
+  id = ARGV.shift
+  if id.nil?
+    warn "Usage: mp metadata set <id_or_video_id> [--title '...'] [--description '...'] [--tags 't1, t2'] [--push]"
+    exit 1
+  end
+
+  asset = find_asset(id)
+  options = {}
+
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp metadata set <id_or_video_id> [options]"
+    opts.on("-t", "--title TITLE", "Set video title") { |t| options[:title] = t }
+    opts.on("-d", "--description DESC", "Set video description") { |d| options[:description] = d }
+    opts.on("--tags TAGS", "Set comma-separated tags") { |t| options[:tags] = t.split(",").map(&:strip).reject(&:blank?) }
+    opts.on("-p", "--privacy PRIVACY", "Set privacy (public, unlisted, private)") { |p| options[:privacy] = p }
+    opts.on("--push", "Immediately push updates to YouTube without re-uploading") { options[:push] = true }
+  end
+  parser.parse!(ARGV)
+
+  if options.empty?
+    warn "No attributes specified. Run 'mp metadata set --help' for options."
+    exit 1
+  end
+
+  should_push = options.delete(:push)
+  asset.update!(options)
+  asset.export_sidecar_yaml!
+  SiteSyncService.sync_asset!(asset)
+  puts "Asset ##{asset.id} updated locally."
+
+  if should_push
+    if asset.video_id.blank?
+      warn "Cannot push: Asset ##{asset.id} has no YouTube video_id."
+    else
+      puts "Pushing updates to YouTube (video #{asset.video_id})..."
+      asset.sync_to_youtube!
+      puts "Successfully updated title, description, and tags on YouTube!"
+    end
+  end
+
+when "push"
+  id = ARGV.shift
+  if id.nil?
+    warn "Usage: mp metadata push <id_or_video_id>"
+    exit 1
+  end
+
+  asset = find_asset(id)
+  if asset.video_id.blank?
+    warn "Cannot push: Asset ##{asset.id} has no YouTube video_id."
+    exit 1
+  end
+
+  puts "Pushing local metadata for asset ##{asset.id} to YouTube (#{asset.video_id})..."
+  puts "  Title:       #{asset.title}"
+  puts "  Tags:        #{Array(asset.tags).join(', ')}"
+  puts "  Description: #{asset.description.to_s.slice(0, 80)}..."
+  asset.sync_to_youtube!
+  SiteSyncService.sync_asset!(asset)
+  asset.export_sidecar_yaml!
+  puts "Successfully updated YouTube video #{asset.video_id} without re-uploading!"
+
+when "pull"
+  id = ARGV.shift
+  if id.nil?
+    warn "Usage: mp metadata pull <id_or_video_id>"
+    exit 1
+  end
+
+  asset = find_asset(id)
+  if asset.video_id.blank?
+    warn "Cannot pull: Asset ##{asset.id} has no YouTube video_id."
+    exit 1
+  end
+
+  client = YoutubeClient.new
+  remote = client.get_video(asset.video_id)
+  snippet = remote["snippet"] || {}
+  status = remote["status"] || {}
+
+  asset.update!(
+    title: snippet["title"],
+    description: snippet["description"],
+    tags: snippet["tags"],
+    privacy: status["privacyStatus"]
+  )
+  asset.export_sidecar_yaml!
+  SiteSyncService.sync_asset!(asset)
+  puts "Pulled metadata from YouTube for #{asset.video_id} into local asset ##{asset.id}."
+
+when "edit"
+  id = ARGV.shift
+  if id.nil?
+    warn "Usage: mp metadata edit <id_or_video_id>"
+    exit 1
+  end
+
+  asset = find_asset(id)
+  target = asset.media_target
+  sidecar_path = File.join(MediaAsset::LOCAL_SIDECAR_BASE, target&.slug || "general", "#{File.basename(asset.filename.to_s, '.*')}.yml")
+  asset.export_sidecar_yaml! unless File.exist?(sidecar_path)
+
+  editor = ENV["EDITOR"] || "nvim"
+  system(editor, sidecar_path)
+
+  if File.exist?(sidecar_path)
+    data = YAML.safe_load(File.read(sidecar_path)) rescue {}
+    asset.update!(
+      title: data["title"] || asset.title,
+      description: data["description"] || asset.description,
+      tags: data["tags"] || asset.tags,
+      privacy: data["privacy"] || asset.privacy
+    )
+    SiteSyncService.sync_asset!(asset)
+    puts "Updated asset ##{asset.id} from edited sidecar."
+
+    if asset.video_id.present?
+      print "Push changes to YouTube video #{asset.video_id}? [y/N] "
+      ans = $stdin.gets.to_s.strip.downcase
+      if ans == "y" || ans == "yes"
+        asset.sync_to_youtube!
+        puts "Pushed updates to YouTube!"
+      end
+    end
+  end
+
+else
+  puts <<~HELP
+Usage: mp metadata <subcommand> [args]
+
+Manage and synchronize video titles, descriptions, and tags.
+
+Subcommands:
+  show <id_or_video_id>    Display complete local metadata (title, tags, description)
+  edit <id_or_video_id>    Open local YAML sidecar in $EDITOR and sync back
+  set  <id_or_video_id>    Update metadata fields via CLI (--title, --description, --tags, --push)
+  push <id_or_video_id>    Propagate local title, description, and tags to YouTube
+  pull <id_or_video_id>    Fetch remote YouTube metadata and update local database & sidecar
+
+Examples:
+  mp metadata show 278
+  mp metadata show FtHUy4rG5R8
+  mp metadata set 278 --title "New Title" --push
+  mp metadata push 278
+  mp metadata edit 278
+HELP
+  exit(["help", "--help", "-h"].include?(subcommand) ? 0 : 1)
+end

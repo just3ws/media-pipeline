@@ -75,39 +75,54 @@ class SiteSyncService
                 []
       end
 
-      # Avoid duplicate registration
-      return if items.any? { |a| a["id"] == slug || (a["platforms"] || []).any? { |p| p["asset_id"] == asset.video_id } }
+      clean_title = asset.title.to_s.gsub("\u2014", ": ")
+      clean_desc = asset.description.to_s.gsub("\u2014", ": ")
+      clean_tags = Array(asset.tags).map { |t| t.to_s.gsub("\u2014", ": ") }
 
-      asset_entry = {
-        "id" => slug,
-        "source_filename" => asset.filename,
-        "title" => asset.title.to_s.gsub("\u2014", ": "),
-        "speaker" => "Mike Hall",
-        "role" => "Host, UGtastic",
-        "transcript_id" => slug,
-        "description" => asset.description.to_s.lines.first(3).map(&:strip).join(" ").gsub("\u2014", ": "),
-        "platforms" => [
-          {
-            "platform" => "youtube",
-            "asset_id" => asset.video_id,
-            "url" => "https://youtu.be/#{asset.video_id}",
-            "embed_url" => "https://www.youtube.com/embed/#{asset.video_id}",
-            "title_on_platform" => asset.title.to_s.gsub("\u2014", ": "),
-            "published_date" => (asset.recorded_at || Time.now).strftime("%Y-%m-%d")
-          }
-        ],
-        "primary_platform" => "youtube",
-        "published_date" => (asset.recorded_at || Time.now).strftime("%Y-%m-%d"),
-        "tags" => Array(asset.tags),
-        "chapters" => [
-          { "time" => "00:00", "title" => "Introduction & Context" }
-        ]
-      }
+      existing = items.find { |a| a["id"] == slug || (a["platforms"] || []).any? { |p| p["asset_id"] == asset.video_id } }
 
-      items << asset_entry
+      if existing
+        existing["title"] = clean_title
+        existing["description"] = clean_desc
+        existing["tags"] = clean_tags
+        (existing["platforms"] || []).each do |p|
+          if p["platform"] == "youtube" && p["asset_id"] == asset.video_id
+            p["title_on_platform"] = clean_title
+          end
+        end
+        Rails.logger.info("[SiteSyncService] Updated existing asset in _data/video_assets.yml: #{slug}")
+      else
+        asset_entry = {
+          "id" => slug,
+          "source_filename" => asset.filename,
+          "title" => clean_title,
+          "speaker" => "Mike Hall",
+          "role" => "Host, UGtastic",
+          "transcript_id" => slug,
+          "description" => clean_desc,
+          "platforms" => [
+            {
+              "platform" => "youtube",
+              "asset_id" => asset.video_id,
+              "url" => "https://youtu.be/#{asset.video_id}",
+              "embed_url" => "https://www.youtube.com/embed/#{asset.video_id}",
+              "title_on_platform" => clean_title,
+              "published_date" => (asset.recorded_at || Time.now).strftime("%Y-%m-%d")
+            }
+          ],
+          "primary_platform" => "youtube",
+          "published_date" => (asset.recorded_at || Time.now).strftime("%Y-%m-%d"),
+          "tags" => clean_tags,
+          "chapters" => [
+            { "time" => "00:00", "title" => "Introduction & Context" }
+          ]
+        }
+        items << asset_entry
+        Rails.logger.info("[SiteSyncService] Registered new asset in _data/video_assets.yml: #{slug}")
+      end
+
       output_data = raw.is_a?(Hash) ? raw.merge("items" => items) : items
       File.write(video_assets_path, YAML.dump(output_data))
-      Rails.logger.info("[SiteSyncService] Registered asset in _data/video_assets.yml")
     end
   end
 end

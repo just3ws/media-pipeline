@@ -44,6 +44,12 @@
       <%= f.text_area :description, rows: 6, maxlength: 5000, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; font-family: monospace; line-height: 1.4;" %>
     </div>
 
+    <!-- YouTube Tags -->
+    <div style="margin-bottom: 1.25rem;">
+      <%= f.label :tags_list, "YouTube Tags (comma-separated)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= text_field_tag "media_asset[tags_list]", Array(@media_asset.tags).join(", "), autocomplete: "off", style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;" %>
+    </div>
+
     <!-- Social Media Copy -->
     <div style="margin-bottom: 1.25rem;">
       <%= f.label :social_copy, "Social Media Copy (Mastodon, LinkedIn, X, Newsletter)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
