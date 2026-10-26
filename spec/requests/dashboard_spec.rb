@@ -47,6 +47,10 @@ RSpec.describe "Dashboard", type: :request do
       # Key Subsystem Integrations
       expect(response.body).to include('id="bpmn-svg-canvas"')
       expect(response.body).to include('id="teleprompter-viewport"')
+      expect(response.body).to include('id="teleprompter-draft-indicator"')
+      expect(response.body).to include('id="teleprompter-edit-all-btn"')
+      expect(response.body).to include("Copy Rundown")
+      expect(response.body).to include("textream://read?text=")
       expect(response.body).to include("Catalog Quality Health Score")
       expect(response.body).to include("Corpus Intelligence Transcript Search")
       expect(response.body).to include("Active Queue Swimlanes")

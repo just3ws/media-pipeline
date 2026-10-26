@@ -60,13 +60,17 @@
   var teleprompterFontSize = 30;
   var isMirrored = false;
   var currentPrompterKey = "ep_1";
+  var activePrompterActs = {};
+  var actEditStates = {};
+  var allActsEditMode = false;
 
-  function getCurrentActs() {
-    if (currentPrompterKey.startsWith("ep_")) {
-      var num = currentPrompterKey.replace("ep_", "");
-      return window.SOUND_ABOVE_ACTS[num] || [];
-    } else if (currentPrompterKey.startsWith("asset_")) {
-      var id = currentPrompterKey.replace("asset_", "");
+  function getDefaultActs(key) {
+    if (key.startsWith("ep_")) {
+      var num = key.replace("ep_", "");
+      var canonical = window.SOUND_ABOVE_ACTS[num] || [];
+      return JSON.parse(JSON.stringify(canonical));
+    } else if (key.startsWith("asset_")) {
+      var id = key.replace("asset_", "");
       var asset = window.TELEPROMPTER_ASSETS[id] || {};
       var text = asset.transcript || "No transcript available for this asset.";
       return [
@@ -76,20 +80,100 @@
     return [];
   }
 
+  function getDraftStorageKey(key) {
+    return "media_pipeline_teleprompter_draft_" + key;
+  }
+
+  function loadDraftFor(key) {
+    try {
+      var raw = localStorage.getItem(getDraftStorageKey(key));
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load local teleprompter draft:", e);
+    }
+    return null;
+  }
+
+  function saveDraftFor(key, acts) {
+    try {
+      localStorage.setItem(getDraftStorageKey(key), JSON.stringify(acts));
+    } catch (e) {
+      console.warn("Could not save local teleprompter draft:", e);
+    }
+    updateDraftIndicator();
+  }
+
+  function clearDraftFor(key) {
+    try {
+      localStorage.removeItem(getDraftStorageKey(key));
+    } catch (e) {
+      console.warn("Could not clear local teleprompter draft:", e);
+    }
+    updateDraftIndicator();
+  }
+
+  function isActModified(actNum) {
+    var acts = getCurrentActs();
+    var defs = getDefaultActs(currentPrompterKey);
+    var currentAct = acts.find(function(a) { return a.act === actNum; });
+    var defAct = defs.find(function(a) { return a.act === actNum; });
+    if (!currentAct || !defAct) return false;
+    return currentAct.prompt.trim() !== defAct.prompt.trim();
+  }
+
+  function isAnyActModified() {
+    var acts = getCurrentActs();
+    var defs = getDefaultActs(currentPrompterKey);
+    if (acts.length !== defs.length) return true;
+    for (var i = 0; i < acts.length; i++) {
+      if (acts[i].prompt.trim() !== (defs[i] ? defs[i].prompt.trim() : "")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function updateDraftIndicator() {
+    var indicator = document.getElementById("teleprompter-draft-indicator");
+    var resetAllBtn = document.getElementById("teleprompter-reset-all-btn");
+    var modified = isAnyActModified();
+    if (indicator) {
+      indicator.style.display = modified ? "inline-block" : "none";
+    }
+    if (resetAllBtn) {
+      resetAllBtn.style.display = modified ? "inline-flex" : "none";
+    }
+  }
+
+  function getCurrentActs() {
+    if (!activePrompterActs[currentPrompterKey]) {
+      var draft = loadDraftFor(currentPrompterKey);
+      activePrompterActs[currentPrompterKey] = draft || getDefaultActs(currentPrompterKey);
+    }
+    return activePrompterActs[currentPrompterKey];
+  }
+
   function loadTeleprompterSelection(val) {
     if (!val) val = "ep_1";
     currentPrompterKey = val;
+    actEditStates = {};
+    allActsEditMode = false;
+    var editAllBtn = document.getElementById("teleprompter-edit-all-btn");
+    if (editAllBtn) {
+      editAllBtn.innerText = "✏️ Edit All Acts";
+      editAllBtn.style.background = "#f8fafc";
+      editAllBtn.style.color = "#1e293b";
+    }
+
     var acts = getCurrentActs();
     renderTeleprompterCards(acts);
-
-    var viewportContent = document.getElementById("teleprompter-content");
-    if (viewportContent) {
-      var fullScript = acts.map(function(a) {
-        return "<div style='margin-bottom: 2rem;'><div style='color: #38bdf8; font-size: 0.6em; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;'>Act " + a.act + ": " + a.title + " (" + a.timing + ")</div>" +
-          formatDirectorCues(a.prompt) + "</div>";
-      }).join("");
-      viewportContent.innerHTML = fullScript;
-    }
+    updatePrompterViewport();
+    updateDraftIndicator();
 
     var titleEl = document.getElementById("teleprompter-active-title");
     if (titleEl) {
@@ -100,30 +184,301 @@
     }
   }
 
+  function updatePrompterViewport() {
+    var acts = getCurrentActs();
+    var viewportContent = document.getElementById("teleprompter-content");
+    if (viewportContent) {
+      var fullScript = acts.map(function(a) {
+        return "<div style='margin-bottom: 2rem;'><div style='color: #38bdf8; font-size: 0.6em; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;'>Act " + a.act + ": " + escapeHtml(a.title) + " (" + escapeHtml(a.timing) + ")</div>" +
+          formatDirectorCues(a.prompt) + "</div>";
+      }).join("");
+      viewportContent.innerHTML = fullScript;
+    }
+  }
+
   function formatDirectorCues(text) {
     if (!text) return "";
-    return text.replace(/\[SCENE:[^\]]+\]/g, function(m) { return "<span style='background: #e0e7ff; color: #3730a3; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>" + m + "</span>"; })
-               .replace(/\[PAUSE\]/g, "<span style='background: #fef3c7; color: #92400e; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>[PAUSE]</span>")
-               .replace(/\[SHOW:[^\]]+\]/g, function(m) { return "<span style='background: #dcfce7; color: #166534; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>" + m + "</span>"; })
-               .replace(/\[FREEFORM:[^\]]+\]/g, function(m) { return "<span style='background: #f1f5f9; color: #475569; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700; display: block; margin: 0.5rem 0; font-style: italic;'>" + m + "</span>"; })
-               .split("\n\n").map(function(p) { return "<p style='margin: 0 0 1.25rem 0; line-height: 1.6;'>" + p + "</p>"; }).join("");
+    return escapeHtml(text)
+      .replace(/\[SCENE:[^\]]+\]/g, function(m) { return "<span style='background: #e0e7ff; color: #3730a3; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>" + m + "</span>"; })
+      .replace(/\[PAUSE\]/g, "<span style='background: #fef3c7; color: #92400e; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>[PAUSE]</span>")
+      .replace(/\[SHOW:[^\]]+\]/g, function(m) { return "<span style='background: #dcfce7; color: #166534; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700;'>" + m + "</span>"; })
+      .replace(/\[FREEFORM:[^\]]+\]/g, function(m) { return "<span style='background: #f1f5f9; color: #475569; padding: 0.1rem 0.4rem; border-radius: 4px; font-size: 0.75em; font-weight: 700; display: block; margin: 0.5rem 0; font-style: italic;'>" + m + "</span>"; })
+      .split("\n\n").map(function(p) { return "<p style='margin: 0 0 1.25rem 0; line-height: 1.6;'>" + p + "</p>"; }).join("");
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function getWordTimingCount(text) {
+    if (!text) return "0 words · ~0s spoken";
+    var words = text.trim().split(/\s+/).filter(Boolean).length;
+    var seconds = Math.round((words / 130) * 60);
+    var mins = (seconds / 60).toFixed(1);
+    return words + " words · ~" + seconds + "s spoken (~" + mins + " min)";
+  }
+
+  function copyPromptText(text, btn) {
+    if (!text) return;
+    var orig = btn.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        btn.innerText = "✓ Copied!";
+        btn.style.background = "#dcfce7";
+        btn.style.color = "#166534";
+        setTimeout(function() {
+          btn.innerText = orig;
+          btn.style.background = "";
+          btn.style.color = "";
+        }, 1800);
+      }).catch(function() {
+        fallbackCopy(text, btn, orig);
+      });
+    } else {
+      fallbackCopy(text, btn, orig);
+    }
+  }
+
+  function fallbackCopy(text, btn, orig) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      btn.innerText = "✓ Copied!";
+      setTimeout(function() { btn.innerText = orig; }, 1800);
+    } catch (e) {
+      alert("Copy failed. Please copy manually.");
+    }
+    document.body.removeChild(ta);
+  }
+
+  function copyActPrompt(actNum, btn) {
+    var acts = getCurrentActs();
+    var act = acts.find(function(a) { return a.act === actNum; });
+    if (act) copyPromptText(act.prompt, btn);
+  }
+
+  function copyFullRundown(btn) {
+    var acts = getCurrentActs();
+    if (!acts || acts.length === 0) return;
+    var titleEl = document.getElementById("teleprompter-active-title");
+    var title = titleEl ? titleEl.innerText : "Sound Above Rundown";
+    var markdown = "# " + title + "\n\n";
+    acts.forEach(function(a) {
+      markdown += "## Act " + a.act + ": " + a.title + " (" + a.timing + ")\n";
+      markdown += "**Scene:** " + a.scene + "\n\n";
+      markdown += a.prompt + "\n\n";
+    });
+    copyPromptText(markdown, btn);
+  }
+
+  function toggleActEdit(actNum) {
+    actEditStates[actNum] = !actEditStates[actNum];
+    var acts = getCurrentActs();
+    renderTeleprompterCards(acts);
+  }
+
+  function toggleAllActsEdit() {
+    allActsEditMode = !allActsEditMode;
+    var acts = getCurrentActs();
+    acts.forEach(function(a) {
+      actEditStates[a.act] = allActsEditMode;
+    });
+    var btn = document.getElementById("teleprompter-edit-all-btn");
+    if (btn) {
+      btn.innerText = allActsEditMode ? "👁️ Preview All Acts" : "✏️ Edit All Acts";
+      btn.style.background = allActsEditMode ? "#0f766e" : "#f8fafc";
+      btn.style.color = allActsEditMode ? "#ffffff" : "#1e293b";
+    }
+    renderTeleprompterCards(acts);
+  }
+
+  function insertCueTag(actNum, tag) {
+    var textarea = document.getElementById("teleprompter-act-input-" + actNum);
+    if (!textarea) return;
+    var start = textarea.selectionStart;
+    var end = textarea.selectionEnd;
+    var text = textarea.value;
+    var before = text.substring(0, start);
+    var after = text.substring(end, text.length);
+    var insert = " " + tag + " ";
+    textarea.value = before + insert + after;
+    textarea.selectionStart = textarea.selectionEnd = start + insert.length;
+    textarea.focus();
+    handleActPromptInput(actNum, textarea.value);
+  }
+
+  function handleActPromptInput(actNum, newPrompt) {
+    var acts = getCurrentActs();
+    var actIndex = acts.findIndex(function(a) { return a.act === actNum; });
+    if (actIndex === -1) return;
+    acts[actIndex].prompt = newPrompt;
+
+    var link = document.getElementById("textream-act-link-" + actNum);
+    if (link) {
+      link.href = "textream://read?text=" + encodeURIComponent(newPrompt);
+    }
+
+    var meter = document.getElementById("act-meter-" + actNum);
+    if (meter) {
+      meter.innerText = getWordTimingCount(newPrompt);
+    }
+
+    updatePrompterViewport();
+    saveDraftFor(currentPrompterKey, acts);
+  }
+
+  function resetActPrompt(actNum) {
+    var defs = getDefaultActs(currentPrompterKey);
+    var defAct = defs.find(function(a) { return a.act === actNum; });
+    if (!defAct) return;
+    var acts = getCurrentActs();
+    var actIndex = acts.findIndex(function(a) { return a.act === actNum; });
+    if (actIndex !== -1) {
+      acts[actIndex].prompt = defAct.prompt;
+      saveDraftFor(currentPrompterKey, acts);
+      renderTeleprompterCards(acts);
+      updatePrompterViewport();
+    }
+  }
+
+  function resetAllActs() {
+    if (!confirm("Reset all acts for this episode back to canonical curriculum defaults?")) return;
+    clearDraftFor(currentPrompterKey);
+    activePrompterActs[currentPrompterKey] = getDefaultActs(currentPrompterKey);
+    actEditStates = {};
+    allActsEditMode = false;
+    var editAllBtn = document.getElementById("teleprompter-edit-all-btn");
+    if (editAllBtn) {
+      editAllBtn.innerText = "✏️ Edit All Acts";
+      editAllBtn.style.background = "#f8fafc";
+      editAllBtn.style.color = "#1e293b";
+    }
+    var acts = getCurrentActs();
+    renderTeleprompterCards(acts);
+    updatePrompterViewport();
+    updateDraftIndicator();
   }
 
   function renderTeleprompterCards(acts) {
     var container = document.getElementById("teleprompter-cards-container");
     if (!container) return;
 
-    container.innerHTML = acts.map(function(a) {
-      return "<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;'>" +
-        "<div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;'>" +
-          "<span style='background: #e0f2fe; color: #0284c7; font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.45rem; border-radius: 4px;'>Act " + a.act + "</span>" +
-          "<span style='font-size: 0.75rem; color: #64748b; font-family: monospace;'>" + a.timing + "</span>" +
+    var ep1ManifestoHtml = "";
+    if (currentPrompterKey === "ep_1") {
+      var manifestoSpokenText = "An Alt.NET Manifesto, by David Laribee, April 10, 2007. Tenet 1: You are the type of developer who uses what works while keeping an eye out for a better way. Tenet 2: You reach outside the mainstream to adopt the best of any community: Open Source, Agile, Java, Ruby, and beyond. Tenet 3: You are not content with the status quo. Things can always be better expressed, more elegant, simpler, more mutable, and higher quality. Tenet 4: You know tools are great, but they only take you so far. It is the principles and knowledge that really matter. When ASP.NET MVC was released, it marked the victory of the Ruby community. Frameworks like Rails, Sinatra, and Merb had proved to the entire industry that convention over configuration, lightweight routing, and testable controllers were vastly superior for web development. Microsoft's pivot to MVC was a watershed moment: it proved that when developers look outside the approved corporate checklist and insist on better architecture, even the largest software vendor in the world has to adapt.";
+
+      ep1ManifestoHtml =
+        "<div style='background: #ffffff; border: 2px solid #0f766e; border-radius: 8px; padding: 1.25rem; margin-bottom: 0.5rem; box-shadow: 0 2px 4px rgba(15,118,110,0.08);'>" +
+          "<div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;'>" +
+            "<div style='display: flex; align-items: center; gap: 0.5rem;'>" +
+              "<span style='background: #0f766e; color: #ffffff; font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.5rem; border-radius: 4px; text-transform: uppercase;'>" +
+                "📜 Historical Document &amp; Provenance" +
+              "</span>" +
+              "<strong style='color: #0f172a; font-size: 0.95rem;'>The Alt.NET Manifesto &amp; Convention Over Configuration</strong>" +
+            "</div>" +
+            "<div style='display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;'>" +
+              "<a href='textream://read?text=" + encodeURIComponent(manifestoSpokenText) + "' style='display: inline-flex; align-items: center; gap: 0.35rem; background: #0f766e; color: #ffffff; border-radius: 4px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 700; text-decoration: none;'>" +
+                "🎙️ Read Manifesto in Textream" +
+              "</a>" +
+              "<button type='button' onclick='copyPromptText(\"" + escapeHtml(manifestoSpokenText.replace(/'/g, "\\'")) + "\", this)' style='background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; color: #475569;'>" +
+                "Copy Manifesto Text" +
+              "</button>" +
+            "</div>" +
+          "</div>" +
+          "<div style='background: #faf8f5; border: 1px solid #eeebe3; border-left: 4px solid #0f766e; padding: 0.85rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 0.75rem;'>" +
+            "<div style='font-weight: 800; font-size: 0.82rem; color: #0f766e; margin-bottom: 0.35rem; text-transform: uppercase;'>" +
+              "David Laribee: An ALT.NET Manifesto (April 10, 2007)" +
+            "</div>" +
+            "<ol style='margin: 0; padding-left: 1.2rem; font-size: 0.85rem; line-height: 1.5; color: #1e293b;'>" +
+              "<li style='margin-bottom: 0.25rem;'><strong>Pragmatism:</strong> &ldquo;You are the type of developer who uses what works while keeping an eye out for a better way.&rdquo;</li>" +
+              "<li style='margin-bottom: 0.25rem;'><strong>Cross-Community Adoption:</strong> &ldquo;You reach outside the mainstream to adopt the best of any community: Open Source, Agile, Java, Ruby, etc.&rdquo;</li>" +
+              "<li style='margin-bottom: 0.25rem;'><strong>Dissatisfaction with Status Quo:</strong> &ldquo;You are not content with the status quo. Things can always be better expressed, simpler, more mutable, higher quality.&rdquo;</li>" +
+              "<li><strong>Principles Over Tools:</strong> &ldquo;You know tools are great, but they only take you so far. It is the principles and knowledge that really matter.&rdquo;</li>" +
+            "</ol>" +
+          "</div>" +
+          "<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; font-size: 0.82rem; line-height: 1.5; color: #334155;'>" +
+            "<strong style='color: #0f172a;'>The Ruby Community Victory &amp; Microsoft Strategic Pivot:</strong> " +
+            "When ASP.NET MVC was released, it marked the victory of the Ruby community (Rails, Sinatra, Merb) pioneering convention over configuration, lightweight REST routing, and testable controllers over monolithic corporate WebForms." +
+          "</div>" +
+          "<div style='font-size: 0.78rem; color: #64748b; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;'>" +
+            "<span style='font-weight: 700; color: #475569;'>Verified Linked Provenance:</span> " +
+            "<a href='https://web.archive.org/web/20070701125236/http://laribee.com/blog/2007/04/10/altnet/' target='_blank' rel='noopener' style='color: #0f766e; text-decoration: underline; font-weight: 600;'>Original Manifesto Post (2007)</a> &middot; " +
+            "<a href='https://martinfowler.com/bliki/AltNetConf.html' target='_blank' rel='noopener' style='color: #0f766e; text-decoration: underline; font-weight: 600;'>Martin Fowler: AltNetConf Bliki (2007)</a> &middot; " +
+            "<a href='https://learn.microsoft.com/en-us/archive/msdn-magazine/2008/march/%7B-end-bracket-%7D-what-is-alt-net' target='_blank' rel='noopener' style='color: #0f766e; text-decoration: underline; font-weight: 600;'>Jeremy D. Miller: What is Alt.NET? (MSDN 2008)</a>" +
+          "</div>" +
+        "</div>";
+    }
+
+    var cardsHtml = acts.map(function(a) {
+      var isEditing = !!actEditStates[a.act];
+      var modified = isActModified(a.act);
+
+      var actionButtons =
+        "<div style='display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;'>" +
+          "<a id='textream-act-link-" + a.act + "' href='textream://read?text=" + encodeURIComponent(a.prompt) + "' style='display: inline-flex; align-items: center; gap: 0.3rem; background: #0f766e; color: #ffffff; border-radius: 4px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 700; text-decoration: none;'>" +
+            "🎙️ Read in Textream" +
+          "</a>" +
+          "<button type='button' onclick='copyActPrompt(" + a.act + ", this)' style='background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; color: #475569;'>" +
+            "Copy Prompt" +
+          "</button>" +
+          "<button type='button' onclick='toggleActEdit(" + a.act + ")' style='background: " + (isEditing ? "#0284c7" : "#ffffff") + "; color: " + (isEditing ? "#ffffff" : "#0284c7") + "; border: 1px solid #0284c7; border-radius: 4px; padding: 0.25rem 0.6rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;'>" +
+            (isEditing ? "👁️ Preview" : "✏️ Edit Act") +
+          "</button>" +
+          (modified ?
+            "<button type='button' onclick='resetActPrompt(" + a.act + ")' style='background: #ffffff; border: 1px solid #fca5a5; border-radius: 4px; padding: 0.25rem 0.55rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; color: #dc2626;' title='Reset this act to default'>🔄 Reset</button>" : "") +
+        "</div>";
+
+      var bodyHtml = "";
+      if (isEditing) {
+        bodyHtml =
+          "<div style='margin-top: 0.5rem;'>" +
+            "<div style='display: flex; gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; align-items: center;'>" +
+              "<span style='font-size: 0.72rem; font-weight: 700; color: #64748b;'>Insert Cue:</span>" +
+              "<button type='button' onclick='insertCueTag(" + a.act + ", \"[SCENE: Camera Focus]\")' style='font-size: 0.72rem; background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 4px; padding: 0.15rem 0.45rem; font-weight: 700; cursor: pointer;'>+ [SCENE]</button>" +
+              "<button type='button' onclick='insertCueTag(" + a.act + ", \"[PAUSE]\")' style='font-size: 0.72rem; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; border-radius: 4px; padding: 0.15rem 0.45rem; font-weight: 700; cursor: pointer;'>+ [PAUSE]</button>" +
+              "<button type='button' onclick='insertCueTag(" + a.act + ", \"[SHOW: Prop / Code]\")' style='font-size: 0.72rem; background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; border-radius: 4px; padding: 0.15rem 0.45rem; font-weight: 700; cursor: pointer;'>+ [SHOW]</button>" +
+              "<button type='button' onclick='insertCueTag(" + a.act + ", \"[FREEFORM: Speak from experience]\")' style='font-size: 0.72rem; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0.15rem 0.45rem; font-weight: 700; cursor: pointer;'>+ [FREEFORM]</button>" +
+            "</div>" +
+            "<textarea id='teleprompter-act-input-" + a.act + "' oninput='handleActPromptInput(" + a.act + ", this.value)' rows='4' style='width: 100%; box-sizing: border-box; padding: 0.75rem; font-size: 0.9rem; font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; border: 1px solid #0284c7; border-radius: 6px; color: #0f172a; resize: vertical;' aria-label='Edit Act " + a.act + " spoken script'>" + escapeHtml(a.prompt) + "</textarea>" +
+            "<div style='display: flex; justify-content: space-between; align-items: center; margin-top: 0.35rem; font-size: 0.75rem; color: #64748b;'>" +
+              "<span id='act-meter-" + a.act + "'>" + getWordTimingCount(a.prompt) + "</span>" +
+              "<span style='font-style: italic;'>Syncs with live prompter viewport and Textream links instantly</span>" +
+            "</div>" +
+          "</div>";
+      } else {
+        bodyHtml =
+          "<div style='font-size: 0.9rem; color: #1e293b; line-height: 1.6; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.85rem 1rem; margin-top: 0.5rem;'>" +
+            formatDirectorCues(a.prompt) +
+          "</div>";
+      }
+
+      return "<div style='background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);'>" +
+        "<div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;'>" +
+          "<div style='display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;'>" +
+            "<span style='background: #e0f2fe; color: #0284c7; font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 4px; text-transform: uppercase;'>Act " + a.act + "</span>" +
+            "<span style='font-size: 0.75rem; color: #64748b; font-family: monospace; font-weight: 600;'>⏱️ " + escapeHtml(a.timing) + "</span>" +
+            "<span style='font-size: 0.75rem; background: #ffffff; border: 1px solid #cbd5e1; padding: 0.15rem 0.45rem; border-radius: 4px; color: #0f766e; font-weight: 700;'>🎬 " + escapeHtml(a.scene) + "</span>" +
+            (modified ? "<span style='font-size: 0.72rem; background: #fef3c7; color: #92400e; padding: 0.1rem 0.4rem; border-radius: 4px; font-weight: 700;'>✏️ Custom</span>" : "") +
+          "</div>" +
+          actionButtons +
         "</div>" +
-        "<h4 style='font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0 0 0.35rem 0;'>" + a.title + "</h4>" +
-        "<div style='font-size: 0.78rem; color: #0f766e; font-weight: 600; margin-bottom: 0.75rem;'>🎬 " + a.scene + "</div>" +
-        "<div style='font-size: 0.85rem; color: #334155; line-height: 1.5; max-height: 140px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem; white-space: pre-wrap;'>" + a.prompt + "</div>" +
+        "<h4 style='font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0.35rem 0 0.15rem 0;'>" + escapeHtml(a.title) + "</h4>" +
+        bodyHtml +
       "</div>";
     }).join("");
+
+    container.innerHTML = ep1ManifestoHtml + cardsHtml;
   }
 
   function launchCurrentInTextream() {

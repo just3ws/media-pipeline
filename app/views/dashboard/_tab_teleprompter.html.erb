@@ -46,6 +46,21 @@
           💾 Export .textream
         </button>
 
+        <!-- Copy Full Rundown -->
+        <button type="button" onclick="copyFullRundown(this)" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; padding: 0.45rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+          📋 Copy Rundown
+        </button>
+
+        <!-- Edit All Acts Toggle -->
+        <button type="button" id="teleprompter-edit-all-btn" onclick="toggleAllActsEdit()" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #f8fafc; border: 1px solid #cbd5e1; color: #1e293b; padding: 0.45rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+          ✏️ Edit All Acts
+        </button>
+
+        <!-- Reset All Defaults -->
+        <button type="button" id="teleprompter-reset-all-btn" onclick="resetAllActs()" style="display: none; align-items: center; gap: 0.35rem; background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; padding: 0.45rem 0.75rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">
+          🔄 Reset All Defaults
+        </button>
+
         <!-- Play / Pause -->
         <button type="button" id="teleprompter-play-btn" onclick="toggleTeleprompter()" style="background: #1e293b; color: #ffffff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer;">
           ▶ Start (Space)
@@ -86,13 +101,18 @@
       <span style="background: #f1f5f9; color: #475569; padding: 0.15rem 0.5rem; border-radius: 4px; font-weight: 700;">[FREEFORM] Ad-lib Section</span>
     </div>
 
-    <!-- 6-Act Production Rundown Grid (Expandable Cards) -->
+    <!-- 6-Act Production Rundown (Expandable Cards & In-Place Editor) -->
     <div style="margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
-        <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">6-Act Production Rundown Cards</h3>
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">6-Act Production Rundown &amp; Script Editor</h3>
+          <span id="teleprompter-draft-indicator" style="display: none; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 9999px;">
+            ✏️ Custom Script Draft (Auto-Saved)
+          </span>
+        </div>
         <span id="teleprompter-active-title" style="font-size: 0.85rem; font-weight: 600; color: #0f766e;">Episode 1: Sergio Pereira</span>
       </div>
-      <div id="teleprompter-cards-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem;">
+      <div id="teleprompter-cards-container" style="display: flex; flex-direction: column; gap: 1rem;">
         <!-- Populated dynamically via renderTeleprompterCards() -->
       </div>
     </div>
