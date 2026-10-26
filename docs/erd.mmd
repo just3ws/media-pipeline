@@ -5,7 +5,7 @@ erDiagram
 		text error_context
 		text error_message
 		string file_path
-		integer file_size_bytes
+		bigint file_size_bytes
 		string filename
 		string privacy
 		json sidecar_data
@@ -16,6 +16,31 @@ erDiagram
 		text transcript_vtt
 		string video_id
 		string youtube_playlist_id
+	}
+	MediaAssetChunk {
+		bigint media_asset_id
+		integer chunk_index
+		float start_seconds
+		float end_seconds
+		text content
+		vector embedding_768
+		tsvector search_vector
+	}
+	MediaAssetEvent {
+		integer media_asset_id
+		string event_type
+		string from_status
+		string to_status
+		integer duration_ms
+		json details
+	}
+	MediaAssetVersion {
+		integer media_asset_id
+		string title
+		text description
+		json tags
+		string privacy
+		string source
 	}
 	MediaTarget {
 		string archetype
@@ -30,6 +55,25 @@ erDiagram
 		string slug
 		json tags
 		string vault_playlist_id
+		integer media_assets_count
+	}
+	"Ahoy::Visit" {
+		string visit_token
+		string visitor_token
+		string ip
+		text user_agent
+		text referrer
+		text landing_page
+		string browser
+		string os
+		string device_type
+	}
+	"Ahoy::Event" {
+		integer visit_id
+		integer user_id
+		string name
+		text properties
+		datetime time
 	}
 	"SolidQueue::Batch" {
 		string active_job_batch_id
@@ -106,7 +150,11 @@ erDiagram
 		datetime expires_at
 		integer value
 	}
-	MediaTarget ||--}o MediaAsset : ""
+	MediaTarget ||--o{ MediaAsset : "tracks"
+	MediaAsset ||--o{ MediaAssetChunk : "chunks"
+	MediaAsset ||--o{ MediaAssetEvent : "events"
+	MediaAsset ||--o{ MediaAssetVersion : "versions"
+	"Ahoy::Visit" ||--o{ "Ahoy::Event" : "events"
 	"SolidQueue::Batch" o|--}o "SolidQueue::Job" : ""
 	"SolidQueue::Batch" ||--}o "SolidQueue::BatchExecution" : ""
 	"SolidQueue::BlockedExecution" o|--|o "SolidQueue::Semaphore" : ""

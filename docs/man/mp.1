@@ -1,4 +1,4 @@
-.Dd October 24, 2026
+.Dd October 26, 2026
 .Dt MP 1
 .Os
 .Sh NAME
@@ -14,6 +14,15 @@
 .Nm mp-sync
 .Nm mp-backup
 .Op Fl -list | Fl -database Ar name
+.Nm mp-service
+.Op Ar action
+.Nm mp-assets
+.Op Ar options
+.Nm mp-corrupt
+.Nm mp-metadata
+.Op Ar options
+.Nm mp-devtools
+.Op Ar command
 .Nm mp-mcp
 .Nm mp-swiftbar
 .Nm mp-verify
@@ -21,33 +30,47 @@
 The
 .Nm
 suite provides operations, queue management, database maintenance,
-and MCP integration for the media publishing pipeline.
+vector embeddings, and MCP integration for the media publishing pipeline.
 It manages automated YouTube uploads, local speech-to-text transcripts,
-sidecar metadata, quota telemetry, and OpenTelemetry golden signals.
+hybrid full-text and pgvector semantic search, sidecar metadata,
+quota telemetry, and OpenTelemetry golden signals.
 .Pp
 All subcommands follow the
 .Nm mp-*
 namespacing convention, providing consistent CLI discovery.
 .Sh SUBCOMMANDS
 .Bl -tag -width "swiftbar"
+.It Cm service
+Manages the launchd service lifecycle: status, restart, start, stop,
+logs, doctor, install, and uninstall.
 .It Cm status
 Displays real-time queue states, active concurrency locks,
 quota cooldown timers, and target playlist mappings.
 Supports human-readable, compact pulse, and structured JSON output.
+.It Cm assets
+Queries, inspects, and exports media assets in TSV or JSON format
+with filtering by status, target, and limit.
 .It Cm scan
 Scans incoming Maildir ingress queues across local storage and cloud archives,
 enqueueing discovered media for processing.
+.It Cm corrupt
+Inspects the quarantine ledger for settled zero-byte or corrupt intake files.
+.It Cm metadata
+Inspects, edits, and propagates video titles, descriptions, and tags.
 .It Cm sync
 Synchronizes media series targets and playlist identifiers from definitions.
 .It Cm backup
-Creates timestamped, gzip-compressed SQLite snapshots using online backup APIs,
+Creates timestamped, gzip-compressed database snapshots,
 retaining the 10 most recent snapshots.
+.It Cm devtools
+Provides Chrome DevTools MCP integration,
+remote debugging, and browser automation.
 .It Cm mcp
 Runs the Model Context Protocol stdio server for LLM agent integration.
 .It Cm swiftbar
 Outputs single-line color-coded status pulses and dropdown menus for SwiftBar.
 .It Cm verify
-Runs the local verification suite including tests and code quality checks.
+Runs the local verification suite including tests, linters, and security checks.
 .El
 .Sh ENVIRONMENT
 .Bl -tag -width "OTEL_EXPORTER_OTLP_ENDPOINT"
@@ -61,16 +84,22 @@ Rails environment (default: development).
 .Sh FILES
 .Bl -tag -width "storage/backups/"
 .It Pa storage/backups/
-Directory containing timestamped gzip SQLite database snapshots.
+Directory containing timestamped gzip database snapshots.
 .It Pa docs/erd.mmd
-Mermaid entity-relationship diagram for pipeline models.
+Mermaid entity-relationship diagram for pipeline and vector models.
 .It Pa docs/openapi.yaml
 OpenAPI 3.1 contract specification for HTTP endpoints.
+.It Pa config/recurring.yml
+Solid Queue recurring tasks and weekly vacuum maintenance configuration.
 .El
 .Sh EXAMPLES
 Display pipeline status in compact single-line format:
 .Pp
 .Dl $ mp status --compact
+.Pp
+Inspect service health and runtime diagnostics:
+.Pp
+.Dl $ mp service doctor
 .Pp
 List all existing compressed database backups:
 .Pp
@@ -79,5 +108,9 @@ List all existing compressed database backups:
 Trigger an immediate ingress queue scan:
 .Pp
 .Dl $ mp scan
+.Pp
+Run Chrome DevTools remote verification:
+.Pp
+.Dl $ mp devtools test
 .Sh AUTHORS
 .An Mike Hall

@@ -7,8 +7,13 @@ author: Mike Hall
 classification: internal_platform_documentation
 components:
   rails_app: Rails 8.1.4 (Puma 32000)
+  database: PostgreSQL 18 with pgvector (port 5432)
   reverse_proxy: Nginx (media-pipeline.localhost, TLS via mkcert)
   background_worker: Solid Queue (macOS fork safe)
+  embeddings_daemon: Metal GPU nomic-embed-text-v2-moe (port 11501, 768-dim)
+  conversational_llm: Metal GPU llama-server (port 11500, LLaMA 3.1 8B)
+  analytics: Ahoy Sovereign Analytics (/ahoy)
+  operations_supervisor: Operations Health Deck (/admin/operations)
   lateral_reference: just3ws.localhost (port 4000/443)
   gem_mirror: gemstash.localhost (port 9292)
   telemetry_collector: otelcol-contrib (port 4318)

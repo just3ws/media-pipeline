@@ -77,6 +77,191 @@ paths:
                     type: integer
                     example: 5
 
+  /operations/pause:
+    post:
+      summary: Pause pipeline processing
+      description: Pauses the Solid Queue intake queue.
+      operationId: pauseQueue
+      responses:
+        '200':
+          description: Queue paused
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: paused
+
+  /operations/resume:
+    post:
+      summary: Resume pipeline processing
+      description: Resumes the Solid Queue intake queue.
+      operationId: resumeQueue
+      responses:
+        '200':
+          description: Queue resumed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: resumed
+
+  /operations/requeue/{id}:
+    post:
+      summary: Requeue failed asset
+      description: Resets a failed quarantine asset to pending status and redispatches ingress scanning.
+      operationId: requeueAsset
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Asset requeued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: requeued
+
+  /api/search:
+    get:
+      summary: Hybrid transcript search
+      description: Performs hybrid vector (pgvector) and full-text (tsvector) search over transcribed media cues.
+      operationId: hybridSearch
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: target
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching transcript passages with scores and timestamps
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  query:
+                    type: string
+                  results_count:
+                    type: integer
+                  results:
+                    type: array
+                    items:
+                      type: object
+
+  /api/ask:
+    post:
+      summary: Conversational local AI inference (RAG)
+      description: Answers practitioner questions strictly grounded in retrieved transcript passages via local Metal GPU llama-server.
+      operationId: conversationalAsk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - question
+              properties:
+                question:
+                  type: string
+                target:
+                  type: string
+      responses:
+        '200':
+          description: Grounded answer with exact timestamped citations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answer:
+                    type: string
+                  sources:
+                    type: array
+                    items:
+                      type: object
+
+  /admin/operations:
+    get:
+      summary: Process Health & Operations Supervisor
+      description: HTML operational supervision deck reporting host stats, platform daemons, queue concurrency, and maintenance controls.
+      operationId: getAdminOperations
+      responses:
+        '200':
+          description: Operations cockpit HTML view
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /ahoy:
+    get:
+      summary: Sovereign Ahoy Analytics Dashboard
+      description: First-party analytics dashboard displaying 30-day visit and event volumes, technology breakdowns, and real-time events.
+      operationId: getAhoyDashboard
+      responses:
+        '200':
+          description: Analytics dashboard HTML view
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /media_assets/{id}/set_privacy:
+    post:
+      summary: Toggle YouTube visibility lifecycle
+      description: Updates asset visibility (public, unlisted, private) locally and synchronizes upstream via YouTube Data API.
+      operationId: setAssetPrivacy
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - privacy
+              properties:
+                privacy:
+                  type: string
+                  enum: [public, unlisted, private]
+      responses:
+        '200':
+          description: Visibility updated locally and upstream
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  privacy:
+                    type: string
+
 components:
   schemas:
     PipelineStatus:
