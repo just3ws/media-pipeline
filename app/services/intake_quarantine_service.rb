@@ -7,8 +7,8 @@ require "open3"
 # moves them out of pending/ into a sibling corrupt/ folder, records them in an LTSV ledger,
 # and notifies the operator so the upload can be redone by hand.
 class IntakeQuarantineService
-  LEDGER_PATH = File.expand_path("~/.local/state/just3ws/media_intake_corrupt.ltsv")
-  SETTLE_SECONDS = 30 * 60
+  LEDGER_PATH = PipelineConfigService.corrupt_ledger
+  SETTLE_SECONDS = PipelineConfigService.quarantine_settle_seconds
 
   class << self
     # Returns a reason string if the file is settled and corrupt, otherwise nil.

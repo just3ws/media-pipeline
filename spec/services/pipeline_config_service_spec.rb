@@ -42,6 +42,27 @@ RSpec.describe PipelineConfigService do
       expect(described_class.channel_dir).to eq("whoistechcmty")
       expect(described_class.local_base).to end_with("/whoistechcmty")
     end
+
+    it "provides configurable working directory, companion site root, and state paths" do
+      expect(described_class.working_directory).to end_with("media-pipeline")
+      expect(described_class.site_root).to end_with("just3ws.github.io")
+      expect(described_class.state_dir).to end_with(".local/state/just3ws")
+      expect(described_class.sidecars_dir).to end_with("sidecars")
+      expect(described_class.corrupt_ledger).to end_with("media_intake_corrupt.ltsv")
+      expect(described_class.server_log).to end_with("media_pipeline_server.log")
+    end
+
+    it "provides configurable network ports, hosts, and service endpoints" do
+      expect(described_class.host).to eq("media-pipeline.localhost")
+      expect(described_class.public_url).to eq("https://media-pipeline.localhost")
+      expect(described_class.site_host).to eq("www.just3ws.localhost")
+      expect(described_class.site_url).to eq("https://www.just3ws.localhost")
+      expect(described_class.port).to eq(32_000)
+      expect(described_class.llm_port).to eq(11_500)
+      expect(described_class.embed_port).to eq(11_501)
+      expect(described_class.postgres_port).to eq(5432)
+      expect(described_class.otel_port).to eq(4318)
+    end
   end
 
   describe ".stage" do

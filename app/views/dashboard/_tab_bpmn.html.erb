@@ -179,7 +179,7 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; font-size: 0.85rem;">
         <div id="bpmn-step-col1">
           <strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br>
-          <strong>Watch Target:</strong> <code>~/ai/media-pipeline/whoistechcmty/*/pending/</code><br>
+          <strong>Watch Target:</strong> <code><%= PipelineConfigService.storage["local_root"] %>/<%= PipelineConfigService.channel_dir %>/*/pending/</code><br>
           <strong>Transport:</strong> SSE EventStream (/live/stream)
         </div>
         <div id="bpmn-step-col2">

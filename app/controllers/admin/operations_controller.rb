@@ -24,10 +24,10 @@ module Admin
     end
 
     def rotate_logs
-      log_path = File.expand_path("~/.local/state/just3ws/media_pipeline_server.log")
+      log_path = PipelineConfigService.server_log
       if File.exist?(log_path)
         size_mb = (File.size(log_path) / 1024.0 / 1024.0).round(1)
-        system("log-rotate ~/.local/state/just3ws/media_pipeline_server.log 2>/dev/null || true")
+        system("log-rotate", log_path, out: File::NULL, err: File::NULL)
         redirect_to admin_operations_path, notice: "Log rotation executed cleanly (reclaimed ~#{size_mb} MB)."
       else
         redirect_to admin_operations_path, notice: "No active log file found to rotate."

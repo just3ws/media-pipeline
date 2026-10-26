@@ -107,8 +107,8 @@ class MediaPipelineMcpServer
                     counts = MediaAsset.group(:status).count
                     JSON.pretty_generate({
                       service: "media-pipeline",
-                      host: "media-pipeline.localhost",
-                      port: 32000,
+                      host: PipelineConfigService.host,
+                      port: PipelineConfigService.port,
                       queues: counts,
                       targets: MediaTarget.pluck(:slug, :series_name).to_h
                     })

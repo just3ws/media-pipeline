@@ -6,9 +6,7 @@ require "yaml"
 
 class ProcessMediaAssetJob < ApplicationJob
   queue_as :media_processing
-  limits_concurrency to: 1, key: ->(_asset_id) { "media_processing_global" }
-
-  MIN_FREE_DISK_BYTES = 10.gigabytes
+  limits_concurrency to: PipelineConfigService.concurrency_limit, key: ->(_asset_id) { PipelineConfigService.concurrency_key }
 
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
     asset = MediaAsset.find_by(id: job.arguments.first)
@@ -334,11 +332,7 @@ class ProcessMediaAssetJob < ApplicationJob
   end
 
   def find_ztranscribe_binary
-    candidates = [
-      File.expand_path("~/.config/zsh/bin/ztranscribe"),
-      File.expand_path("~/.config/zsh/recipes/yt-transcribe")
-    ]
-    candidates.find { |p| File.exist?(p) && File.executable?(p) }
+    PipelineConfigService.transcription_binaries.find { |p| File.exist?(p) && File.executable?(p) }
   end
 
   def resolve_metadata(asset, target, sidecar, transcript)
@@ -411,11 +405,11 @@ class ProcessMediaAssetJob < ApplicationJob
     return source_path unless source_path.to_s.include?("CloudStorage")
 
     # Guard: Ensure minimum free disk headroom before downloading cloud files
-    if available_disk_space_bytes < MIN_FREE_DISK_BYTES
-      raise "Local NVMe storage degraded (< 10.0 GB available). Halting cloud file download."
+    if available_disk_space_bytes < PipelineConfigService.safety_floor_bytes
+      raise "Local NVMe storage degraded (< #{PipelineConfigService.safety_floor_gb} GB available). Halting cloud file download."
     end
 
-    staging_dir = Rails.root.join("tmp/staging")
+    staging_dir = PipelineConfigService.staging_dir
     FileUtils.mkdir_p(staging_dir)
     dest_path = File.join(staging_dir, File.basename(source_path))
 
@@ -484,29 +478,30 @@ class ProcessMediaAssetJob < ApplicationJob
   end
 
   def mirror_and_release(asset, target, working_file = nil)
-    cloud_base = Dir.glob(File.join(PipelineConfigService.cloud_root_pattern, PipelineConfigService.channel_dir)).first ||
-                 "/Users/mike/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty"
-    return unless Dir.exist?(cloud_base)
+    archive_base = PipelineConfigService.archive_base
+    return unless Dir.exist?(archive_base)
 
-    target_archive_dir = File.join(cloud_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
+    target_archive_dir = File.join(archive_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
     FileUtils.mkdir_p(target_archive_dir)
 
     source_for_mirror = (working_file.present? && File.exist?(working_file)) ? working_file : asset.file_path
-    cloud_dest = File.join(target_archive_dir, asset.filename)
+    archive_dest = File.join(target_archive_dir, asset.filename)
 
     if source_for_mirror.present? && File.exist?(source_for_mirror)
-      FileUtils.cp(source_for_mirror, cloud_dest)
-      if File.exist?(cloud_dest) && File.size(cloud_dest) == File.size(source_for_mirror)
+      FileUtils.cp(source_for_mirror, archive_dest) unless source_for_mirror == archive_dest
+      if File.exist?(archive_dest) && File.size(archive_dest) == File.size(source_for_mirror)
         archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
         asset.export_sidecar_yaml!(archive_sidecar)
 
-        if File.exist?(asset.file_path) && !asset.file_path.include?("CloudStorage")
+        if File.exist?(asset.file_path) && asset.file_path != archive_dest && !asset.file_path.include?("CloudStorage")
           FileUtils.rm_f(asset.file_path)
           FileUtils.rm_f("#{asset.file_path}.state.json")
         end
 
-        cloud_pending_file = File.join(cloud_base, target.slug, "pending", asset.filename)
-        FileUtils.rm_f(cloud_pending_file) rescue nil
+        if (cloud_base = PipelineConfigService.cloud_base)
+          cloud_pending_file = File.join(cloud_base, target.slug, "pending", asset.filename)
+          FileUtils.rm_f(cloud_pending_file) rescue nil
+        end
       end
     end
   end

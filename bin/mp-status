@@ -29,7 +29,9 @@ parser = OptionParser.new do |opts|
 end
 parser.parse!
 
-API_URL = "http://127.0.0.1:32000/api/status"
+require_relative "../app/services/pipeline_config_service"
+
+API_URL = "#{PipelineConfigService.internal_base_url}/api/status"
 
 def fetch_status
   uri = URI(API_URL)
@@ -51,8 +53,8 @@ if data.nil?
   data = {
     "service" => "media-pipeline",
     "source" => "database_direct",
-    "host" => "media-pipeline.localhost",
-    "port" => 32000,
+    "host" => PipelineConfigService.host,
+    "port" => PipelineConfigService.port,
     "queues" => {
       "pending" => counts["pending"] || 0,
       "processing" => counts["processing"] || 0,
@@ -96,14 +98,14 @@ end
 
 if options[:format] == :compact
   health = failed.positive? ? "ERR" : (blocked.positive? ? "BLOCKED" : (processing.positive? ? "ACTIVE" : "READY"))
-  puts "[#{health}] Queues: #{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: https://media-pipeline.localhost"
+  puts "[#{health}] Queues: #{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: #{PipelineConfigService.public_url}"
   exit 0
 end
 
 puts "=========================================================================="
 puts "MEDIA PUBLICATION PIPELINE STATUS"
 puts "=========================================================================="
-puts "Host:              https://media-pipeline.localhost (Port 32000)"
+puts "Host:              #{PipelineConfigService.public_url} (Port #{PipelineConfigService.port})"
 puts "Service Health:    #{failed.positive? ? 'ATTENTION NEEDED' : 'OPERATIONAL'}"
 puts "Queue Summary:     #{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
 

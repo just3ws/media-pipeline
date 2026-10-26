@@ -70,9 +70,10 @@ Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, 
 2. **Safe Array Execution**: Invokes `ffmpeg`, `ztranscribe`, and external utilities via direct argument arrays (`Open3.capture3(*args)`). Zero shell string interpolation or escaping failures on filenames with quotes, spaces, or symbols.
 3. **Redress via Mission Control**: Built-in web cockpit at `/jobs` to view queued, in-flight, failed, and blocked jobs. Inspect backtraces, edit metadata inline, and retry failed jobs with a single click.
 4. **OpenTelemetry Telemetry**: Emits spans and traces directly to the zdots-managed `opentelemetry-collector` on port 4318, streaming to OpenObserve (5080) and Jaeger (14318).
-5. **Zero Disk Waste**: Releases local video masters on Apple Silicon NVMe SSD once bit-for-bit mirrored to the Google Drive cloud archive.
-6. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
-7. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
+5. **Unified `$HOME/ai/media-pipeline` Storage Topology**: Operates on `/Users/mike/ai/media-pipeline`, a native local APFS directory synced bidirectionally with Google Drive Computer Backup (`My Drive/ai/media-pipeline`), eliminating macOS `CloudStorage` FileProvider (`com.apple.macl`) `Errno::EPERM` sandbox blocks in `launchd` while preserving seamless mobile and cloud intake.
+6. **Centralized Configuration (`PipelineConfigService`)**: All working directories, storage roots, companion repository paths, service ports, host URLs, and launchd daemon identifiers live in `config/pipeline_stages.yml` and resolve through `PipelineConfigService` with environment variable overrides.
+7. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
+8. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
 
 ## Unified CLI Namespace (`mp-*`)
 

@@ -2,16 +2,22 @@
 # bin/mp-service: macOS launchd service lifecycle management and diagnostics for media-pipeline
 set -euo pipefail
 
-SERVICE_NAME="com.just3ws.media-pipeline"
-PORT="32000"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+eval "$(ruby -r "$REPO_DIR/app/services/pipeline_config_service" -e '
+  puts "SERVICE_NAME=\"#{PipelineConfigService.daemons["pipeline"] || "com.just3ws.media-pipeline"}\""
+  puts "PORT=\"#{PipelineConfigService.port}\""
+  puts "BIND_HOST=\"#{PipelineConfigService.bind_host}\""
+  puts "WORKDIR=\"#{PipelineConfigService.working_directory}\""
+  puts "LOG_DIR=\"#{PipelineConfigService.state_dir}\""
+  puts "LOG_FILE=\"#{PipelineConfigService.server_log}\""
+  puts "PG_PORT=\"#{PipelineConfigService.postgres_port}\""
+  puts "OTEL_PORT=\"#{PipelineConfigService.otel_port}\""
+')"
 PLIST_SRC="$REPO_DIR/config/$SERVICE_NAME.plist"
 USER_LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
 PLIST_DEST="$USER_LAUNCH_AGENTS/$SERVICE_NAME.plist"
-LOG_DIR="$HOME/.local/state/just3ws"
-LOG_FILE="$LOG_DIR/media_pipeline_server.log"
-HEALTH_URL="http://127.0.0.1:$PORT/up"
-STATUS_URL="http://127.0.0.1:$PORT/api/status"
+HEALTH_URL="http://$BIND_HOST:$PORT/up"
+STATUS_URL="http://$BIND_HOST:$PORT/api/status"
 
 show_help() {
   cat <<EOF
@@ -253,27 +259,27 @@ run_doctor() {
   fi
 
   # 4. Working directory
-  if [[ -d "$REPO_DIR" && -f "$REPO_DIR/Gemfile" ]]; then
-    echo "[PASS] Working directory valid: $REPO_DIR"
+  if [[ -d "$WORKDIR" && -f "$WORKDIR/Gemfile" ]]; then
+    echo "[PASS] Working directory valid: $WORKDIR"
   else
-    echo "[FAIL] Working directory invalid: $REPO_DIR"
+    echo "[FAIL] Working directory invalid: $WORKDIR"
     errors=$((errors + 1))
   fi
 
   # 5. PostgreSQL connection
-  if nc -z 127.0.0.1 5432 2>/dev/null; then
-    echo "[PASS] PostgreSQL 18 reachable on port 5432"
+  if nc -z "$BIND_HOST" "$PG_PORT" 2>/dev/null; then
+    echo "[PASS] PostgreSQL 18 reachable on port $PG_PORT"
   else
-    echo "[WARN] PostgreSQL not responding on 127.0.0.1:5432"
+    echo "[WARN] PostgreSQL not responding on $BIND_HOST:$PG_PORT"
     echo "       Remedy: run 'brew services start postgresql@18'"
     warnings=$((warnings + 1))
   fi
 
   # 6. OTel Collector connection
-  if nc -z 127.0.0.1 4318 2>/dev/null; then
-    echo "[PASS] OpenTelemetry collector reachable on port 4318"
+  if nc -z "$BIND_HOST" "$OTEL_PORT" 2>/dev/null; then
+    echo "[PASS] OpenTelemetry collector reachable on port $OTEL_PORT"
   else
-    echo "[WARN] OTel collector not responding on 127.0.0.1:4318 (telemetry buffered/dropped)"
+    echo "[WARN] OTel collector not responding on $BIND_HOST:$OTEL_PORT (telemetry buffered/dropped)"
     echo "       Remedy: run 'zsvc start otel'"
     warnings=$((warnings + 1))
   fi

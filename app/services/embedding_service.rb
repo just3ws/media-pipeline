@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 class EmbeddingService
-  LOCAL_EMBED_ENDPOINT = "http://127.0.0.1:11501/v1"
-  EMBED_MODEL = "nomic-embed"
+  LOCAL_EMBED_ENDPOINT = PipelineConfigService.embed_endpoint
+  EMBED_MODEL = PipelineConfigService.embed_model
 
   class << self
     def embed(text)

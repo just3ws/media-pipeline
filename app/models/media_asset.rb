@@ -154,12 +154,10 @@ class MediaAsset < ApplicationRecord
     }
   end
 
-  LOCAL_SIDECAR_BASE = File.expand_path("~/.local/state/just3ws/sidecars")
-
   def local_sidecar_path
     slug = media_target&.slug.presence || "general"
     stem = File.basename(filename.presence || file_path.presence || "asset_#{id}", ".*")
-    File.join(LOCAL_SIDECAR_BASE, slug, "#{stem}.yml")
+    File.join(PipelineConfigService.sidecars_dir, slug, "#{stem}.yml")
   end
 
   def export_sidecar_yaml!(dest_path = nil)

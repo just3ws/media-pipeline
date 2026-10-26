@@ -3,8 +3,9 @@
 require "opentelemetry/sdk"
 require "opentelemetry/exporter/otlp"
 require "opentelemetry/instrumentation/all"
+require_relative "../../app/services/pipeline_config_service"
 
-ENV["OTEL_EXPORTER_OTLP_ENDPOINT"] ||= "http://127.0.0.1:4318"
+ENV["OTEL_EXPORTER_OTLP_ENDPOINT"] ||= PipelineConfigService.otel_endpoint
 ENV["OTEL_SERVICE_NAME"] ||= "media-pipeline"
 
 # Direct OTel logs to stderr at WARN level so CLI outputs and stdio remain pure

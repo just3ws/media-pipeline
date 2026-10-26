@@ -4,10 +4,10 @@ require "yaml"
 require "json"
 
 class LegacyMigrationService
-  VIDEO_ASSETS_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
-  TELEMETRY_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/youtube_pipeline_telemetry.json"
-  TRANSCRIPTS_DIR = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/transcripts"
-  INTAKE_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
+  VIDEO_ASSETS_PATH = PipelineConfigService.video_assets_path
+  TELEMETRY_PATH = PipelineConfigService.telemetry_path
+  TRANSCRIPTS_DIR = PipelineConfigService.transcripts_dir
+  INTAKE_BASE = PipelineConfigService.local_base
 
   def self.run
     TargetSyncService.sync

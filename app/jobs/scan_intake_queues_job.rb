@@ -4,10 +4,7 @@ require "fileutils"
 
 class ScanIntakeQueuesJob < ApplicationJob
   queue_as :default
-  limits_concurrency to: 1, key: -> { "scan_intake_queues_global" }
-
-  LOCAL_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
-  MIN_FREE_DISK_BYTES = 10.gigabytes
+  limits_concurrency to: 1, key: -> { PipelineConfigService.scan_concurrency_key }
 
   def perform
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
@@ -35,9 +32,9 @@ class ScanIntakeQueuesJob < ApplicationJob
         return 0
       end
 
-      # 4. Safety Floor: Abort scan if disk headroom is below 10 GB
-      if available_disk_space_bytes < MIN_FREE_DISK_BYTES
-        Rails.logger.warn("ScanIntakeQueuesJob: Disk headroom degraded (< 10 GB). Halting scan.")
+      # 4. Safety Floor: Abort scan if disk headroom is below configured safety floor
+      if available_disk_space_bytes < PipelineConfigService.safety_floor_bytes
+        Rails.logger.warn("ScanIntakeQueuesJob: Disk headroom degraded (< #{PipelineConfigService.safety_floor_gb} GB). Halting scan.")
         span.set_attribute("queues.disk_degraded", true)
         return 0
       end

@@ -3,8 +3,6 @@
 require "fileutils"
 
 class CloudStagingService
-  LOCAL_BASE = File.expand_path("~/ai/media-pipeline/whoistechcmty")
-
   def self.sync_candidates(limit: 1, dry_run: false)
     staged = []
     intake_pattern = File.join(PipelineConfigService.cloud_root_pattern, PipelineConfigService.channel_dir)

@@ -5,12 +5,12 @@ require "fileutils"
 require "time"
 
 class YoutubeQuotaService
-  COOLDOWN_FILE = File.expand_path("~/.local/state/just3ws/youtube_quota_cooldown.json")
+  COOLDOWN_FILE = PipelineConfigService.cooldown_state_file
 
   class << self
     def next_reset_time
       # YouTube Data API resets daily at 00:00:00 PT (Pacific Time).
-      now_pt = Time.now.in_time_zone("America/Los_Angeles")
+      now_pt = Time.now.in_time_zone(PipelineConfigService.reset_timezone)
       (now_pt + 1.day).beginning_of_day
     end
 

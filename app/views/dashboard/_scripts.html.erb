@@ -808,7 +808,7 @@
     step1: {
       title: 'Step 1: Queue Ingress Polling',
       badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Directory:</strong> <code>~/ai/media-pipeline/whoistechcmty/*/pending/</code><br><strong>Schedule:</strong> Recurring every 2 min',
+      col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Directory:</strong> <code><%= PipelineConfigService.storage["local_root"] %>/<%= PipelineConfigService.channel_dir %>/*/pending/</code><br><strong>Schedule:</strong> Recurring every 2 min',
       col2: '<strong>SLI Latency:</strong> &lt; 30 seconds<br><strong>Concurrency:</strong> FIFO Admission<br><strong>Safety:</strong> Pre-flight disk check',
       col3: '<strong>Runbook:</strong> Trigger immediate queue scan via operations button.'
     },

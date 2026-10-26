@@ -16,7 +16,7 @@ class GeolocationBackfillService
     "scmc" => { name: "Software Craftsmanship McHenry County (McHenry, IL)", lat: 42.3334, lng: -88.2762, alt: 242.0 }
   }.freeze
 
-  VIDEO_ASSETS_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
+  VIDEO_ASSETS_PATH = PipelineConfigService.video_assets_path
 
   def self.backfill!
     new.backfill!

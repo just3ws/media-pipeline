@@ -31,41 +31,42 @@ class OperationsHealthService
     end
 
     def daemon_statuses
+      daemons_cfg = PipelineConfigService.daemons
       [
         {
           name: "Media Pipeline Web & Conveyor",
-          daemon: "com.just3ws.media-pipeline",
-          port: 32000,
-          status: probe_http("http://127.0.0.1:32000/up", expected_code: 200),
-          url: "https://media-pipeline.localhost"
+          daemon: daemons_cfg["pipeline"] || "com.just3ws.media-pipeline",
+          port: PipelineConfigService.port,
+          status: probe_http("#{PipelineConfigService.internal_base_url}/up", expected_code: 200),
+          url: PipelineConfigService.public_url
         },
         {
           name: "Local LLaMA 3.1 8B Inference",
-          daemon: "com.zdots.llama-server",
-          port: 11500,
-          status: probe_http("http://127.0.0.1:11500/health", expected_code: 200),
-          url: "http://127.0.0.1:11500"
+          daemon: daemons_cfg["llm"] || "com.zdots.llama-server",
+          port: PipelineConfigService.llm_port,
+          status: probe_http(PipelineConfigService.llm_health_url, expected_code: 200),
+          url: "http://#{PipelineConfigService.bind_host}:#{PipelineConfigService.llm_port}"
         },
         {
           name: "Local Nomic 768d Vector Embeddings",
-          daemon: "com.zdots.llama-embed",
-          port: 11501,
-          status: probe_http("http://127.0.0.1:11501/health", expected_code: 200),
-          url: "http://127.0.0.1:11501"
+          daemon: daemons_cfg["embed"] || "com.zdots.llama-embed",
+          port: PipelineConfigService.embed_port,
+          status: probe_http(PipelineConfigService.embed_health_url, expected_code: 200),
+          url: "http://#{PipelineConfigService.bind_host}:#{PipelineConfigService.embed_port}"
         },
         {
           name: "PostgreSQL 18 & pgvector",
-          daemon: "homebrew.mxcl.postgresql@18",
-          port: 5432,
+          daemon: daemons_cfg["postgres"] || "homebrew.mxcl.postgresql@18",
+          port: PipelineConfigService.postgres_port,
           status: probe_postgres,
-          url: "postgresql://localhost:5432"
+          url: PipelineConfigService.postgres_url
         },
         {
           name: "OpenTelemetry OTLP Collector",
-          daemon: "otel-collector",
-          port: 4318,
-          status: probe_http("http://127.0.0.1:4318", expected_code: 404),
-          url: "http://127.0.0.1:4318"
+          daemon: daemons_cfg["otel"] || "otel-collector",
+          port: PipelineConfigService.otel_port,
+          status: probe_http(PipelineConfigService.otel_endpoint, expected_code: 404),
+          url: PipelineConfigService.otel_endpoint
         }
       ]
     end

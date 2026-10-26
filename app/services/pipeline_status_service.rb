@@ -30,8 +30,8 @@ class PipelineStatusService
     {
       service: "media-pipeline",
       timestamp: Time.current.iso8601,
-      port: 32000,
-      host: "media-pipeline.localhost",
+      port: PipelineConfigService.port,
+      host: PipelineConfigService.host,
       pipeline_config: PipelineConfigService.pipeline,
       stages: PipelineConfigService.stages,
       swimlanes: PipelineConfigService.swimlanes,
@@ -59,7 +59,7 @@ class PipelineStatusService
       },
       telemetry: {
         collector_online: otel_collector_online?,
-        endpoint: ENV.fetch("OTEL_EXPORTER_OTLP_ENDPOINT", "http://127.0.0.1:4318")
+        endpoint: PipelineConfigService.otel_endpoint
       },
       targets: targets,
       recent_events: recent_events
@@ -220,7 +220,7 @@ class PipelineStatusService
   end
 
   def self.otel_collector_online?
-    s = TCPSocket.new("127.0.0.1", 4318)
+    s = TCPSocket.new(PipelineConfigService.bind_host, PipelineConfigService.otel_port)
     s.close
     true
   rescue StandardError

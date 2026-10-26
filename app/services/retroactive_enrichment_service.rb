@@ -11,19 +11,19 @@ require "fileutils"
 # 4. Updates YouTube video title, description, and WebVTT captions
 # 5. Syncs transcript dossier and video_assets entry to just3ws.github.io
 class RetroactiveEnrichmentService
-  PROCESSED_ARCHIVE_DIR = File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty/ramblin-amblin/processed/2026-10")
-
   class << self
     def enrich_asset!(asset, client: YoutubeClient.new)
       target = asset.media_target
-      candidates = [
-        File.join(PROCESSED_ARCHIVE_DIR, asset.filename),
-        File.expand_path("~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/media-pipeline/whoistechcmty/ramblin-amblin/pending/#{asset.filename}"),
-        File.join(PipelineConfigService.local_base, "ramblin-amblin/pending/#{asset.filename}"),
-        asset.file_path
-      ].compact
-      file_path = candidates.find { |p| File.exist?(p) }
-      return unless file_path && asset.video_id.present?
+      target_slug = target&.slug || "ramblin-amblin"
+      archive_month = (asset.recorded_at || Time.current).strftime("%Y-%m")
+      candidates = PipelineConfigService.intake_roots.flat_map do |base|
+        [
+          File.join(base, target_slug, "processed", archive_month, asset.filename),
+          File.join(base, target_slug, "pending", asset.filename)
+        ]
+      end + [asset.file_path]
+      file_path = candidates.compact.find { |p| File.exist?(p) }
+      return unless (file_path || asset.transcript_text.present?) && asset.video_id.present?
 
       Rails.logger.info("[RetroactiveEnrichmentService] Enriching #{asset.filename} (#{asset.video_id})...")
 

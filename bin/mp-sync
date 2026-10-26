@@ -35,7 +35,9 @@ if verify_assets
   exit 0
 end
 
-API_URL = "http://127.0.0.1:32000/operations/sync_targets"
+require_relative "../app/services/pipeline_config_service"
+
+API_URL = "#{PipelineConfigService.internal_base_url}/operations/sync_targets"
 
 begin
   uri = URI(API_URL)

@@ -4,17 +4,74 @@
 
 pipeline:
   name: "Media Intake and Publishing Engine"
+  working_directory: "~/github.com/just3ws/media-pipeline"
+  site_root: "~/github.com/just3ws/just3ws.github.io"
   concurrency_limit: 1
   concurrency_key: "media_processing_wip_single"
+  scan_concurrency_key: "scan_intake_queues_global"
   safety_floor_gb: 10.0
   poll_interval_seconds: 120
   scan_batch_limit: 10
+  quarantine_settle_seconds: 1800
 
 storage:
   local_root: "~/ai/media-pipeline"
   cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline"
   channel_dir: "whoistechcmty"
+  staging_dir: "tmp/staging"
+  state_dir: "~/.local/state/just3ws"
+  sidecars_dir: "~/.local/state/just3ws/sidecars"
   corrupt_ledger: "~/.local/state/just3ws/media_intake_corrupt.ltsv"
+  server_log: "~/.local/state/just3ws/media_pipeline_server.log"
+  targets_config: "~/github.com/just3ws/just3ws.github.io/_data/media_intake_targets.yml"
+  video_assets_path: "~/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
+  telemetry_path: "~/github.com/just3ws/just3ws.github.io/_data/youtube_pipeline_telemetry.json"
+  transcripts_dir: "~/github.com/just3ws/just3ws.github.io/_data/transcripts"
+  credentials_paths:
+    - "~/github.com/just3ws/media-pipeline/.credentials/youtube_oauth.json"
+    - "~/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
+  drive_credentials_paths:
+    - "~/github.com/just3ws/media-pipeline/.credentials/google_drive_oauth.json"
+    - "~/github.com/just3ws/media-pipeline/.credentials/youtube_oauth.json"
+    - "~/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
+  transcription_binaries:
+    - "~/.config/zsh/bin/ztranscribe"
+    - "~/.config/zsh/recipes/yt-transcribe"
+
+network:
+  host: "media-pipeline.localhost"
+  public_url: "https://media-pipeline.localhost"
+  site_host: "www.just3ws.localhost"
+  site_url: "https://www.just3ws.localhost"
+  bind_host: "127.0.0.1"
+  port: 32000
+  internal_base_url: "http://127.0.0.1:32000"
+  llm_port: 11500
+  llm_endpoint: "http://127.0.0.1:11500/v1"
+  llm_health_url: "http://127.0.0.1:11500/health"
+  llm_model: "llama-3.1-8b"
+  embed_port: 11501
+  embed_endpoint: "http://127.0.0.1:11501/v1"
+  embed_health_url: "http://127.0.0.1:11501/health"
+  embed_model: "nomic-embed"
+  postgres_host: "localhost"
+  postgres_port: 5432
+  postgres_url: "postgresql://localhost:5432"
+  otel_port: 4318
+  otel_endpoint: "http://127.0.0.1:4318"
+  jaeger_port: 16686
+  jaeger_url: "http://127.0.0.1:16686"
+  openobserve_port: 5080
+  openobserve_url: "http://127.0.0.1:5080"
+  youtube_api_base: "https://www.googleapis.com/youtube/v3"
+  google_drive_api_base: "https://www.googleapis.com/drive/v3"
+
+daemons:
+  pipeline: "com.just3ws.media-pipeline"
+  llm: "com.zdots.llama-server"
+  embed: "com.zdots.llama-embed"
+  postgres: "homebrew.mxcl.postgresql@18"
+  otel: "otel-collector"
 
 quota:
   daily_budget: 10000

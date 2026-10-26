@@ -10,12 +10,8 @@ require "signet/oauth_2/client"
 class YoutubeClient
   class QuotaExceededError < StandardError; end
 
-  API_BASE = "https://www.googleapis.com/youtube/v3"
-  CREDENTIAL_PATHS = [
-    ENV["YT_CREDENTIALS_PATH"],
-    Rails.root.join(".credentials/youtube_oauth.json").to_s,
-    "/Users/mike/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
-  ].compact.freeze
+  API_BASE = PipelineConfigService.youtube_api_base
+  CREDENTIAL_PATHS = PipelineConfigService.credentials_paths.freeze
 
   SCOPES = [
     "https://www.googleapis.com/auth/youtube.force-ssl",

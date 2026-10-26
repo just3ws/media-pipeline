@@ -7,7 +7,7 @@ require "yaml"
 # 1. Writes structured transcript dossiers to _data/transcripts/<slug>.yml
 # 2. Appends newly published videos to _data/video_assets.yml
 class SiteSyncService
-  SITE_ROOT = File.expand_path("~/github.com/just3ws/just3ws.github.io")
+  SITE_ROOT = PipelineConfigService.site_root
 
   class << self
     def sync_asset!(asset)

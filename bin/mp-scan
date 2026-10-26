@@ -19,7 +19,9 @@ parser = OptionParser.new do |opts|
 end
 parser.parse!
 
-API_URL = "http://127.0.0.1:32000/operations/scan"
+require_relative "../app/services/pipeline_config_service"
+
+API_URL = "#{PipelineConfigService.internal_base_url}/operations/scan"
 
 begin
   uri = URI(API_URL)

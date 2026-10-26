@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaIntelligenceService
-  LOCAL_CHAT_MODEL = "llama-3.1-8b"
+  LOCAL_CHAT_MODEL = PipelineConfigService.llm_model
 
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS
     You are an intelligent technical research assistant and archivist for Mike Hall's media library and technical broadcasts.

@@ -6,14 +6,8 @@ require "uri"
 require "signet/oauth_2/client"
 
 class GoogleDriveClient
-  API_BASE = "https://www.googleapis.com/drive/v3"
-  DEFAULT_CREDENTIALS_PATHS = [
-    ENV["GOOGLE_DRIVE_CREDENTIALS_PATH"],
-    ENV["YT_CREDENTIALS_PATH"],
-    Rails.root.join(".credentials/google_drive_oauth.json").to_s,
-    Rails.root.join(".credentials/youtube_oauth.json").to_s,
-    "/Users/mike/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
-  ].compact.freeze
+  API_BASE = PipelineConfigService.google_drive_api_base
+  DEFAULT_CREDENTIALS_PATHS = PipelineConfigService.drive_credentials_paths.freeze
 
   DRIVE_SCOPES = [
     "https://www.googleapis.com/auth/drive.readonly",

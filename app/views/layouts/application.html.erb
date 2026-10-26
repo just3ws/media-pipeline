@@ -98,8 +98,8 @@
         <span style="font-size: 0.72rem; font-weight: 700; background: #1e293b; color: #34d399; padding: 0.2rem 0.55rem; border-radius: 9999px;">
           PostgreSQL <%= ActiveRecord::Base.connection.database_version.to_s.slice(0, 2) rescue "18" %>
         </span>
-        <a href="https://www.just3ws.localhost" target="_blank" rel="noopener" style="font-size: 0.78rem; font-weight: 600; color: #cbd5e1; text-decoration: none; padding: 0.2rem 0.55rem; border: 1px solid #334155; border-radius: 4px;">
-          just3ws.localhost ↗
+        <a href="<%= PipelineConfigService.site_url %>" target="_blank" rel="noopener" style="font-size: 0.78rem; font-weight: 600; color: #cbd5e1; text-decoration: none; padding: 0.2rem 0.55rem; border: 1px solid #334155; border-radius: 4px;">
+          <%= PipelineConfigService.site_host %> ↗
         </a>
       </div>
     </header>

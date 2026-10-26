@@ -8,6 +8,7 @@
 require "json"
 require "net/http"
 require "uri"
+require_relative "../app/services/pipeline_config_service"
 
 if ARGV.include?("-h") || ARGV.include?("--help")
   puts "Usage: mp swiftbar [options] or mp-swiftbar [options]"
@@ -19,10 +20,11 @@ if ARGV.include?("-h") || ARGV.include?("--help")
   exit 0
 end
 
-PIPELINE_URL = "http://127.0.0.1:32000/api/status"
-PUBLIC_HOST = "https://media-pipeline.localhost"
-JUST3WS_HOST = "https://www.just3ws.localhost"
-LOCAL_INGRESS_ROOT = File.expand_path(ENV.fetch("MEDIA_PIPELINE_ROOT", "~/ai/media-pipeline")) + "/whoistechcmty"
+INTERNAL_BASE_URL = PipelineConfigService.internal_base_url
+PIPELINE_URL = "#{INTERNAL_BASE_URL}/api/status"
+PUBLIC_HOST = PipelineConfigService.public_url
+JUST3WS_HOST = PipelineConfigService.site_url
+LOCAL_INGRESS_ROOT = PipelineConfigService.local_base
 
 def fetch_pipeline_status
   uri = URI(PIPELINE_URL)
@@ -96,7 +98,7 @@ puts "---"
 
 # Header
 puts "Media Pipeline Cockpit | href=#{PUBLIC_HOST} font=Menlo-Bold"
-puts "Host: media-pipeline.localhost (Port 32000) | size=11 color=#64748b"
+puts "Host: #{PipelineConfigService.host} (Port #{PipelineConfigService.port}) | size=11 color=#64748b"
 puts "---"
 
 # Queue Overview
@@ -106,7 +108,7 @@ puts "  In-Flight Processing: #{processing} | color=#{processing.positive? ? '#2
 puts "  Quota Blocked: #{blocked} | color=#{blocked.positive? ? '#d97706' : '#64748b'}"
 puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed/jobs"
 puts "  Processed Masters: #{processed} | color=#16a34a"
-corrupt_ledger = File.expand_path("~/.local/state/just3ws/media_intake_corrupt.ltsv")
+corrupt_ledger = PipelineConfigService.corrupt_ledger
 corrupt_count = File.exist?(corrupt_ledger) ? File.readlines(corrupt_ledger).count { |l| !l.strip.empty? } : 0
 if corrupt_count.positive?
   puts "  ⚠️ Corrupt Intake Files: #{corrupt_count} (re-upload needed) | color=#dc2626 bash=/usr/bin/open param1=-t param2=#{corrupt_ledger} terminal=false"
@@ -180,7 +182,7 @@ else
 end
 
 if telemetry["collector_online"]
-  puts "  OpenTelemetry: ONLINE (Port 4318) | color=#16a34a href=http://127.0.0.1:16686"
+  puts "  OpenTelemetry: ONLINE (Port #{PipelineConfigService.otel_port}) | color=#16a34a href=#{PipelineConfigService.jaeger_url}"
 else
   puts "  OpenTelemetry: OFFLINE | color=#ef4444"
 end
@@ -192,12 +194,12 @@ puts "---"
 
 # Operational Actions
 puts "Operations & Actions | font=Menlo-Bold size=11"
-puts "  ⚡ Process Next Candidate (FIFO) | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/scan terminal=false refresh=true"
+puts "  ⚡ Process Next Candidate (FIFO) | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=#{INTERNAL_BASE_URL}/operations/scan terminal=false refresh=true"
 
 if is_paused
-  puts "  ▶️ Resume Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/resume terminal=false refresh=true"
+  puts "  ▶️ Resume Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=#{INTERNAL_BASE_URL}/operations/resume terminal=false refresh=true"
 else
-  puts "  ⏸️ Pause Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=http://127.0.0.1:32000/operations/pause terminal=false refresh=true"
+  puts "  ⏸️ Pause Pipeline Queue | bash=/usr/bin/curl param1=-s param2=-X param3=POST param4=#{INTERNAL_BASE_URL}/operations/pause terminal=false refresh=true"
 end
 
 puts "  📂 Open Ingress Root in Finder | bash=/usr/bin/open param1=\"#{LOCAL_INGRESS_ROOT}\" terminal=false"
@@ -205,8 +207,8 @@ puts "  🩺 Operations & Process Health | href=#{PUBLIC_HOST}/admin/operations"
 puts "  📈 Ahoy Analytics Dashboard | href=#{PUBLIC_HOST}/ahoy"
 puts "  🐘 PgHero Database Performance | href=#{PUBLIC_HOST}/pghero"
 puts "  💼 Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
-puts "  Open Jaeger Traces | href=http://127.0.0.1:16686"
-puts "  Open OpenObserve Telemetry | href=http://127.0.0.1:5080"
+puts "  Open Jaeger Traces | href=#{PipelineConfigService.jaeger_url}"
+puts "  Open OpenObserve Telemetry | href=#{PipelineConfigService.openobserve_url}"
 puts "  🔄 Refresh SwiftBar Pulse | refresh=true"
 puts "---"
 

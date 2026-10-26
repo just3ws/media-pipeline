@@ -4,7 +4,7 @@ require "yaml"
 require "open-uri"
 
 class TargetSyncService
-  DEFAULT_TARGETS_PATH = "/Users/mike/github.com/just3ws/just3ws.github.io/_data/media_intake_targets.yml"
+  DEFAULT_TARGETS_PATH = PipelineConfigService.targets_config
 
   def self.sync(source = DEFAULT_TARGETS_PATH)
     raw = if source.start_with?("http://", "https://")
