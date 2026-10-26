@@ -89,7 +89,7 @@ class YoutubeQuotaService
           nil
         end
       ].compact.select do |d|
-        Dir.exist?(d)
+        Dir.exist?(d) && Dir.children(d)
       rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
         false
       end
@@ -113,7 +113,7 @@ class YoutubeQuotaService
             Dir.glob(File.join(blocked_dir, "*.blocked.json")).each { |bf| FileUtils.rm_f(bf) }
           end
         rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
-          Rails.logger.warn("[YoutubeQuotaService] Cannot inspect #{root} due to OS filesystem restrictions: #{e.class}: #{e.message}")
+          Rails.logger.debug("[YoutubeQuotaService] Skipping restricted root #{root}: #{e.class}")
         end
       end
       count

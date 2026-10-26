@@ -18,14 +18,34 @@ class CloudStagingService
       local_pending = File.join(LOCAL_BASE, target.slug, "pending")
       FileUtils.mkdir_p(local_pending) unless dry_run
 
+      unless dry_run
+        Dir.glob(File.join(cloud_pending, "*.{state.json,error.log}")).each do |sidecar|
+          FileUtils.rm_f(sidecar) rescue nil
+        end
+      end
+
       candidates = []
       Dir.glob(File.join(cloud_pending, "*.{mp4,mov,m4v,mkv}")).each do |src_path|
         fname = File.basename(src_path)
         next if IntakeQuarantineService.corrupt_reason(src_path)
 
-        # Skip if already registered in database as processed, processing, or blocked
         asset = MediaAsset.find_by(media_target: target, filename: fname)
-        next if asset && (asset.processed? || asset.processing? || asset.blocked?)
+        if asset&.processed?
+          unless dry_run
+            cloud_proc_dir = File.join(cloud_base, target.slug, "processed", Time.current.strftime("%Y-%m"))
+            FileUtils.mkdir_p(cloud_proc_dir) rescue nil
+            proc_dest = File.join(cloud_proc_dir, fname)
+            if File.exist?(proc_dest) && File.size(proc_dest) == File.size(src_path)
+              FileUtils.rm_f(src_path) rescue nil
+            else
+              FileUtils.mv(src_path, proc_dest) rescue nil
+            end
+          end
+          next
+        end
+
+        # Skip if already registered in database as processing or blocked
+        next if asset && (asset.processing? || asset.blocked?)
 
         dst_path = File.join(local_pending, fname)
         next if File.exist?(dst_path) && File.size(dst_path) == File.size(src_path)

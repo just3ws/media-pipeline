@@ -118,7 +118,7 @@ class ScanIntakeQueuesJob < ApplicationJob
             quarantined += 1
           end
         rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
-          Rails.logger.warn("[ScanIntakeQueuesJob] Access error in #{pending_dir}: #{e.class}: #{e.message}")
+          Rails.logger.debug("[ScanIntakeQueuesJob] Skipping restricted directory #{pending_dir}: #{e.class}")
         end
       end
     end
@@ -148,7 +148,7 @@ class ScanIntakeQueuesJob < ApplicationJob
             candidates << [target, video_path, file_age_timestamp(video_path)]
           end
         rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
-          Rails.logger.warn("[ScanIntakeQueuesJob] Access error in #{pending_dir}: #{e.class}: #{e.message}")
+          Rails.logger.debug("[ScanIntakeQueuesJob] Skipping restricted directory #{pending_dir}: #{e.class}")
         end
       end
     end
@@ -194,11 +194,15 @@ class ScanIntakeQueuesJob < ApplicationJob
     roots = [LOCAL_BASE]
     gdrive_pattern = File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/Media Intake/whoistechcmty")
     gdrive_match = begin
-      Dir.glob(gdrive_pattern).first
+      match = Dir.glob(gdrive_pattern).first
+      if match && Dir.exist?(match)
+        Dir.children(match)
+        match
+      end
     rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
       nil
     end
-    roots << gdrive_match if gdrive_match && (Dir.exist?(gdrive_match) rescue false)
+    roots << gdrive_match if gdrive_match
     roots
   end
 
