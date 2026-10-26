@@ -106,6 +106,7 @@ class ProcessMediaAssetJob < ApplicationJob
 
       # 4. Resolve Metadata bounds
       metadata = resolve_metadata(asset, target, sidecar_data, transcript)
+      archetype_classification = PipelineClassifierService.classify_archetype(transcript[:text], filename: asset.filename)
       asset.update!(
         title: metadata[:title],
         description: metadata[:description],
@@ -113,6 +114,11 @@ class ProcessMediaAssetJob < ApplicationJob
         privacy: metadata[:privacy],
         evergreen: metadata[:evergreen]
       )
+      asset.record_event!("metadata_resolved", details: {
+        "archetype_decision" => archetype_classification[:decision],
+        "archetype_confidence" => archetype_classification[:confidence],
+        "evergreen" => metadata[:evergreen]
+      })
       asset.record_version_snapshot(source: "stt_initial")
       asset.export_sidecar_yaml!
 
@@ -225,7 +231,8 @@ class ProcessMediaAssetJob < ApplicationJob
     asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
     Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
   rescue StandardError => e
-    if e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
+    triage = PipelineClassifierService.classify_error_triage(e.message, backtrace: e.backtrace)
+    if triage[:decision] == "upstream_quota_blocked" || e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
       YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
       asset.update(
         status: :blocked,
@@ -242,7 +249,7 @@ class ProcessMediaAssetJob < ApplicationJob
           "error" => e.message
         }))
       end
-      asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
+      asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "triage" => triage[:decision], "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
       Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
       return
     end
@@ -255,9 +262,14 @@ class ProcessMediaAssetJob < ApplicationJob
     failed_path = asset.transition_queue_dir!("failed")
     if failed_path.present? && File.exist?(failed_path)
       err_log = File.join(File.dirname(failed_path), "#{asset.filename}.error.log")
-      File.write(err_log, "Failed at: #{Time.current.iso8601}\nError: #{e.message}\n\nBacktrace:\n#{e.backtrace&.take(20)&.join("\n")}\n")
+      File.write(err_log, "Failed at: #{Time.current.iso8601}\nTriage: #{triage[:decision]} (#{(triage[:confidence] * 100).round(1)}%)\nRemediation: #{triage[:remediation]}\nError: #{e.message}\n\nBacktrace:\n#{e.backtrace&.take(20)&.join("\n")}\n")
     end
-    asset.record_event!("failed", from_status: "processing", to_status: "failed", details: { "error" => e.message })
+    asset.record_event!("failed", from_status: "processing", to_status: "failed", details: {
+      "error" => e.message,
+      "triage" => triage[:decision],
+      "confidence" => triage[:confidence],
+      "remediation" => triage[:remediation]
+    })
     raise
   ensure
     # Cleanup temporary staging copy if it was created

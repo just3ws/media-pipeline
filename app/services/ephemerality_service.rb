@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
-# EphemeralityService implements Digital Ephemerality with Sovereign Archiving
-# and Evergreen Pinning (the "anchor_gravitational_tail" policy).
+# EphemeralityService implements Digital Ephemerality with Sovereign Archiving,
+# Evergreen Pinning, and Playlist Deduplication (the "anchor_gravitational_tail" policy).
 #
 # Policy:
 # 1. When an asset uploads to an ephemerality-enabled series (e.g. ramblin-amblin),
 #    its active privacy status is set to "public" so it appears on the channel immediately.
-# 2. EphemeralityService inspects the active series playlist on YouTube.
+# 2. EphemeralityService inspects the active series playlist on YouTube and removes any
+#    duplicate playlistItem entries for the same video_id.
 # 3. Any asset marked `evergreen: true` (or `pinned: true` in sidecar metadata) is
 #    permanently exempt from rolling retirement: it remains `public` in the active
 #    series playlist without consuming a `carry_tail_count` slot, and if missing
@@ -27,7 +28,8 @@ class EphemeralityService
     def reconcile!(target, client: YoutubeClient.new, now: Time.now)
       return unless target.ephemerality_enabled? && target.playlist_id.present? && target.vault_playlist_id.present?
 
-      items = Array(client.get_playlist_items(target.playlist_id))
+      raw_items = Array(client.get_playlist_items(target.playlist_id))
+      items = deduplicate_playlist_items!(raw_items, client: client)
       evergreen_vids = evergreen_video_ids_for(target)
 
       # Ensure any local evergreen assets with a video_id that are missing from the active playlist are restored
@@ -100,6 +102,30 @@ class EphemeralityService
           end
         end
       end
+    end
+
+    def deduplicate_playlist_items!(items, client: YoutubeClient.new)
+      seen_vids = {}
+      unique_items = []
+
+      items.each do |it|
+        vid = extract_video_id(it)
+        next unless vid
+
+        if seen_vids[vid]
+          begin
+            client.delete_playlist_item(it["id"]) if it["id"].present?
+            Rails.logger.info("[EphemeralityService] Removed duplicate playlist item #{it['id']} for video #{vid}")
+          rescue StandardError => e
+            Rails.logger.warn("[EphemeralityService] Failed deleting duplicate playlist item #{it['id']}: #{e.message}")
+          end
+        else
+          seen_vids[vid] = true
+          unique_items << it
+        end
+      end
+
+      unique_items
     end
 
     def evergreen_asset?(asset)

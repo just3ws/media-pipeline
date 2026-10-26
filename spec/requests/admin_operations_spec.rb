@@ -39,6 +39,16 @@ RSpec.describe "Admin::Operations", type: :request do
     end
   end
 
+  describe "POST /admin/operations/sweep_ephemerality" do
+    it "executes ephemerality horizon and playlist deduplication sweep" do
+      allow(EphemeralitySweepJob).to receive(:perform_now).and_return(1)
+      post admin_sweep_ephemerality_path
+      expect(response).to redirect_to(admin_operations_path)
+      follow_redirect!
+      expect(flash[:notice]).to include("Ephemerality horizon and playlist deduplication sweep executed")
+    end
+  end
+
   describe "POST /admin/operations/rotate_logs" do
     it "executes log rotation and redirects" do
       post admin_rotate_logs_path

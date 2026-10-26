@@ -11,6 +11,7 @@ Rails.application.routes.draw do
     get "operations" => "operations#index"
     post "operations/stage_drive" => "operations#stage_drive", as: :stage_drive
     post "operations/sweep_corrupt" => "operations#sweep_corrupt", as: :sweep_corrupt
+    post "operations/sweep_ephemerality" => "operations#sweep_ephemerality", as: :sweep_ephemerality
     post "operations/rotate_logs" => "operations#rotate_logs", as: :rotate_logs
     post "operations/run_doctor" => "operations#run_doctor", as: :run_doctor
   end

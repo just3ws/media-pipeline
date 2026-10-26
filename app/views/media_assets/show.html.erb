@@ -274,6 +274,56 @@
         <% end %>
       </div>
 
+      <!-- Cognitive Cadence & Archetype Classifier -->
+      <% cadence = CadenceAnalyzerService.analyze_asset(@media_asset) %>
+      <% archetype = PipelineClassifierService.classify_archetype(@media_asset.transcript_text, filename: @media_asset.filename) if @media_asset.transcript_text.present? %>
+      <% if cadence %>
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.65rem;">Cognitive Cadence &amp; Lexical Profile</h2>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.75rem;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+              <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Speaking Tempo</div>
+              <div style="font-size: 1.15rem; font-weight: 800; color: #0f172a;"><%= cadence[:wpm] %> <span style="font-size: 0.75rem; font-weight: 600; color: #64748b;">WPM</span></div>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+              <div style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Spoken Volume</div>
+              <div style="font-size: 1.15rem; font-weight: 800; color: #0f172a;"><%= cadence[:word_count] %> <span style="font-size: 0.75rem; font-weight: 600; color: #64748b;">words (<%= cadence[:turn_count] %> turns)</span></div>
+            </div>
+          </div>
+          <table style="width: 100%; font-size: 0.8rem; border-collapse: collapse;">
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.35rem 0; color: #64748b; font-weight: 600;">Sentiment Tone</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: 700; color: #0f172a;"><%= cadence.dig(:sentiment, :tone).to_s.titleize %> (<%= cadence.dig(:sentiment, :polarity) %>)</td>
+            </tr>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.35rem 0; color: #64748b; font-weight: 600;">Primary Domain</td>
+              <td style="padding: 0.35rem 0; text-align: right; font-weight: 700; color: #2563eb;"><%= cadence[:top_domain].to_s.titleize %></td>
+            </tr>
+            <% if archetype %>
+              <tr>
+                <td style="padding: 0.35rem 0; color: #64748b; font-weight: 600;">Classifier Archetype</td>
+                <td style="padding: 0.35rem 0; text-align: right; font-family: monospace; font-size: 0.76rem; color: #047857; font-weight: 700;">
+                  <%= archetype[:decision] %> (<%= (archetype[:confidence] * 100).round %>%)
+                </td>
+              </tr>
+            <% end %>
+          </table>
+        </div>
+      <% end %>
+
+      <% if @media_asset.error_message.present? %>
+        <% triage = PipelineClassifierService.classify_error_triage(@media_asset.error_message, backtrace: @media_asset.error_context.to_s.split("\n")) %>
+        <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+          <h2 style="font-size: 1rem; font-weight: 800; color: #991b1b; margin-top: 0; margin-bottom: 0.5rem;">System-One Error Triage</h2>
+          <div style="font-size: 0.8rem; color: #7f1d1d; margin-bottom: 0.4rem;">
+            <strong>Classification:</strong> <code><%= triage[:decision] %></code> (<%= (triage[:confidence] * 100).round %>% confidence)
+          </div>
+          <div style="font-size: 0.78rem; color: #991b1b; line-height: 1.4;">
+            <strong>Remediation:</strong> <%= triage[:remediation] %>
+          </div>
+        </div>
+      <% end %>
+
       <!-- Publication Notes -->
       <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
         <h2 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 0; margin-bottom: 0.5rem;">Internal Notes</h2>

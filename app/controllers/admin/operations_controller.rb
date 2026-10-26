@@ -23,6 +23,11 @@ module Admin
       redirect_to admin_operations_path, notice: "Quarantine sweep completed: #{count} corrupt or zero-byte file(s) isolated."
     end
 
+    def sweep_ephemerality
+      swept = EphemeralitySweepJob.perform_now rescue 0
+      redirect_to admin_operations_path, notice: "Ephemerality horizon and playlist deduplication sweep executed across #{swept} target series."
+    end
+
     def rotate_logs
       log_path = PipelineConfigService.server_log
       if File.exist?(log_path)

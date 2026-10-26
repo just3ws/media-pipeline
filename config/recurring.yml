@@ -5,6 +5,9 @@ development:
   scan_intake_queues:
     class: ScanIntakeQueuesJob
     schedule: every 1 minute
+  ephemerality_sweep:
+    class: EphemeralitySweepJob
+    schedule: every 6 hours
   daily_database_backup:
     command: "DatabaseBackupService.perform('development')"
     schedule: every day at 3am
@@ -19,6 +22,9 @@ production:
   scan_intake_queues:
     class: ScanIntakeQueuesJob
     schedule: every 2 minutes
+  ephemerality_sweep:
+    class: EphemeralitySweepJob
+    schedule: every 6 hours
   daily_database_backup:
     command: "DatabaseBackupService.perform('production')"
     schedule: every day at 3am

@@ -65,6 +65,7 @@ class YoutubeQuotaService
 
       # 1. Unblock database MediaAsset records in blocked state
       MediaAsset.where(status: :blocked).find_each do |asset|
+        asset.restore_to_pending!
         asset.update!(status: :pending, error_message: nil)
         asset.record_event!("quota_unblocked", from_status: "blocked", to_status: "pending")
         unblocked_count += 1

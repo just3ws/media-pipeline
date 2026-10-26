@@ -124,6 +124,26 @@ RSpec.describe EphemeralityService do
     expect(evergreen_asset.youtube_playlist_id).to eq("PLseries")
   end
 
+  it "removes duplicate playlistItem entries for the same video_id during reconciliation" do
+    now = Time.now
+    playlist_items = [
+      {
+        "id" => "item_first",
+        "contentDetails" => { "videoId" => "yt_dup", "videoPublishedAt" => (now - 1.hour).iso8601 }
+      },
+      {
+        "id" => "item_second_dup",
+        "contentDetails" => { "videoId" => "yt_dup", "videoPublishedAt" => (now - 1.hour).iso8601 }
+      }
+    ]
+
+    allow(client).to receive(:get_playlist_items).with("PLseries").and_return(playlist_items)
+    expect(client).to receive(:delete_playlist_item).with("item_second_dup")
+    expect(client).to receive(:set_video_privacy).with("yt_dup", "public").once
+
+    described_class.reconcile!(target, client: client, now: now)
+  end
+
   it "skips reconciliation if target has ephemerality disabled" do
     target.update!(ephemerality_enabled: false)
     expect(client).not_to receive(:get_playlist_items)

@@ -48,6 +48,7 @@
         <%= button_to "⏸️ Pause Queue", "/operations/pause", method: :post, style: "background: #f59e0b; color: #ffffff; border: none; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
       <% end %>
       <%= button_to "🧹 Sweep Corrupt Files", admin_sweep_corrupt_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
+      <%= button_to "⏳ Sweep Ephemerality & Playlists", admin_sweep_ephemerality_path, method: :post, style: "background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;" %>
       <%= button_to "🗜️ Rotate Active Log", admin_rotate_logs_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
       <%= button_to "🩺 Run Service Doctor", admin_run_doctor_path, method: :post, style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 0.95rem; border-radius: 6px; font-weight: 600; font-size: 0.82rem; cursor: pointer;" %>
     </div>
