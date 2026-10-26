@@ -4,6 +4,7 @@ require "fileutils"
 
 class ScanIntakeQueuesJob < ApplicationJob
   queue_as :default
+  limits_concurrency to: 1, key: -> { "scan_intake_queues_global" }
 
   LOCAL_BASE = File.expand_path("~/.local/var/media_intake/whoistechcmty")
   MIN_FREE_DISK_BYTES = 10.gigabytes

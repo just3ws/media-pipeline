@@ -34,6 +34,16 @@ class ProcessMediaAssetJob < ApplicationJob
       return
     end
 
+    # Duplicate Record Guard: if another asset record for the same target and file was already processed
+    duplicate = MediaAsset.where(media_target_id: asset.media_target_id, filename: asset.filename)
+                          .where.not(id: asset.id)
+                          .find_by(status: [:processed, :processing])
+    if duplicate
+      Rails.logger.info("ProcessMediaAssetJob: Asset #{asset.id} is duplicate of #{duplicate.id} (#{asset.filename}). Cancelling.")
+      asset.destroy
+      return
+    end
+
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("media.process_asset", attributes: {
       "asset.id" => asset.id,
