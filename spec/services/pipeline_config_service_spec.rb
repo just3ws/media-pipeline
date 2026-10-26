@@ -63,6 +63,25 @@ RSpec.describe PipelineConfigService do
       expect(described_class.postgres_port).to eq(5432)
       expect(described_class.otel_port).to eq(4318)
     end
+
+    it "provides configurable dehum forensic audio restoration paths" do
+      expect(described_class.dehum_root).to end_with("dehum")
+      expect(described_class.dehum_archive_dir).to end_with("ai/dehum")
+      expect(described_class.dehum_binaries.first).to end_with("fix_video.sh")
+    end
+
+    it "validates NIST SP 800-53 CM configuration constraints and path anchoring" do
+      expect(described_class.validate!).to be(true)
+      expect(described_class.safe_anchored_path?("/")).to be(false)
+      expect(described_class.safe_anchored_path?("/etc")).to be(false)
+      expect(described_class.safe_anchored_path?(File.expand_path("~"))).to be(false)
+      expect(described_class.safe_anchored_path?(File.expand_path("~/ai/media-pipeline"))).to be(true)
+
+      report = described_class.audit_report
+      expect(report[:valid]).to be(true)
+      expect(report[:controls]).to include("CM-2", "CM-6", "CM-8")
+      expect(report.dig(:effective, :port, :value)).to eq(32_000)
+    end
   end
 
   describe ".stage" do

@@ -264,15 +264,15 @@
     "semantic_hash": ""
   },
   "app/jobs/process_media_asset_job.rb": {
-    "mtime": 1793032161.3287787,
-    "seen": 1793032997.114358,
-    "ast_hash": "7b033d92490474b343f790f3be169b06",
+    "mtime": 1793033663.3716898,
+    "seen": 1793035122.1266031,
+    "ast_hash": "044e29c25784e225c61e0cd4a4a79bec",
     "semantic_hash": ""
   },
   "app/jobs/scan_intake_queues_job.rb": {
-    "mtime": 1793032123.2612681,
-    "seen": 1793032997.114358,
-    "ast_hash": "4371a555b841fb8ea2b958918ba856e0",
+    "mtime": 1793033577.3273728,
+    "seen": 1793035122.1266031,
+    "ast_hash": "69928c783ebd3c94afd05db8bb8d72f3",
     "semantic_hash": ""
   },
   "app/jobs/validate_sync_state_job.rb": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "app/models/media_asset.rb": {
-    "mtime": 1793020401.6937084,
-    "seen": 1793022047.953526,
-    "ast_hash": "454131851f673bc0929fb00a9f16b7f5",
+    "mtime": 1793033569.630015,
+    "seen": 1793035122.126606,
+    "ast_hash": "b1736422cd29fcef33ae06bb156d296c",
     "semantic_hash": ""
   },
   "app/models/media_asset_chunk.rb": {
@@ -348,9 +348,9 @@
     "semantic_hash": ""
   },
   "app/services/embedding_service.rb": {
-    "mtime": 1793020600.727634,
-    "seen": 1793022047.9535282,
-    "ast_hash": "6afaa46d370285c12ba00ec8160d84dd",
+    "mtime": 1793033751.4577568,
+    "seen": 1793035122.1266098,
+    "ast_hash": "f64eb9aafe0a62be88167409d26ffe82",
     "semantic_hash": ""
   },
   "app/services/ephemerality_service.rb": {
@@ -360,33 +360,33 @@
     "semantic_hash": ""
   },
   "app/services/geolocation_backfill_service.rb": {
-    "mtime": 1792998634.2313213,
-    "seen": 1793022047.9535291,
-    "ast_hash": "3dda9ec715fac04f15bc3d5f798b1b91",
+    "mtime": 1793033766.10355,
+    "seen": 1793035122.126611,
+    "ast_hash": "11df33f1f38f8b839260ed83c2545035",
     "semantic_hash": ""
   },
   "app/services/google_drive_client.rb": {
-    "mtime": 1793032212.038861,
-    "seen": 1793032997.114367,
-    "ast_hash": "b66839ff0c9b8469f74e96cd8126a364",
+    "mtime": 1793033760.318822,
+    "seen": 1793035122.126612,
+    "ast_hash": "458c1873c338d78c1c684a9b9a4f57a4",
     "semantic_hash": ""
   },
   "app/services/intake_quarantine_service.rb": {
-    "mtime": 1792968131.936605,
-    "seen": 1793022047.9535291,
-    "ast_hash": "95988ef270f3ddcce33bf8fe4619b697",
+    "mtime": 1793033747.8895667,
+    "seen": 1793035122.126612,
+    "ast_hash": "017f137c1dd908ae369c4e1e4adc8702",
     "semantic_hash": ""
   },
   "app/services/legacy_migration_service.rb": {
-    "mtime": 1793032226.4440935,
-    "seen": 1793032997.114368,
-    "ast_hash": "c9cf8d7cdbd349bb3e6417fb130b9c41",
+    "mtime": 1793033761.7829273,
+    "seen": 1793035122.126612,
+    "ast_hash": "6d97aa4b0c9a772c45aad7f819ec7278",
     "semantic_hash": ""
   },
   "app/services/media_intelligence_service.rb": {
-    "mtime": 1793020735.4009802,
-    "seen": 1793022047.95353,
-    "ast_hash": "bdef2ce89709343cbbcca9cad312c9db",
+    "mtime": 1793033753.5347593,
+    "seen": 1793035122.126613,
+    "ast_hash": "0949a82b80a549ab040d310425a4369e",
     "semantic_hash": ""
   },
   "app/services/media_search_service.rb": {
@@ -396,27 +396,27 @@
     "semantic_hash": ""
   },
   "app/services/pipeline_config_service.rb": {
-    "mtime": 1793032060.2226946,
-    "seen": 1793032997.11437,
-    "ast_hash": "5c73995482c4ee2bba1dd93f445f1403",
+    "mtime": 1793034869.204895,
+    "seen": 1793035122.126614,
+    "ast_hash": "c5a87f65905704ebd48ab0aabccf4cea",
     "semantic_hash": ""
   },
   "app/services/pipeline_status_service.rb": {
-    "mtime": 1792927054.022517,
-    "seen": 1793022047.9535308,
-    "ast_hash": "fc2505f14c85b6b9b4d41480a9dd6c68",
+    "mtime": 1793033745.3823595,
+    "seen": 1793035122.126615,
+    "ast_hash": "bd6d230081b45b24164034b400ab918d",
     "semantic_hash": ""
   },
   "app/services/retroactive_enrichment_service.rb": {
-    "mtime": 1793032239.4626987,
-    "seen": 1793032997.114371,
-    "ast_hash": "331bd4ccc268a3f093bc23c185622c27",
+    "mtime": 1793034717.2645237,
+    "seen": 1793035122.126615,
+    "ast_hash": "f8985275532928e5be39caf6ac1ceba1",
     "semantic_hash": ""
   },
   "app/services/site_sync_service.rb": {
-    "mtime": 1792999022.969165,
-    "seen": 1793022047.953532,
-    "ast_hash": "947e11327591bace32921838dde0dbff",
+    "mtime": 1793033755.2405329,
+    "seen": 1793035122.126615,
+    "ast_hash": "c57e1591dcc2c965534cbde7b0e78110",
     "semantic_hash": ""
   },
   "app/services/sound_above_curriculum_service.rb": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "app/services/target_sync_service.rb": {
-    "mtime": 1792872029.8421845,
-    "seen": 1793022047.953533,
-    "ast_hash": "e2e19b12b233d5bd3d527d3554942d93",
+    "mtime": 1793033756.8956783,
+    "seen": 1793035122.1266172,
+    "ast_hash": "9a47608abadc682fa9a8522f81a615e9",
     "semantic_hash": ""
   },
   "app/services/transcript_chunker_service.rb": {
@@ -456,15 +456,15 @@
     "semantic_hash": ""
   },
   "app/services/youtube_client.rb": {
-    "mtime": 1793020407.3624759,
-    "seen": 1793022047.953534,
-    "ast_hash": "6727be970a85a68bcc4fe0010b64ce1a",
+    "mtime": 1793033758.6552732,
+    "seen": 1793035122.1266189,
+    "ast_hash": "a9fe0e97a9e5f1ebc40a3e028aee5e88",
     "semantic_hash": ""
   },
   "app/services/youtube_quota_service.rb": {
-    "mtime": 1793032180.2769144,
-    "seen": 1793032997.1143749,
-    "ast_hash": "878314b7a870ae7258ebe1d33a24d9c3",
+    "mtime": 1793033749.6717215,
+    "seen": 1793035122.1266189,
+    "ast_hash": "77a2d1f4e6b94b49ff0e9b76300d6df8",
     "semantic_hash": ""
   },
   "app/views/pwa/service-worker.js": {
@@ -510,15 +510,15 @@
     "semantic_hash": ""
   },
   "bin/mcp_server.rb": {
-    "mtime": 1793023722.422759,
-    "seen": 1793023884.478957,
-    "ast_hash": "d780d5c82fdd244dd6b438ce8678b043",
+    "mtime": 1793033880.1549344,
+    "seen": 1793035122.126623,
+    "ast_hash": "d5b5184a7f896f21b2c21e769fcf386f",
     "semantic_hash": ""
   },
   "bin/media-pipeline-swiftbar": {
-    "mtime": 1793032249.7883346,
-    "seen": 1793032997.1143801,
-    "ast_hash": "5b772ad09eb5d86bc32c796e011cf3cd",
+    "mtime": 1793033870.092823,
+    "seen": 1793035122.126623,
+    "ast_hash": "d2f949e32f6b44ecdf923d1029b93746",
     "semantic_hash": ""
   },
   "bin/mp": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "bin/mp-mcp": {
-    "mtime": 1793023722.422759,
-    "seen": 1793023884.478963,
-    "ast_hash": "d780d5c82fdd244dd6b438ce8678b043",
+    "mtime": 1793033880.1549344,
+    "seen": 1793035122.126627,
+    "ast_hash": "d5b5184a7f896f21b2c21e769fcf386f",
     "semantic_hash": ""
   },
   "bin/mp-metadata": {
@@ -576,39 +576,39 @@
     "semantic_hash": ""
   },
   "bin/mp-scan": {
-    "mtime": 1792849025.6874325,
-    "seen": 1793022047.953541,
-    "ast_hash": "4d2667b31877dae739610b4d30010110",
+    "mtime": 1793033875.737948,
+    "seen": 1793035122.1266282,
+    "ast_hash": "c67a3655ee895b5b3c1388062293d464",
     "semantic_hash": ""
   },
   "bin/mp-service": {
-    "mtime": 1792958022.3359878,
-    "seen": 1793022047.953542,
-    "ast_hash": "677ce8be33f14f9e6dd47d0efbbf21e5",
+    "mtime": 1793034040.151734,
+    "seen": 1793035122.1266282,
+    "ast_hash": "de8bb6b7d34e4c58a8759bdc5ce0bfb1",
     "semantic_hash": ""
   },
   "bin/mp-status": {
-    "mtime": 1792875662.8064945,
-    "seen": 1793022047.953542,
-    "ast_hash": "3217a93682c229d6f2ef0254f78d9ff9",
+    "mtime": 1793033873.9430935,
+    "seen": 1793035122.126629,
+    "ast_hash": "da55aeba013012b8319d450bafa8696d",
     "semantic_hash": ""
   },
   "bin/mp-svc": {
-    "mtime": 1792958022.3359878,
-    "seen": 1793022047.953543,
-    "ast_hash": "677ce8be33f14f9e6dd47d0efbbf21e5",
+    "mtime": 1793034040.151734,
+    "seen": 1793035122.126629,
+    "ast_hash": "de8bb6b7d34e4c58a8759bdc5ce0bfb1",
     "semantic_hash": ""
   },
   "bin/mp-swiftbar": {
-    "mtime": 1793032249.7883346,
-    "seen": 1793032997.1143858,
-    "ast_hash": "5b772ad09eb5d86bc32c796e011cf3cd",
+    "mtime": 1793033870.092823,
+    "seen": 1793035122.1266298,
+    "ast_hash": "d2f949e32f6b44ecdf923d1029b93746",
     "semantic_hash": ""
   },
   "bin/mp-sync": {
-    "mtime": 1792897863.1747663,
-    "seen": 1793022047.953543,
-    "ast_hash": "769d5f3fa5dc51ca162e845aa4ea35ea",
+    "mtime": 1793033877.6353633,
+    "seen": 1793035122.1266298,
+    "ast_hash": "4a5b85f95eddc203fc67a98ccd7b69d3",
     "semantic_hash": ""
   },
   "bin/mp-verify": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "config/initializers/00_ruby_llm.rb": {
-    "mtime": 1792847998.5010195,
-    "seen": 1793022047.953548,
-    "ast_hash": "8e9ece1b66e675e1df958f7dfdc9d92f",
+    "mtime": 1793033769.30205,
+    "seen": 1793035122.126637,
+    "ast_hash": "5d43e16da922ed8abfc7e8ec17ca810f",
     "semantic_hash": ""
   },
   "config/initializers/ahoy.rb": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "config/initializers/opentelemetry.rb": {
-    "mtime": 1792896133.3054445,
-    "seen": 1793022047.953551,
-    "ast_hash": "2b0a2da665c6645aac96b1886985caf6",
+    "mtime": 1793033771.4074144,
+    "seen": 1793035122.126642,
+    "ast_hash": "80bab4015fc85072fadbdc3028c71489",
     "semantic_hash": ""
   },
   "config/initializers/solid_queue_otel.rb": {
@@ -1014,9 +1014,9 @@
     "semantic_hash": ""
   },
   "spec/services/pipeline_config_service_spec.rb": {
-    "mtime": 1793032339.902548,
-    "seen": 1793032997.11442,
-    "ast_hash": "1f9dd911e565b9549249f678d0d1e0f7",
+    "mtime": 1793034538.7621534,
+    "seen": 1793035122.126664,
+    "ast_hash": "a8463899142c57c56c9f92f8dd33d033",
     "semantic_hash": ""
   },
   "spec/services/retroactive_enrichment_service_spec.rb": {
@@ -1164,9 +1164,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1792874444.1277602,
-    "seen": 1793022047.953575,
-    "ast_hash": "34f0560a3afefcab667dacd4fb52b8fd",
+    "mtime": 1793034488.959356,
+    "seen": 1793035122.126676,
+    "ast_hash": "40e4b9665eee9d39e5238e7516459b64",
     "semantic_hash": ""
   },
   "config/bundler-audit.yml": {
@@ -1200,9 +1200,9 @@
     "semantic_hash": ""
   },
   "config/pipeline_stages.yml": {
-    "mtime": 1793032043.608785,
-    "seen": 1793032997.114435,
-    "ast_hash": "538a7c2db1add114ec38e10a85897057",
+    "mtime": 1793034867.3999715,
+    "seen": 1793035122.126679,
+    "ast_hash": "6e8f2228306ca41a44bf195f6fe7f47d",
     "semantic_hash": ""
   },
   "config/queue.yml": {
@@ -1584,15 +1584,15 @@
     "semantic_hash": ""
   },
   "app/controllers/admin/operations_controller.rb": {
-    "mtime": 1793026085.516474,
-    "seen": 1793026328.3533928,
-    "ast_hash": "6d3e9fa869c5de0235e300b17d615dbf",
+    "mtime": 1793034602.3026097,
+    "seen": 1793035122.126584,
+    "ast_hash": "48d09df254a09cf1565add7922db0473",
     "semantic_hash": ""
   },
   "app/services/operations_health_service.rb": {
-    "mtime": 1793022199.298351,
-    "seen": 1793022382.491605,
-    "ast_hash": "2b7295b6bf8474060f919b3f0d9776e1",
+    "mtime": 1793033741.7904801,
+    "seen": 1793035122.126614,
+    "ast_hash": "4e3cc08775bbbb9d2ccf60de551ca852",
     "semantic_hash": ""
   },
   "spec/requests/admin_operations_spec.rb": {
@@ -1614,9 +1614,9 @@
     "semantic_hash": ""
   },
   "app/services/cloud_staging_service.rb": {
-    "mtime": 1793032203.0891843,
-    "seen": 1793032997.1143649,
-    "ast_hash": "817aacdaee33919d31b6c0c15dd4a197",
+    "mtime": 1793033767.2845008,
+    "seen": 1793035122.1266088,
+    "ast_hash": "092a491d1c74c0421a2f2e4fbfb1842d",
     "semantic_hash": ""
   },
   "bin/mp-sync-drive": {

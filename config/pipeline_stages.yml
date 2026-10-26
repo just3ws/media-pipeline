@@ -37,6 +37,10 @@ storage:
   transcription_binaries:
     - "~/.config/zsh/bin/ztranscribe"
     - "~/.config/zsh/recipes/yt-transcribe"
+  dehum_root: "~/github.com/just3ws/dehum"
+  dehum_archive_dir: "~/ai/dehum"
+  dehum_binaries:
+    - "~/github.com/just3ws/dehum/fix_video.sh"
 
 network:
   host: "media-pipeline.localhost"

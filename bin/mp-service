@@ -258,11 +258,18 @@ run_doctor() {
     echo "[PASS] No recent CloudStorage permission errors in service log"
   fi
 
-  # 4. Working directory
+  # 4. Working directory & NIST CM Configuration Validation
   if [[ -d "$WORKDIR" && -f "$WORKDIR/Gemfile" ]]; then
     echo "[PASS] Working directory valid: $WORKDIR"
   else
     echo "[FAIL] Working directory invalid: $WORKDIR"
+    errors=$((errors + 1))
+  fi
+
+  if ruby -r "$REPO_DIR/app/services/pipeline_config_service" -e "PipelineConfigService.validate!" >/dev/null 2>&1; then
+    echo "[PASS] NIST CM configuration schema & path anchoring valid"
+  else
+    echo "[FAIL] NIST CM configuration validation failed"
     errors=$((errors + 1))
   fi
 

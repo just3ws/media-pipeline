@@ -199,6 +199,22 @@ class PipelineConfigService
       Array(storage["transcription_binaries"]).map { |p| File.expand_path(p) }
     end
 
+    def dehum_root
+      File.expand_path(env_val("DEHUM_ROOT") || storage["dehum_root"] || "~/github.com/just3ws/dehum")
+    end
+
+    def dehum_archive_dir
+      File.expand_path(env_val("DEHUM_ARCHIVE_DIR") || storage["dehum_archive_dir"] || "~/ai/dehum")
+    end
+
+    def dehum_binaries
+      Array(storage["dehum_binaries"] || [File.join(dehum_root, "fix_video.sh")]).map { |p| File.expand_path(p) }
+    end
+
+    def dehum_binary
+      dehum_binaries.find { |p| File.exist?(p) && File.executable?(p) }
+    end
+
     def host
       env_val("MEDIA_PIPELINE_HOST") || network["host"] || "media-pipeline.localhost"
     end
@@ -293,6 +309,109 @@ class PipelineConfigService
 
     def google_drive_api_base
       network["google_drive_api_base"] || "https://www.googleapis.com/drive/v3"
+    end
+
+    # NIST SP 800-53 (CM-2, CM-3, CM-6, CM-7) & SP 800-128 Configuration Validation:
+    # Verifies baseline schema integrity, path anchoring (preventing unanchored root/HOME deletions),
+    # loopback network containment, unprivileged port ranges, and concurrency/disk safety bounds.
+    def validate!
+      errors = []
+
+      # 1. CM-6 Path Containment & Anchor Validation
+      anchored_paths = {
+        "pipeline.working_directory" => working_directory,
+        "pipeline.site_root" => site_root,
+        "storage.local_root" => local_root,
+        "storage.local_base" => local_base,
+        "storage.state_dir" => state_dir,
+        "storage.sidecars_dir" => sidecars_dir,
+        "storage.corrupt_ledger" => corrupt_ledger,
+        "storage.server_log" => server_log,
+        "storage.dehum_root" => dehum_root,
+        "storage.dehum_archive_dir" => dehum_archive_dir
+      }
+
+      anchored_paths.each do |key, resolved_path|
+        unless safe_anchored_path?(resolved_path)
+          errors << "Unsafe or unanchored path for #{key}: #{resolved_path.inspect}"
+        end
+      end
+
+      # 2. CM-6 & CM-7 Network Loopback & Unprivileged Port Range Validation
+      allowed_bind_hosts = %w[127.0.0.1 localhost ::1]
+      unless allowed_bind_hosts.include?(bind_host)
+        errors << "network.bind_host must be a loopback address (#{allowed_bind_hosts.join(', ')}), got: #{bind_host.inspect}"
+      end
+
+      ports = {
+        "network.port" => port,
+        "network.llm_port" => llm_port,
+        "network.embed_port" => embed_port,
+        "network.postgres_port" => postgres_port,
+        "network.otel_port" => otel_port
+      }
+
+      ports.each do |key, p|
+        unless p.is_a?(Integer) && p.between?(1024, 65_535)
+          errors << "#{key} must be an unprivileged TCP port in 1024..65535, got: #{p.inspect}"
+        end
+      end
+
+      # 3. CM-6 Resource & Concurrency Invariants
+      unless concurrency_limit.is_a?(Integer) && concurrency_limit.between?(1, 2)
+        errors << "pipeline.concurrency_limit must be between 1 and 2, got: #{concurrency_limit.inspect}"
+      end
+
+      unless safety_floor_gb.to_f >= 5.0
+        errors << "pipeline.safety_floor_gb must be >= 5.0 GB, got: #{safety_floor_gb.inspect}"
+      end
+
+      unless daily_budget.is_a?(Integer) && daily_budget.positive?
+        errors << "quota.daily_budget must be a positive integer, got: #{daily_budget.inspect}"
+      end
+
+      if errors.any?
+        raise ArgumentError, "NIST CM Configuration Validation Failed:\n  - #{errors.join("\n  - ")}"
+      end
+
+      true
+    end
+
+    def safe_anchored_path?(resolved_path)
+      return false if resolved_path.nil?
+
+      clean = resolved_path.to_s.strip
+      return false if clean.empty? || !clean.start_with?("/")
+
+      home = File.expand_path("~")
+      forbidden_exact = ["/", "/System", "/etc", "/usr", "/bin", "/sbin", "/var", "/tmp", home]
+      return false if forbidden_exact.include?(clean.chomp("/"))
+
+      # Must be anchored under $HOME/ or /tmp/ or /var/folders/ (macOS test tmpdirs)
+      clean.start_with?("#{home}/", "/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/")
+    end
+
+    # NIST CM-8 Effective Configuration & Provenance Inventory
+    def audit_report
+      {
+        valid: (validate! rescue false),
+        controls: %w[CM-2 CM-3 CM-6 CM-7 CM-8],
+        effective: {
+          working_directory: { value: working_directory, source: env_val("MEDIA_PIPELINE_WORKDIR") ? "env" : "baseline_yaml" },
+          site_root: { value: site_root, source: env_val("JUST3WS_SITE_ROOT") ? "env" : "baseline_yaml" },
+          local_root: { value: local_root, source: env_val("MEDIA_PIPELINE_ROOT") ? "env" : "baseline_yaml" },
+          cloud_root_pattern: { value: cloud_root_pattern, source: env_val("MEDIA_PIPELINE_CLOUD_ROOT") ? "env" : "baseline_yaml" },
+          state_dir: { value: state_dir, source: env_val("MEDIA_PIPELINE_STATE_DIR") ? "env" : "baseline_yaml" },
+          dehum_root: { value: dehum_root, source: env_val("DEHUM_ROOT") ? "env" : "baseline_yaml" },
+          dehum_archive_dir: { value: dehum_archive_dir, source: env_val("DEHUM_ARCHIVE_DIR") ? "env" : "baseline_yaml" },
+          bind_host: { value: bind_host, source: env_val("BIND_HOST") ? "env" : "baseline_yaml" },
+          port: { value: port, source: env_val("PORT") ? "env" : "baseline_yaml" },
+          llm_port: { value: llm_port, source: env_val("LLM_PORT") ? "env" : "baseline_yaml" },
+          embed_port: { value: embed_port, source: env_val("EMBED_PORT") ? "env" : "baseline_yaml" },
+          postgres_port: { value: postgres_port, source: env_val("PGPORT") ? "env" : "baseline_yaml" },
+          otel_port: { value: otel_port, source: env_val("OTEL_PORT") ? "env" : "baseline_yaml" }
+        }
+      }
     end
 
     def load_config
