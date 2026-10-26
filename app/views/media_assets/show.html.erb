@@ -10,13 +10,18 @@
 
   <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
     <div>
-      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
         <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0;">
           <%= @media_asset.title.presence || @media_asset.filename %>
         </h1>
         <span style="display: inline-block; padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.8rem; font-weight: 700; background: <%= @media_asset.status == "processed" ? "#dcfce7; color: #166534;" : (@media_asset.status == "failed" ? "#fee2e2; color: #991b1b;" : (@media_asset.status == "blocked" ? "#fef3c7; color: #92400e;" : (@media_asset.status == "processing" ? "#dbeafe; color: #1e40af;" : "#f1f5f9; color: #334155;"))) %>">
           <%= @media_asset.status.upcase %>
         </span>
+        <% if @media_asset.evergreen? %>
+          <span style="display: inline-block; padding: 0.25rem 0.65rem; border-radius: 4px; font-size: 0.8rem; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;" title="Exempt from rolling-horizon ephemerality; remains permanently public in the active series playlist.">
+            🌲 EVERGREEN PINNED
+          </span>
+        <% end %>
       </div>
       <p style="color: #475569; margin: 0; font-size: 0.9rem; font-family: monospace;">
         File: <%= @media_asset.filename %> | Series: <%= @media_asset.media_target&.series_name %> (<%= @media_asset.media_target&.slug %>)
@@ -91,6 +96,18 @@
               <%= @media_asset.privacy.presence || "Unlisted" %>
             </div>
           </div>
+          <div>
+            <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b;">Ephemerality Policy</div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: <%= @media_asset.evergreen? ? "#047857" : "#334155" %>;">
+              <% if @media_asset.evergreen? %>
+                🌲 Evergreen (Permanent Public)
+              <% elsif @media_asset.media_target&.ephemerality_enabled? %>
+                ⏳ Rolling 3-Day Window
+              <% else %>
+                Standard Series Retention
+              <% end %>
+            </div>
+          </div>
         </div>
 
         <!-- Remote Visibility Toggles & Operations Toolbar -->
@@ -100,7 +117,7 @@
               <span style="font-size: 0.8rem; font-weight: 700; color: #475569;">Visibility State:</span>
               <span style="font-size: 0.75rem; color: #64748b; margin-left: 0.25rem;">(Changes update local record and sync to YouTube)</span>
             </div>
-            <div style="display: flex; gap: 0.4rem; align-items: center;">
+            <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
               <% current_p = (@media_asset.privacy.presence || "unlisted").downcase %>
               <% %w[public unlisted private].each do |p_opt| %>
                 <% is_current = (current_p == p_opt) %>
@@ -111,6 +128,29 @@
                   <% case p_opt when "public" %>🌍 Public<% when "unlisted" %>🔗 Unlisted<% when "private" %>🔒 Private<% end %>
                   <%= is_current ? "✓" : "" %>
                 <% end %>
+              <% end %>
+            </div>
+          </div>
+
+          <!-- Evergreen Exemption & Pinning Toggle -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 6px; background: <%= @media_asset.evergreen? ? "#ecfdf5" : "#f8fafc" %>; border: 1px solid <%= @media_asset.evergreen? ? "#a7f3d0" : "#e2e8f0" %>; margin-bottom: 0.75rem;">
+            <div>
+              <div style="font-size: 0.8rem; font-weight: 700; color: <%= @media_asset.evergreen? ? "#065f46" : "#334155" %>;">
+                🌲 Evergreen Pinning (Ephemerality Exemption)
+              </div>
+              <div style="font-size: 0.73rem; color: <%= @media_asset.evergreen? ? "#047857" : "#64748b" %>;">
+                <% if @media_asset.evergreen? %>
+                  Pinned: this video stays permanently <strong>Public</strong> in the active series playlist without consuming a 2-video rolling window slot.
+                <% else %>
+                  Pinning as Evergreen keeps this video permanently <strong>Public</strong> in the active playlist so <code>EphemeralityService</code> never demotes it to the private vault.
+                <% end %>
+              </div>
+            </div>
+            <div>
+              <%= button_to toggle_evergreen_media_asset_path(@media_asset, evergreen: !@media_asset.evergreen?),
+                            method: :post,
+                            style: "padding: 0.4rem 0.8rem; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #{@media_asset.evergreen? ? '#059669' : '#cbd5e1'}; background: #{@media_asset.evergreen? ? '#059669' : '#ffffff'}; color: #{@media_asset.evergreen? ? '#ffffff' : '#0f172a'};" do %>
+                <%= @media_asset.evergreen? ? "🌲 Evergreen Pinned ✓ (Click to Unpin)" : "🌲 Pin as Evergreen" %>
               <% end %>
             </div>
           </div>

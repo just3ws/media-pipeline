@@ -57,5 +57,12 @@ RSpec.describe SiteSyncService do
     expect(entry["title"]).to eq("Ramblin' & Amblin' (2026-10-22): Test Spoken Hook")
     youtube_platform = entry["platforms"].find { |p| p["platform"] == "youtube" }
     expect(youtube_platform["asset_id"]).to eq("test_vid_123")
+    expect(entry["evergreen"]).to be_nil
+
+    asset.update!(evergreen: true)
+    described_class.sync_asset!(asset)
+    updated_data = YAML.safe_load_file(video_assets_path)
+    updated_entry = updated_data["items"].find { |a| a["id"] == slug }
+    expect(updated_entry["evergreen"]).to be(true)
   end
 end

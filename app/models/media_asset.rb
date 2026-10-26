@@ -89,6 +89,7 @@ class MediaAsset < ApplicationRecord
   scope :in_flight, -> { where(status: :processing) }
   scope :completed, -> { where(status: :processed) }
   scope :errored, -> { where(status: :failed) }
+  scope :evergreen, -> { where(evergreen: true) }
 
   def sync_to_youtube!(client: YoutubeClient.new)
     return false unless video_id.present?
@@ -112,6 +113,30 @@ class MediaAsset < ApplicationRecord
     export_sidecar_yaml! if file_path.present?
     SiteSyncService.sync_asset!(self)
     sync_to_youtube! if sync_remote && video_id.present?
+  end
+
+  def toggle_evergreen!(new_evergreen = !evergreen, sync_remote: true, client: YoutubeClient.new)
+    target_bool = ActiveModel::Type::Boolean.new.cast(new_evergreen)
+    attrs = { evergreen: target_bool }
+    attrs[:privacy] = "public" if target_bool
+
+    update!(attrs)
+    record_event!(
+      target_bool ? "marked_evergreen" : "unmarked_evergreen",
+      details: { "evergreen" => target_bool, "privacy" => privacy }
+    )
+    export_sidecar_yaml! if file_path.present?
+    SiteSyncService.sync_asset!(self)
+
+    if sync_remote && video_id.present?
+      if target_bool
+        sync_to_youtube!(client: client)
+        if media_target&.playlist_id.present?
+          sync_playlist_to_youtube!(target_playlist_id: media_target.playlist_id, client: client)
+        end
+      end
+    end
+    target_bool
   end
 
   def sync_captions_to_youtube!(client: YoutubeClient.new)
@@ -174,6 +199,7 @@ class MediaAsset < ApplicationRecord
       "description" => description,
       "tags" => tags,
       "privacy" => privacy,
+      "evergreen" => evergreen,
       "social_copy" => social_copy,
       "publication_notes" => publication_notes,
       "lessons_learned" => lessons_learned,
@@ -236,6 +262,7 @@ class MediaAsset < ApplicationRecord
       "title" => title,
       "series" => media_target&.series_name,
       "target_slug" => media_target&.slug,
+      "evergreen" => evergreen,
       "lessons_learned" => lessons_learned,
       "publication_notes" => publication_notes,
       "published_at" => published_at&.iso8601
@@ -274,6 +301,7 @@ class MediaAsset < ApplicationRecord
       saved_change_to_tags? ||
       saved_change_to_social_copy? ||
       saved_change_to_lessons_learned? ||
-      saved_change_to_privacy?
+      saved_change_to_privacy? ||
+      saved_change_to_evergreen?
   end
 end

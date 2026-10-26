@@ -110,7 +110,8 @@ class ProcessMediaAssetJob < ApplicationJob
         title: metadata[:title],
         description: metadata[:description],
         tags: metadata[:tags],
-        privacy: metadata[:privacy]
+        privacy: metadata[:privacy],
+        evergreen: metadata[:evergreen]
       )
       asset.record_version_snapshot(source: "stt_initial")
       asset.export_sidecar_yaml!
@@ -381,19 +382,21 @@ class ProcessMediaAssetJob < ApplicationJob
              (Array(sidecar[:tags]) + Array(target.tags)).uniq.map(&:to_s).take(20)
     end
 
-    # 3. Privacy Resolution
+    # 3. Evergreen & Privacy Resolution
     # DB pre-flight override > Sidecar override > Ephemerality > Target default
+    is_evergreen = asset.evergreen? || sidecar[:evergreen] == true || sidecar[:pinned] == true
+
     privacy = if asset.privacy.present?
                 asset.privacy
     elsif sidecar[:privacy].present?
                 sidecar[:privacy]
-    elsif target.ephemerality_enabled?
+    elsif is_evergreen || target.ephemerality_enabled?
                 "public"
     else
                 target.default_privacy || "unlisted"
     end
 
-    { title: title, description: clean_desc, tags: tags, privacy: privacy }
+    { title: title, description: clean_desc, tags: tags, privacy: privacy, evergreen: is_evergreen }
   end
 
   def quota_in_cooldown?

@@ -22,6 +22,7 @@ class PipelineStatusService
         status: a.status,
         target: a.media_target&.slug,
         video_id: a.video_id,
+        evergreen: a.evergreen?,
         error: a.error_message,
         updated_at: a.updated_at.iso8601
       }
@@ -116,6 +117,7 @@ class PipelineStatusService
         video_id: a.video_id,
         youtube_url: a.video_id.present? ? "https://www.youtube.com/watch?v=#{a.video_id}" : nil,
         playlist_id: a.youtube_playlist_id || a.media_target&.playlist_id,
+        evergreen: a.evergreen?,
         duration_seconds: a.duration_seconds,
         duration_formatted: format_duration(a.duration_seconds),
         has_captions: a.transcript_vtt.present?,

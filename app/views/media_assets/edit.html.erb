@@ -113,7 +113,18 @@
         <%= f.label :privacy, "YouTube Privacy", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
         <%= f.select :privacy, [["Unlisted", "unlisted"], ["Public", "public"], ["Private", "private"]], {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
         <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.3rem;">
-          Ephemerality policy rolls older public videos to sovereign archive playlist as private.
+          Ephemerality policy rolls older unpinned public videos to sovereign archive playlist as private.
+        </div>
+      </div>
+    </div>
+
+    <!-- Evergreen Exemption Checkbox -->
+    <div style="margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: 6px; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: flex-start; gap: 0.65rem;">
+      <%= f.check_box :evergreen, style: "margin-top: 0.2rem; width: 1rem; height: 1rem; accent-color: #059669;" %>
+      <div>
+        <%= f.label :evergreen, "🌲 Pin as Evergreen (Exempt from Rolling-Horizon Ephemerality)", style: "display: block; font-size: 0.88rem; font-weight: 700; color: #065f46; cursor: pointer;" %>
+        <div style="font-size: 0.76rem; color: #047857; margin-top: 0.15rem;">
+          When checked, this video stays permanently <strong>Public</strong> in the active series playlist (<code>PLNtb969T2-l0</code>) and is never demoted to the private sovereign vault by <code>EphemeralityService</code>.
         </div>
       </div>
     </div>

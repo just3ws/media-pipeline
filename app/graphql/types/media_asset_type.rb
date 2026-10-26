@@ -14,6 +14,7 @@ module Types
     field :description, String, null: true
     field :tags, [String], null: true
     field :privacy, String, null: true
+    field :evergreen, Boolean, null: false, description: "Whether the asset is pinned as evergreen and exempt from rolling-horizon ephemerality"
     field :video_id, String, null: true
     field :youtube_playlist_id, String, null: true
     field :error_message, String, null: true

@@ -178,6 +178,38 @@ RSpec.describe "MediaAssets", type: :request do
     end
   end
 
+  describe "POST /media_assets/:id/toggle_evergreen" do
+    it "pins an asset as evergreen, sets privacy to public, and syncs to YouTube and target playlist" do
+      asset.update!(privacy: "private", evergreen: false)
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "public" })).and_return({ "id" => "yt_123456" })
+      expect(client_double).to receive(:add_playlist_item).with("PLTest123", "yt_123456").and_return({ "id" => "pli_evergreen" })
+
+      post toggle_evergreen_media_asset_path(asset), params: { evergreen: "true" }
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("pinned as EVERGREEN")
+      expect(response.body).to include("EVERGREEN PINNED")
+
+      asset.reload
+      expect(asset.evergreen).to be(true)
+      expect(asset.privacy).to eq("public")
+    end
+
+    it "unpins an evergreen asset when toggled off" do
+      asset.update!(privacy: "public", evergreen: true)
+
+      post toggle_evergreen_media_asset_path(asset), params: { evergreen: "false" }
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("unpinned from Evergreen status")
+
+      asset.reload
+      expect(asset.evergreen).to be(false)
+    end
+  end
+
   describe "POST /media_assets/:id/sync_captions" do
     it "uploads WebVTT captions to YouTube" do
       asset.update!(transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSpoken content")

@@ -85,6 +85,11 @@ class SiteSyncService
         existing["title"] = clean_title
         existing["description"] = clean_desc
         existing["tags"] = clean_tags
+        if asset.respond_to?(:evergreen?) && asset.evergreen?
+          existing["evergreen"] = true
+        else
+          existing.delete("evergreen")
+        end
         (existing["platforms"] || []).each do |p|
           if p["platform"] == "youtube" && p["asset_id"] == asset.video_id
             p["title_on_platform"] = clean_title
@@ -117,6 +122,7 @@ class SiteSyncService
             { "time" => "00:00", "title" => "Introduction & Context" }
           ]
         }
+        asset_entry["evergreen"] = true if asset.respond_to?(:evergreen?) && asset.evergreen?
         items << asset_entry
         Rails.logger.info("[SiteSyncService] Registered new asset in _data/video_assets.yml: #{slug}")
       end

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:show, :edit, :update, :propagate, :verify_sync, :set_privacy, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
 
   def index
     @scope = MediaAsset.includes(:media_target).order(updated_at: :desc)
@@ -117,6 +117,23 @@ class MediaAssetsController < ApplicationController
     end
   end
 
+  def toggle_evergreen
+    target_state = params.key?(:evergreen) ? ActiveModel::Type::Boolean.new.cast(params[:evergreen]) : !@media_asset.evergreen?
+
+    begin
+      @media_asset.toggle_evergreen!(target_state, sync_remote: true)
+      if target_state
+        redirect_to media_asset_path(@media_asset), notice: "Asset ##{@media_asset.id} pinned as EVERGREEN (stays permanently public in the active series playlist and exempt from rolling horizon retirement)."
+      else
+        redirect_to media_asset_path(@media_asset), notice: "Asset ##{@media_asset.id} unpinned from Evergreen status (returned to standard rolling-horizon ephemerality)."
+      end
+    rescue YoutubeClient::QuotaExceededError => e
+      redirect_to media_asset_path(@media_asset), alert: "Evergreen status updated locally, but YouTube quota exceeded: #{e.message}"
+    rescue StandardError => e
+      redirect_to media_asset_path(@media_asset), alert: "Failed to sync Evergreen status to YouTube: #{e.message}"
+    end
+  end
+
   def sync_captions
     if @media_asset.video_id.blank?
       redirect_to media_asset_path(@media_asset), alert: "Cannot sync captions: video has not been uploaded to YouTube."
@@ -190,6 +207,7 @@ class MediaAssetsController < ApplicationController
       :title,
       :description,
       :privacy,
+      :evergreen,
       :media_target_id,
       :social_copy,
       :publication_notes,
@@ -202,6 +220,7 @@ class MediaAssetsController < ApplicationController
       p[:tags] = p[:tags_list].split(",").map(&:strip).reject(&:blank?)
       p.delete(:tags_list)
     end
+    p[:privacy] = "public" if ActiveModel::Type::Boolean.new.cast(p[:evergreen])
     p
   end
 

@@ -45,7 +45,8 @@ when "show"
   puts "YouTube URL:    #{asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : 'N/A'}"
   puts "Playlist:       #{asset.youtube_playlist_id || target&.playlist_id || 'None'}"
   puts "Privacy:        #{asset.privacy || target&.default_privacy || 'unlisted'}"
-  puts "Local Sidecar:  #{File.join(MediaAsset::LOCAL_SIDECAR_BASE, target&.slug || 'general', "#{File.basename(asset.filename.to_s, '.*')}.yml")}"
+  puts "Evergreen:      #{asset.evergreen? ? 'YES (Pinned Public - Exempt from Rolling Horizon)' : 'No (Standard Rolling Horizon)'}"
+  puts "Local Sidecar:  #{asset.local_sidecar_path}"
   puts "--------------------------------------------------------------------------"
   puts "TITLE (length: #{asset.title.to_s.length}/100):"
   puts "  #{asset.title}"
@@ -74,6 +75,11 @@ when "set"
     opts.on("-d", "--description DESC", "Set video description") { |d| options[:description] = d }
     opts.on("--tags TAGS", "Set comma-separated tags") { |t| options[:tags] = t.split(",").map(&:strip).reject(&:blank?) }
     opts.on("-p", "--privacy PRIVACY", "Set privacy (public, unlisted, private)") { |p| options[:privacy] = p }
+    opts.on("--evergreen", "Pin video as evergreen (permanently public in series playlist)") do
+      options[:evergreen] = true
+      options[:privacy] ||= "public"
+    end
+    opts.on("--no-evergreen", "Unpin video from evergreen status") { options[:evergreen] = false }
     opts.on("--push", "Immediately push updates to YouTube without re-uploading") { options[:push] = true }
   end
   parser.parse!(ARGV)
@@ -95,7 +101,10 @@ when "set"
     else
       puts "Pushing updates to YouTube (video #{asset.video_id})..."
       asset.sync_to_youtube!
-      puts "Successfully updated title, description, and tags on YouTube!"
+      if asset.evergreen? && asset.media_target&.playlist_id.present?
+        asset.sync_playlist_to_youtube!(target_playlist_id: asset.media_target.playlist_id)
+      end
+      puts "Successfully updated title, description, tags, and visibility on YouTube!"
     end
   end
 
@@ -157,8 +166,7 @@ when "edit"
   end
 
   asset = find_asset(id)
-  target = asset.media_target
-  sidecar_path = File.join(MediaAsset::LOCAL_SIDECAR_BASE, target&.slug || "general", "#{File.basename(asset.filename.to_s, '.*')}.yml")
+  sidecar_path = asset.local_sidecar_path
   asset.export_sidecar_yaml! unless File.exist?(sidecar_path)
 
   editor = ENV["EDITOR"] || "nvim"
@@ -166,11 +174,13 @@ when "edit"
 
   if File.exist?(sidecar_path)
     data = YAML.safe_load(File.read(sidecar_path)) rescue {}
+    evergreen_val = data.key?("evergreen") ? ActiveModel::Type::Boolean.new.cast(data["evergreen"]) : asset.evergreen?
     asset.update!(
       title: data["title"] || asset.title,
       description: data["description"] || asset.description,
       tags: data["tags"] || asset.tags,
-      privacy: data["privacy"] || asset.privacy
+      privacy: evergreen_val ? "public" : (data["privacy"] || asset.privacy),
+      evergreen: evergreen_val
     )
     SiteSyncService.sync_asset!(asset)
     puts "Updated asset ##{asset.id} from edited sidecar."

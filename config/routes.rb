@@ -25,6 +25,7 @@ Rails.application.routes.draw do
       post :propagate
       post :verify_sync
       post :set_privacy
+      post :toggle_evergreen
       post :sync_captions
       post :sync_playlist
       post :refresh_stats

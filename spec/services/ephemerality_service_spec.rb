@@ -49,6 +49,81 @@ RSpec.describe EphemeralityService do
     described_class.reconcile!(target, client: client)
   end
 
+  it "exempts evergreen assets from retirement without consuming a carry_tail_count slot" do
+    now = Time.now
+    evergreen_asset = MediaAsset.create!(
+      media_target: target,
+      filename: "VID_ancient_pinned.mp4",
+      video_id: "yt_evergreen",
+      status: "processed",
+      evergreen: true,
+      privacy: "public"
+    )
+    old_unpinned_asset = MediaAsset.create!(
+      media_target: target,
+      filename: "VID_old_unpinned.mp4",
+      video_id: "yt_old",
+      status: "processed",
+      evergreen: false,
+      privacy: "public"
+    )
+
+    playlist_items = [
+      {
+        "id" => "item_new1",
+        "contentDetails" => { "videoId" => "yt_new1", "videoPublishedAt" => (now - 1.hour).iso8601 }
+      },
+      {
+        "id" => "item_new2",
+        "contentDetails" => { "videoId" => "yt_new2", "videoPublishedAt" => (now - 2.hours).iso8601 }
+      },
+      {
+        "id" => "item_old",
+        "contentDetails" => { "videoId" => "yt_old", "videoPublishedAt" => (now - 6.days).iso8601 }
+      },
+      {
+        "id" => "item_evergreen",
+        "contentDetails" => { "videoId" => "yt_evergreen", "videoPublishedAt" => (now - 30.days).iso8601 }
+      }
+    ]
+
+    allow(client).to receive(:get_playlist_items).with("PLseries").and_return(playlist_items)
+
+    # Newest 2 stay public AND evergreen stays public (3 total active, 1 retired)
+    expect(client).to receive(:set_video_privacy).with("yt_new1", "public")
+    expect(client).to receive(:set_video_privacy).with("yt_new2", "public")
+    expect(client).to receive(:set_video_privacy).with("yt_evergreen", "public")
+    expect(client).not_to receive(:delete_playlist_item).with("item_evergreen")
+
+    expect(client).to receive(:add_playlist_item).with("PLvault", "yt_old")
+    expect(client).to receive(:delete_playlist_item).with("item_old")
+    expect(client).to receive(:set_video_privacy).with("yt_old", "private")
+
+    described_class.reconcile!(target, client: client, now: now)
+
+    expect(evergreen_asset.reload.privacy).to eq("public")
+    expect(old_unpinned_asset.reload.privacy).to eq("private")
+  end
+
+  it "restores an evergreen asset to the active playlist if it was previously retired" do
+    evergreen_asset = MediaAsset.create!(
+      media_target: target,
+      filename: "VID_restored_evergreen.mp4",
+      video_id: "yt_restored",
+      status: "processed",
+      evergreen: true,
+      privacy: "private"
+    )
+
+    allow(client).to receive(:get_playlist_items).with("PLseries").and_return([])
+    expect(client).to receive(:add_playlist_item).with("PLseries", "yt_restored")
+    expect(client).to receive(:set_video_privacy).with("yt_restored", "public")
+
+    described_class.reconcile!(target, client: client)
+    expect(evergreen_asset.reload.privacy).to eq("public")
+    expect(evergreen_asset.youtube_playlist_id).to eq("PLseries")
+  end
+
   it "skips reconciliation if target has ephemerality disabled" do
     target.update!(ephemerality_enabled: false)
     expect(client).not_to receive(:get_playlist_items)
