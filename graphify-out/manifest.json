@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "app/services/youtube_quota_service.rb": {
-    "mtime": 1792943066.1431737,
-    "seen": 1793022047.953534,
-    "ast_hash": "cb0b029fbdc64541f650cba5f0fc0c48",
+    "mtime": 1793022859.207435,
+    "seen": 1793023007.2246249,
+    "ast_hash": "b0dde9edbc45365a000e4f8064120de7",
     "semantic_hash": ""
   },
   "app/views/pwa/service-worker.js": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "bin/media-pipeline-swiftbar": {
-    "mtime": 1792957901.8767543,
-    "seen": 1793022047.953538,
-    "ast_hash": "5a55673bcaa558ac777957d3fe55c173",
+    "mtime": 1793022845.3354375,
+    "seen": 1793023007.224629,
+    "ast_hash": "56bdb7845033b17cf229944065b12799",
     "semantic_hash": ""
   },
   "bin/mp": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "bin/mp-swiftbar": {
-    "mtime": 1792957901.8767543,
-    "seen": 1793022047.953543,
-    "ast_hash": "5a55673bcaa558ac777957d3fe55c173",
+    "mtime": 1793022845.3354375,
+    "seen": 1793023007.2246358,
+    "ast_hash": "56bdb7845033b17cf229944065b12799",
     "semantic_hash": ""
   },
   "bin/mp-sync": {
@@ -1212,9 +1212,9 @@
     "semantic_hash": ""
   },
   "config/recurring.yml": {
-    "mtime": 1793000650.7016885,
-    "seen": 1793022047.953578,
-    "ast_hash": "baebb2063b6f06cf5316a4c875e21a0a",
+    "mtime": 1793022837.4157603,
+    "seen": 1793023007.224681,
+    "ast_hash": "95de481b7689f560038fe2da1063eb81",
     "semantic_hash": ""
   },
   "config/storage.yml": {
@@ -1599,6 +1599,18 @@
     "mtime": 1793022300.185482,
     "seen": 1793022382.491648,
     "ast_hash": "8c52cee612c52c69761806f928776507",
+    "semantic_hash": ""
+  },
+  "app/jobs/maintenance_vacuum_job.rb": {
+    "mtime": 1793022788.369092,
+    "seen": 1793023007.224608,
+    "ast_hash": "02ce233d23cbad10390b93328ba3306b",
+    "semantic_hash": ""
+  },
+  "spec/jobs/maintenance_vacuum_job_spec.rb": {
+    "mtime": 1793022814.8014708,
+    "seen": 1793023007.224659,
+    "ast_hash": "4a0304476d84a6cf9c0334470ec25991",
     "semantic_hash": ""
   }
 }
