@@ -948,9 +948,9 @@
     "semantic_hash": ""
   },
   "spec/requests/dashboard_spec.rb": {
-    "mtime": 1792903884.8601801,
-    "seen": 1793022047.953562,
-    "ast_hash": "e7e1abdf2b7c630934d2851b5c08212c",
+    "mtime": 1793024623.4187727,
+    "seen": 1793024812.6078598,
+    "ast_hash": "249d7328ca8383a38af0cd40bc78fcf9",
     "semantic_hash": ""
   },
   "spec/requests/graphql_spec.rb": {
@@ -1488,9 +1488,9 @@
     "semantic_hash": ""
   },
   "docs/feature-migration-matrix.md": {
-    "mtime": 1793023614.8207588,
-    "seen": 1793023884.4790359,
-    "ast_hash": "73f101aa62b1c8a793ab4a0bff1c6a39",
+    "mtime": 1793024719.241548,
+    "seen": 1793024812.607904,
+    "ast_hash": "eca37f4a95aa6a5c5744334072e29330",
     "semantic_hash": ""
   },
   "docs/openapi.yaml": {
