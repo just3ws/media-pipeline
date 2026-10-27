@@ -806,88 +806,109 @@
   // =========================================================================
   var bpmnSteps = {
     step1: {
-      title: 'Step 1: Queue Ingress Polling',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Directory:</strong> <code><%= PipelineConfigService.storage["local_root"] %>/<%= PipelineConfigService.channel_dir %>/*/pending/</code><br><strong>Schedule:</strong> Recurring every 2 min',
-      col2: '<strong>SLI Latency:</strong> &lt; 30 seconds<br><strong>Concurrency:</strong> FIFO Admission<br><strong>Safety:</strong> Pre-flight disk check',
-      col3: '<strong>Runbook:</strong> Trigger immediate queue scan via operations button.'
+      title: 'Step 1: Staged Airlock & Source Inventory',
+      badge: 'Quota-Free',
+      col1: '<strong>Service Task:</strong> <code>PipelineInventoryService</code><br><strong>Location:</strong> <code>staged/</code> on NVMe &amp; Google Drive<br><strong>Operation:</strong> Source audit &amp; collision detection',
+      col2: '<strong>SLI Latency:</strong> Immediate filesystem visibility<br><strong>Classification:</strong> UNSEEN, IN_PIPELINE, COLLISION<br><strong>Quota Spend:</strong> 0 units',
+      col3: '<strong>Runbook:</strong> Run <code>bin/mp-inventory check &lt;DIR&gt;</code> to audit or <code>bin/mp-inventory stage &lt;FILE&gt;</code> to promote.'
     },
     step2: {
-      title: 'Step 2: Stability & Completeness Verification',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>file_stable?</code> check<br><strong>Watch Target:</strong> Ingress file size<br><strong>Duration:</strong> Size constant &gt; 15s',
-      col2: '<strong>SLI Latency:</strong> 15 seconds<br><strong>Safety:</strong> Prevents half-written file reads<br><strong>Storage:</strong> Read-only check',
-      col3: '<strong>Runbook:</strong> Ensure external uploads finish before worker moves file.'
+      title: 'Step 2: Container Readability & Corruption Preflight',
+      badge: 'Integrity Gate',
+      col1: '<strong>Service Task:</strong> <code>IntakeQuarantineService.corrupt_reason</code><br><strong>Tool:</strong> <code>ffprobe</code> container analyzer<br><strong>Scope:</strong> Moov atom, duration, audio/video streams',
+      col2: '<strong>SLI Latency:</strong> &lt; 2.5 seconds per master<br><strong>Safety:</strong> Quarantines corrupt files to <code>corrupt/</code><br><strong>Alert:</strong> Desktop osascript notification',
+      col3: '<strong>Runbook:</strong> Repair or re-upload file, then execute <code>bin/mp-inventory retry &lt;FILE&gt;</code>.'
     },
     step3: {
-      title: 'Step 3: Atomic Lock & Concurrency Ceiling',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>limits_concurrency</code><br><strong>Key:</strong> <code>media_processing_wip_single</code><br><strong>Queue:</strong> <code>media_processing</code> (1 thread)',
-      col2: '<strong>Invariant:</strong> Exactly 1 video active<br><strong>Safety Floor:</strong> 10 GB disk headroom<br><strong>State:</strong> Move to processing/',
-      col3: '<strong>Runbook:</strong> Verify Solid Queue threads configured to 1 in config/queue.yml.'
+      title: 'Step 3: Pending Ingress Detection & Poller',
+      badge: 'FIFO Ingress',
+      col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Target:</strong> <code>pending/</code> directories across target series<br><strong>Interval:</strong> Periodic 120s / manual SSE stream',
+      col2: '<strong>Stability SLO:</strong> File size constant &gt; 15s<br><strong>Order:</strong> Oldest arrival order by mtime<br><strong>Admission:</strong> Creates pending <code>MediaAsset</code> record',
+      col3: '<strong>Runbook:</strong> Click 🔄 Scan Ingress Queues on /admin/operations or run <code>bin/mp-scan</code>.'
     },
     step4: {
-      title: 'Step 4: FFmpeg Stream Chunking & Audio Extraction',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>ExtractAudioService</code><br><strong>Format:</strong> 16kHz 16-bit Mono WAV<br><strong>Scratch:</strong> <code>tmp/scratch/</code>',
-      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.05<br><strong>Resource:</strong> CPU bounded<br><strong>Safety:</strong> Chunked stream via IO.copy_stream',
-      col3: '<strong>Runbook:</strong> Ensure ffmpeg binary available on system PATH.'
+      title: 'Step 4: Admission Gate & Concurrency Semaphore',
+      badge: 'Lock & Headroom',
+      col1: '<strong>Service Task:</strong> <code>SolidQueue Concurrency Semaphore</code><br><strong>Key:</strong> <code>media_processing_wip_single</code><br><strong>Queue:</strong> <code>media_processing</code> (1 worker slot)',
+      col2: '<strong>Preflight:</strong> Free disk headroom &gt;= 10.0 GB<br><strong>Transition:</strong> <code>pending -&gt; processing</code><br><strong>Invariant:</strong> Exactly 1 master enriching',
+      col3: '<strong>Runbook:</strong> Check /jobs or /admin/operations to verify worker concurrency.'
     },
     step5: {
-      title: 'Step 5: Whisper Speech-to-Text Transcription',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>ztranscribe</code> / Whisper Metal<br><strong>Model:</strong> Large-v3 Apple Silicon<br><strong>Artifacts:</strong> .vtt, .txt, .json sidecars',
-      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.15<br><strong>Hardware:</strong> Metal GPU accelerated<br><strong>Accuracy:</strong> Domain vocab injected',
-      col3: '<strong>Runbook:</strong> Inspect speech transcription logs in server output.'
+      title: 'Step 5: Partitioned Local Working Staging',
+      badge: 'Partitioned NVMe',
+      col1: '<strong>Service Task:</strong> <code>EnrichMediaAssetJob#stage_master!</code><br><strong>Local Target:</strong> <code>tmp/staging/enrich/&lt;id&gt;/</code><br><strong>Mechanism:</strong> APFS user-space chunk streamer',
+      col2: '<strong>WIP Footprint:</strong> Exactly 1 local video in enrich lane<br><strong>Safety:</strong> Preserves original cloud master<br><strong>APFS Invariant:</strong> Zero deadlocks',
+      col3: '<strong>Runbook:</strong> If local disk is starved, worker safely defers until headroom clears.'
     },
     step6: {
-      title: 'Step 6: Metadata & Dossier Harmonization',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>MetadataCuratorService</code><br><strong>YAML Sidecar:</strong> <code>&lt;filename&gt;.yml</code><br><strong>Rules:</strong> Kent Beck design &amp; zero em dashes',
-      col2: '<strong>Checks:</strong> Title &lt;= 100, Description &lt;= 5000<br><strong>Storage:</strong> Sidecar synced to disk<br><strong>AASM:</strong> Staged for YouTube',
-      col3: '<strong>Runbook:</strong> Correct any length violations in Episode Studio.'
+      title: 'Step 6: Ephemeral Audio DSP & Waveform Extraction',
+      badge: 'Zero Disk Waste',
+      col1: '<strong>Service Task:</strong> <code>ExtractAudioService</code><br><strong>Format:</strong> 16kHz 16-bit Mono WAV<br><strong>Scratch:</strong> Ephemeral <code>tmp/scratch/</code>',
+      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.05<br><strong>Resource:</strong> Multi-threaded FFmpeg binary<br><strong>Cleanup:</strong> Immediately purged after STT',
+      col3: '<strong>Runbook:</strong> Verify ffmpeg binary on system PATH via <code>bin/mp-service doctor</code>.'
     },
     step7: {
-      title: 'Step 7: YouTube Resumable Upload (API v3)',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>YoutubeClient#upload_video</code><br><strong>Protocol:</strong> Resumable chunked PUT<br><strong>Quota:</strong> 1,600 units deducted',
-      col2: '<strong>SLI Latency:</strong> &gt; 25 Mbps network stream<br><strong>Quota Floor:</strong> Halts if quota exhausted<br><strong>Cooldown:</strong> Resumes 02:00 CT',
-      col3: '<strong>Runbook:</strong> If quota blocked, asset pauses safely in blocked/ status.'
+      title: 'Step 7: Neural Speech-to-Text (Apple Metal Whisper)',
+      badge: 'GPU Accelerated',
+      col1: '<strong>Service Task:</strong> <code>ztranscribe</code> / Whisper Metal<br><strong>Model:</strong> Large-v3 Apple Silicon Neural Engine<br><strong>Artifacts:</strong> <code>.vtt</code>, <code>.txt</code>, <code>.json</code> sidecars',
+      col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.15<br><strong>Domain Vocab:</strong> SCMC &amp; technical terms injected<br><strong>Quota Spend:</strong> 0 units (runs during cooldown)',
+      col3: '<strong>Runbook:</strong> Inspect speech transcription progress in live telemetry stream.'
     },
     step8: {
-      title: 'Step 8: Playlist Indexing & Target Association',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>YoutubeClient#insert_playlist_item</code><br><strong>Target:</strong> Target playlist ID<br><strong>Quota:</strong> 50 units deducted',
-      col2: '<strong>Integrity:</strong> Linked to canonical target<br><strong>Visibility:</strong> Unlisted or Public<br><strong>Verification:</strong> Playlist item confirmed',
-      col3: '<strong>Runbook:</strong> Confirm playlist ID exists in Google Cloud YouTube Studio.'
+      title: 'Step 8: Metadata Synthesis & Kent Beck Standards',
+      badge: 'Kent Beck Design',
+      col1: '<strong>Service Task:</strong> <code>MediaMetadataService</code><br><strong>Inputs:</strong> Spoken transcript + YAML sidecar<br><strong>Constraints:</strong> Title &lt;= 100, Description &lt;= 5000',
+      col2: '<strong>Style Standard:</strong> Strict zero em dash compliance<br><strong>Snapshots:</strong> <code>media_asset_versions</code> recorded<br><strong>Evergreen:</strong> Evaluates series rules &amp; flags',
+      col3: '<strong>Runbook:</strong> Correct any length violations in Episode Studio or /media_assets/:id/edit.'
     },
     step9: {
-      title: 'Step 9: WebVTT Caption Parity Upload',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>YoutubeClient#upload_captions</code><br><strong>Language:</strong> English (en)<br><strong>File:</strong> Verified .vtt transcript',
-      col2: '<strong>Accessibility:</strong> Full captions parity<br><strong>Sync State:</strong> Captions verified<br><strong>Quota:</strong> 400 units deducted',
-      col3: '<strong>Runbook:</strong> Inspect transcript editor in Media Assets detail.'
+      title: 'Step 9: Cognitive Cadence & Archetype Classification',
+      badge: 'System-One Triage',
+      col1: '<strong>Service Task:</strong> <code>PipelineClassifierService</code> &amp; <code>CadenceAnalyzerService</code><br><strong>Archetypes:</strong> 4 classes (field notes, errata, rewatch, demos)<br><strong>Cadence:</strong> Exact WPM against 142 baseline',
+      col2: '<strong>Sentiment:</strong> 4 polarities (optimistic, reflective, friction, pragmatic)<br><strong>Domain Focus:</strong> Craftsmanship, systems, AI cognition<br><strong>Self-Healing:</strong> Automated exception triage',
+      col3: '<strong>Runbook:</strong> View live cadence scores on asset details page.'
     },
     step10: {
-      title: 'Step 10: PostgreSQL Database Persistence',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>MediaAsset#update!</code><br><strong>Adapter:</strong> PostgreSQL 18<br><strong>Snapshots:</strong> <code>media_asset_versions</code>',
-      col2: '<strong>Transactions:</strong> Multi-db queue isolated<br><strong>Ahoy:</strong> Event and visit logged<br><strong>Status:</strong> Marked processed',
-      col3: '<strong>Runbook:</strong> Check PgHero at /pghero for connection metrics.'
+      title: 'Step 10: Vector Chunking & Cloud Buffer Promotion',
+      badge: 'Zero Local Bytes',
+      col1: '<strong>Service Task:</strong> <code>MediaAssetChunk</code> &amp; <code>EnrichMediaAssetJob</code><br><strong>pgvector:</strong> 768-dim Nomics embeddings<br><strong>Cloud Move:</strong> <code>pending/ -&gt; enriched/</code> (Drive rename)',
+      col2: '<strong>Local Footprint:</strong> 0 local bytes retained on SSD<br><strong>State Transition:</strong> <code>processing -&gt; enriched</code><br><strong>Buffer Size:</strong> Unbounded cloud queue',
+      col3: '<strong>Runbook:</strong> Enriched assets automatically await quota dispatch in FIFO order.'
     },
     step11: {
-      title: 'Step 11: Google Drive Cloud Mirroring',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>CloudArchiveService</code><br><strong>Destination:</strong> Google Drive processed/YYYY-MM/<br><strong>Parity:</strong> Byte-for-byte bitstream check',
-      col2: '<strong>Preservation:</strong> Master file preserved in cloud<br><strong>Safety:</strong> Mirrored before local eviction<br><strong>Storage:</strong> Remote cold storage',
-      col3: '<strong>Runbook:</strong> Confirm Google Drive client sync status.'
+      title: 'Step 11: Autonomous Dispatch Supervisor',
+      badge: 'Supervised Trigger',
+      col1: '<strong>Service Task:</strong> <code>PublishDispatchJob</code><br><strong>Triggers:</strong> Post-enrichment, post-publish, recurring 15m<br><strong>Candidate:</strong> Oldest <code>publish_ready</code> asset',
+      col2: '<strong>Order:</strong> <code>recorded_at ASC, created_at ASC</code><br><strong>In-Flight Check:</strong> Ensures 0 active publish jobs<br><strong>Manual Trigger:</strong> Publish Next Enriched button',
+      col3: '<strong>Runbook:</strong> Inspect dispatch state in Operations Health or trigger via /admin/operations.'
     },
     step12: {
-      title: 'Step 12: Scratch Purge & Zero Local Disk Waste',
-      badge: 'Active',
-      col1: '<strong>Service Task:</strong> <code>ensure</code> cleanup block<br><strong>Target:</strong> <code>tmp/staging/</code> &amp; <code>tmp/scratch/</code><br><strong>Policy:</strong> Zero disk waste',
-      col2: '<strong>Footprint:</strong> 0 local bytes retained on SSD<br><strong>Receipt:</strong> Lightweight .receipt.json kept<br><strong>Disk Headroom:</strong> Full recovery',
-      col3: '<strong>Runbook:</strong> Automatic on job completion or failure.'
+      title: 'Step 12: Quota Units Ledger & Boundary Preflight',
+      badge: 'Proactive Budget',
+      col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> PT daily spend tracking in JSON<br><strong>Threshold:</strong> 2,050 units (1600 vid + 400 cap + 50 playlist)',
+      col2: '<strong>Daily Budget:</strong> 10,000 units / day<br><strong>Reset Window:</strong> 00:00 PT (02:00 CT)<br><strong>Proactive Halt:</strong> Stops BEFORE HTTP 403 quota exhaustion',
+      col3: '<strong>Runbook:</strong> Quota reset unblocks automatically at 00:00 PT or inspect /admin/operations.'
+    },
+    step13: {
+      title: 'Step 13: Publish Concurrency Semaphore',
+      badge: 'Publish Lock',
+      col1: '<strong>Service Task:</strong> <code>SolidQueue Concurrency Semaphore</code><br><strong>Key:</strong> <code>media_publish_wip_single</code><br><strong>Queue:</strong> <code>media_publish</code> (1 worker slot)',
+      col2: '<strong>WIP Limit:</strong> Exactly 1 publish in flight<br><strong>State Transition:</strong> <code>enriched -&gt; publishing</code><br><strong>Partition:</strong> Staging isolated in <code>tmp/staging/publish/</code>',
+      col3: '<strong>Runbook:</strong> Monitor publish queue swimlane on dashboard.'
+    },
+    step14: {
+      title: 'Step 14: Resumable Video & Captions Upload',
+      badge: 'YouTube API v3',
+      col1: '<strong>Service Task:</strong> <code>PublishMediaAssetJob</code><br><strong>Upload:</strong> Resumable chunked PUT (1,600 units)<br><strong>Captions:</strong> Verified WebVTT track upload (400 units)',
+      col2: '<strong>Ledger Deduct:</strong> Exact spend recorded to quota ledger<br><strong>Fallback:</strong> Resumable offset recovery on network glitch<br><strong>Video ID:</strong> Assigned and indexed',
+      col3: '<strong>Runbook:</strong> If upload fails transiently, retry logic resumes chunk stream.'
+    },
+    step15: {
+      title: 'Step 15: Playlist, Ephemerality Sweep, Archive & Site Sync',
+      badge: 'Sovereign Complete',
+      col1: '<strong>Service Task:</strong> <code>EphemeralityService</code> &amp; <code>SiteSyncService</code><br><strong>Playlist:</strong> Series playlist insert (50 units) + deduplicate<br><strong>Ephemerality:</strong> Evergreen pinned, rolling tail retired to unlisted',
+      col2: '<strong>Cloud Archive:</strong> Move <code>enriched/ -&gt; processed/YYYY-MM/</code><br><strong>SSD Eviction:</strong> <code>tmp/staging/publish/</code> purged (0 bytes)<br><strong>Site Sync:</strong> <code>_data/video_assets.yml</code> &amp; transcripts updated',
+      col3: '<strong>Runbook:</strong> Final state: <code>processed</code>. Video live on YouTube and canonical portfolio site.'
     }
   };
 
@@ -920,7 +941,7 @@
   }
 
   function simulateBpmnExecution() {
-    var steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7', 'step8', 'step9', 'step10', 'step11', 'step12'];
+    var steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7', 'step8', 'step9', 'step10', 'step11', 'step12', 'step13', 'step14', 'step15'];
     var idx = 0;
 
     resetBpmnNodes();

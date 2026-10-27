@@ -149,6 +149,40 @@ class PipelineInventoryService
       end
     end
 
+    # 3. Parent and unassigned staging roots (e.g. direct phone uploads)
+    parent_staging_dirs = bases.map { |b| [File.join(b, "staged"), File.join(File.dirname(b), "staged")] }.flatten.uniq
+    parent_staging_dirs.each do |dir|
+      next unless Dir.exist?(dir) rescue false
+
+      Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+        fname = File.basename(path)
+        next if seen_filenames[fname]
+
+        size = (File.size(path) rescue 0)
+        item = InventoryItem.new(
+          id: nil,
+          filename: fname,
+          original_filename: fname,
+          status: "staged",
+          target_slug: "unassigned",
+          series_name: "Unassigned Staging",
+          file_size_bytes: size,
+          duration_seconds: nil,
+          video_id: nil,
+          youtube_url: nil,
+          title: nil,
+          file_path: path,
+          error_message: nil,
+          recorded_at: nil,
+          published_at: nil,
+          updated_at: (File.mtime(path) rescue Time.current),
+          source_type: :filesystem_staged
+        )
+        items << item
+        seen_filenames[fname] = item
+      end
+    end
+
     items
   end
 

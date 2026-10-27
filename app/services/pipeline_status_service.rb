@@ -109,6 +109,32 @@ class PipelineStatusService
         end
       end
     end
+
+    # Also discover unassigned staging roots (e.g. direct phone uploads to channel root staged/)
+    parent_staging_dirs = bases.map { |b| [File.join(b, "staged"), File.join(File.dirname(b), "staged")] }.flatten.uniq
+    parent_staging_dirs.each do |dir|
+      next unless Dir.exist?(dir) rescue false
+
+      Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+        fname = File.basename(path)
+        next if seen[fname]
+
+        seen[fname] = true
+        sz = (File.size(path) rescue 0)
+        cards << {
+          id: nil,
+          filename: fname,
+          title: "Staged Candidate: #{fname}",
+          target_slug: "unassigned",
+          target_series_name: "Unassigned Staging",
+          size_bytes: sz,
+          file_path: path,
+          updated_at: (File.mtime(path)&.iso8601 rescue Time.current.iso8601),
+          summary_badges: ["STAGED_AIRLOCK", "NEEDS_TARGET"]
+        }
+      end
+    end
+
     cards
   end
 
