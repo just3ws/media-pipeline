@@ -244,6 +244,81 @@ class PipelineInventoryService
     results
   end
 
+  # Format manifest as TSV string
+  def self.manifest_to_tsv(manifest)
+    headers = [
+      "ID",
+      "STATUS",
+      "TARGET",
+      "FILENAME",
+      "SIZE_BYTES",
+      "SIZE_HUMAN",
+      "DURATION_SEC",
+      "DURATION_HUMAN",
+      "VIDEO_ID",
+      "YOUTUBE_URL",
+      "TITLE",
+      "ERROR",
+      "FILE_PATH",
+      "PUBLISHED_AT",
+      "SOURCE_TYPE"
+    ]
+
+    rows = [headers.join("\t")]
+    manifest.each do |item|
+      rows << [
+        item.id || "-",
+        item.status,
+        item.target_slug || "-",
+        item.filename,
+        item.file_size_bytes || 0,
+        item.human_size,
+        item.duration_seconds || "-",
+        item.human_duration,
+        item.video_id || "-",
+        item.youtube_url || "-",
+        (item.title || "-").gsub(/[\t\r\n]/, " "),
+        (item.error_message || "-").gsub(/[\t\r\n]/, " "),
+        item.file_path || "-",
+        item.published_at&.iso8601 || "-",
+        item.source_type
+      ].join("\t")
+    end
+    rows.join("\n")
+  end
+
+  # Format source audit comparison as TSV string
+  def self.audit_to_tsv(audit_results)
+    headers = [
+      "FILENAME",
+      "CLASSIFICATION",
+      "SIZE_BYTES",
+      "SIZE_HUMAN",
+      "MATCHED_STATUS",
+      "MATCHED_TARGET",
+      "YOUTUBE_URL",
+      "DETAILS",
+      "SOURCE_PATH"
+    ]
+
+    rows = [headers.join("\t")]
+    audit_results.each do |res|
+      m = res.matched_item
+      rows << [
+        res.filename,
+        res.classification.to_s.upcase,
+        res.file_size_bytes,
+        res.human_size,
+        m&.status || "-",
+        m&.target_slug || "-",
+        m&.youtube_url || "-",
+        res.details.to_s.gsub(/[\t\r\n]/, " "),
+        res.source_path
+      ].join("\t")
+    end
+    rows.join("\n")
+  end
+
   # Format manifest as CSV string
   def self.manifest_to_csv(manifest)
     CSV.generate(headers: true) do |csv|

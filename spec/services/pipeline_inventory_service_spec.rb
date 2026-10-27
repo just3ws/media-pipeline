@@ -87,6 +87,34 @@ RSpec.describe PipelineInventoryService do
     end
   end
 
+  describe ".manifest_to_tsv" do
+    it "generates clean TSV with tab delimiters" do
+      manifest = described_class.system_manifest.first(2)
+      tsv = described_class.manifest_to_tsv(manifest)
+
+      expect(tsv).to include("ID\tSTATUS\tTARGET\tFILENAME")
+      expect(tsv).to include("VID_20261021_092920616.mp4")
+    end
+  end
+
+  describe ".audit_to_tsv" do
+    it "formats source audit comparison as tab-separated values" do
+      results = [
+        described_class::SourceAuditItem.new(
+          source_path: "/tmp/sample.mp4",
+          filename: "sample.mp4",
+          file_size_bytes: 1024,
+          classification: :unseen,
+          matched_item: nil,
+          details: "Needs upload"
+        )
+      ]
+      tsv = described_class.audit_to_tsv(results)
+      expect(tsv).to include("FILENAME\tCLASSIFICATION\tSIZE_BYTES")
+      expect(tsv).to include("sample.mp4\tUNSEEN\t1024")
+    end
+  end
+
   describe ".manifest_to_csv" do
     it "generates valid CSV with headers and data" do
       manifest = described_class.system_manifest.first(2)

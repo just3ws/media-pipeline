@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# bin/mp-inventory: Audit, cross-reference, and export media pipeline inventory
+# bin/mp-inventory: Audit, cross-reference, export, and re-evaluate media pipeline inventory
 
 require "optparse"
 require "json"
@@ -26,9 +26,9 @@ when "manifest", "list"
     opts.separator "Export or view full system inventory of all seen, processed, staged, and pending files."
     opts.separator ""
     opts.separator "Options:"
+    opts.on("-t", "--tsv", "Output clean Tab-Separated Values (TSV)") { options[:format] = :tsv }
     opts.on("-c", "--csv", "Output as CSV format") { options[:format] = :csv }
     opts.on("-j", "--json", "Output as JSON format") { options[:format] = :json }
-    opts.on("-t", "--tsv", "Output as TSV format") { options[:format] = :tsv }
     opts.on("--table", "Output as human-readable table (default)") { options[:format] = :table }
     opts.on("-s", "--status STATUS", "Filter by status (processed, pending, staged, processing, failed, blocked)") do |s|
       options[:status] = s
@@ -39,8 +39,11 @@ when "manifest", "list"
     opts.on("-q", "--search QUERY", "Filter by filename or title substring") do |q|
       options[:search] = q
     end
-    opts.on("-o", "--out FILE", "Save output directly to a file") do |f|
+    opts.on("-o", "--out FILE", "Save output directly to a file (.tsv, .csv, .json)") do |f|
       options[:out] = f
+      options[:format] = :tsv if f.end_with?(".tsv")
+      options[:format] = :csv if f.end_with?(".csv")
+      options[:format] = :json if f.end_with?(".json")
     end
     opts.on("-h", "--help", "Show this help message") do
       puts opts
@@ -70,25 +73,12 @@ when "manifest", "list"
   end
 
   output = case options[:format]
+           when :tsv
+             PipelineInventoryService.manifest_to_tsv(manifest)
            when :csv
              PipelineInventoryService.manifest_to_csv(manifest)
            when :json
              JSON.pretty_generate(manifest.map(&:to_h))
-           when :tsv
-             headers = %w[STATUS TARGET FILENAME SIZE YOUTUBE_URL TITLE ERROR]
-             rows = [headers.join("\t")]
-             manifest.each do |i|
-               rows << [
-                 i.status,
-                 i.target_slug,
-                 i.filename,
-                 i.human_size,
-                 i.youtube_url || "-",
-                 (i.title || "-").gsub(/[\t\r\n]/, " "),
-                 (i.error_message || "-").gsub(/[\t\r\n]/, " ")
-               ].join("\t")
-             end
-             rows.join("\n")
            else
              # Human table
              lines = []
@@ -125,13 +115,19 @@ when "check", "audit", "diff"
     opts.separator "Cross-reference a source directory of videos against the pipeline manifest."
     opts.separator ""
     opts.separator "Options:"
+    opts.on("-t", "--tsv", "Output audit results as clean TSV (Tab-Separated Values)") { options[:format] = :tsv }
+    opts.on("-c", "--csv", "Output audit results as CSV") { options[:format] = :csv }
+    opts.on("-j", "--json", "Output audit results as JSON") { options[:format] = :json }
     opts.on("-u", "--unseen-only", "Print only the file paths/names of unseen files that still need uploading") do
       options[:unseen_only] = true
     end
-    opts.on("-c", "--csv", "Output audit results as CSV") { options[:format] = :csv }
-    opts.on("-j", "--json", "Output audit results as JSON") { options[:format] = :json }
     opts.on("-d", "--detailed", "Show every file in terminal output") { options[:detailed] = true }
-    opts.on("-o", "--out FILE", "Save output directly to a file") { options[:out] = f }
+    opts.on("-o", "--out FILE", "Save output directly to a file (.tsv, .csv, .json)") do |f|
+      options[:out] = f
+      options[:format] = :tsv if f.end_with?(".tsv")
+      options[:format] = :csv if f.end_with?(".csv")
+      options[:format] = :json if f.end_with?(".json")
+    end
     opts.on("-h", "--help", "Show this help message") do
       puts opts
       exit 0
@@ -157,7 +153,16 @@ when "check", "audit", "diff"
     exit 0
   end
 
-  if options[:format] == :csv
+  if options[:format] == :tsv
+    tsv_data = PipelineInventoryService.audit_to_tsv(results)
+    if options[:out]
+      File.write(options[:out], tsv_data)
+      puts "Saved TSV audit to #{options[:out]}"
+    else
+      puts tsv_data
+    end
+    exit 0
+  elsif options[:format] == :csv
     csv_data = PipelineInventoryService.audit_to_csv(results)
     if options[:out]
       File.write(options[:out], csv_data)
@@ -254,22 +259,97 @@ when "check", "audit", "diff"
   end
 
   puts "\nRun with -u / --unseen-only to get a clean list of paths to copy/upload."
+  puts "Run with -t / --tsv -o report.tsv to export clean TSV manifest."
   puts "Run with -c / --csv -o report.csv to export complete audit to a spreadsheet.\n"
+
+when "retry", "requeue"
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: bin/mp-inventory retry <FILENAME_OR_ID> [options]"
+    opts.separator ""
+    opts.separator "Re-evaluate a fixed or re-uploaded file, clear its corrupt/failed state, and reprocess."
+    opts.on("-h", "--help", "Show this help message") do
+      puts opts
+      exit 0
+    end
+  end
+  parser.parse!
+  target_arg = ARGV.shift
+
+  unless target_arg && !target_arg.strip.empty?
+    warn "Error: Please specify an asset filename or ID to retry."
+    exit 1
+  end
+
+  require_relative "../config/environment"
+
+  asset = if target_arg.match?(/^\d+$/)
+            MediaAsset.find_by(id: target_arg)
+          else
+            MediaAsset.find_by(filename: target_arg)
+          end
+
+  unless asset
+    warn "Error: Could not find asset matching '#{target_arg}' in database."
+    exit 1
+  end
+
+  # Look for the physical file
+  file_to_check = asset.file_path
+  unless file_to_check && File.exist?(file_to_check)
+    # Check if a replacement exists in pending, corrupt, or staged
+    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    candidate = nil
+    bases.each do |b|
+      %w[pending corrupt staged].each do |stage|
+        p = File.join(b, asset.media_target.slug, stage, asset.filename)
+        if File.exist?(p)
+          candidate = p
+          break
+        end
+      end
+      break if candidate
+    end
+    file_to_check = candidate
+  end
+
+  unless file_to_check && File.exist?(file_to_check)
+    warn "Error: Physical file not found on disk or cloud storage for #{asset.filename}."
+    warn "Please copy/upload the fixed video into pending/ first."
+    exit 1
+  end
+
+  # Re-evaluate container validity
+  reason = IntakeQuarantineService.corrupt_reason(file_to_check)
+  if reason
+    warn "Error: Physical file #{file_to_check} is still corrupt (#{reason})!"
+    warn "Fix or re-upload the file before re-evaluating."
+    exit 1
+  end
+
+  new_size = File.size(file_to_check)
+  asset.update!(file_path: file_to_check, file_size_bytes: new_size)
+  asset.restore_to_pending!
+  asset.update!(status: :pending, error_message: nil, error_context: nil)
+  asset.record_event!("re-evaluated", from_status: "failed", to_status: "pending", details: { "new_size_bytes" => new_size })
+
+  EnrichMediaAssetJob.perform_later(asset.id)
+  puts "Success: Asset #{asset.id} (#{asset.filename}, #{asset.human_size}) verified valid and re-queued to pending/!"
 
 else
   puts <<~HELP
     Usage: bin/mp-inventory <command> [options]
 
     Commands:
-      manifest, list      Output full inventory manifest of all files seen, processed, or staged
+      manifest, list      Output full inventory manifest of all files seen, processed, or staged (TSV, CSV, Table)
       check <SOURCE_DIR>  Compare a source directory of videos against the pipeline manifest
+      retry <FILE_OR_ID>  Re-evaluate a fixed or re-uploaded file, clear corrupt/failed state, and reprocess
 
     Examples:
-      bin/mp-inventory manifest --csv -o system_inventory.csv
+      bin/mp-inventory manifest --tsv -o system_inventory.tsv
       bin/mp-inventory manifest --status pending
-      bin/mp-inventory check ~/Movies/Camera
+      bin/mp-inventory check ~/Movies/Camera --tsv -o upload_audit.tsv
       bin/mp-inventory check ~/Movies/Camera --unseen-only
-      bin/mp-inventory check ~/Movies/Camera --csv -o upload_audit.csv
+      bin/mp-inventory retry VID_20261021_092920616.mp4
 
   HELP
 end

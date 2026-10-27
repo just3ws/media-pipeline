@@ -264,6 +264,15 @@ class MediaAsset < ApplicationRecord
     file_path
   end
 
+  def human_size
+    return "0 B" unless file_size_bytes.to_i.positive?
+
+    units = %w[B KB MB GB TB]
+    exp = (Math.log(file_size_bytes) / Math.log(1024)).to_i
+    exp = units.length - 1 if exp > units.length - 1
+    format("%.2f %s", file_size_bytes.to_f / (1024**exp), units[exp])
+  end
+
   def restore_to_pending!
     transition_queue_dir!("pending")
     if file_path.present?
