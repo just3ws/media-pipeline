@@ -1,0 +1,275 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-inventory: Audit, cross-reference, and export media pipeline inventory
+
+require "optparse"
+require "json"
+
+subcommand = ARGV.shift
+
+options = {
+  format: :table,
+  status: nil,
+  target: nil,
+  search: nil,
+  out: nil,
+  unseen_only: false,
+  detailed: false
+}
+
+case subcommand
+when "manifest", "list"
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: bin/mp-inventory manifest [options]"
+    opts.separator ""
+    opts.separator "Export or view full system inventory of all seen, processed, staged, and pending files."
+    opts.separator ""
+    opts.separator "Options:"
+    opts.on("-c", "--csv", "Output as CSV format") { options[:format] = :csv }
+    opts.on("-j", "--json", "Output as JSON format") { options[:format] = :json }
+    opts.on("-t", "--tsv", "Output as TSV format") { options[:format] = :tsv }
+    opts.on("--table", "Output as human-readable table (default)") { options[:format] = :table }
+    opts.on("-s", "--status STATUS", "Filter by status (processed, pending, staged, processing, failed, blocked)") do |s|
+      options[:status] = s
+    end
+    opts.on("--target SLUG", "Filter by series slug (ramblin-amblin, the-sound-above, etc)") do |slug|
+      options[:target] = slug
+    end
+    opts.on("-q", "--search QUERY", "Filter by filename or title substring") do |q|
+      options[:search] = q
+    end
+    opts.on("-o", "--out FILE", "Save output directly to a file") do |f|
+      options[:out] = f
+    end
+    opts.on("-h", "--help", "Show this help message") do
+      puts opts
+      exit 0
+    end
+  end
+  parser.parse!
+
+  require_relative "../config/environment"
+
+  manifest = PipelineInventoryService.system_manifest
+
+  # Filter by status
+  manifest = manifest.select { |i| i.status.to_s.casecmp(options[:status]).zero? } if options[:status].present?
+
+  # Filter by target
+  manifest = manifest.select { |i| i.target_slug.to_s.casecmp(options[:target]).zero? } if options[:target].present?
+
+  # Filter by search
+  if options[:search].present?
+    pat = options[:search].downcase
+    manifest = manifest.select do |i|
+      i.filename.to_s.downcase.include?(pat) ||
+        i.title.to_s.downcase.include?(pat) ||
+        i.original_filename.to_s.downcase.include?(pat)
+    end
+  end
+
+  output = case options[:format]
+           when :csv
+             PipelineInventoryService.manifest_to_csv(manifest)
+           when :json
+             JSON.pretty_generate(manifest.map(&:to_h))
+           when :tsv
+             headers = %w[STATUS TARGET FILENAME SIZE YOUTUBE_URL TITLE ERROR]
+             rows = [headers.join("\t")]
+             manifest.each do |i|
+               rows << [
+                 i.status,
+                 i.target_slug,
+                 i.filename,
+                 i.human_size,
+                 i.youtube_url || "-",
+                 (i.title || "-").gsub(/[\t\r\n]/, " "),
+                 (i.error_message || "-").gsub(/[\t\r\n]/, " ")
+               ].join("\t")
+             end
+             rows.join("\n")
+           else
+             # Human table
+             lines = []
+             lines << "=" * 110
+             lines << format("%-12s | %-16s | %-10s | %-38s | %-24s", "STATUS", "TARGET", "SIZE", "FILENAME", "YOUTUBE URL")
+             lines << "=" * 110
+             manifest.each do |i|
+               lines << format(
+                 "%-12s | %-16s | %-10s | %-38s | %-24s",
+                 i.status[0..11],
+                 (i.target_slug || "-")[0..15],
+                 i.human_size[0..9],
+                 i.filename.length > 38 ? "#{i.filename[0..34]}..." : i.filename,
+                 i.youtube_url ? i.youtube_url[0..23] : (i.error_message ? "ERR: #{i.error_message[0..18]}" : "-")
+               )
+             end
+             lines << "=" * 110
+             lines << "Total Records: #{manifest.size}"
+             lines.join("\n")
+           end
+
+  if options[:out]
+    File.write(options[:out], output)
+    puts "Wrote #{manifest.size} inventory records to #{options[:out]}"
+  else
+    puts output
+  end
+
+when "check", "audit", "diff"
+  source_dir = ARGV.shift
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: bin/mp-inventory check <SOURCE_DIR> [options]"
+    opts.separator ""
+    opts.separator "Cross-reference a source directory of videos against the pipeline manifest."
+    opts.separator ""
+    opts.separator "Options:"
+    opts.on("-u", "--unseen-only", "Print only the file paths/names of unseen files that still need uploading") do
+      options[:unseen_only] = true
+    end
+    opts.on("-c", "--csv", "Output audit results as CSV") { options[:format] = :csv }
+    opts.on("-j", "--json", "Output audit results as JSON") { options[:format] = :json }
+    opts.on("-d", "--detailed", "Show every file in terminal output") { options[:detailed] = true }
+    opts.on("-o", "--out FILE", "Save output directly to a file") { options[:out] = f }
+    opts.on("-h", "--help", "Show this help message") do
+      puts opts
+      exit 0
+    end
+  end
+  parser.parse!
+
+  unless source_dir && (File.directory?(source_dir) || File.file?(source_dir))
+    warn "Error: Please specify a valid source directory or video file to check."
+    warn "Example: bin/mp-inventory check ~/Movies/CameraBackup"
+    exit 1
+  end
+
+  require_relative "../config/environment"
+
+  results = PipelineInventoryService.audit_source(source_dir)
+
+  if options[:unseen_only]
+    unseen_items = results.select { |r| r.classification == :unseen }
+    unseen_items.each do |r|
+      puts r.source_path
+    end
+    exit 0
+  end
+
+  if options[:format] == :csv
+    csv_data = PipelineInventoryService.audit_to_csv(results)
+    if options[:out]
+      File.write(options[:out], csv_data)
+      puts "Saved CSV audit to #{options[:out]}"
+    else
+      puts csv_data
+    end
+    exit 0
+  elsif options[:format] == :json
+    json_data = JSON.pretty_generate(results.map do |r|
+      {
+        filename: r.filename,
+        source_path: r.source_path,
+        classification: r.classification,
+        file_size_bytes: r.file_size_bytes,
+        human_size: r.human_size,
+        details: r.details,
+        matched: r.matched_item ? {
+          status: r.matched_item.status,
+          target: r.matched_item.target_slug,
+          youtube_url: r.matched_item.youtube_url,
+          video_id: r.matched_item.video_id
+        } : nil
+      }
+    end)
+    if options[:out]
+      File.write(options[:out], json_data)
+      puts "Saved JSON audit to #{options[:out]}"
+    else
+      puts json_data
+    end
+    exit 0
+  end
+
+  # Terminal Summary Table
+  by_class = results.group_by(&:classification)
+
+  puts "\n" + "=" * 95
+  puts "SOURCE AUDIT REPORT FOR: #{source_dir}"
+  puts "=" * 95
+  puts format("%-24s : %4d files", "Total Source Videos Scanned", results.size)
+  puts format("%-24s : %4d files (Need to upload to staged/pending)", "UNSEEN (Not In Pipeline)", (by_class[:unseen] || []).size)
+  puts format("%-24s : %4d files (Waiting in staged/pending/in-flight)", "IN PIPELINE (Queued)", (by_class[:in_pipeline] || []).size)
+  puts format("%-24s : %4d files (Already published to YouTube)", "PROCESSED (Live on YouTube)", (by_class[:processed] || []).size)
+  puts format("%-24s : %4d files (Filename matches, but size differs!)", "NAME COLLISIONS (Warning)", (by_class[:collision] || []).size)
+  puts format("%-24s : %4d files (System failed on this file)", "ERRORED (Failed / Quarantined)", (by_class[:errored] || []).size)
+  puts format("%-24s : %4d files (Same exact size as another file)", "POTENTIAL RENAMES", (by_class[:potential_rename] || []).size)
+  puts "=" * 95
+
+  # Display Collisions if any
+  if (by_class[:collision] || []).any?
+    puts "\n[!] NAME COLLISIONS (Action required: Rename file before uploading!):"
+    by_class[:collision].each do |r|
+      puts "  - #{r.filename}: #{r.details}"
+    end
+  end
+
+  # Display Errored if any
+  if (by_class[:errored] || []).any?
+    puts "\n[x] ERRORED IN PIPELINE:"
+    by_class[:errored].each do |r|
+      puts "  - #{r.filename}: #{r.details}"
+    end
+  end
+
+  # Display Unseen (Files to upload)
+  unseen = by_class[:unseen] || []
+  if unseen.any?
+    puts "\n[+] UNSEEN SOURCE FILES (These #{unseen.size} files need to be uploaded to staged/pending):"
+    unseen.first(options[:detailed] ? unseen.size : 20).each do |r|
+      puts format("  %-38s (%s)", r.filename, r.human_size)
+    end
+    puts "  ... and #{unseen.size - 20} more (use --detailed or -u to see all)" if unseen.size > 20 && !options[:detailed]
+  end
+
+  # Display In Pipeline
+  in_pipe = by_class[:in_pipeline] || []
+  if in_pipe.any?
+    puts "\n[*] ALREADY IN PIPELINE (These #{in_pipe.size} files are already uploaded and queued):"
+    in_pipe.first(options[:detailed] ? in_pipe.size : 10).each do |r|
+      puts format("  %-38s -> %s", r.filename, r.details)
+    end
+    puts "  ... and #{in_pipe.size - 10} more" if in_pipe.size > 10 && !options[:detailed]
+  end
+
+  # Display Processed summary
+  proc_items = by_class[:processed] || []
+  if proc_items.any?
+    puts "\n[v] ALREADY PROCESSED & LIVE ON YOUTUBE (These #{proc_items.size} files are complete):"
+    proc_items.first(options[:detailed] ? proc_items.size : 5).each do |r|
+      puts format("  %-38s -> %s", r.filename, r.details)
+    end
+    puts "  ... and #{proc_items.size - 5} more" if proc_items.size > 5 && !options[:detailed]
+  end
+
+  puts "\nRun with -u / --unseen-only to get a clean list of paths to copy/upload."
+  puts "Run with -c / --csv -o report.csv to export complete audit to a spreadsheet.\n"
+
+else
+  puts <<~HELP
+    Usage: bin/mp-inventory <command> [options]
+
+    Commands:
+      manifest, list      Output full inventory manifest of all files seen, processed, or staged
+      check <SOURCE_DIR>  Compare a source directory of videos against the pipeline manifest
+
+    Examples:
+      bin/mp-inventory manifest --csv -o system_inventory.csv
+      bin/mp-inventory manifest --status pending
+      bin/mp-inventory check ~/Movies/Camera
+      bin/mp-inventory check ~/Movies/Camera --unseen-only
+      bin/mp-inventory check ~/Movies/Camera --csv -o upload_audit.csv
+
+  HELP
+end

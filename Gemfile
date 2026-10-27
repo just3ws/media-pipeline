@@ -106,3 +106,5 @@ gem "neighbor", "~> 1.2"
 gem "ruby-lsp", "~> 0.26.11", groups: [:development, :test]
 
 gem "ruby-lsp-rails", "~> 0.4.8", group: :development
+
+gem "csv", "~> 3.3"
