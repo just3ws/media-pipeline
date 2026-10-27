@@ -160,8 +160,7 @@ class PipelineConfigService
 
       [
         cloud_root_pattern,
-        File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline"),
-        File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline")
+        File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline")
       ].compact.uniq
     end
 
