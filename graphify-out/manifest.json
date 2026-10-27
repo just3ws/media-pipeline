@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "app/controllers/api_controller.rb": {
-    "mtime": 1792869555.4488363,
-    "seen": 1793022047.953509,
-    "ast_hash": "cb734c83d08c867f7efb78e3137c78c4",
+    "mtime": 1793138485.7665284,
+    "seen": 1793138887.2333708,
+    "ast_hash": "6470b097a52967715c664198e41830c0",
     "semantic_hash": ""
   },
   "app/controllers/application_controller.rb": {
@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "app/controllers/dashboard_controller.rb": {
-    "mtime": 1793123652.7711694,
-    "seen": 1793123859.9846542,
-    "ast_hash": "dccc396c69daa784c272fdca33edc3b8",
+    "mtime": 1793138514.8548462,
+    "seen": 1793138887.233373,
+    "ast_hash": "9f295e273b8a2e10134f1050e463943a",
     "semantic_hash": ""
   },
   "app/controllers/graphql_controller.rb": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "app/services/pipeline_config_service.rb": {
-    "mtime": 1793128999.5203283,
-    "seen": 1793129069.861768,
-    "ast_hash": "32c61688497d67d834761af0b1a29d5e",
+    "mtime": 1793138258.4316514,
+    "seen": 1793138887.233407,
+    "ast_hash": "2c16bbe633b54f78f98f325b2bd55d40",
     "semantic_hash": ""
   },
   "app/services/pipeline_status_service.rb": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "app/services/youtube_client.rb": {
-    "mtime": 1793119098.8424573,
-    "seen": 1793119950.191725,
-    "ast_hash": "22df47bc391a4847c3ac1285f969502a",
+    "mtime": 1793138707.833841,
+    "seen": 1793138887.2334132,
+    "ast_hash": "11cdd186f9900c00c30680193e60f184",
     "semantic_hash": ""
   },
   "app/services/youtube_quota_service.rb": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "bin/mp": {
-    "mtime": 1793130306.0122948,
-    "seen": 1793130716.4052439,
-    "ast_hash": "b4e748aceb5bc6d36e408ec73750a694",
+    "mtime": 1793138469.0364153,
+    "seen": 1793138887.233419,
+    "ast_hash": "621807544bf32a63eba13198c11b62ec",
     "semantic_hash": ""
   },
   "bin/mp-assets": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "config/routes.rb": {
-    "mtime": 1793136849.1165273,
-    "seen": 1793137235.107428,
-    "ast_hash": "a6ff49f4be31c991823ef1292660e566",
+    "mtime": 1793138481.7767324,
+    "seen": 1793138887.233441,
+    "ast_hash": "113c095aeecfee59cf4c82fc3d57529f",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -948,9 +948,9 @@
     "semantic_hash": ""
   },
   "spec/requests/dashboard_spec.rb": {
-    "mtime": 1793024623.4187727,
-    "seen": 1793024812.6078598,
-    "ast_hash": "249d7328ca8383a38af0cd40bc78fcf9",
+    "mtime": 1793138665.5428977,
+    "seen": 1793138887.233459,
+    "ast_hash": "29c9c12feb472d77fbb552550a16dee6",
     "semantic_hash": ""
   },
   "spec/requests/graphql_spec.rb": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "spec/services/youtube_client_spec.rb": {
-    "mtime": 1792850593.7714753,
-    "seen": 1793022047.9535701,
-    "ast_hash": "0697bfa682fbc3ebbf599d1b3931f503",
+    "mtime": 1793138644.6330104,
+    "seen": 1793138887.233471,
+    "ast_hash": "ed538a29c0fbe66e127abb5dc93559b0",
     "semantic_hash": ""
   },
   "spec/services/youtube_quota_service_spec.rb": {
@@ -1200,9 +1200,9 @@
     "semantic_hash": ""
   },
   "config/pipeline_stages.yml": {
-    "mtime": 1793124768.8107812,
-    "seen": 1793124952.9523551,
-    "ast_hash": "2db51014ca18b33f9d756e32333b69fe",
+    "mtime": 1793138247.5495281,
+    "seen": 1793138887.233483,
+    "ast_hash": "7b896caf9f1a7ef165476304c5c1b869",
     "semantic_hash": ""
   },
   "config/queue.yml": {
@@ -1752,15 +1752,15 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793137169.1918228,
-    "seen": 1793137235.1074638,
-    "ast_hash": "7fc6829117d4f3bfdfd32230bce0d05e",
+    "mtime": 1793138820.1137073,
+    "seen": 1793138887.233479,
+    "ast_hash": "7e9b23b266632868407b70a6caff1856",
     "semantic_hash": ""
   },
   "GEMINI.md": {
-    "mtime": 1793129482.1152694,
-    "seen": 1793129556.058414,
-    "ast_hash": "dd0b5e8a469deb7dce1128ddc2a9c709",
+    "mtime": 1793138827.4896183,
+    "seen": 1793138887.233479,
+    "ast_hash": "f40b519a84f59451896ab48b1d6d73fb",
     "semantic_hash": ""
   },
   "app/services/sentiment_insight_classifier_service.rb": {
@@ -1797,6 +1797,24 @@
     "mtime": 1793137046.2034116,
     "seen": 1793137235.107454,
     "ast_hash": "550c60fd242eeffdaadc5a32780fd5e1",
+    "semantic_hash": ""
+  },
+  "app/services/youtube_request_logger_service.rb": {
+    "mtime": 1793138292.9264266,
+    "seen": 1793138887.233415,
+    "ast_hash": "ebc384bf85591a65105414b48e8ef1e0",
+    "semantic_hash": ""
+  },
+  "bin/mp-youtube": {
+    "mtime": 1793138456.7979286,
+    "seen": 1793138887.233429,
+    "ast_hash": "5b37316120af116e5fd8ca5ec728e27e",
+    "semantic_hash": ""
+  },
+  "spec/services/youtube_request_logger_service_spec.rb": {
+    "mtime": 1793138612.1557863,
+    "seen": 1793138887.233472,
+    "ast_hash": "d922cd2410f424f03b31b49737631530",
     "semantic_hash": ""
   }
 }

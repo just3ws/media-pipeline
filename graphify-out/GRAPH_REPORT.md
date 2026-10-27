@@ -1,16 +1,16 @@
 # Graph Report - media-pipeline  (2026-10-27)
 
 ## Corpus Check
-- 233 files · ~97,907 words
+- 236 files · ~101,713 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1126 nodes · 1398 edges · 199 communities (65 shown, 39 thin omitted)
+- 1149 nodes · 1434 edges · 209 communities (70 shown, 42 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 10 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fec9d6a7`
+- Built from commit: `b15dd82c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,7 +22,7 @@
 - transcript_chunker_service.rb
 - MediaTarget
 - properties
-- MediaPipelineSchema
+- .payload
 - quota
 - MediaAssetsController
 - properties
@@ -91,22 +91,22 @@
 - required
 - operations_health_service.rb
 - Media Pipeline Operations & Runbooks
-- blocked
+- media_intelligence_service.rb
 - mp-service
 - Media Publication Pipeline
 - README.md
 - post-checkout
 - SoundAboveCurriculumService
-- status.schema.json
+- .promote
 - .handle_tool_call
-- PipelineStatusService
+- .index
 - Media Pipeline Architecture & System Boundaries
-- .payload
+- Types::QueryType
 - telemetry
 - AGENTS.md: Media Pipeline Agent Profile & Architecture
 - AddEvergreenToMediaAssets
 - enum
-- pending
+- Admin::OperationsController
 - ApplicationController
 - audit_report
 - ephemerality_service.rb
@@ -117,15 +117,23 @@
 - GeolocationBackfillService
 - GEMINI.md: Gemini CLI & Antigravity Project Guidance
 - DashboardController
+- youtube_request_logger_service.rb
 - ApplicationJob
+- OperationsController
+- intake_quarantine_service.rb
+- Mutations::SyncTargets
+- Mutations::TriggerScan
+- .handle_tool_call
+- failed
+- service
 - StandardError
 
 ## God Nodes (most connected - your core abstractions)
 1. `MediaAsset` - 68 edges
-2. `PipelineConfigService` - 36 edges
-3. `env_val()` - 34 edges
+2. `PipelineConfigService` - 38 edges
+3. `env_val()` - 35 edges
 4. `MediaTarget` - 23 edges
-5. `YoutubeClient` - 19 edges
+5. `YoutubeClient` - 21 edges
 6. `ScanIntakeQueuesJob` - 18 edges
 7. `SentimentInsightClassifierService` - 18 edges
 8. `MediaAssetsController` - 17 edges
@@ -133,65 +141,61 @@
 10. `YoutubeQuotaService` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `log_file()` --calls--> `PipelineConfigService`  [EXTRACTED]
+  app/services/youtube_request_logger_service.rb → app/services/pipeline_config_service.rb
 - `quota_metrics()` --calls--> `YoutubeQuotaService`  [EXTRACTED]
   app/services/operations_health_service.rb → app/services/youtube_quota_service.rb
-- `PublishMediaAssetJob` --mixes_in--> `MediaEnrichmentSteps`  [EXTRACTED]
-  app/jobs/publish_media_asset_job.rb → app/jobs/concerns/media_enrichment_steps.rb
-- `EnrichMediaAssetJob` --mixes_in--> `MediaLaneFailure`  [EXTRACTED]
-  app/jobs/enrich_media_asset_job.rb → app/jobs/concerns/media_lane_failure.rb
-- `EnrichMediaAssetJob` --mixes_in--> `MediaStaging`  [EXTRACTED]
-  app/jobs/enrich_media_asset_job.rb → app/jobs/concerns/media_staging.rb
-- `AhoyDashboardController` --inherits--> `ApplicationController`  [EXTRACTED]
-  app/controllers/ahoy_dashboard_controller.rb → app/controllers/application_controller.rb
+- `daemon_statuses()` --calls--> `PipelineConfigService`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/services/pipeline_config_service.rb
+- `enrich_asset!()` --calls--> `PipelineConfigService`  [EXTRACTED]
+  app/services/retroactive_enrichment_service.rb → app/services/pipeline_config_service.rb
+- `daily_budget()` --calls--> `PipelineConfigService`  [EXTRACTED]
+  app/services/youtube_quota_service.rb → app/services/pipeline_config_service.rb
 
 ## Import Cycles
 - None detected.
 
-## Communities (199 total, 39 thin omitted)
+## Communities (209 total, 42 thin omitted)
 
 ### Community 0 - "EnrichMediaAssetJob"
 Cohesion: 0.06
 Nodes (14): Mutations, Mutations::RetryAsset, BaseMutation, MediaEnrichmentSteps, EnrichMediaAssetJob, MaintenanceVacuumJob, ProcessMediaAssetJob, ProcessMediaAssetJob::StagingDeferred (+6 more)
 
 ### Community 1 - "properties"
-Cohesion: 0.15
-Nodes (13): type, type, properties, host, port, recent_events, service, timestamp (+5 more)
+Cohesion: 0.17
+Nodes (12): type, type, properties, host, port, queues, recent_events, timestamp (+4 more)
 
 ### Community 2 - "PipelineConfigService"
 Cohesion: 0.06
-Nodes (30): MediaLaneFailure, MediaStaging, MediaStaging::StagingDeferred, StandardError, PublishDispatchJob, ApplicationJob, PublishMediaAssetJob, ApplicationJob (+22 more)
+Nodes (29): MediaLaneFailure, MediaStaging, MediaStaging::StagingDeferred, StandardError, PublishMediaAssetJob, ApplicationJob, EphemeralityService, classify_archetype() (+21 more)
 
 ### Community 3 - "Subcommands"
 Cohesion: 0.18
 Nodes (10): 1. `mp-status`, 2. `mp-scan`, 3. `mp-sync`, 4. `mp-backup`, 5. `mp-mcp`, 6. `mp-swiftbar`, 7. `mp-verify`, Dispatcher: `mp` (+2 more)
 
 ### Community 4 - "transcript_chunker_service.rb"
-Cohesion: 0.10
-Nodes (14): ApplicationJob, Base, IndexMediaAssetsJob, ValidateSyncStateJob, AssetVectorIndexService, index_all_unindexed!(), index_asset!(), EmbeddingService (+6 more)
+Cohesion: 0.09
+Nodes (14): ApplicationJob, Base, IndexMediaAssetsJob, ValidateSyncStateJob, AssetVectorIndexService, index_all_unindexed!(), index_asset!(), SyncValidatorService (+6 more)
 
 ### Community 5 - "MediaTarget"
-Cohesion: 0.07
-Nodes (16): OperationsController, Mutations, Mutations::SyncTargets, BaseMutation, MediaTarget, LegacyMigrationService, storage_conventions_report(), format_size() (+8 more)
+Cohesion: 0.15
+Nodes (5): MediaTarget, LegacyMigrationService, storage_conventions_report(), TargetSyncService, AddMediaAssetsCountToMediaTargets
 
 ### Community 6 - "properties"
 Cohesion: 0.05
 Nodes (49): minimum, type, type, type, type, type, properties, required (+41 more)
-
-### Community 7 - "MediaPipelineSchema"
-Cohesion: 0.10
-Nodes (7): ApiController, ApplicationController, Base, GraphqlController, LiveStreamController, MediaPipelineSchema, Schema
 
 ### Community 8 - "quota"
 Cohesion: 0.50
 Nodes (4): quota, required, type, in_cooldown
 
 ### Community 9 - "MediaAssetsController"
-Cohesion: 0.09
-Nodes (7): MediaAssetsController, generate_slug(), register_in_video_assets(), save_transcript_dossier(), SiteSyncService, sync_asset!(), SyncValidatorService
+Cohesion: 0.11
+Nodes (6): MediaAssetsController, generate_slug(), register_in_video_assets(), save_transcript_dossier(), SiteSyncService, sync_asset!()
 
 ### Community 10 - "properties"
-Cohesion: 0.17
-Nodes (12): minimum, type, minimum, type, minimum, type, failed, processed (+4 more)
+Cohesion: 0.15
+Nodes (13): minimum, type, minimum, type, minimum, type, minimum, type (+5 more)
 
 ### Community 11 - "2. Core Operational Tenets"
 Cohesion: 0.12
@@ -210,8 +214,8 @@ Cohesion: 0.17
 Nodes (11): 1. GraphQL API (`/graphql`), 2. REST & SSE Endpoints, 3. Schema Definitions, Example Mutations, Example Queries, Interactive GraphiQL IDE, Media Pipeline API Reference, Media Targets with Nested Assets (+3 more)
 
 ### Community 19 - "ScanIntakeQueuesJob"
-Cohesion: 0.06
-Nodes (18): Admin, Admin::OperationsController, ApplicationController, Mutations, Mutations::TriggerScan, BaseMutation, EphemeralitySweepJob, ApplicationJob (+10 more)
+Cohesion: 0.18
+Nodes (4): ApplicationJob, ScanIntakeQueuesJob, CloudStagingService, IntakeQuarantineService
 
 ### Community 20 - "Enrich / Publish Lane Partition Specification"
 Cohesion: 0.15
@@ -327,23 +331,23 @@ Nodes (4): post-commit script, GRAPHIFY_CHANGED, GRAPHIFY_REBUILD_LOG, PYTHONHAS
 
 ### Community 150 - "env_val"
 Cohesion: 0.06
-Nodes (33): bind_host(), cloud_bases(), cloud_root_pattern(), cloud_root_patterns(), cooldown_state_file(), credentials_paths(), dehum_archive_dir(), dehum_root() (+25 more)
+Nodes (34): bind_host(), cloud_bases(), cloud_root_pattern(), cloud_root_patterns(), cooldown_state_file(), credentials_paths(), dehum_archive_dir(), dehum_root() (+26 more)
 
 ### Community 151 - "required"
-Cohesion: 0.20
-Nodes (10): required, host, port, queues, quota, recent_events, service, targets (+2 more)
+Cohesion: 0.12
+Nodes (15): description, $id, required, $schema, title, type, host, port (+7 more)
 
 ### Community 152 - "operations_health_service.rb"
-Cohesion: 0.06
-Nodes (22): AhoyDashboardController, IntelligenceController, ApplicationController, Ahoy::Event, Ahoy::Visit, ApplicationRecord, Base, MediaAssetChunk (+14 more)
+Cohesion: 0.05
+Nodes (19): AhoyDashboardController, ApplicationController, Base, GraphqlController, LiveStreamController, MediaPipelineSchema, Ahoy::Event, Ahoy::Visit (+11 more)
 
 ### Community 153 - "Media Pipeline Operations & Runbooks"
 Cohesion: 0.22
 Nodes (8): 1. YouTube Quota Cooldown, 2. Retrying Failed Jobs, Database Backups, Failure Redress, Launchd Daemon, Media Pipeline Operations & Runbooks, Nginx Vhost, Service Administration
 
-### Community 154 - "blocked"
-Cohesion: 0.67
-Nodes (3): minimum, type, blocked
+### Community 154 - "media_intelligence_service.rb"
+Cohesion: 0.15
+Nodes (10): IntelligenceController, ApplicationController, EmbeddingService, ask(), clean_output(), format_timestamp(), MediaIntelligenceService, summarize_asset() (+2 more)
 
 ### Community 155 - "mp-service"
 Cohesion: 0.45
@@ -361,16 +365,16 @@ Nodes (5): Media Pipeline Entity-Relationship Diagram, State Machine Lifecycle, 
 Cohesion: 0.50
 Nodes (3): post-checkout script, GRAPHIFY_REBUILD_LOG, PYTHONHASHSEED
 
-### Community 161 - "status.schema.json"
-Cohesion: 0.33
-Nodes (5): description, $id, $schema, title, type
+### Community 161 - ".promote"
+Cohesion: 0.19
+Nodes (7): format_size(), inspect_file(), load_companion_context(), parse_recording_date(), promote(), promote_all(), StagingPromotionService
 
 ### Community 164 - "Media Pipeline Architecture & System Boundaries"
 Cohesion: 0.40
 Nodes (4): 1. Clean System Boundaries, 2. Telemetry and Golden Signals, 3. Storage Hierarchy and Zero Disk Waste, Media Pipeline Architecture & System Boundaries
 
-### Community 167 - ".payload"
-Cohesion: 0.18
+### Community 167 - "Types::QueryType"
+Cohesion: 0.25
 Nodes (3): BaseObject, Types, Types::QueryType
 
 ### Community 168 - "telemetry"
@@ -385,9 +389,9 @@ Nodes (21): 1. Place in the Ecosystem, 2. Where to Find Information & Context, 3
 Cohesion: 0.25
 Nodes (11): status, required, enum, type, blocked, failed, pending, processed (+3 more)
 
-### Community 173 - "pending"
-Cohesion: 0.67
-Nodes (3): minimum, type, pending
+### Community 173 - "Admin::OperationsController"
+Cohesion: 0.12
+Nodes (7): Admin, Admin::OperationsController, ApplicationController, EphemeralitySweepJob, ApplicationJob, PublishDispatchJob, ApplicationJob
 
 ### Community 175 - "audit_report"
 Cohesion: 0.67
@@ -409,25 +413,49 @@ Nodes (5): analyze_asset(), CadenceAnalyzerService, cohort_summary(), compute_se
 Cohesion: 0.22
 Nodes (8): Ecosystem Context & Lateral Information Retrieval, GEMINI.md: Gemini CLI & Antigravity Project Guidance, How to Get Help & Diagnostics, How to Query Knowledge & Code Graphs, Non-Negotiable Canonical Entity Naming & Ground Truth, Required Project Context, The Ponytail Principle: Reducing Premature Technical Debt, Verification Gates & Quality Contracts
 
+### Community 190 - "youtube_request_logger_service.rb"
+Cohesion: 0.22
+Nodes (10): append_entry(), extract_params(), generate_optimization_insights(), has_close_calls?(), log_file(), log_request(), record_telemetry(), sanitize_headers() (+2 more)
+
+### Community 200 - "intake_quarantine_service.rb"
+Cohesion: 0.43
+Nodes (5): corrupt_reason(), notify!(), probe_ok?(), quarantine!(), record!()
+
+### Community 201 - "Mutations::SyncTargets"
+Cohesion: 0.40
+Nodes (3): Mutations, Mutations::SyncTargets, BaseMutation
+
+### Community 202 - "Mutations::TriggerScan"
+Cohesion: 0.40
+Nodes (3): Mutations, Mutations::TriggerScan, BaseMutation
+
+### Community 204 - "failed"
+Cohesion: 0.67
+Nodes (3): minimum, type, failed
+
+### Community 205 - "service"
+Cohesion: 0.67
+Nodes (3): service, const, type
+
 ## Knowledge Gaps
 - **172 isolated node(s):** `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)`, `CareerOS Datalake & Historical Content (Transcripts & Dossiers)`, `Centralized Pipeline Configuration (`PipelineConfigService`)` (+167 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 546 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 553 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **42 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `PipelineConfigService` connect `PipelineConfigService` to `EnrichMediaAssetJob`, `PipelineStatusService`, `MediaTarget`, `.payload`, `GoogleDriveClient`, `pipeline_config_service.rb`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `operations_health_service.rb`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
-- **Why does `MediaAsset` connect `MediaAsset` to `EnrichMediaAssetJob`, `PipelineConfigService`, `PipelineStatusService`, `transcript_chunker_service.rb`, `MediaTarget`, `.payload`, `MediaAssetsController`, `ephemerality_service.rb`, `ScanIntakeQueuesJob`, `Mutations::UpdateMediaAsset`, `PipelineInventoryService`, `GeolocationBackfillService`, `operations_health_service.rb`, `DashboardController`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
-- **Why does `MediaTarget` connect `MediaTarget` to `PipelineConfigService`, `PipelineStatusService`, `.payload`, `MediaAssetsController`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `operations_health_service.rb`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Why does `PipelineConfigService` connect `PipelineConfigService` to `EnrichMediaAssetJob`, `.promote`, `.index`, `OperationsController`, `.payload`, `.handle_tool_call`, `GoogleDriveClient`, `Admin::OperationsController`, `pipeline_config_service.rb`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `operations_health_service.rb`, `youtube_request_logger_service.rb`?**
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
+- **Why does `MediaAsset` connect `MediaAsset` to `EnrichMediaAssetJob`, `PipelineConfigService`, `transcript_chunker_service.rb`, `MediaTarget`, `.payload`, `MediaAssetsController`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `operations_health_service.rb`, `.promote`, `.index`, `Types::QueryType`, `Admin::OperationsController`, `ephemerality_service.rb`, `Mutations::UpdateMediaAsset`, `GeolocationBackfillService`, `DashboardController`, `OperationsController`, `.handle_tool_call`?**
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
+- **Why does `MediaTarget` connect `MediaTarget` to `.promote`, `PipelineConfigService`, `Types::QueryType`, `MediaAssetsController`, `Mutations::SyncTargets`, `.handle_tool_call`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `operations_health_service.rb`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **What connects `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)` to the rest of the system?**
   _172 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `EnrichMediaAssetJob` be split into smaller, more focused modules?**
   _Cohesion score 0.0620782726045884 - nodes in this community are weakly interconnected._
 - **Should `PipelineConfigService` be split into smaller, more focused modules?**
-  _Cohesion score 0.059676044330775786 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06377204884667571 - nodes in this community are weakly interconnected._
 - **Should `transcript_chunker_service.rb` be split into smaller, more focused modules?**
-  _Cohesion score 0.10144927536231885 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09401709401709402 - nodes in this community are weakly interconnected._
