@@ -225,6 +225,7 @@ class MediaAsset < ApplicationRecord
       "social_copy" => social_copy,
       "publication_notes" => publication_notes,
       "lessons_learned" => lessons_learned,
+      "sentiment_analysis" => sidecar_data&.dig("sentiment_analysis"),
       "published_at" => published_at&.iso8601,
       "updated_at" => Time.current.iso8601
     }
@@ -322,6 +323,34 @@ class MediaAsset < ApplicationRecord
       source: source,
       created_at: Time.current
     )
+  end
+
+  def sentiment_analysis
+    sidecar_data&.dig("sentiment_analysis") || {}
+  end
+
+  def emotional_tone
+    sentiment_analysis["primary_tone"] || "neutral_pragmatic"
+  end
+
+  def mindfulness_flag?
+    sentiment_analysis["mindfulness_flag"] == true
+  end
+
+  def pinnable_candidate?
+    sentiment_analysis["pinnable_candidate"] == true
+  end
+
+  def frustration_score
+    sentiment_analysis.dig("scores", "frustration").to_f
+  end
+
+  def insight_score
+    sentiment_analysis.dig("scores", "insight").to_f
+  end
+
+  def suggested_pinned_comment
+    sentiment_analysis["suggested_pinned_comment"]
   end
 
   private

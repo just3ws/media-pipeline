@@ -11,23 +11,30 @@
      handoff, never here.
 
        In flight:
-       - ON-DEMAND STORAGE SWITCHOVER & INCIDENT REMEDIATION (2026-10-27):
-         Resolved local SSD storage exhaustion triggered by Google Drive consolidation:
-         - Root Cause & Architecture Invariant:
-           - Google Drive "Folders from your computer" (My Mac) forces local disk downloads and does not support on-demand files.
-           - `/Users/mike/ai` was unregistered from "My Mac" in Google Drive Preferences.
-           - `$HOME/ai/media-pipeline` is established as an on-demand symlink to Google Drive's native Apple FileProvider stream (`~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`).
-           - All 82 archive video files in `processed/YYYY-MM/` and all staged items carry `compressed,dataless` attributes (0 bytes on local SSD).
-           - Available local SSD space recovered from 473 MB to 18 GB.
-         - Quarantine & Perceived Corruption Triage:
-           - Investigated all files in `corrupt/` (Assets 286, 287, 288, 289, 290) and `failed/` (Asset 285).
-           - All 6 files verified 100% valid MP4s via ffprobe; their quarantine had been triggered by the disk exhaustion stall (< 10 GB safety floor).
-           - Restored all 6 assets to `pending/`, cleared error states, and cleared corrupt/failed directories.
-           - Updated `IntakeQuarantineService` to resolve symlinked realpaths so FileProvider cloud virtual placeholders are never quarantined prematurely.
+       - TWO-PRONGED COGNITIVE ANALYZER (AFFECTIVE TONE & PINNABLE INSIGHTS) (2026-10-27):
+         Implemented Classy Classifier (SentimentInsightClassifierService) across enrichment pipeline and CLI:
+         - Prong 1 (Affective Tone Classifier):
+           - Detects speaker emotional tone across 5 classes (frustrated_agitated, insightful_breakthrough, reflective_grounded, constructive_optimistic, neutral_pragmatic).
+           - Flags anger, annoyance, and cognitive friction for mindfulness review before publication.
+           - Provides concrete mindfulness reasons, delivery tempo (WPM) correlation, and friction excerpts with timestamps.
+         - Prong 2 (Pinnable Insight Extractor):
+           - Identifies high-value heuristics, mental models, epiphanies, and principles.
+           - Maps soundbites to WebVTT cues or cadence-interpolated timestamps.
+           - Generates ready-to-pin YouTube comments with discussion questions and social hooks for LinkedIn/Mastodon.
+         - Pipeline & Model Integration:
+           - Integrated into Lane 1 EnrichMediaAssetJob; persists structured sentiment analysis into MediaAsset#sidecar_data and sidecar YAML files.
+           - Auto-populates lessons_learned and social_copy when empty.
+           - Added MediaAsset helper methods (emotional_tone, mindfulness_flag?, pinnable_candidate?, etc.).
+         - CLI Commands:
+           - bin/mp-sentiment and bin/mp-classify (bin/mp sentiment, bin/mp classify).
+           - Supports --flagged (-f), --insights (-i), --all (-a), --backfill (-b), and deep-dive asset inspection.
+         - Cockpit Integration:
+           - Added Affective Tone and Pinnable Insights card to app/views/media_assets/show.html.erb.
          - Verification Status:
-           - 197/197 RSpec tests passing, 0 Brakeman warnings, clean RuboCop, clean ERB Lint, clean Mandoc, zero em dashes.
-           - `bin/mp-service doctor`: 0 errors, 0 warnings (100% healthy).
-           - `bin/mp status`: Service Health OPERATIONAL (13 staged, 6 pending, 0 processing, 0 blocked, 0 failed, 275 processed).
+           - 208/208 RSpec tests passing (11 new specs for SentimentInsightClassifierService).
+           - bin/mp-lint: 0 offenses, 0 errors, 0 Brakeman warnings, zero em dashes.
+           - bin/mp service doctor: 0 errors, 0 warnings (100% healthy).
+           - Service active on port 32000; backfill completed for 252 transcribed assets.
      ═══════════════════════════════════════════════════════════════════════ -->
 
 # AGENTS.md: Media Pipeline Agent Profile & Architecture
@@ -137,6 +144,12 @@ bin/mp status --tsv
 # Full manifest of all 281 assets across database and disk queues
 bin/mp inventory manifest
 bin/mp inventory manifest --tsv
+
+# Two-pronged affective tone & pinnable insight inspection
+bin/mp sentiment --flagged      # Filter videos flagged for mindfulness review (frustration/anger)
+bin/mp sentiment --insights     # Filter videos with pinnable takeaway candidates
+bin/mp sentiment <ID_OR_FILE>   # Deep dive scores, friction quotes, and YouTube pinned comment
+bin/mp sentiment backfill       # Backfill sentiment and insight extraction across all assets
 
 # Cross-reference an external directory or re-uploaded video
 bin/mp inventory check /path/to/folder

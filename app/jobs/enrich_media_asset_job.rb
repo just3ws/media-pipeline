@@ -106,17 +106,43 @@ class EnrichMediaAssetJob < ApplicationJob
         "archetype_confidence" => archetype_classification[:confidence],
         "evergreen" => metadata[:evergreen]
       })
+
+      # 5. Cognitive Analysis: Affective Tone & Pinnable Insights (Classy Classifier)
+      sentiment_analysis = SentimentInsightClassifierService.analyze(
+        transcript[:text],
+        vtt: transcript[:vtt],
+        asset: asset,
+        duration_seconds: asset.duration_seconds
+      )
+      updated_sidecar = (asset.sidecar_data || {}).merge("sentiment_analysis" => sentiment_analysis.as_json)
+      updates = { sidecar_data: updated_sidecar }
+      if asset.lessons_learned.blank? && sentiment_analysis[:insights].present?
+        updates[:lessons_learned] = sentiment_analysis[:insights].map { |i| "- [#{i[:timestamp]}] #{i[:text]}" }.join("\n")
+      end
+      if asset.social_copy.blank? && sentiment_analysis[:social_hooks].present?
+        updates[:social_copy] = sentiment_analysis[:social_hooks].first
+      end
+      asset.update!(updates)
+      asset.record_event!("sentiment_classified", details: {
+        "primary_tone" => sentiment_analysis[:primary_tone],
+        "confidence" => sentiment_analysis[:confidence],
+        "mindfulness_flag" => sentiment_analysis[:mindfulness_flag],
+        "mindfulness_reasons" => sentiment_analysis[:mindfulness_reasons],
+        "frustration_score" => sentiment_analysis.dig(:scores, :frustration),
+        "insight_score" => sentiment_analysis.dig(:scores, :insight),
+        "pinnable_candidate" => sentiment_analysis[:pinnable_candidate]
+      })
       asset.record_version_snapshot(source: "stt_initial")
       asset.export_sidecar_yaml!
 
-      # 5. Semantic Vector Chunk Indexing (Local pgvector - quota-free)
+      # 6. Semantic Vector Chunk Indexing (Local pgvector - quota-free)
       begin
         AssetVectorIndexService.index_asset!(asset)
       rescue StandardError => e
         Rails.logger.warn("EnrichMediaAssetJob: AssetVectorIndexService error: #{e.message}")
       end
 
-      # 6. Move master from pending/processing to enriched/ buffer
+      # 7. Move master from pending/processing to enriched/ buffer
       asset.transition_queue_dir!("enriched")
       asset.update!(status: :enriched, error_message: nil, error_context: nil)
       asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")

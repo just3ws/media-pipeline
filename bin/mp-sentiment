@@ -1,0 +1,307 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-sentiment: Affective Tone Classifier & Pinnable Insight Extractor CLI
+# Evaluates speaker sentiment (frustration, anger, friction) for mindfulness review
+# and extracts high-value heuristics, mental models, and ready-to-pin YouTube comments.
+
+require "optparse"
+require "json"
+
+options = {
+  mode: :summary,
+  format: :human,
+  limit: 50,
+  force: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp sentiment [options] [ID_OR_FILENAME] or mp-sentiment [options]"
+  opts.separator ""
+  opts.separator "Two-Pronged Cognitive Analyzer Options:"
+  opts.separator ""
+
+  opts.on("-f", "--flagged", "Show only videos flagged for mindfulness review (frustration/anger)") do
+    options[:mode] = :flagged
+  end
+
+  opts.on("-i", "--insights", "Show only videos with high insight scores (pinnable candidates)") do
+    options[:mode] = :insights
+  end
+
+  opts.on("-a", "--all", "Display all transcribed assets with sentiment scores") do
+    options[:mode] = :all
+  end
+
+  opts.on("-b", "--backfill", "Retroactively run sentiment/insight analysis on existing assets") do
+    options[:mode] = :backfill
+  end
+
+  opts.on("--force", "Force re-analysis during backfill even if already analyzed") do
+    options[:force] = true
+  end
+
+  opts.on("-j", "--json", "Output structured JSON") do
+    options[:format] = :json
+  end
+
+  opts.on("-t", "--tsv", "Output Tab-Separated Values") do
+    options[:format] = :tsv
+  end
+
+  opts.on("-l", "--limit N", Integer, "Limit number of results (default 50)") do |n|
+    options[:limit] = n
+  end
+
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+def find_asset(identifier)
+  if identifier.to_s =~ /\A\d+\z/
+    MediaAsset.find_by(id: identifier.to_i)
+  else
+    MediaAsset.find_by(video_id: identifier) || MediaAsset.find_by(filename: identifier)
+  end
+end
+
+target_id = ARGV.shift
+
+# Case 1: Deep dive inspection of a single asset
+if target_id.present? && target_id != "backfill"
+  asset = find_asset(target_id)
+  unless asset
+    warn "Error: MediaAsset '#{target_id}' not found."
+    exit 1
+  end
+
+  # Perform analysis or load existing
+  analysis = asset.sentiment_analysis.presence || SentimentInsightClassifierService.analyze_asset(asset)
+
+  if options[:format] == :json
+    puts JSON.pretty_generate({
+      id: asset.id,
+      filename: asset.filename,
+      title: asset.title,
+      target: asset.media_target&.slug,
+      sentiment_analysis: analysis
+    })
+    exit 0
+  end
+
+  puts "=========================================================================="
+  puts "SENTIMENT & INSIGHT PROFILE: ##{asset.id} (#{asset.filename})"
+  puts "=========================================================================="
+  puts "Series Target:      #{asset.media_target&.series_name} (#{asset.media_target&.slug})"
+  puts "Title:              #{asset.title.presence || 'Untitled'}"
+  puts "Status:             #{asset.status.upcase}"
+  puts "Duration:           #{asset.duration_seconds.to_f.round(1)}s"
+  puts "YouTube ID:         #{asset.video_id.presence || 'None'}"
+  puts "--------------------------------------------------------------------------"
+  puts "1. AFFECTIVE TONE CLASSIFIER (PRONG 1)"
+  puts "--------------------------------------------------------------------------"
+  tone = analysis[:primary_tone] || analysis["primary_tone"]
+  conf = (analysis[:confidence] || analysis["confidence"]).to_f * 100
+  scores = analysis[:scores] || analysis["scores"] || {}
+  frustration = (scores[:frustration] || scores["frustration"]).to_f
+  insight = (scores[:insight] || scores["insight"]).to_f
+  reflective = (scores[:reflective] || scores["reflective"]).to_f
+  optimism = (scores[:optimism] || scores["optimism"]).to_f
+
+  puts "Primary Tone:       #{tone.to_s.titleize} (#{conf.round}% confidence)"
+  puts "Scores:             Frustration: #{frustration} | Insight: #{insight} | Reflective: #{reflective} | Optimism: #{optimism}"
+
+  flagged = analysis[:mindfulness_flag] || analysis["mindfulness_flag"]
+  if flagged
+    puts "Mindfulness Flag:   ⚠️ FLAGGED FOR REVIEW (Friction/Frustration Detected)"
+    reasons = analysis[:mindfulness_reasons] || analysis["mindfulness_reasons"] || []
+    reasons.each { |r| puts "  - Reason: #{r}" }
+
+    excerpts = analysis[:friction_excerpts] || analysis["friction_excerpts"] || []
+    if excerpts.any?
+      puts "  Friction Excerpts:"
+      excerpts.each do |e|
+        t = e[:timestamp] || e["timestamp"]
+        txt = e[:text] || e["text"]
+        puts "    [#{t}] \"#{txt}\""
+      end
+    end
+  else
+    puts "Mindfulness Flag:   CLEAN (Calm or Constructive Delivery)"
+  end
+
+  puts "--------------------------------------------------------------------------"
+  puts "2. PINNABLE INSIGHT EXTRACTOR (PRONG 2)"
+  puts "--------------------------------------------------------------------------"
+  pinnable = analysis[:pinnable_candidate] || analysis["pinnable_candidate"]
+  puts "Pinnable Candidate: #{pinnable ? '⭐ YES (High Value Heuristics Present)' : 'No'}"
+
+  insights = analysis[:insights] || analysis["insights"] || []
+  if insights.any?
+    puts "Key Takeaways:"
+    insights.each do |ins|
+      t = ins[:timestamp] || ins["timestamp"]
+      txt = ins[:text] || ins["text"]
+      cat = (ins[:category] || ins["category"]).to_s.upcase
+      puts "  [#{t}] (#{cat}) #{txt}"
+    end
+  end
+
+  suggested = analysis[:suggested_pinned_comment] || analysis["suggested_pinned_comment"]
+  if suggested.present?
+    puts ""
+    puts "Suggested YouTube Pinned Comment:"
+    puts "--------------------------------------------------------------------------"
+    puts suggested
+    puts "--------------------------------------------------------------------------"
+  end
+
+  hooks = analysis[:social_hooks] || analysis["social_hooks"] || []
+  if hooks.any?
+    puts ""
+    puts "Social Media Hooks (LinkedIn / Mastodon):"
+    hooks.each { |h| puts "  • #{h}" }
+  end
+  puts "=========================================================================="
+  exit 0
+end
+
+# Case 2: Backfill mode
+if options[:mode] == :backfill || target_id == "backfill"
+  scope = MediaAsset.where.not(transcript_text: [nil, ""])
+  total = scope.count
+  analyzed = 0
+  flagged_count = 0
+  pinnable_count = 0
+
+  puts "Backfilling sentiment and insight analysis for #{total} assets with transcripts..."
+
+  scope.find_each.with_index do |asset, idx|
+    existing = asset.sentiment_analysis
+    if existing.present? && !options[:force]
+      print "."
+      next
+    end
+
+    analysis = SentimentInsightClassifierService.analyze_asset(asset)
+    sidecar = (asset.sidecar_data || {}).merge("sentiment_analysis" => analysis.as_json)
+    updates = { sidecar_data: sidecar }
+
+    if asset.lessons_learned.blank? && analysis[:insights].present?
+      updates[:lessons_learned] = analysis[:insights].map { |i| "- [#{i[:timestamp]}] #{i[:text]}" }.join("\n")
+    end
+
+    if asset.social_copy.blank? && analysis[:social_hooks].present?
+      updates[:social_copy] = analysis[:social_hooks].first
+    end
+
+    asset.update!(updates)
+    asset.export_sidecar_yaml!
+    analyzed += 1
+    flagged_count += 1 if analysis[:mindfulness_flag]
+    pinnable_count += 1 if analysis[:pinnable_candidate]
+    print "+"
+  end
+
+  puts "\nBackfill complete! Analyzed: #{analyzed} assets (#{flagged_count} flagged for mindfulness, #{pinnable_count} pinnable candidates)."
+  exit 0
+end
+
+# Case 3: Cohort table display (Summary, Flagged, Insights, All)
+scope = MediaAsset.where.not(transcript_text: [nil, ""])
+
+if options[:mode] == :flagged
+  scope = scope.where("sidecar_data->'sentiment_analysis'->>'mindfulness_flag' = 'true'")
+elsif options[:mode] == :insights
+  scope = scope.where("sidecar_data->'sentiment_analysis'->>'pinnable_candidate' = 'true'")
+end
+
+records = scope.order(updated_at: :desc).limit(options[:limit]).map do |asset|
+  analysis = asset.sentiment_analysis.presence || SentimentInsightClassifierService.analyze_asset(asset)
+  {
+    asset: asset,
+    analysis: analysis,
+    flagged: analysis[:mindfulness_flag] || analysis["mindfulness_flag"],
+    pinnable: analysis[:pinnable_candidate] || analysis["pinnable_candidate"],
+    frustration: (analysis.dig(:scores, :frustration) || analysis.dig("scores", "frustration")).to_f,
+    insight: (analysis.dig(:scores, :insight) || analysis.dig("scores", "insight")).to_f,
+    tone: (analysis[:primary_tone] || analysis["primary_tone"]).to_s
+  }
+end
+
+if options[:format] == :json
+  payload = records.map do |r|
+    {
+      id: r[:asset].id,
+      filename: r[:asset].filename,
+      title: r[:asset].title,
+      target: r[:asset].media_target&.slug,
+      primary_tone: r[:tone],
+      frustration_score: r[:frustration],
+      insight_score: r[:insight],
+      mindfulness_flag: r[:flagged],
+      pinnable_candidate: r[:pinnable],
+      reasons: r[:analysis][:mindfulness_reasons] || r[:analysis]["mindfulness_reasons"] || [],
+      insights: r[:analysis][:insights] || r[:analysis]["insights"] || []
+    }
+  end
+  puts JSON.pretty_generate(payload)
+  exit 0
+end
+
+if options[:format] == :tsv
+  puts "ID\tFILENAME\tTONE\tFRUSTRATION\tINSIGHT\tFLAGGED\tPINNABLE\tTITLE"
+  records.each do |r|
+    puts [
+      r[:asset].id,
+      r[:asset].filename,
+      r[:tone],
+      r[:frustration],
+      r[:insight],
+      r[:flagged] ? "YES" : "NO",
+      r[:pinnable] ? "YES" : "NO",
+      r[:asset].title.to_s.gsub("\t", " ")
+    ].join("\t")
+  end
+  exit 0
+end
+
+# Human-readable formatted terminal table
+puts "===================================================================================================="
+title_suffix = case options[:mode]
+               when :flagged then " [FLAGGED FOR MINDFULNESS REVIEW]"
+               when :insights then " [PINNABLE INSIGHT CANDIDATES]"
+               else ""
+               end
+puts "MEDIA PIPELINE SENTIMENT & INSIGHT INVENTORY#{title_suffix}"
+puts "===================================================================================================="
+printf "%-5s %-24s %-22s %-6s %-6s %-9s %-9s\n", "ID", "FILENAME", "TONE", "FRUST", "INSGHT", "MINDFUL", "PINNABLE"
+puts "-" * 100
+
+if records.empty?
+  puts "No matching assets found for mode '#{options[:mode]}'."
+else
+  records.each do |r|
+    flag_str = r[:flagged] ? "⚠️ FLAG" : "CLEAN"
+    pin_str = r[:pinnable] ? "⭐ PIN" : "-"
+    fn = r[:asset].filename.to_s.slice(0, 23)
+    tone_str = r[:tone].slice(0, 21)
+
+    printf "%-5d %-24s %-22s %-6.2f %-6.2f %-9s %-9s\n",
+           r[:asset].id,
+           fn,
+           tone_str,
+           r[:frustration],
+           r[:insight],
+           flag_str,
+           pin_str
+  end
+end
+puts "===================================================================================================="
+puts "Run 'mp sentiment <ID>' for full transcript excerpts, reasons, and suggested YouTube pinned comment."
