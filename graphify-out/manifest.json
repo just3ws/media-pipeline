@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "app/controllers/operations_controller.rb": {
-    "mtime": 1793119282.7376902,
-    "seen": 1793119950.191683,
-    "ast_hash": "e75781f7b30aeb4ecb6f56e20d361072",
+    "mtime": 1793136839.372637,
+    "seen": 1793137235.107362,
+    "ast_hash": "79b250376d8795c38fd66c72a865e827",
     "semantic_hash": ""
   },
   "app/graphql/media_pipeline_schema.rb": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "app/services/pipeline_status_service.rb": {
-    "mtime": 1793123984.2607698,
-    "seen": 1793124398.167901,
-    "ast_hash": "9fbec73777145f4402ef0f53c92a566d",
+    "mtime": 1793136801.1077435,
+    "seen": 1793137235.1073961,
+    "ast_hash": "525c0c177d282bbb55b339762eea199b",
     "semantic_hash": ""
   },
   "app/services/retroactive_enrichment_service.rb": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "config/routes.rb": {
-    "mtime": 1793119307.8487818,
-    "seen": 1793119950.191751,
-    "ast_hash": "bf63a49baf8b63baa74230412b27de04",
+    "mtime": 1793136849.1165273,
+    "seen": 1793137235.107428,
+    "ast_hash": "a6ff49f4be31c991823ef1292660e566",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -978,9 +978,9 @@
     "semantic_hash": ""
   },
   "spec/requests/operations_spec.rb": {
-    "mtime": 1792930111.9588082,
-    "seen": 1793022047.953564,
-    "ast_hash": "acbe8deb7b67422b4687d8fd92c1ca07",
+    "mtime": 1793137062.6901681,
+    "seen": 1793137235.1074471,
+    "ast_hash": "9c5031e628e20b5da72b8cc46df94c05",
     "semantic_hash": ""
   },
   "spec/services/database_backup_service_spec.rb": {
@@ -1734,9 +1734,9 @@
     "semantic_hash": ""
   },
   "bin/mp-inventory": {
-    "mtime": 1793123714.3804584,
-    "seen": 1793123859.984703,
-    "ast_hash": "fa059152ccea1b1fca9b6e9478935dcf",
+    "mtime": 1793137101.7197573,
+    "seen": 1793137235.10741,
+    "ast_hash": "8415fb5f3309b32d66152fcdbc8c837f",
     "semantic_hash": ""
   },
   "spec/services/pipeline_inventory_service_spec.rb": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793130668.1653256,
-    "seen": 1793130716.405301,
-    "ast_hash": "bb05228a0fd3c1dff87f2404ada778c9",
+    "mtime": 1793137169.1918228,
+    "seen": 1793137235.1074638,
+    "ast_hash": "7fc6829117d4f3bfdfd32230bce0d05e",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -1785,6 +1785,18 @@
     "mtime": 1793130444.6851723,
     "seen": 1793130716.40529,
     "ast_hash": "983715621ef596c788a19bc165bd29de",
+    "semantic_hash": ""
+  },
+  "app/services/staging_promotion_service.rb": {
+    "mtime": 1793136778.531326,
+    "seen": 1793137235.107399,
+    "ast_hash": "07be2bd7c91896b7acf7565ffdb4933a",
+    "semantic_hash": ""
+  },
+  "spec/services/staging_promotion_service_spec.rb": {
+    "mtime": 1793137046.2034116,
+    "seen": 1793137235.107454,
+    "ast_hash": "550c60fd242eeffdaadc5a32780fd5e1",
     "semantic_hash": ""
   }
 }
