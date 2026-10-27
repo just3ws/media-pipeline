@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-10-27)
 
 ## Corpus Check
-- 225 files · ~89,071 words
+- 225 files · ~89,069 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cb109280`
+- Built from commit: `70af64c9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -406,11 +406,11 @@ Nodes (5): analyze_asset(), CadenceAnalyzerService, cohort_summary(), compute_se
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `.perform`, `Admin::OperationsController`, `OperationsController`, `GoogleDriveClient`, `MediaAsset`, `pipeline_config_service.rb`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `.handle_tool_call`, `operations_health_service.rb`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Why does `MediaAsset` connect `MediaAsset` to `.perform`, `PipelineConfigService`, `Admin::OperationsController`, `transcript_chunker_service.rb`, `MediaTarget`, `OperationsController`, `MediaAssetsController`, `ephemerality_service.rb`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `.handle_tool_call`, `operations_health_service.rb`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Why does `MediaTarget` connect `MediaTarget` to `PipelineConfigService`, `.sync`, `MediaAssetsController`, `AddMediaAssetsCountToMediaTargets`, `MediaAsset`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `.handle_tool_call`, `operations_health_service.rb`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
 - **What connects `RetroactiveEnrichmentService`, `CadenceAnalyzerService`, `ApplicationHelper` to the rest of the system?**
   _150 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `.perform` be split into smaller, more focused modules?**
