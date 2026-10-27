@@ -19,7 +19,7 @@ class IntakeQuarantineService
 
       # ponytail: CloudStorage virtual placeholders incur network/disk stalls on ffprobe;
       # zero-byte detection catches sync failures; upgrade trigger: corrupt moov atom in cloud storage.
-      return nil if path.to_s.include?("CloudStorage")
+      return nil if path.to_s.include?("CloudStorage") || (File.realpath(path).include?("CloudStorage") rescue false)
 
       return "ffprobe_unreadable" unless probe_ok?(path)
 

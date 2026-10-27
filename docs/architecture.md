@@ -53,7 +53,13 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
 
 ## 3. Storage Hierarchy and Zero Disk Waste
 
-1. **Local NVMe SSD (`~/ai/media-pipeline`)**: Fast working storage for active audio extraction and STT.
-2. **Google Drive Cloud Archive (`My Drive/ai/media-pipeline`)**: Long-term archive for video masters.
-3. **Automatic Master Release**: When an asset is successfully uploaded to YouTube and verified on Google Drive,
-   the local video file is removed, retaining only lightweight JSON receipts.
+1. **On-Demand Local Ingress (`~/ai/media-pipeline`)**:
+   `~/ai/media-pipeline` is a symbolic link to Google Drive's native Apple FileProvider stream (`~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline`).
+   Files reside in Google Cloud as `compressed,dataless` stubs consuming 0 bytes of local SSD storage until actively opened.
+2. **Google Drive Cloud Archive (`My Drive/ai/media-pipeline`)**:
+   Long-term sovereign archive for video masters organized by series and lifecycle stage (`staged/`, `pending/`, `processed/YYYY-MM/`).
+   Important Invariant: `/Users/mike/ai` must never be registered in Google Drive "Folders from your computer" (`My Mac`), as that subsystem forces full local downloads instead of on-demand streaming.
+3. **Local Scratch Working Buffer (`tmp/staging/`)**:
+   Active audio extraction (16kHz WAV mono) and Whisper Metal STT execute in fast local NVMe scratch storage.
+4. **Automatic Master Release**:
+   When an asset is successfully uploaded to YouTube and verified in Google Drive, local scratch buffers are scrubbed, retaining only lightweight JSON receipts and leaving zero permanent bytes behind on host SSD.

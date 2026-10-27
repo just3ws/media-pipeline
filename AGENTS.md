@@ -11,21 +11,23 @@
      handoff, never here.
 
        In flight:
-       - CLEAN SWITCHOVER & STORAGE CONSOLIDATION (2026-10-27):
-         Consolidated all media pipeline operations under the standalone Rails 8 microservice (`media-pipeline.localhost:32000`) and retired the legacy `My Drive/media-pipeline` directory tree:
-         - Consolidated Cloud Roots:
-           - All 82 files from `My Drive/media-pipeline` moved into `My Drive/ai/media-pipeline` with 0 collisions.
-           - Updated database records and deleted legacy directory.
-           - `PipelineConfigService` strictly monitors `~/ai/media-pipeline` and `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline`.
-         - Two-Lane Decoupled Architecture:
-           - Lane 1: Local Metal GPU Whisper STT, audio DSP, and metadata synthesis (`EnrichMediaAssetJob`, quota-free, 0 local SSD bytes left behind).
-           - Lane 2: Quota-gated YouTube resumable upload, captions upload, and playlist insert (`PublishMediaAssetJob`, supervised by `PublishDispatchJob` with 2,050 units floor).
-         - Inventory & Diagnostics:
-           - `bin/mp inventory manifest` / `bin/mp inventory retry` for catalog and quarantine repair.
-           - Section 10 Storage Conventions Preflight added to `bin/mp-service doctor`.
+       - ON-DEMAND STORAGE SWITCHOVER & INCIDENT REMEDIATION (2026-10-27):
+         Resolved local SSD storage exhaustion triggered by Google Drive consolidation:
+         - Root Cause & Architecture Invariant:
+           - Google Drive "Folders from your computer" (My Mac) forces local disk downloads and does not support on-demand files.
+           - `/Users/mike/ai` was unregistered from "My Mac" in Google Drive Preferences.
+           - `$HOME/ai/media-pipeline` is established as an on-demand symlink to Google Drive's native Apple FileProvider stream (`~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`).
+           - All 82 archive video files in `processed/YYYY-MM/` and all staged items carry `compressed,dataless` attributes (0 bytes on local SSD).
+           - Available local SSD space recovered from 473 MB to 18 GB.
+         - Quarantine & Perceived Corruption Triage:
+           - Investigated all files in `corrupt/` (Assets 286, 287, 288, 289, 290) and `failed/` (Asset 285).
+           - All 6 files verified 100% valid MP4s via ffprobe; their quarantine had been triggered by the disk exhaustion stall (< 10 GB safety floor).
+           - Restored all 6 assets to `pending/`, cleared error states, and cleared corrupt/failed directories.
+           - Updated `IntakeQuarantineService` to resolve symlinked realpaths so FileProvider cloud virtual placeholders are never quarantined prematurely.
          - Verification Status:
-           - 197/197 RSpec tests passing, 0 Brakeman warnings, clean RuboCop, clean ERB Lint, clean Mandoc, zero em dashes (`70af64c` on `main`).
-           - Launchd daemon PID active on port 32000, `/up` responding `200 OK`.
+           - 197/197 RSpec tests passing, 0 Brakeman warnings, clean RuboCop, clean ERB Lint, clean Mandoc, zero em dashes.
+           - `bin/mp-service doctor`: 0 errors, 0 warnings (100% healthy).
+           - `bin/mp status`: Service Health OPERATIONAL (13 staged, 6 pending, 0 processing, 0 blocked, 0 failed, 275 processed).
      ═══════════════════════════════════════════════════════════════════════ -->
 
 # AGENTS.md: Media Pipeline Agent Profile & Architecture
@@ -168,10 +170,12 @@ bin/mp service logs
 - **Pavel** is the Panoramic View specialist agent.
 - **zdots** is the root local-system platform for the Panoramic View initiative and capabilities.
 
-### Storage Conventions
+### Storage Conventions & On-Demand Invariants
 - **Channel Root**: strictly `whoistechcmty`.
-- **Local NVMe Base**: `~/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
+- **Local Ingress Symlink**: `~/ai/media-pipeline` is a symbolic link pointing directly to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
 - **Cloud Base Pattern**: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
+- **Google Drive Sync Invariant**:
+  `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
 - **Target Series Slugs**:
   1. `the-sound-above` (The Sound Above)
   2. `errata` (The Sound Above: Errata)
@@ -181,6 +185,18 @@ bin/mp service logs
 - **Lifecycle Queues**:
   `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
 - **Zero Permanent Local Disk Footprint**: Raw video resides in Google Drive and local NVMe staging during active processing. Master videos are archived into `processed/YYYY-MM/` in the cloud and evicted from local NVMe upon publication verification.
+
+### Storage Triage & Incident Runbook
+If local SSD space degrades or Google Drive triggers a flood of downloads:
+1. **Immediate Pause**: Open Google Drive menu bar icon and select "Pause Syncing".
+2. **Verify My Mac Roots**: Check `sqlite3 ~/Library/Application\ Support/Google/DriveFS/root_preference_sqlite.db "SELECT * FROM roots;"`. The table MUST be empty. If `ai` is present, remove it in Google Drive Preferences > My Mac > Stop syncing.
+3. **Purge Temp Buffers**: Delete any partial download chunks: `rm -rf ~/ai/.tmp.drivedownload`.
+4. **Verify Symlink Integrity**: Ensure `~/ai/media-pipeline` points to `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline`.
+5. **Triage Perceived Corrupt/Failed Files**:
+   - Check quarantine ledger: `cat ~/.local/state/just3ws/corrupt_intake.ltsv`.
+   - Test container validity: `ffprobe -v error -show_entries format=duration <FILE>`.
+   - If ffprobe succeeds, the file was quarantined due to a disk space stall (< 10 GB safety floor in `MediaStaging`), not actual corruption.
+   - Restore using `bin/mp inventory retry <FILENAME_OR_ID>` or move from `corrupt/` back to `pending/`.
 
 ### The Ponytail Principle
 Premature abstraction is the most expensive technical debt because you pay maintenance, testing, and cognitive taxes on code that serves zero real callers.
