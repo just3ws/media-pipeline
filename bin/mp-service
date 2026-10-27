@@ -343,6 +343,61 @@ run_doctor() {
     fi
   fi
 
+  # 10. Storage Conventions & Intake Roots Inspection
+  local storage_check
+  storage_check="$(ruby -r "$REPO_DIR/config/environment" -e '
+    rep = PipelineConfigService.storage_conventions_report
+    puts "LOCAL:" + rep[:local_base]
+    puts "CLOUD:" + (rep[:cloud_base] || "NONE")
+    rep[:targets].each do |t|
+      s_ok = rep[:local_targets].dig(t, "staged") ? "OK" : "MISSING"
+      p_ok = rep[:local_targets].dig(t, "pending") ? "OK" : "MISSING"
+      puts "TARGET:#{t}:staged=#{s_ok}:pending=#{p_ok}"
+    end
+  ' 2>/dev/null || true)"
+
+  if [[ -n "$storage_check" ]]; then
+    local local_root_found cloud_root_found
+    local_root_found="$(echo "$storage_check" | grep '^LOCAL:' | cut -d: -f2-)"
+    cloud_root_found="$(echo "$storage_check" | grep '^CLOUD:' | cut -d: -f2-)"
+
+    if [[ -d "$local_root_found" ]]; then
+      echo "[PASS] Local intake root: $local_root_found"
+    else
+      echo "[FAIL] Local intake root missing: $local_root_found"
+      errors=$((errors + 1))
+    fi
+
+    if [[ "$cloud_root_found" != "NONE" && -d "$cloud_root_found" ]]; then
+      echo "[PASS] Cloud intake root: $cloud_root_found"
+    elif [[ "$cloud_root_found" == "NONE" ]]; then
+      echo "[WARN] Cloud intake root not mounted or not found"
+      warnings=$((warnings + 1))
+    fi
+
+    local target_errors=0
+    while IFS= read -r line; do
+      if [[ "$line" =~ ^TARGET:([^:]+):staged=([^:]+):pending=([^:]+) ]]; then
+        local target_name="${BASH_REMATCH[1]}"
+        local staged_status="${BASH_REMATCH[2]}"
+        local pending_status="${BASH_REMATCH[3]}"
+        if [[ "$staged_status" == "OK" && "$pending_status" == "OK" ]]; then
+          echo "[PASS] Target series '$target_name': staged [OK], pending [OK]"
+        else
+          echo "[FAIL] Target series '$target_name': staged [$staged_status], pending [$pending_status]"
+          target_errors=$((target_errors + 1))
+        fi
+      fi
+    done < <(echo "$storage_check" | grep '^TARGET:')
+
+    if [[ $target_errors -gt 0 ]]; then
+      errors=$((errors + target_errors))
+    fi
+  else
+    echo "[WARN] Could not evaluate storage conventions via Rails"
+    warnings=$((warnings + 1))
+  fi
+
   echo "-----------------------------------"
   echo "Diagnostics complete: $errors error(s), $warnings warning(s)."
   if [[ $errors -eq 0 && $warnings -eq 0 ]]; then

@@ -4,6 +4,7 @@ require "yaml"
 
 class PipelineConfigService
   CONFIG_PATH = File.expand_path("../../config/pipeline_stages.yml", __dir__)
+  REQUIRED_QUEUES = %w[staged pending processing processed failed corrupt blocked].freeze
 
   class << self
     def config
@@ -429,11 +430,50 @@ class PipelineConfigService
         errors << "quota.costs must sum to a positive publish cost within quota.daily_budget, got: #{publish_unit_cost.inspect}"
       end
 
+      # 5. Storage Hierarchy & Lifecycle Queue Conventions
+      unless channel_dir.to_s.strip == "whoistechcmty"
+        errors << "storage.channel_dir must strictly be 'whoistechcmty', got: #{channel_dir.inspect}"
+      end
+
+      unless cloud_root_pattern.to_s.include?("ai/media-pipeline")
+        errors << "storage.cloud_root_pattern must target the ai/ namespace (e.g. '.../My Drive/ai/media-pipeline'), got: #{cloud_root_pattern.inspect}"
+      end
+
       if errors.any?
         raise ArgumentError, "NIST CM Configuration Validation Failed:\n  - #{errors.join("\n  - ")}"
       end
 
       true
+    end
+
+    def storage_conventions_report
+      target_slugs = (defined?(MediaTarget) ? MediaTarget.pluck(:slug) : []).presence || %w[the-sound-above errata ramblin-amblin phalanx-duel marginalia]
+      local_results = {}
+      cloud_results = {}
+
+      target_slugs.each do |slug|
+        local_results[slug] = REQUIRED_QUEUES.each_with_object({}) do |q, h|
+          h[q] = (Dir.exist?(File.join(local_base, slug, q)) rescue false)
+        end
+
+        if cloud_base
+          cloud_results[slug] = REQUIRED_QUEUES.each_with_object({}) do |q, h|
+            h[q] = (Dir.exist?(File.join(cloud_base, slug, q)) rescue false)
+          end
+        end
+      end
+
+      {
+        valid: local_results.values.all? { |qs| qs["staged"] && qs["pending"] },
+        channel_dir: channel_dir,
+        local_base: local_base,
+        cloud_base: cloud_base,
+        cloud_bases: cloud_bases,
+        targets: target_slugs,
+        queues: REQUIRED_QUEUES,
+        local_targets: local_results,
+        cloud_targets: cloud_results
+      }
     end
 
     def safe_anchored_path?(resolved_path)
