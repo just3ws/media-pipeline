@@ -19,7 +19,7 @@ pipeline:
 
 storage:
   local_root: "~/ai/media-pipeline"
-  cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline"
+  cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline"
   channel_dir: "whoistechcmty"
   staging_dir: "tmp/staging"
   state_dir: "~/.local/state/just3ws"

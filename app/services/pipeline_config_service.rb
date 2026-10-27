@@ -151,22 +151,39 @@ class PipelineConfigService
     def cloud_root_pattern
       return env_val("MEDIA_PIPELINE_CLOUD_ROOT") if env_val("MEDIA_PIPELINE_CLOUD_ROOT")
 
-      File.expand_path(storage["cloud_root_pattern"] || "~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline")
+      File.expand_path(storage["cloud_root_pattern"] || "~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline")
+    end
+
+    def cloud_root_patterns
+      return [cloud_root_pattern] if env_val("MEDIA_PIPELINE_CLOUD_ROOT")
+
+      [
+        cloud_root_pattern,
+        File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline"),
+        File.expand_path("~/Library/CloudStorage/GoogleDrive-*/My Drive/media-pipeline")
+      ].compact.uniq
+    end
+
+    def cloud_bases
+      return [] if defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test? && !env_val("MEDIA_PIPELINE_CLOUD_ROOT")
+
+      cloud_root_patterns.flat_map do |pat|
+        Dir.glob(File.join(pat, channel_dir))
+      end.uniq.select do |match|
+        next false unless match && Dir.exist?(match)
+        next false if (File.realpath(match) == File.realpath(local_base) rescue false)
+
+        begin
+          Dir.children(match)
+          true
+        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
+          false
+        end
+      end
     end
 
     def cloud_base
-      return nil if defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test? && !env_val("MEDIA_PIPELINE_CLOUD_ROOT")
-
-      match = Dir.glob(File.join(cloud_root_pattern, channel_dir)).first
-      return nil unless match && Dir.exist?(match)
-
-      # Skip if match resolves to the exact same realpath as local_base
-      return nil if (File.realpath(match) == File.realpath(local_base) rescue false)
-
-      Dir.children(match)
-      match
-    rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
-      nil
+      cloud_bases.first
     end
 
     def archive_base
@@ -174,7 +191,7 @@ class PipelineConfigService
     end
 
     def intake_roots
-      [local_base, cloud_base].compact.uniq
+      ([local_base] + cloud_bases).compact.uniq
     end
 
     def staging_dir
