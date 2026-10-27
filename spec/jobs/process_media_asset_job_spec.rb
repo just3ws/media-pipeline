@@ -24,6 +24,25 @@ RSpec.describe ProcessMediaAssetJob, type: :job do
   end
 
   describe "#perform" do
+    it "defers (not fails) the asset when staging hits transient backpressure" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending
+      )
+
+      allow_any_instance_of(described_class).to receive(:stage_working_file)
+        .and_raise(described_class::StagingDeferred, "WIP limit exceeded: 1 active download already in staging.")
+
+      expect { described_class.new.perform(asset.id) }
+        .to have_enqueued_job(described_class).with(asset.id)
+
+      asset.reload
+      expect(asset.status).to eq("pending")
+      expect(asset.error_message).to be_nil
+    end
+
     it "skips processing if video is already uploaded" do
       asset = MediaAsset.create!(
         media_target: target,

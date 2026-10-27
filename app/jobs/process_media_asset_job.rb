@@ -6,6 +6,12 @@ require "yaml"
 
 class ProcessMediaAssetJob < ApplicationJob
   queue_as :media_processing
+
+  # Raised for transient staging backpressure that should defer, never fail, an asset.
+  class StagingDeferred < StandardError; end
+  # ponytail: fixed defer interval inlined: single-operator conveyor with WIP=1;
+  # upgrade trigger: multiple concurrent staging slots or tunable backoff needed.
+  STAGING_DEFER_WAIT = 2.minutes
   limits_concurrency to: PipelineConfigService.concurrency_limit, key: ->(_asset_id) { PipelineConfigService.concurrency_key }
 
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
@@ -230,6 +236,14 @@ class ProcessMediaAssetJob < ApplicationJob
     end
     asset.record_event!("quota_blocked", from_status: "processing", to_status: "blocked", details: { "error" => e.message, "resets_at" => YoutubeQuotaService.next_reset_time.iso8601 })
     Rails.logger.warn("ProcessMediaAssetJob: Asset #{asset.id} entered quota cooldown until 2:00 AM CT.")
+  rescue StagingDeferred => e
+    # Transient backpressure (WIP slot busy, CloudStorage dataless pause): not a failure.
+    # Return the asset to pending and reschedule instead of consuming retries.
+    asset.update(status: :pending, error_message: nil, error_context: nil)
+    asset.restore_to_pending!
+    asset.record_event!("staging_deferred", from_status: "processing", to_status: "pending", details: { "reason" => e.message })
+    Rails.logger.info("ProcessMediaAssetJob: Asset #{asset.id} deferred (#{e.message}). Rescheduling.")
+    self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
   rescue StandardError => e
     triage = PipelineClassifierService.classify_error_triage(e.message, backtrace: e.backtrace)
     if triage[:decision] == "upstream_quota_blocked" || e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
@@ -432,7 +446,7 @@ class ProcessMediaAssetJob < ApplicationJob
     existing = Dir.glob(File.join(staging_dir, "*.{mp4,mov,m4v,mkv}"))
     existing_other = existing.reject { |p| p == dest_path }
     if existing_other.any?
-      raise "WIP limit exceeded: #{existing_other.size} active download already in staging."
+      raise StagingDeferred, "WIP limit exceeded: #{existing_other.size} active download already in staging."
     end
 
     target_size = File.size(source_path)
@@ -477,7 +491,7 @@ class ProcessMediaAssetJob < ApplicationJob
           sleep 3
           next
         else
-          raise "Cloud storage file streaming error after #{max_retries} attempts: #{e.message}. Deferring."
+          raise StagingDeferred, "Cloud storage file streaming error after #{max_retries} attempts: #{e.message}. Deferring."
         end
       end
     end
