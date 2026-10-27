@@ -95,6 +95,9 @@ class PipelineStatusService
 
           seen[fname] = true
           sz = (File.size(path) rescue 0)
+          rec_time = StagingPromotionService.parse_recording_date(fname, path)
+          companion = StagingPromotionService.load_companion_context(path)
+
           cards << {
             id: nil,
             filename: fname,
@@ -102,8 +105,15 @@ class PipelineStatusService
             target_slug: target.slug,
             target_series_name: target.series_name,
             size_bytes: sz,
+            size_formatted: StagingPromotionService.format_size(sz),
             file_path: path,
+            recorded_at: rec_time&.iso8601,
+            recorded_date_formatted: rec_time ? rec_time.strftime("%b %-d, %Y") : nil,
+            recorded_time_formatted: rec_time ? rec_time.strftime("%-I:%M %p") : nil,
+            relative_age: rec_time ? "#{ActionController::Base.helpers.time_ago_in_words(rec_time)} ago" : nil,
             updated_at: (File.mtime(path)&.iso8601 rescue Time.current.iso8601),
+            has_companion: companion.present?,
+            companion_notes: companion["notes"] || companion["prompt"],
             summary_badges: ["STAGED_AIRLOCK"]
           }
         end
@@ -121,6 +131,9 @@ class PipelineStatusService
 
         seen[fname] = true
         sz = (File.size(path) rescue 0)
+        rec_time = StagingPromotionService.parse_recording_date(fname, path)
+        companion = StagingPromotionService.load_companion_context(path)
+
         cards << {
           id: nil,
           filename: fname,
@@ -128,14 +141,21 @@ class PipelineStatusService
           target_slug: "unassigned",
           target_series_name: "Unassigned Staging",
           size_bytes: sz,
+          size_formatted: StagingPromotionService.format_size(sz),
           file_path: path,
+          recorded_at: rec_time&.iso8601,
+          recorded_date_formatted: rec_time ? rec_time.strftime("%b %-d, %Y") : nil,
+          recorded_time_formatted: rec_time ? rec_time.strftime("%-I:%M %p") : nil,
+          relative_age: rec_time ? "#{ActionController::Base.helpers.time_ago_in_words(rec_time)} ago" : nil,
           updated_at: (File.mtime(path)&.iso8601 rescue Time.current.iso8601),
+          has_companion: companion.present?,
+          companion_notes: companion["notes"] || companion["prompt"],
           summary_badges: ["STAGED_AIRLOCK", "NEEDS_TARGET"]
         }
       end
     end
 
-    cards
+    cards.sort_by { |c| c[:recorded_at] || "" }.reverse
   end
 
   def self.pending_card_payloads

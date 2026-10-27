@@ -47,6 +47,9 @@ Rails.application.routes.draw do
   post "operations/resume" => "operations#resume"
   post "operations/requeue/:id" => "operations#requeue", as: :operations_requeue
   post "operations/requeue_all_failed" => "operations#requeue_all_failed", as: :operations_requeue_all_failed
+  post "operations/enqueue_staged" => "operations#enqueue_staged", as: :operations_enqueue_staged
+  post "operations/enqueue_all_staged" => "operations#enqueue_all_staged", as: :operations_enqueue_all_staged
+  get "operations/staged_report" => "operations#staged_report", as: :operations_staged_report
   get "operations/asset_report/:id" => "operations#asset_report", as: :operations_asset_report
   post "operations/sync_targets" => "operations#sync_targets"
   post "operations/verify_all_sync" => "operations#verify_all_sync"

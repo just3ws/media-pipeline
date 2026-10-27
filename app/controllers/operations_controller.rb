@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class OperationsController < ApplicationController
-  skip_before_action :verify_authenticity_token, only: [:scan, :pause, :resume, :requeue, :requeue_all_failed, :sync_targets, :verify_all_sync]
+  skip_before_action :verify_authenticity_token, only: [
+    :scan, :pause, :resume, :requeue, :requeue_all_failed,
+    :enqueue_staged, :enqueue_all_staged, :sync_targets, :verify_all_sync
+  ]
 
   def scan
     ScanIntakeQueuesJob.perform_later
@@ -60,6 +63,50 @@ class OperationsController < ApplicationController
     respond_to do |format|
       format.html { redirect_to root_path(anchor: "queue"), notice: "#{count} failed asset(s) requeued to pending." }
       format.json { render json: { status: "requeued_all", count: count } }
+    end
+  end
+
+  def enqueue_staged
+    result = StagingPromotionService.promote(
+      filename: params[:filename],
+      file_path: params[:file_path],
+      target_slug: params[:target_slug]
+    )
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), notice: "Enqueued #{result[:filename]} to pending queue." }
+      format.json { render json: result }
+    end
+  rescue StandardError => e
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), alert: "Failed to enqueue staged file: #{e.message}" }
+      format.json { render json: { status: "error", error: e.message }, status: :unprocessable_entity }
+    end
+  end
+
+  def enqueue_all_staged
+    result = StagingPromotionService.promote_all(target_slug: params[:target_slug])
+    msg = "#{result[:promoted_count]} staged video(s) enqueued to pending."
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), notice: msg }
+      format.json { render json: result }
+    end
+  rescue StandardError => e
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), alert: "Failed to enqueue all staged files: #{e.message}" }
+      format.json { render json: { status: "error", error: e.message }, status: :unprocessable_entity }
+    end
+  end
+
+  def staged_report
+    report = StagingPromotionService.inspect_file(
+      filename: params[:filename],
+      file_path: params[:file_path],
+      target_slug: params[:target_slug]
+    )
+    if report
+      render json: report
+    else
+      render json: { error: "Staged file not found" }, status: :not_found
     end
   end
 

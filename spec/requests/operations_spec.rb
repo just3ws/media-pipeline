@@ -96,4 +96,57 @@ RSpec.describe "Operations", type: :request do
       expect(json["status"]).to eq("resumed")
     end
   end
+
+  describe "POST /operations/enqueue_staged" do
+    it "promotes a staged file to pending" do
+      allow(StagingPromotionService).to receive(:promote).and_return({
+        status: "enqueued",
+        filename: "VID_20261026_121418509.mp4",
+        target_slug: "ops-series"
+      })
+
+      post "/operations/enqueue_staged",
+           params: { filename: "VID_20261026_121418509.mp4", target_slug: "ops-series" },
+           headers: { "ACCEPT" => "application/json" }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("enqueued")
+      expect(json["filename"]).to eq("VID_20261026_121418509.mp4")
+    end
+  end
+
+  describe "POST /operations/enqueue_all_staged" do
+    it "promotes all staged files to pending" do
+      allow(StagingPromotionService).to receive(:promote_all).and_return({
+        total: 2,
+        promoted_count: 2,
+        promoted: []
+      })
+
+      post "/operations/enqueue_all_staged", headers: { "ACCEPT" => "application/json" }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["promoted_count"]).to eq(2)
+    end
+  end
+
+  describe "GET /operations/staged_report" do
+    it "returns inspected context for staged file" do
+      allow(StagingPromotionService).to receive(:inspect_file).and_return({
+        filename: "VID_20261026_121418509.mp4",
+        target_slug: "ops-series",
+        file_size_formatted: "150.0 MB",
+        recorded_date_formatted: "October 26, 2026"
+      })
+
+      get "/operations/staged_report", params: { filename: "VID_20261026_121418509.mp4" }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["filename"]).to eq("VID_20261026_121418509.mp4")
+      expect(json["recorded_date_formatted"]).to eq("October 26, 2026")
+    end
+  end
 end

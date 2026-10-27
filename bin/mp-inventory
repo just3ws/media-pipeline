@@ -378,14 +378,11 @@ when "stage", "promote"
       next
     end
 
-    pending_dir = File.join(File.dirname(File.dirname(src_path)), "pending")
-    FileUtils.mkdir_p(pending_dir)
-    dst_path = File.join(pending_dir, fname)
-
-    FileUtils.mv(src_path, dst_path)
-    puts "Promoted #{fname} (#{format('%.2f MB', File.size(dst_path).to_f / 1.megabyte)}) -> #{pending_dir}/"
+    res = StagingPromotionService.promote(filename: fname, file_path: src_path, target_slug: target.slug)
+    puts "Promoted #{res[:filename]} (#{res[:file_size_formatted]}, recorded #{res[:recorded_date_formatted]}) -> #{res[:dest_path]}"
+  rescue StandardError => e
+    warn "Error promoting #{fname}: #{e.message}"
   end
-  ScanIntakeQueuesJob.perform_later
 
 else
   puts <<~HELP

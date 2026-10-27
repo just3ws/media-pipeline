@@ -11,6 +11,23 @@
      handoff, never here.
 
        In flight:
+       - STAGED ENQUEUE & RECORDING DATE INSPECTOR (2026-10-27):
+         Enabled full UI promotion and contextual inspection of staged video recordings:
+         - StagingPromotionService & Date Extraction:
+           - Parses camera timestamps directly from filename (VID_YYYYMMDD_HHMMSS), companion sidecars (.yml), or APFS birthtime.
+           - Extracts full metadata including recording date, relative age, file size, duration, GPS coordinates, and companion notes.
+           - Atomically moves video files and companion sidecars (.yml, .state.json, .txt, .prompt) from staged/ to pending/.
+           - Registers or updates MediaAsset with status :pending and triggers background conveyor processing.
+         - Web Cockpit Integration:
+           - Staged (Hold) column in Dashboard queue renders recording date badges (e.g. Oct 26, 2026, 12:14 PM), relative time, and series targets.
+           - Added direct "⚡ Enqueue to Pending" buttons to cards and "⚡ Enqueue All" header button.
+           - Added interactive Staged Recording Context & Promotion modal with full inspection, target series selector, and promotion trigger.
+         - Verification Status:
+           - 216/216 RSpec tests passing (8 new specs for StagingPromotionService and operations endpoints).
+           - bin/mp-lint: 0 offenses, 0 errors, 0 Brakeman warnings, zero em dashes.
+           - bin/mp service doctor: 0 errors, 0 warnings (100% healthy).
+           - Daemon reloaded and healthy on port 32000.
+
        - TWO-PRONGED COGNITIVE ANALYZER (AFFECTIVE TONE & PINNABLE INSIGHTS) (2026-10-27):
          Implemented Classy Classifier (SentimentInsightClassifierService) across enrichment pipeline and CLI:
          - Prong 1 (Affective Tone Classifier):
