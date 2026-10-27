@@ -131,10 +131,30 @@
             <div style="font-weight: 800; font-size: 0.875rem; color: #334155;">1. Staged (Hold)</div>
             <div style="font-size: 0.72rem; color: #64748b;">Cloud parking, not yet queued</div>
           </div>
-          <span id="col-count-staged" style="background: #e2e8f0; color: #334155; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;">0</span>
+          <span id="col-count-staged" style="background: <%= (@counts["staged"] || 0).positive? ? "#dbeafe; color: #1e40af;" : "#e2e8f0; color: #334155;" %>; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["staged"] || 0 %></span>
         </div>
         <div id="col-cards-staged" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
-          <div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>
+          <% if (@queue_items[:staged] || []).empty? %>
+            <div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>
+          <% else %>
+            <% @queue_items[:staged].each do |item| %>
+              <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                  <span style="background: #dbeafe; color: #1e40af; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">
+                    STAGED AIRLOCK
+                  </span>
+                  <span style="font-size: 0.72rem; color: #64748b;"><%= item[:target_slug] %></span>
+                </div>
+                <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">
+                  <%= item[:filename] %>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b;">
+                  <span><%= (item[:size_bytes].to_f / 1.megabyte).round(1) %> MB</span>
+                  <span style="background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.2rem; font-weight: 600;"><%= item[:target_series_name] %></span>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
         </div>
       </div>
 

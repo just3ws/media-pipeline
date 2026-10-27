@@ -1160,17 +1160,44 @@
     var qi = data.queue_items;
 
     if (data.queues) {
+      var colCountStaged = document.getElementById('col-count-staged');
       var colCountPending = document.getElementById('col-count-pending');
       var colCountProcessing = document.getElementById('col-count-processing');
       var colCountBlocked = document.getElementById('col-count-blocked');
       var colCountFailed = document.getElementById('col-count-failed');
       var colCountProcessed = document.getElementById('col-count-processed');
 
+      if (colCountStaged) colCountStaged.innerText = data.queues.staged || 0;
       if (colCountPending) colCountPending.innerText = data.queues.pending || 0;
       if (colCountProcessing) colCountProcessing.innerText = data.queues.processing || 0;
       if (colCountBlocked) colCountBlocked.innerText = data.queues.blocked || 0;
       if (colCountFailed) colCountFailed.innerText = data.queues.failed || 0;
       if (colCountProcessed) colCountProcessed.innerText = data.queues.processed || 0;
+    }
+
+    // 0. Staged Swimlane
+    var stagedCardsEl = document.getElementById('col-cards-staged');
+    if (stagedCardsEl && qi.staged) {
+      if (qi.staged.length === 0) {
+        stagedCardsEl.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>';
+      } else {
+        stagedCardsEl.innerHTML = qi.staged.map(function(item) {
+          var sizeMb = (item.size_bytes / (1024 * 1024)).toFixed(1);
+          return '<div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
+              '<span style="background: #dbeafe; color: #1e40af; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">STAGED AIRLOCK</span>' +
+              '<span style="font-size: 0.72rem; color: #64748b;">' + (item.target_slug || '') + '</span>' +
+            '</div>' +
+            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">' +
+              item.filename +
+            '</div>' +
+            '<div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b;">' +
+              '<span>' + sizeMb + ' MB</span>' +
+              '<span style="background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.2rem; font-weight: 600;">' + (item.target_series_name || '') + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
     }
 
     // 1. Pending Swimlane

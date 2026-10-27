@@ -50,12 +50,14 @@ if data.nil?
   # Fallback to direct database inspection if HTTP endpoint is unavailable
   require_relative "../config/environment"
   counts = MediaAsset.group(:status).count
+  staged_c = PipelineStatusService.staged_count rescue 0
   data = {
     "service" => "media-pipeline",
     "source" => "database_direct",
     "host" => PipelineConfigService.host,
     "port" => PipelineConfigService.port,
     "queues" => {
+      "staged" => staged_c,
       "pending" => counts["pending"] || 0,
       "processing" => counts["processing"] || 0,
       "blocked" => counts["blocked"] || 0,
@@ -68,6 +70,7 @@ if data.nil?
 end
 
 queues = data["queues"] || {}
+staged = queues["staged"] || 0
 pending = queues["pending"] || 0
 processing = queues["processing"] || 0
 blocked = queues["blocked"] || 0
@@ -81,6 +84,7 @@ end
 
 if options[:format] == :tsv
   puts %w[SECTION KEY VALUE DETAILS].join("\t")
+  puts ["queue", "staged", staged, "Awaiting promotion to pending"].join("\t") if staged.positive?
   puts ["queue", "pending", pending, "Awaiting worker pickup"].join("\t")
   puts ["queue", "processing", processing, "In-flight DSP/Whisper"].join("\t")
   puts ["queue", "blocked", blocked, "YouTube quota cooldown"].join("\t")
@@ -98,7 +102,8 @@ end
 
 if options[:format] == :compact
   health = failed.positive? ? "ERR" : (blocked.positive? ? "BLOCKED" : (processing.positive? ? "ACTIVE" : "READY"))
-  puts "[#{health}] Queues: #{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: #{PipelineConfigService.public_url}"
+  staged_txt = staged.positive? ? "#{staged} staged, " : ""
+  puts "[#{health}] Queues: #{staged_txt}#{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: #{PipelineConfigService.public_url}"
   exit 0
 end
 
@@ -107,7 +112,8 @@ puts "MEDIA PUBLICATION PIPELINE STATUS"
 puts "=========================================================================="
 puts "Host:              #{PipelineConfigService.public_url} (Port #{PipelineConfigService.port})"
 puts "Service Health:    #{failed.positive? ? 'ATTENTION NEEDED' : 'OPERATIONAL'}"
-puts "Queue Summary:     #{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
+staged_txt = staged.positive? ? "#{staged} staged, " : ""
+puts "Queue Summary:     #{staged_txt}#{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
 
 quota = data["quota"] || {}
 puts "YouTube Quota:     #{quota['in_cooldown'] ? 'COOLDOWN (Resets at 2:00 AM CT)' : 'READY (10,000 daily budget)'}"

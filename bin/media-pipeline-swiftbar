@@ -63,6 +63,8 @@ publishing_items = queue_items["publishing"] || []
 failed_items = queue_items["failed"] || []
 blocked_items = queue_items["blocked"] || []
 
+staged_items = queue_items["staged"] || []
+staged = queues["staged"] || staged_items.size
 pending = queues["pending"] || pending_items.size
 processing = queues["processing"] || processing_items.size
 enriched = queues["enriched"] || enriched_items.size
@@ -83,7 +85,7 @@ badge_color = if failed.positive?
                 "#f59e0b" # Paused amber
               elsif blocked.positive?
                 "#f59e0b" # Quota warning amber
-              elsif pending.positive? || enriched.positive?
+              elsif pending.positive? || enriched.positive? || staged.positive?
                 "#10b981" # Green
               else
                 "#64748b" # Muted gray
@@ -101,7 +103,9 @@ status_symbol = if is_paused
                   "🎥"
                 end
 
-title_badge = "#{status_symbol} P:#{pending}"
+title_badge = status_symbol.to_s
+title_badge += " S:#{staged}" if staged.positive?
+title_badge += " P:#{pending}"
 title_badge += " E:#{enriched}" if enriched.positive?
 puts "#{title_badge} | color=#{badge_color} font=Menlo size=12"
 puts "---"
@@ -113,6 +117,7 @@ puts "---"
 
 # Queue Overview
 puts "Queue Overview | font=Menlo-Bold size=11"
+puts "  Staged Airlock (Pre-Ingress): #{staged} | color=#{staged.positive? ? '#2563eb' : '#64748b'}" if staged.positive?
 puts "  Pending Ingress: #{pending} | color=#0f172a"
 puts "  Enriching (Whisper Metal): #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
 puts "  Enriched (Awaiting Publish): #{enriched} | color=#{enriched.positive? ? '#059669' : '#64748b'}"

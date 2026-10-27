@@ -335,6 +335,58 @@ when "retry", "requeue"
   EnrichMediaAssetJob.perform_later(asset.id)
   puts "Success: Asset #{asset.id} (#{asset.filename}, #{asset.human_size}) verified valid and re-queued to pending/!"
 
+when "stage", "promote"
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: bin/mp-inventory stage [FILENAME] [options]"
+    opts.separator ""
+    opts.separator "Promote verified video files from staged/ into pending/ for automatic worker ingestion."
+    opts.on("-a", "--all", "Promote all valid staged files to pending") { options[:all] = true }
+    opts.on("-h", "--help", "Show this help message") do
+      puts opts
+      exit 0
+    end
+  end
+  parser.parse!
+  target_file = ARGV.shift
+
+  require_relative "../config/environment"
+
+  bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+  staged_files = []
+  MediaTarget.find_each do |target|
+    bases.each do |base|
+      dir = File.join(base, target.slug, "staged")
+      next unless Dir.exist?(dir) rescue false
+
+      Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |p|
+        if target_file.nil? || options[:all] || File.basename(p) == target_file
+          staged_files << [target, p]
+        end
+      end
+    end
+  end
+
+  if staged_files.empty?
+    puts "No matching files found in staged/ to promote."
+    exit 0
+  end
+
+  staged_files.each do |target, src_path|
+    fname = File.basename(src_path)
+    if (reason = IntakeQuarantineService.corrupt_reason(src_path))
+      warn "Skipping #{fname}: File is corrupt (#{reason})"
+      next
+    end
+
+    pending_dir = File.join(File.dirname(File.dirname(src_path)), "pending")
+    FileUtils.mkdir_p(pending_dir)
+    dst_path = File.join(pending_dir, fname)
+
+    FileUtils.mv(src_path, dst_path)
+    puts "Promoted #{fname} (#{format('%.2f MB', File.size(dst_path).to_f / 1.megabyte)}) -> #{pending_dir}/"
+  end
+  ScanIntakeQueuesJob.perform_later
+
 else
   puts <<~HELP
     Usage: bin/mp-inventory <command> [options]
@@ -342,13 +394,14 @@ else
     Commands:
       manifest, list      Output full inventory manifest of all files seen, processed, or staged (TSV, CSV, Table)
       check <SOURCE_DIR>  Compare a source directory of videos against the pipeline manifest
+      stage [FILE]        Promote verified staged files into pending/ for conveyor intake
       retry <FILE_OR_ID>  Re-evaluate a fixed or re-uploaded file, clear corrupt/failed state, and reprocess
 
     Examples:
       bin/mp-inventory manifest --tsv -o system_inventory.tsv
-      bin/mp-inventory manifest --status pending
+      bin/mp-inventory manifest --status staged
+      bin/mp-inventory stage --all
       bin/mp-inventory check ~/Movies/Camera --tsv -o upload_audit.tsv
-      bin/mp-inventory check ~/Movies/Camera --unseen-only
       bin/mp-inventory retry VID_20261021_092920616.mp4
 
   HELP

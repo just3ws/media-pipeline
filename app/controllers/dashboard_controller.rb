@@ -4,6 +4,7 @@ class DashboardController < ApplicationController
   def index
     @targets = MediaTarget.all
     @counts = MediaAsset.group(:status).count
+    @counts["staged"] = PipelineStatusService.staged_count
     @recent_assets = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(25)
     @catalog_assets = MediaAsset.includes(:media_target).order(recorded_at: :desc, updated_at: :desc).limit(256)
 
@@ -13,6 +14,7 @@ class DashboardController < ApplicationController
     @swimlanes = PipelineConfigService.swimlanes
     @quota_config = PipelineConfigService.quota
     @queue_items = {
+      staged: PipelineStatusService.staged_card_payloads,
       pending: PipelineStatusService.pending_card_payloads,
       processing: PipelineStatusService.processing_card_payloads,
       processed: PipelineStatusService.processed_card_payloads,

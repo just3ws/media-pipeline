@@ -28,7 +28,7 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
     it "supports --compact pulse format" do
       stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-status", "--compact")
       expect(status.success?).to be true
-      expect(stdout).to match(/Queues: \d+ pending/)
+      expect(stdout).to match(/Queues: (?:\d+ staged, )?\d+ pending/)
     end
 
     it "supports --json format" do

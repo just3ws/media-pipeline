@@ -38,6 +38,7 @@ class PipelineStatusService
       swimlanes: PipelineConfigService.swimlanes,
       queue_paused: (defined?(SolidQueue::Queue) ? (SolidQueue::Queue.find_by_name("media_processing")&.paused? || false) : false),
       queues: {
+        staged: staged_count,
         pending: counts["pending"] || 0,
         processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
         enriching: counts["enriching"] || 0,
@@ -48,6 +49,7 @@ class PipelineStatusService
         processed: counts["processed"] || 0
       },
       queue_items: {
+        staged: staged_card_payloads,
         pending: pending_card_payloads,
         processing: processing_card_payloads,
         enriched: enriched_card_payloads,
@@ -72,6 +74,42 @@ class PipelineStatusService
       targets: targets,
       recent_events: recent_events
     }
+  end
+
+  def self.staged_count
+    staged_card_payloads.size
+  end
+
+  def self.staged_card_payloads
+    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    cards = []
+    seen = {}
+    MediaTarget.find_each do |target|
+      bases.each do |base|
+        dir = File.join(base, target.slug, "staged")
+        next unless Dir.exist?(dir) rescue false
+
+        Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+          fname = File.basename(path)
+          next if seen[fname]
+
+          seen[fname] = true
+          sz = (File.size(path) rescue 0)
+          cards << {
+            id: nil,
+            filename: fname,
+            title: "Staged Candidate: #{fname}",
+            target_slug: target.slug,
+            target_series_name: target.series_name,
+            size_bytes: sz,
+            file_path: path,
+            updated_at: (File.mtime(path)&.iso8601 rescue Time.current.iso8601),
+            summary_badges: ["STAGED_AIRLOCK"]
+          }
+        end
+      end
+    end
+    cards
   end
 
   def self.pending_card_payloads
