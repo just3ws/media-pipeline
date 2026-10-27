@@ -7,15 +7,49 @@
 ## Required Project Context
 
 Before changing this repository:
-1. Read `AGENTS.md` for master agent profile, system architecture, background jobs, and registered tools.
-2. Read `README.md` for operational cockpit endpoints, subsystems, and CLI references.
+1. Read `AGENTS.md` for ecosystem topology, background jobs, operational endpoints, and registered tools.
+2. Read `README.md` for subsystem architectures and CLI references.
 3. Read `docs/purpose-specification.md` for the six non-negotiable architectural tenets.
 4. Read `docs/architecture.md` for the two-tier local NVMe and cloud storage hierarchy.
 5. Read `docs/enrich-publish-partition-specification.md` for the decoupled two-lane pipeline specification.
 
 Do not treat this repository as an isolated web application. Its installed localhost service (`media-pipeline.localhost:32000`) is part of Mike's local system and is the sole ingestion and YouTube publication engine for the `@whoistechcmty` channel.
 
-### Non-Negotiable Canonical Entity Naming & Ground Truth
+---
+
+## Ecosystem Context & Lateral Information Retrieval
+
+`media-pipeline` is part of Mike Hall's personal OS ("zdots") across interconnected repositories:
+
+1. **`zdots` (`~/.config/zsh`)**: Platform root, local daemon supervisor, and telemetry sinks (OpenTelemetry collector on port 4318, OpenObserve on 5080, Jaeger on 16686/14318).
+2. **`adots` (`~/.homegit`)**: Tracks dotfiles under `$HOME` and stores daily cross-tool agent handoffs in `~/.config/adots/handoffs/`. Always inspect the latest handoff file at session start.
+3. **`just3ws.github.io` (`~/github.com/just3ws/just3ws.github.io`)**: Lateral reference and Jekyll portfolio site. Contains:
+   - Canonical intake target configurations: `_data/media_intake_targets.yml` (sync via `bin/mp sync`).
+   - Concept & Entity Knowledge Graph: `_data/knowledge_graph.json`.
+   - CareerOS Datalake (218 transcripts, 28 roles): query via `ruby ../just3ws.github.io/bin/query_career_datalake.rb -s "<query>"`.
+4. **`dehum` (`~/github.com/just3ws/dehum`)**: Specialized forensic audio DSP engine for 60 Hz electromagnetic hum elimination, impulse micro-arcing de-clicking, and clock-drift correction.
+5. **`wwworkremote` (`~/github.com/wwworkremote/wwworkremote`)**: Remote engineering market datalake and career matching platform.
+
+### How to Query Knowledge & Code Graphs
+- **Local Media Pipeline Graph (`graphify`)**:
+  ```bash
+  graphify query "<topic or symbol>" --graph graphify-out/graph.json --budget 800
+  graphify explain "<node>" --graph graphify-out/graph.json
+  graphify path "<source>" "<target>" --graph graphify-out/graph.json
+  ```
+- **Global Ecosystem Graph**: Query `~/.graphify/global-graph.json` across `media-pipeline`, `just3ws`, `dehum`, and `wwworkremote`.
+
+### How to Get Help & Diagnostics
+- **Automated Preflight**: Run `bin/mp service doctor` for immediate health diagnostics across all 10 subsystems.
+- **Queue & Quota Status**: Run `bin/mp status` or `bin/mp status --tsv`.
+- **System Inventory**: Run `bin/mp inventory manifest` or `bin/mp inventory check <path>`.
+- **Mission Control Jobs**: Browse `https://media-pipeline.localhost/jobs` to inspect, retry, or redress failed background jobs.
+- **PgHero**: Browse `https://media-pipeline.localhost/pghero` for database metrics and query profiling.
+- **MCP Stdio Server**: Run `bin/mp mcp` (`bin/mcp_server.rb`) for native AI tool calling (`status`, `inventory`, `quarantine`, `scan`).
+
+---
+
+## Non-Negotiable Canonical Entity Naming & Ground Truth
 
 - **SCMC** is strictly **Software Craftsmanship McHenry County**. It is NEVER "Software Craftsmanship Movement", "Software Craftsmanship Meetup", "Software Craftsmanship Midwest", "Supply Chain Management", or anything else. Mike Hall co-founded SCMC in late 2009 with Ryan Gerry and Jim Suchy, hosted at Follett Software Company in McHenry, IL.
 - **Media Pipeline Storage Hierarchy & Conventions**:
