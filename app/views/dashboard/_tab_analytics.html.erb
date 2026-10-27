@@ -75,4 +75,135 @@
       </div>
     </div>
   </div>
+
+  <!-- YouTube API Telemetry & Optimization Deck -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-top: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Outbound YouTube Data API v3 Telemetry &amp; Optimization</h3>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+          Request auditing, quota cost analytics, and access pattern bottleneck detection (7-day rolling window).
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <%= link_to "JSON Feed", "/api/youtube_requests", class: "btn-secondary", target: "_blank", rel: "noopener", style: "font-size: 0.75rem; font-weight: 700; color: #2563eb; background: #eff6ff; border: 1px solid #bfdbfe; padding: 0.35rem 0.65rem; border-radius: 6px; text-decoration: none;" %>
+        <span style="font-size: 0.75rem; font-weight: 700; color: #0f766e; background: #ccfbf1; padding: 0.35rem 0.65rem; border-radius: 6px;">
+          CLI: bin/mp youtube --stats
+        </span>
+      </div>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; text-align: center;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Requests</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-top: 0.25rem;"><%= @youtube_summary["total_requests"] %></div>
+        <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.2rem;">past <%= @youtube_summary["days"] %> days</div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; text-align: center;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Quota Spent</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #b45309; margin-top: 0.25rem;"><%= number_with_delimiter(@youtube_summary["total_quota_spent"]) %> <span style="font-size: 0.85rem; font-weight: 600;">units</span></div>
+        <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.2rem;">daily reset 02:00 CT</div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; text-align: center;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Success Rate</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: <%= @youtube_summary["success_rate_percent"].to_f >= 95 ? "#166534" : "#dc2626" %>; margin-top: 0.25rem;">
+          <%= @youtube_summary["success_rate_percent"] %>%
+        </div>
+        <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.2rem;"><%= @youtube_summary["error_count"] %> errors recorded</div>
+      </div>
+
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; text-align: center;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Avg Latency</div>
+        <div style="font-size: 1.5rem; font-weight: 800; color: #2563eb; margin-top: 0.25rem;"><%= @youtube_summary["avg_duration_ms"] %> <span style="font-size: 0.85rem; font-weight: 600;">ms</span></div>
+        <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.2rem;">max <%= @youtube_summary["max_duration_ms"] %> ms</div>
+      </div>
+    </div>
+
+    <!-- Optimization Insights Alert Block -->
+    <% if @youtube_summary["optimization_insights"].present? %>
+      <div style="margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+        <% @youtube_summary["optimization_insights"].each do |insight| %>
+          <% border_color = insight["level"] == "alert" ? "#fca5a5" : (insight["level"] == "warning" ? "#fde68a" : "#bbf7d0") %>
+          <% bg_color = insight["level"] == "alert" ? "#fef2f2" : (insight["level"] == "warning" ? "#fffbeb" : "#f0fdf4") %>
+          <% text_color = insight["level"] == "alert" ? "#991b1b" : (insight["level"] == "warning" ? "#92400e" : "#166534") %>
+          <div style="border: 1px solid <%= border_color %>; background: <%= bg_color %>; color: <%= text_color %>; border-radius: 6px; padding: 0.75rem 1rem; font-size: 0.85rem;">
+            <strong><%= insight["level"] == "alert" ? "[!]" : (insight["level"] == "warning" ? "[WARN]" : "[TIP]") %> <%= insight["title"] %>:</strong>
+            <%= insight["message"] %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <!-- Recent Requests Table -->
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+        <thead>
+          <tr style="border-bottom: 2px solid #e2e8f0; color: #475569;">
+            <th style="padding: 0.5rem 0.75rem;">Time (UTC)</th>
+            <th style="padding: 0.5rem 0.75rem;">Operation</th>
+            <th style="padding: 0.5rem 0.75rem;">Method</th>
+            <th style="padding: 0.5rem 0.75rem;">Status</th>
+            <th style="padding: 0.5rem 0.75rem;">Latency</th>
+            <th style="padding: 0.5rem 0.75rem;">Quota</th>
+            <th style="padding: 0.5rem 0.75rem;">Summary / Endpoint</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if @recent_youtube_requests.empty? %>
+            <tr>
+              <td colspan="7" style="padding: 1.5rem; text-align: center; color: #64748b;">
+                No outbound YouTube API calls logged yet. Requests made by publish jobs and sync validators will appear here in real time.
+              </td>
+            </tr>
+          <% else %>
+            <% @recent_youtube_requests.each do |req| %>
+              <% is_err = req["error"].present? || req["status_code"].to_i >= 400 || req["status_code"].to_i.zero? %>
+              <tr style="border-bottom: 1px solid #f1f5f9; <%= is_err ? "background: #fff1f2;" : "" %>">
+                <td style="padding: 0.5rem 0.75rem; font-family: monospace; color: #64748b; white-space: nowrap;">
+                  <%= req["timestamp"] ? req["timestamp"][11..18] : "-" %>
+                </td>
+                <td style="padding: 0.5rem 0.75rem; font-weight: 600; color: #0f172a;">
+                  <%= req["operation"] %>
+                </td>
+                <td style="padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.75rem;">
+                  <span style="background: #f1f5f9; padding: 0.15rem 0.4rem; border-radius: 3px;"><%= req["method"] %></span>
+                </td>
+                <td style="padding: 0.5rem 0.75rem;">
+                  <% if is_err %>
+                    <span style="background: #fee2e2; color: #991b1b; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem;">
+                      <%= req["status_code"] || "ERR" %>
+                    </span>
+                  <% else %>
+                    <span style="background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem;">
+                      <%= req["status_code"] %>
+                    </span>
+                  <% end %>
+                </td>
+                <td style="padding: 0.5rem 0.75rem; font-family: monospace; color: #334155;">
+                  <%= req["duration_ms"] %> ms
+                </td>
+                <td style="padding: 0.5rem 0.75rem; font-weight: 600; color: <%= req["quota_cost"].to_i.positive? ? "#b45309" : "#64748b" %>;">
+                  <%= req["quota_cost"] %> u
+                </td>
+                <td style="padding: 0.5rem 0.75rem; color: #475569; font-family: monospace; font-size: 0.78rem;">
+                  <% if req["error"].present? %>
+                    <span style="color: #dc2626;"><%= req["error"].to_s.truncate(45) %></span>
+                  <% elsif req["request_summary"].is_a?(Hash) && req["request_summary"].any? %>
+                    <%= req["request_summary"].map { |k, v| "#{k}: #{v}" }.join(", ").truncate(45) %>
+                  <% else %>
+                    <%= req["endpoint"].to_s.truncate(45) %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  </div>
 </section>

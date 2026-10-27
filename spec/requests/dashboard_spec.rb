@@ -53,12 +53,38 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include("textream://read?text=")
       expect(response.body).to include("Catalog Quality Health Score")
       expect(response.body).to include("Corpus Intelligence Transcript Search")
+      expect(response.body).to include("Outbound YouTube Data API v3 Telemetry &amp; Optimization")
+      expect(response.body).to include("Total Requests")
+      expect(response.body).to include("Quota Spent")
       expect(response.body).to include("Active Queue Swimlanes")
       expect(response.body).to include("Configuration-Driven Pipeline Steps")
 
       # Zero em dash compliance check on rendered response body
       dash_char = "\u2014"
       expect(response.body).not_to include(dash_char)
+    end
+  end
+
+  describe "GET /api/youtube_requests" do
+    it "returns JSON containing summary and recent requests array" do
+      YoutubeRequestLoggerService.log_request(
+        method: "GET",
+        url: "https://www.googleapis.com/youtube/v3/videos?id=req_test",
+        operation: "get_video",
+        status_code: 200,
+        duration_ms: 45.0,
+        quota_cost: 1
+      )
+
+      get "/api/youtube_requests", params: { limit: 5 }
+      expect(response).to have_http_status(:ok)
+
+      json = JSON.parse(response.body)
+      expect(json).to have_key("summary")
+      expect(json).to have_key("requests")
+      expect(json["requests"]).to be_an(Array)
+      expect(json["requests"].first["operation"]).to eq("get_video")
+      expect(json["summary"]["total_requests"]).to be >= 1
     end
   end
 end

@@ -26,6 +26,7 @@ storage:
   sidecars_dir: "~/.local/state/just3ws/sidecars"
   corrupt_ledger: "~/.local/state/just3ws/media_intake_corrupt.ltsv"
   server_log: "~/.local/state/just3ws/media_pipeline_server.log"
+  youtube_request_log: "~/.local/state/just3ws/youtube_requests.jsonl"
   targets_config: "~/github.com/just3ws/just3ws.github.io/_data/media_intake_targets.yml"
   video_assets_path: "~/github.com/just3ws/just3ws.github.io/_data/video_assets.yml"
   telemetry_path: "~/github.com/just3ws/just3ws.github.io/_data/youtube_pipeline_telemetry.json"

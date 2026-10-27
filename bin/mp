@@ -24,6 +24,7 @@ Commands:
   metadata     Inspect, edit, and propagate video titles, descriptions, and tags
   sentiment    Classify affective tone (mindfulness review) and extract pinnable insights
   classify     Alias for sentiment (classify affective tone and pinnable takeaways)
+  youtube      Inspect, analyze, and optimize outbound YouTube API requests and quota
   sync         Synchronize series targets from canonical config or just3ws.localhost
   backup       Create or list timestamped database backups
   mcp          Run the Model Context Protocol stdio server

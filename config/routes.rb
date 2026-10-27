@@ -38,6 +38,7 @@ Rails.application.routes.draw do
   # Real-time Telemetry & SSE Stream
   get "live/stream" => "live_stream#stream"
   get "api/status" => "api#status"
+  get "api/youtube_requests" => "api#youtube_requests"
   get "api/search" => "intelligence#search"
   match "api/ask" => "intelligence#ask", via: [:get, :post]
 

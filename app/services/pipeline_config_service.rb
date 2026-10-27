@@ -215,6 +215,12 @@ class PipelineConfigService
       File.expand_path(storage["server_log"] || File.join(state_dir, "media_pipeline_server.log"))
     end
 
+    def youtube_request_log
+      return Rails.root.join("tmp/test_youtube_requests.jsonl").to_s if defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test?
+
+      File.expand_path(env_val("MEDIA_PIPELINE_YOUTUBE_REQUEST_LOG") || storage["youtube_request_log"] || File.join(state_dir, "youtube_requests.jsonl"))
+    end
+
     def targets_config
       File.expand_path(storage["targets_config"] || File.join(site_root, "_data/media_intake_targets.yml"))
     end

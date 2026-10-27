@@ -1,0 +1,253 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-youtube: Inspect, analyze, and optimize outbound YouTube API requests
+# Governed by zero em dash standards and strict 1-item WIP limits.
+
+require "optparse"
+require "json"
+require "time"
+
+options = {
+  mode: :default,
+  limit: 25,
+  days: 7,
+  operation: nil,
+  error_only: false,
+  format: :table,
+  force: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: bin/mp youtube [options]"
+  opts.separator ""
+  opts.separator "Inspect, monitor, and analyze outbound YouTube Data API v3 requests and quota usage."
+  opts.separator ""
+  opts.separator "Options:"
+  opts.on("-r", "--recent [N]", Integer, "Show the most recent N requests (default: 25)") do |n|
+    options[:mode] = :recent
+    options[:limit] = n || 25
+  end
+  opts.on("-s", "--stats [DAYS]", Integer, "Show usage analytics and optimization insights (default: 7 days)") do |d|
+    options[:mode] = :stats
+    options[:days] = d || 7
+  end
+  opts.on("-e", "--errors", "Filter to only failed or quota-blocked requests") do
+    options[:error_only] = true
+    options[:mode] = :recent if options[:mode] == :default
+  end
+  opts.on("-o", "--operation OP", String, "Filter by operation (e.g., upload_video_chunk, get_video, update_video)") do |op|
+    options[:operation] = op
+  end
+  opts.on("-f", "--tail", "Follow YouTube request logs in real time") do
+    options[:mode] = :tail
+  end
+  opts.on("-j", "--json", "Output results in JSON format") do
+    options[:format] = :json
+  end
+  opts.on("--clear", "Truncate YouTube request log file") do
+    options[:mode] = :clear
+  end
+  opts.on("--force", "Bypass confirmation prompt for clear") do
+    options[:force] = true
+  end
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+log_file = YoutubeRequestLoggerService.log_file
+
+case options[:mode]
+when :tail
+  unless File.exist?(log_file)
+    puts "No YouTube request log found at #{log_file}."
+    exit 0
+  end
+  puts "Tailing YouTube API requests from #{log_file} (Ctrl+C to stop)..."
+  exec "tail", "-n", options[:limit].to_s, "-f", log_file
+
+when :clear
+  unless File.exist?(log_file)
+    puts "No YouTube request log found at #{log_file}."
+    exit 0
+  end
+  unless options[:force]
+    print "Are you sure you want to clear #{log_file}? [y/N]: "
+    answer = $stdin.gets&.strip&.downcase
+    unless answer == "y" || answer == "yes"
+      puts "Aborted."
+      exit 0
+    end
+  end
+  YoutubeRequestLoggerService.clear_log!
+  puts "Cleared #{log_file}."
+
+when :stats
+  summary = YoutubeRequestLoggerService.summary(days: options[:days])
+  if options[:format] == :json
+    puts JSON.pretty_generate(summary)
+  else
+    puts "=" * 90
+    puts "YOUTUBE API USAGE & OPTIMIZATION REPORT (Past #{summary['days']} Days)"
+    puts "=" * 90
+    puts "Log File:         #{log_file}"
+    puts "Total Calls:      #{summary['total_requests']}"
+    puts "Total Quota Used: #{summary['total_quota_spent']} units"
+    puts "Success Rate:     #{summary['success_rate_percent']}% (#{summary['success_count']} success, #{summary['error_count']} errors)"
+    puts "Latency:          Avg #{summary['avg_duration_ms']} ms | Max #{summary['max_duration_ms']} ms"
+    puts ""
+
+    puts "--- OPERATION BREAKDOWN ---"
+    printf "%-22s | %-7s | %-12s | %-12s | %-7s\n", "OPERATION", "COUNT", "QUOTA (UNITS)", "AVG LATENCY", "ERRORS"
+    puts "-" * 70
+    summary["by_operation"].each do |op, stats|
+      printf "%-22s | %-7d | %-12d | %-9.1f ms | %-7d\n",
+             op, stats["count"], stats["quota"], stats["avg_duration_ms"], stats["errors"]
+    end
+    puts ""
+
+    puts "--- STATUS CODES ---"
+    status_line = summary["by_status_code"].map { |code, count| "#{code}: #{count}" }.join("  |  ")
+    puts status_line.empty? ? "None" : status_line
+    puts ""
+
+    if summary["daily_usage"].any?
+      puts "--- DAILY USAGE TREND ---"
+      printf "%-12s | %-10s | %-14s | %-7s\n", "DATE", "REQUESTS", "QUOTA SPENT", "ERRORS"
+      puts "-" * 52
+      summary["daily_usage"].sort.each do |date, stats|
+        printf "%-12s | %-10d | %-14d | %-7d\n", date, stats["requests"], stats["quota"], stats["errors"]
+      end
+      puts ""
+    end
+
+    puts "--- OPTIMIZATION & PATTERN INSIGHTS ---"
+    insights = summary["optimization_insights"]
+    if insights.empty?
+      puts "No optimization bottlenecks or anomalies detected. Usage patterns are nominal."
+    else
+      insights.each do |ins|
+        icon = case ins["level"]
+               when "alert" then "[!]"
+               when "warning" then "[WARN]"
+               when "tip" then "[TIP]"
+               else "[INFO]"
+               end
+        puts "#{icon} #{ins['title']}:"
+        puts "    #{ins['message']}"
+        puts ""
+      end
+    end
+    puts "=" * 90
+  end
+
+when :recent
+  entries = YoutubeRequestLoggerService.read_entries(
+    limit: options[:limit],
+    operation: options[:operation],
+    error_only: options[:error_only]
+  )
+
+  if options[:format] == :json
+    puts JSON.pretty_generate(entries)
+  else
+    filter_desc = []
+    filter_desc << "Operation=#{options[:operation]}" if options[:operation]
+    filter_desc << "Errors Only" if options[:error_only]
+    filter_str = filter_desc.any? ? " (#{filter_desc.join(', ')})" : ""
+
+    puts "=" * 115
+    puts "RECENT YOUTUBE API REQUESTS (Last #{entries.size} entries#{filter_str})"
+    puts "=" * 115
+    printf "%-19s | %-20s | %-6s | %-6s | %-9s | %-6s | %-36s\n",
+           "TIMESTAMP (UTC)", "OPERATION", "METHOD", "STATUS", "LATENCY", "QUOTA", "SUMMARY / ENDPOINT"
+    puts "-" * 115
+
+    if entries.empty?
+      puts "No matching YouTube API requests recorded in #{log_file}."
+    else
+      entries.each do |e|
+        ts = e["timestamp"] ? e["timestamp"].gsub("T", " ")[0..18] : "unknown"
+        op = (e["operation"] || "-")[0..19]
+        method = (e["method"] || "-")[0..5]
+        status = e["status_code"] ? e["status_code"].to_s : "ERR"
+        latency = "#{e['duration_ms'] || 0}ms"
+        quota = "#{e['quota_cost'] || 0}u"
+
+        summary_txt = if e["error"].present?
+                        "ERR: #{e['error'][0..30]}"
+                      elsif e["request_summary"].is_a?(Hash) && e["request_summary"].any?
+                        e["request_summary"].map { |k, v| "#{k}=#{v}" }.join(" ")[0..35]
+                      else
+                        (e["endpoint"] || "-")[0..35]
+                      end
+
+        printf "%-19s | %-20s | %-6s | %-6s | %-9s | %-6s | %-36s\n",
+               ts, op, method, status, latency, quota, summary_txt
+      end
+    end
+    puts "=" * 115
+  end
+
+else
+  # Default view: summary + last 10 requests
+  summary = YoutubeRequestLoggerService.summary(days: options[:days])
+  entries = YoutubeRequestLoggerService.read_entries(limit: 10)
+
+  if options[:format] == :json
+    puts JSON.pretty_generate({ summary: summary, recent_requests: entries })
+  else
+    puts "=" * 100
+    puts "YOUTUBE API TELEMETRY & OPTIMIZATION OVERVIEW"
+    puts "=" * 100
+    puts "Log File:         #{log_file}"
+    puts "Past #{summary['days']} Days:      #{summary['total_requests']} calls, #{summary['total_quota_spent']} quota units spent, #{summary['success_rate_percent']}% success rate"
+    puts "Average Latency:  #{summary['avg_duration_ms']} ms (Max: #{summary['max_duration_ms']} ms)"
+    puts ""
+
+    if summary["optimization_insights"].any?
+      puts "--- OPTIMIZATION INSIGHTS ---"
+      summary["optimization_insights"].each do |ins|
+        tag = ins["level"].upcase
+        puts "[#{tag}] #{ins['title']}: #{ins['message']}"
+      end
+      puts ""
+    end
+
+    puts "--- RECENT REQUESTS (Last 10) ---"
+    printf "%-19s | %-20s | %-6s | %-6s | %-9s | %-6s | %-24s\n",
+           "TIMESTAMP (UTC)", "OPERATION", "METHOD", "STATUS", "LATENCY", "QUOTA", "SUMMARY"
+    puts "-" * 100
+    if entries.empty?
+      puts "No requests logged yet. Outbound YouTube API requests will appear here automatically."
+    else
+      entries.each do |e|
+        ts = e["timestamp"] ? e["timestamp"].gsub("T", " ")[0..18] : "unknown"
+        op = (e["operation"] || "-")[0..19]
+        method = (e["method"] || "-")[0..5]
+        status = e["status_code"] ? e["status_code"].to_s : "ERR"
+        latency = "#{e['duration_ms'] || 0}ms"
+        quota = "#{e['quota_cost'] || 0}u"
+
+        summary_txt = if e["error"].present?
+                        "ERR: #{e['error'][0..20]}"
+                      elsif e["request_summary"].is_a?(Hash) && e["request_summary"].any?
+                        e["request_summary"].map { |k, v| "#{k}=#{v}" }.join(" ")[0..23]
+                      else
+                        (e["endpoint"] || "-")[0..23]
+                      end
+
+        printf "%-19s | %-20s | %-6s | %-6s | %-9s | %-6s | %-24s\n",
+               ts, op, method, status, latency, quota, summary_txt
+      end
+    end
+    puts "=" * 100
+    puts "Tip: Run 'mp youtube --stats' for deep breakdown or 'mp youtube --tail' to stream live calls."
+  end
+end

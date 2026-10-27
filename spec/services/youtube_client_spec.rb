@@ -45,7 +45,11 @@ RSpec.describe YoutubeClient do
       allow_any_instance_of(Signet::OAuth2::Client).to receive(:access_token).and_return("mock-access-token-123")
     end
 
-    it "fetches access token successfully" do
+    it "fetches access token successfully and logs the token refresh" do
+      expect(YoutubeRequestLoggerService).to receive(:log_request).with(
+        hash_including(operation: "refresh_token", method: "POST", status_code: 200)
+      )
+
       token = client.fetch_access_token!
       expect(token).to eq("mock-access-token-123")
       expect(client.access_token).to eq("mock-access-token-123")
@@ -63,6 +67,33 @@ RSpec.describe YoutubeClient do
       video = client.get_video("vid123")
       expect(video["id"]).to eq("vid123")
       expect(video["snippet"]["title"]).to eq("Test Video")
+    end
+
+    it "logs outbound HTTP requests in make_request" do
+      client.instance_variable_set(:@access_token, "cached-token")
+
+      mock_http = instance_double(Net::HTTP)
+      allow(Net::HTTP).to receive(:new).and_return(mock_http)
+      allow(mock_http).to receive(:use_ssl=)
+
+      mock_response = instance_double(
+        Net::HTTPSuccess,
+        is_a?: true,
+        code: "200",
+        body: { items: [{ id: "vid123" }] }.to_json
+      )
+      allow(mock_http).to receive(:request).and_return(mock_response)
+
+      expect(YoutubeRequestLoggerService).to receive(:log_request).with(
+        hash_including(
+          method: "GET",
+          operation: "get_video",
+          status_code: 200,
+          quota_cost: 1
+        )
+      )
+
+      client.get_video("vid123")
     end
   end
 end

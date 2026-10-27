@@ -11,6 +11,27 @@
      handoff, never here.
 
        In flight:
+       - YOUTUBE API REQUEST LOGGING, TELEMETRY & OPTIMIZATION (2026-10-27):
+         Implemented structured logging, telemetry, and bottleneck analytics for outbound YouTube Data API v3 calls:
+         - YoutubeRequestLoggerService:
+           - Records timestamp, request ID, operation, HTTP method, endpoint, sanitized URL, query parameters, sanitized headers (Authorization: Bearer [REDACTED]), status code, latency (ms), quota cost (units), payload sizes, request/response summaries, and error messages.
+           - Appends JSON lines with flock(File::LOCK_EX) to ~/.local/state/just3ws/youtube_requests.jsonl.
+           - Emits OpenTelemetry trace events (youtube.api_request) on active spans and logs structured summaries.
+           - Analyzes rolling window access patterns: detects redundant metadata queries (get_video repeat calls), upload latency bottlenecks, dominant quota consumers, and HTTP 403 quota exhaustion events.
+         - YoutubeClient Full Instrumentation:
+           - All token exchanges (fetch_access_token!), API requests (make_request), video queries (get_video, get_channel_info), updates (update_video), playlist management (add_playlist_item, delete_playlist_item, get_playlist_items), resumable chunked video uploads (upload_video), and WebVTT caption uploads (upload_caption) measure latency and log telemetry automatically.
+         - CLI Commands:
+           - bin/mp-youtube and bin/mp youtube:
+             - Supports default overview, --recent (-r), --stats (-s [DAYS]), --errors (-e), --operation (-o), --tail (-f), --json (-j), and --clear.
+         - Web Cockpit & API:
+           - Endpoint GET /api/youtube_requests for programmatic telemetry feeds.
+           - Outbound YouTube Data API v3 Telemetry & Optimization deck in Analytics & Intelligence tab of web dashboard.
+         - Verification Status:
+           - 226/226 RSpec tests passing (10 new specs for YoutubeRequestLoggerService and YoutubeClient instrumentation).
+           - bin/mp-lint: 0 offenses, 0 errors, 0 Brakeman warnings, zero em dashes.
+           - bin/mp service doctor: 0 errors, 0 warnings (100% healthy).
+           - Daemon reloaded and active on port 32000.
+
        - STAGED ENQUEUE & RECORDING DATE INSPECTOR (2026-10-27):
          Enabled full UI promotion and contextual inspection of staged video recordings:
          - StagingPromotionService & Date Extraction:
@@ -168,6 +189,13 @@ bin/mp sentiment --insights     # Filter videos with pinnable takeaway candidate
 bin/mp sentiment <ID_OR_FILE>   # Deep dive scores, friction quotes, and YouTube pinned comment
 bin/mp sentiment backfill       # Backfill sentiment and insight extraction across all assets
 
+# Outbound YouTube API telemetry, quota audits, and pattern optimization
+bin/mp youtube                  # Overview of past 7 days usage, quota, and recent 10 requests
+bin/mp youtube --stats          # Deep statistical breakdown, latency percentiles, and optimization tips
+bin/mp youtube --recent 50      # Tabular history of recent outbound requests
+bin/mp youtube --errors         # Filter exclusively to failed or quota-blocked requests
+bin/mp youtube --tail           # Stream live YouTube API requests in real time
+
 # Cross-reference an external directory or re-uploaded video
 bin/mp inventory check /path/to/folder
 bin/mp inventory retry <FILE_OR_ID>
@@ -183,6 +211,7 @@ bin/mp service logs
 - **Database Profiling**: `https://media-pipeline.localhost/pghero`
 - **GraphQL / GraphiQL Explorer**: `https://media-pipeline.localhost/graphiql`
 - **Health Check**: `https://media-pipeline.localhost/up`
+- **YouTube API Telemetry Feed**: `https://media-pipeline.localhost/api/youtube_requests`
 - **OpenTelemetry Traces**: Jaeger query at `http://127.0.0.1:16686`, OpenObserve at `http://127.0.0.1:5080`
 
 ### AI Agent stdio Protocol (MCP)

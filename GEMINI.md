@@ -42,6 +42,7 @@ Do not treat this repository as an isolated web application. Its installed local
 ### How to Get Help & Diagnostics
 - **Automated Preflight**: Run `bin/mp service doctor` for immediate health diagnostics across all 10 subsystems.
 - **Queue & Quota Status**: Run `bin/mp status` or `bin/mp status --tsv`.
+- **YouTube API Telemetry & Optimization**: Run `bin/mp youtube --stats` or `bin/mp youtube --recent`.
 - **System Inventory**: Run `bin/mp inventory manifest` or `bin/mp inventory check <path>`.
 - **Mission Control Jobs**: Browse `https://media-pipeline.localhost/jobs` to inspect, retry, or redress failed background jobs.
 - **PgHero**: Browse `https://media-pipeline.localhost/pghero` for database metrics and query profiling.
