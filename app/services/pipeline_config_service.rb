@@ -171,7 +171,7 @@ class PipelineConfigService
         Dir.glob(File.join(pat, channel_dir))
       end.uniq.select do |match|
         next false unless match && Dir.exist?(match)
-        next false if (File.realpath(match) == File.realpath(local_base) rescue false)
+        next false if (File.realpath(match) == File.realpath(local_base) rescue false) && !File.symlink?(local_root)
 
         begin
           Dir.children(match)
