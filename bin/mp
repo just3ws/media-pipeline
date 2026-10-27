@@ -17,6 +17,7 @@ Commands:
   service      Manage launchd service lifecycle (status, restart, start, stop, logs, doctor)
   status       Display real-time queue metrics, worker status, and quota
   assets       Query, inspect, and export media assets in TSV or JSON format
+  inventory    Audit catalog manifest, check source videos, and retry corrupt files
   scan         Trigger an immediate scan of Maildir ingress queues
   sync-drive   Sync candidate videos from Google Drive cloud to local NVMe ingress
   corrupt      List zero-byte or unreadable intake files moved to corrupt/

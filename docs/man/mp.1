@@ -18,6 +18,9 @@
 .Op Ar action
 .Nm mp-assets
 .Op Ar options
+.Nm mp-inventory
+.Op Ar command
+.Op Ar options
 .Nm mp-corrupt
 .Nm mp-metadata
 .Op Ar options
@@ -50,6 +53,10 @@ Supports human-readable, compact pulse, and structured JSON output.
 .It Cm assets
 Queries, inspects, and exports media assets in TSV or JSON format
 with filtering by status, target, and limit.
+.It Cm inventory
+Audits catalog manifest across database and storage tiers, cross-references
+source folders against pipeline status (unseen, queued, processed, collision),
+exports clean TSV, CSV, or JSON manifests, and re-evaluates repaired corrupt files.
 .It Cm scan
 Scans incoming Maildir ingress queues across local storage and cloud archives,
 enqueueing discovered media for processing.
@@ -100,6 +107,10 @@ Display pipeline status in compact single-line format:
 Inspect service health and runtime diagnostics:
 .Pp
 .Dl $ mp service doctor
+.Pp
+Audit source videos against pipeline inventory:
+.Pp
+.Dl $ mp inventory check ~/Movies/Camera --tsv -o upload_audit.tsv
 .Pp
 List all existing compressed database backups:
 .Pp
