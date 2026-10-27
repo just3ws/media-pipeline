@@ -13,12 +13,10 @@ class ScanIntakeQueuesJob < ApplicationJob
       unblocked = YoutubeQuotaService.unblock_expired_assets!
       span.set_attribute("queues.unblocked_after_reset_count", unblocked) if unblocked.positive?
 
-      # 2. Quota Cooldown Pre-flight: Halt scan if quota exhaustion cooldown is active
-      if YoutubeQuotaService.in_cooldown?
-        Rails.logger.info("ScanIntakeQueuesJob: YouTube API quota cooldown active until 2:00 AM CT. Halting scan.")
-        span.set_attribute("youtube.quota_in_cooldown", true)
-        return 0
-      end
+      # 2. Quota Cooldown Check & Dispatcher Trigger
+      # In the partitioned architecture, quota cooldown gates YouTube publishing, NOT local enrichment.
+      # Local Whisper transcription and enrichment burn down independently.
+      PublishDispatchJob.perform_later
 
       # 2b. Corrupt File Sweeper: Quarantines settled zero-byte or corrupt files before WIP check
       intake_roots = find_intake_roots
@@ -61,7 +59,7 @@ class ScanIntakeQueuesJob < ApplicationJob
         asset.record_event!("detected", from_status: nil, to_status: "pending", details: { "path" => video_path, "bytes" => File.size(video_path) })
 
         # Enqueue strictly this single asset to maintain WIP = 1
-        ProcessMediaAssetJob.perform_later(asset.id)
+        EnrichMediaAssetJob.perform_later(asset.id)
         span.set_attribute("queues.discovered_count", 1)
         Rails.logger.info("ScanIntakeQueuesJob: Enqueued single asset #{asset.id} (#{filename}) under WIP limit.")
         1
@@ -75,21 +73,21 @@ class ScanIntakeQueuesJob < ApplicationJob
   private
 
   def in_flight_processing?
-    return true if MediaAsset.where(status: :processing).exists?
+    return true if MediaAsset.enrich_in_flight.exists?
 
-    # Check for active solid queue executions (either queued/ready or currently claimed by a worker)
-    active_job_ids = SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_processing" }).pluck(:job_id) +
-                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_processing" }).pluck(:job_id)
+    # Check for active solid queue executions in the enrich queue
+    active_job_ids = SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.enrich_queue }).pluck(:job_id) +
+                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.enrich_queue }).pluck(:job_id)
 
     return false if active_job_ids.empty?
 
-    # Verify that the active executions belong to pending or in-flight assets
+    # Verify that the active executions belong to pending or in-flight enrich assets
     SolidQueue::Job.where(id: active_job_ids).any? do |job|
       asset_id = job.arguments&.dig("arguments", 0) || job.arguments&.first
       next true unless asset_id
 
       asset = MediaAsset.find_by(id: asset_id)
-      !asset || asset.processing? || asset.pending?
+      !asset || asset.processing? || asset.enriching? || asset.pending?
     end
   end
 
@@ -139,8 +137,8 @@ class ScanIntakeQueuesJob < ApplicationJob
 
             fname = File.basename(video_path)
             asset = MediaAsset.find_by(media_target: target, filename: fname)
-            # Skip if already processed, processing, blocked, or failed
-            next if asset && (asset.processed? || asset.processing? || asset.blocked? || asset.failed?)
+            # Skip if already processed, enriched, publishing, enriching, blocked, or failed
+            next if asset && (asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
 
             candidates << [target, video_path, file_age_timestamp(video_path)]
           end

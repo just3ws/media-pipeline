@@ -58,11 +58,15 @@ queues = data["queues"] || {}
 queue_items = data["queue_items"] || {}
 pending_items = queue_items["pending"] || []
 processing_items = queue_items["processing"] || []
+enriched_items = queue_items["enriched"] || []
+publishing_items = queue_items["publishing"] || []
 failed_items = queue_items["failed"] || []
 blocked_items = queue_items["blocked"] || []
 
 pending = queues["pending"] || pending_items.size
 processing = queues["processing"] || processing_items.size
+enriched = queues["enriched"] || enriched_items.size
+publishing = queues["publishing"] || publishing_items.size
 blocked = queues["blocked"] || blocked_items.size
 failed = queues["failed"] || failed_items.size
 processed = queues["processed"] || 0
@@ -71,13 +75,15 @@ is_paused = data["queue_paused"] == true
 # Determine Menu Bar Badge
 badge_color = if failed.positive?
                 "#ef4444" # Red alert
+              elsif publishing.positive?
+                "#9333ea" # Purple active publishing
               elsif processing.positive?
-                "#3b82f6" # Active blue
+                "#3b82f6" # Active blue enrichment
               elsif is_paused
                 "#f59e0b" # Paused amber
               elsif blocked.positive?
                 "#f59e0b" # Quota warning amber
-              elsif pending.positive?
+              elsif pending.positive? || enriched.positive?
                 "#10b981" # Green
               else
                 "#64748b" # Muted gray
@@ -85,6 +91,8 @@ badge_color = if failed.positive?
 
 status_symbol = if is_paused
                   "⏸️"
+                elsif publishing.positive?
+                  "🚀"
                 elsif processing.positive?
                   "⚡"
                 elsif failed.positive?
@@ -93,7 +101,9 @@ status_symbol = if is_paused
                   "🎥"
                 end
 
-puts "#{status_symbol} P:#{pending} | color=#{badge_color} font=Menlo size=12"
+title_badge = "#{status_symbol} P:#{pending}"
+title_badge += " E:#{enriched}" if enriched.positive?
+puts "#{title_badge} | color=#{badge_color} font=Menlo size=12"
 puts "---"
 
 # Header
@@ -104,7 +114,9 @@ puts "---"
 # Queue Overview
 puts "Queue Overview | font=Menlo-Bold size=11"
 puts "  Pending Ingress: #{pending} | color=#0f172a"
-puts "  In-Flight Processing: #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
+puts "  Enriching (Whisper Metal): #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
+puts "  Enriched (Awaiting Publish): #{enriched} | color=#{enriched.positive? ? '#059669' : '#64748b'}"
+puts "  Publishing (YouTube): #{publishing} | color=#{publishing.positive? ? '#9333ea' : '#64748b'}"
 puts "  Quota Blocked: #{blocked} | color=#{blocked.positive? ? '#d97706' : '#64748b'}"
 puts "  Failed (Needs Redress): #{failed} | color=#{failed.positive? ? '#dc2626' : '#64748b'} href=#{PUBLIC_HOST}/jobs/failed/jobs"
 puts "  Processed Masters: #{processed} | color=#16a34a"
@@ -169,16 +181,17 @@ end
 quota = data["quota"] || {}
 telemetry = data["telemetry"] || {}
 daily_budget = quota["daily_budget"] || 10_000
-cost_per_video = quota.dig("costs", "video_upload") || 1600
-estimated_pending_units = pending * cost_per_video
-headroom_pct = [0, 100 - (estimated_pending_units * 100.0 / daily_budget)].max.round(1)
+remaining_units = quota["remaining_units"] || (daily_budget - (quota["spent_today"] || 0))
+headroom_pct = (remaining_units * 100.0 / daily_budget).clamp(0, 100).round(1)
 
 puts "Subsystems & Observability | font=Menlo-Bold size=11"
 if quota["in_cooldown"]
   puts "  YouTube Quota: COOLDOWN (Resets at 2:00 AM CT) | color=#d97706"
+elsif remaining_units < 2050
+  puts "  YouTube Quota: LOW (#{remaining_units} units left) | color=#d97706"
 else
   quota_color = headroom_pct > 30 ? "#16a34a" : "#d97706"
-  puts "  YouTube Quota: READY (#{daily_budget} units/day, #{headroom_pct}% headroom) | color=#{quota_color}"
+  puts "  YouTube Quota: READY (#{remaining_units}/#{daily_budget} units, #{headroom_pct}% headroom) | color=#{quota_color}"
 end
 
 if telemetry["collector_online"]

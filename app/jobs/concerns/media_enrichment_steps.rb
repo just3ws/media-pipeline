@@ -1,0 +1,142 @@
+# frozen_string_literal: true
+
+require "open3"
+require "fileutils"
+require "yaml"
+
+# Local, quota-free enrichment steps shared by EnrichMediaAssetJob and
+# RetroactiveEnrichmentService: sidecar loading, audio extraction, Metal
+# Whisper transcription, transcript cleanup, and metadata resolution.
+module MediaEnrichmentSteps
+  extend ActiveSupport::Concern
+
+  private
+
+  def load_sidecar(video_path)
+    stem = video_path.sub(/\.[^.]+\z/, "")
+    yaml_candidates = ["#{stem}.yml", "#{stem}.yaml"]
+    sidecar_path = yaml_candidates.find { |p| File.exist?(p) }
+
+    return {} unless sidecar_path
+
+    YAML.safe_load(File.read(sidecar_path), permitted_classes: [Symbol], symbolize_names: true) rescue {}
+  end
+
+  def extract_audio(video_path)
+    scratch_dir = Rails.root.join("tmp/scratch/#{File.basename(video_path, '.*')}")
+    FileUtils.mkdir_p(scratch_dir)
+    wav_path = File.join(scratch_dir, "audio_16k.wav")
+
+    return wav_path if File.exist?(wav_path) && File.size(wav_path).positive?
+
+    cmd = ["nice", "-n", "15", "ffmpeg", "-i", video_path, "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav_path, "-y", "-loglevel", "error"]
+    _out, err, status = Open3.capture3(*cmd)
+    raise "ffmpeg audio extraction failed: #{err}" unless status.success? && File.exist?(wav_path)
+
+    wav_path
+  end
+
+  def transcribe_audio(wav_path, target)
+    ztranscribe_bin = find_ztranscribe_binary
+    return { text: "", vtt: "" } unless ztranscribe_bin && File.exist?(ztranscribe_bin)
+
+    out_dir = File.dirname(wav_path)
+    stem = File.basename(wav_path, ".*")
+    prompt = "UGtastic, Software Craftsmanship, Chicago Alt.NET, NUnit, NHibernate, StructureMap, Ruby, Rails, RSpec, Obtiva"
+
+    cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
+    _out, _err, _status = Open3.capture3(*cmd)
+
+    # ztranscribe outputs to out_dir/stem/stem.txt or out_dir/stem.txt
+    expected_dir = File.join(out_dir, stem)
+    txt_file = File.join(expected_dir, "#{stem}.txt")
+    vtt_file = File.join(expected_dir, "#{stem}.vtt")
+
+    # Fallback to direct out_dir if ztranscribe puts output directly in out_dir
+    txt_file = File.join(out_dir, "#{stem}.txt") unless File.exist?(txt_file)
+    vtt_file = File.join(out_dir, "#{stem}.vtt") unless File.exist?(vtt_file)
+
+    text = File.exist?(txt_file) ? File.read(txt_file).strip : ""
+    vtt = File.exist?(vtt_file) ? File.read(vtt_file).strip : ""
+
+    # Cleanup nested dir
+    FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir
+
+    { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt) }
+  end
+
+  def clean_transcript_text(str)
+    return "" if str.blank?
+
+    cleaned = str.encode("UTF-8", invalid: :replace, undef: :replace, replace: "")
+    cleaned = cleaned.gsub(/(\b[A-Za-z\s]{5,30}\b)(?:\s+\1){3,}/i, '\1')
+    cleaned.strip
+  end
+
+  def find_ztranscribe_binary
+    PipelineConfigService.transcription_binaries.find { |p| File.exist?(p) && File.executable?(p) }
+  end
+
+  def resolve_metadata(asset, target, sidecar, transcript)
+    sidecar = sidecar.with_indifferent_access rescue (sidecar || {})
+    transcript ||= {}
+    recorded_at = asset.recorded_at || VideoMetadataExtractor.new(asset.file_path).send(:parse_time, nil) || Time.now
+    date_str = recorded_at.strftime("%Y-%m-%d")
+    date_human = recorded_at.strftime("%B %-d, %Y")
+
+    # 1. Title Resolution
+    # DB pre-flight override > Sidecar override > Speech hook > Date fallback. Never raw VID_...
+    raw_title = if asset.title.present? && !asset.title.start_with?("VID_")
+                  asset.title
+    elsif sidecar[:title].present?
+                  sidecar[:title]
+    elsif transcript[:text].present?
+                  hook = VideoMetadataExtractor.extract_hook_from_text(transcript[:text])
+                  hook.present? ? "#{target.series_name} (#{date_str}): #{hook}" : "#{target.series_name} (#{date_str})"
+    else
+                  "#{target.series_name} (#{date_str})"
+    end
+
+    title = raw_title.to_s.strip.slice(0, 100)
+
+    # 2. Description Resolution
+    # DB pre-flight override > Sidecar override > Template + Spoken Overview
+    desc_parts = []
+    if asset.description.present? && !asset.description.start_with?("Staged for intake")
+      desc_parts << asset.description
+    elsif sidecar[:description].present?
+      desc_parts << sidecar[:description]
+    else
+      desc_parts << target.description_template.strip if target.description_template.present?
+      notes = sidecar[:notes] || sidecar[:prompt]
+      desc_parts << "\nField Notes & Origin Context:\n#{notes.strip}" if notes.present?
+
+      snippet = transcript[:text].to_s.strip.split("\n").first(4).join(" ")
+      desc_parts << "\nSpoken Overview:\n\"#{snippet[0..300]}...\"" if snippet.present?
+      desc_parts << "\nRecorded: #{date_human}"
+    end
+
+    clean_desc = desc_parts.join("\n\n").gsub(/[<>]/, "").strip.slice(0, 5000)
+    tags = if asset.tags.present? && Array(asset.tags).any?
+             Array(asset.tags).map(&:to_s).take(20)
+    else
+             (Array(sidecar[:tags]) + Array(target.tags)).uniq.map(&:to_s).take(20)
+    end
+
+    # 3. Evergreen & Privacy Resolution
+    # DB pre-flight override > Sidecar override > Ephemerality > Target default
+    is_evergreen = asset.evergreen? || sidecar[:evergreen] == true || sidecar[:pinned] == true
+
+    privacy = if asset.privacy.present?
+                asset.privacy
+    elsif sidecar[:privacy].present?
+                sidecar[:privacy]
+    elsif is_evergreen || target.ephemerality_enabled?
+                "public"
+    else
+                target.default_privacy || "unlisted"
+    end
+
+    { title: title, description: clean_desc, tags: tags, privacy: privacy, evergreen: is_evergreen }
+  end
+end

@@ -29,7 +29,9 @@
   <%
     state_style = case @media_asset.status
     when "processed" then { bg: "#f0fdf4", border: "#bbf7d0", text: "#166534", badge_bg: "#dcfce7", badge_text: "#166534", icon: "✅" }
-    when "processing" then { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", badge_bg: "#dbeafe", badge_text: "#1e40af", icon: "⚡" }
+    when "processing", "enriching" then { bg: "#eff6ff", border: "#bfdbfe", text: "#1e40af", badge_bg: "#dbeafe", badge_text: "#1e40af", icon: "⚡" }
+    when "enriched" then { bg: "#faf5ff", border: "#ddd6fe", text: "#6d28d9", badge_bg: "#ede9fe", badge_text: "#6d28d9", icon: "🌲" }
+    when "publishing" then { bg: "#faf5ff", border: "#ddd6fe", text: "#5b21b6", badge_bg: "#ede9fe", badge_text: "#5b21b6", icon: "🚀" }
     when "blocked" then { bg: "#fff7ed", border: "#fed7aa", text: "#9a3412", badge_bg: "#ffedd5", badge_text: "#9a3412", icon: "⏳" }
     when "failed" then { bg: "#fef2f2", border: "#fecaca", text: "#991b1b", badge_bg: "#fee2e2", badge_text: "#991b1b", icon: "⚠️" }
     else { bg: "#fffbeb", border: "#fde68a", text: "#92400e", badge_bg: "#fef3c7", badge_text: "#92400e", icon: "ℹ️" }

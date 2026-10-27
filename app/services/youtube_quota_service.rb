@@ -8,6 +8,62 @@ class YoutubeQuotaService
   COOLDOWN_FILE = PipelineConfigService.cooldown_state_file
 
   class << self
+    def ledger_file
+      PipelineConfigService.quota_ledger_file
+    end
+
+    def today_key
+      Time.now.in_time_zone(PipelineConfigService.reset_timezone).strftime("%Y-%m-%d")
+    end
+
+    def current_spent_units
+      return 0 unless File.exist?(ledger_file)
+
+      data = JSON.parse(File.read(ledger_file)) rescue {}
+      data[today_key].to_i
+    end
+
+    def daily_budget
+      PipelineConfigService.daily_budget
+    end
+
+    def remaining_units
+      [daily_budget - current_spent_units, 0].max
+    end
+
+    def record_spend!(units, operation: nil)
+      return if units.to_i <= 0
+
+      FileUtils.mkdir_p(File.dirname(ledger_file))
+      data = File.exist?(ledger_file) ? (JSON.parse(File.read(ledger_file)) rescue {}) : {}
+      key = today_key
+
+      data[key] = (data[key] || 0) + units.to_i
+      # Retain only last 14 days in ledger
+      if data.keys.size > 14
+        cutoff = (Time.now.in_time_zone(PipelineConfigService.reset_timezone) - 14.days).strftime("%Y-%m-%d")
+        data.reject! { |k, _v| k < cutoff }
+      end
+
+      File.write(ledger_file, JSON.pretty_generate(data))
+      Rails.logger.info("YoutubeQuotaService: Recorded #{units} units for #{operation || 'operation'}. Spent today: #{data[key]}/#{daily_budget}")
+      data[key]
+    end
+
+    def can_afford?(cost_or_key = :publish)
+      return false if in_cooldown?
+
+      units_needed = if cost_or_key.is_a?(Numeric)
+                       cost_or_key.to_i
+      elsif cost_or_key == :publish
+                       PipelineConfigService.publish_unit_cost
+      else
+                       PipelineConfigService.quota_costs[cost_or_key.to_s].to_i
+      end
+
+      remaining_units >= units_needed
+    end
+
     def next_reset_time
       # YouTube Data API resets daily at 00:00:00 PT (Pacific Time).
       now_pt = Time.now.in_time_zone(PipelineConfigService.reset_timezone)
@@ -65,9 +121,15 @@ class YoutubeQuotaService
 
       # 1. Unblock database MediaAsset records in blocked state
       MediaAsset.where(status: :blocked).find_each do |asset|
-        asset.restore_to_pending!
-        asset.update!(status: :pending, error_message: nil)
-        asset.record_event!("quota_unblocked", from_status: "blocked", to_status: "pending")
+        if asset.transcript_text.present? && asset.transcript_vtt.present?
+          asset.transition_queue_dir!("enriched")
+          asset.update!(status: :enriched, error_message: nil)
+          asset.record_event!("quota_unblocked", from_status: "blocked", to_status: "enriched")
+        else
+          asset.restore_to_pending!
+          asset.update!(status: :pending, error_message: nil)
+          asset.record_event!("quota_unblocked", from_status: "blocked", to_status: "pending")
+        end
         unblocked_count += 1
       end
 

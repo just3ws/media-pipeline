@@ -100,7 +100,9 @@ class OperationsHealthService
       processed_count = MediaAsset.where(status: :processed).count
       failed_count = MediaAsset.where(status: :failed).count
       blocked_count = MediaAsset.where(status: :blocked).count
-      processing_count = MediaAsset.where(status: :processing).count
+      processing_count = MediaAsset.where(status: [:processing, :enriching]).count
+      enriched_count = MediaAsset.where(status: :enriched).count
+      publishing_count = MediaAsset.where(status: [:publishing, :uploaded]).count
       pending_count = MediaAsset.where(status: :pending).count
 
       daily_processed = MediaAsset.where(status: :processed)
@@ -114,6 +116,8 @@ class OperationsHealthService
         processed_count: processed_count,
         pending_count: pending_count,
         processing_count: processing_count,
+        enriched_count: enriched_count,
+        publishing_count: publishing_count,
         failed_count: failed_count,
         blocked_count: blocked_count,
         total_gb_processed: total_gb,

@@ -5,6 +5,9 @@ development:
   scan_intake_queues:
     class: ScanIntakeQueuesJob
     schedule: every 1 minute
+  publish_dispatch:
+    class: PublishDispatchJob
+    schedule: every 2 minutes
   ephemerality_sweep:
     class: EphemeralitySweepJob
     schedule: every 6 hours
@@ -21,6 +24,9 @@ production:
     schedule: every hour at minute 12
   scan_intake_queues:
     class: ScanIntakeQueuesJob
+    schedule: every 2 minutes
+  publish_dispatch:
+    class: PublishDispatchJob
     schedule: every 2 minutes
   ephemerality_sweep:
     class: EphemeralitySweepJob

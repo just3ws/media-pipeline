@@ -1,0 +1,146 @@
+# frozen_string_literal: true
+
+class EnrichMediaAssetJob < ApplicationJob
+  include MediaStaging
+  include MediaEnrichmentSteps
+  include MediaLaneFailure
+
+  queue_as :media_processing
+  limits_concurrency to: PipelineConfigService.concurrency_limit, key: ->(_asset_id) { PipelineConfigService.concurrency_key }
+
+  retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
+    asset = MediaAsset.find_by(id: job.arguments.first)
+    if asset
+      asset.update(
+        status: :failed,
+        error_message: error.message,
+        error_context: error.backtrace&.take(15)&.join("\n")
+      )
+    end
+  end
+
+  def perform(asset_id)
+    asset = MediaAsset.find(asset_id)
+    target = asset.media_target
+    working_file = nil
+
+    # Guard: if already enriched, dispatched or processed
+    if asset.enriched? || asset.publishing? || asset.uploaded? || asset.processed?
+      Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) already enriched/processed (status: #{asset.status}). Skipping.")
+      PublishDispatchJob.perform_later
+      return
+    end
+
+    tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
+    tracer.in_span("media.enrich_asset", attributes: {
+      "asset.id" => asset.id,
+      "asset.filename" => asset.filename,
+      "target.slug" => target.slug
+    }) do |_span|
+      asset.update!(status: :processing, error_message: nil, error_context: nil)
+      asset.transition_queue_dir!("processing")
+      asset.record_event!("enrichment_started", from_status: "pending", to_status: "processing")
+
+      # Stage cloud storage files locally in enrich lane staging dir
+      working_file = stage_working_file(asset.file_path, lane: :enrich)
+
+      # 1. Inspect companion sidecars
+      sidecar_data = load_sidecar(working_file)
+      sidecar_data = load_sidecar(asset.file_path) if sidecar_data.blank?
+      asset.update!(sidecar_data: sidecar_data) if sidecar_data.present?
+
+      # 2. Extract EXIF, Geolocation, and duration
+      exif = VideoMetadataExtractor.extract(working_file)
+      lat = exif[:latitude].presence || sidecar_data&.dig("latitude")
+      lng = exif[:longitude].presence || sidecar_data&.dig("longitude")
+      alt = exif[:altitude].presence || sidecar_data&.dig("altitude")
+      rec = exif[:recorded_at].presence || sidecar_data&.dig("recorded_at") || asset.created_at
+
+      asset.update!(
+        latitude: lat,
+        longitude: lng,
+        altitude: alt,
+        recorded_at: rec,
+        duration_seconds: exif[:duration_seconds],
+        exif_metadata: exif[:exif_metadata]
+      )
+      if lat.present?
+        asset.record_event!("geolocation_extracted", details: {
+          "latitude" => lat,
+          "longitude" => lng,
+          "recorded_at" => rec
+        })
+      end
+
+      # 3. Audio Extraction & 4. Transcription Resumption Guard
+      transcript =
+        if asset.transcript_text.present? && asset.transcript_vtt.present?
+          Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} already has completed transcription. Reusing.")
+          asset.record_event!("transcription_reused", details: { "chars" => asset.transcript_text.length })
+          { text: asset.transcript_text, vtt: asset.transcript_vtt }
+        else
+          wav_path = extract_audio(working_file)
+          asset.record_event!("audio_extracted", details: { "wav_path" => wav_path })
+
+          t_data = transcribe_audio(wav_path, target)
+          asset.update!(
+            transcript_text: t_data[:text],
+            transcript_vtt: t_data[:vtt]
+          )
+          asset.record_event!("transcription_completed", details: { "chars" => t_data[:text]&.length })
+          t_data
+        end
+
+      # 4. Resolve Metadata bounds & classification
+      metadata = resolve_metadata(asset, target, sidecar_data, transcript)
+      archetype_classification = PipelineClassifierService.classify_archetype(transcript[:text], filename: asset.filename)
+      asset.update!(
+        title: metadata[:title],
+        description: metadata[:description],
+        tags: metadata[:tags],
+        privacy: metadata[:privacy],
+        evergreen: metadata[:evergreen]
+      )
+      asset.record_event!("metadata_resolved", details: {
+        "archetype_decision" => archetype_classification[:decision],
+        "archetype_confidence" => archetype_classification[:confidence],
+        "evergreen" => metadata[:evergreen]
+      })
+      asset.record_version_snapshot(source: "stt_initial")
+      asset.export_sidecar_yaml!
+
+      # 5. Semantic Vector Chunk Indexing (Local pgvector - quota-free)
+      begin
+        AssetVectorIndexService.index_asset!(asset)
+      rescue StandardError => e
+        Rails.logger.warn("EnrichMediaAssetJob: AssetVectorIndexService error: #{e.message}")
+      end
+
+      # 6. Move master from pending/processing to enriched/ buffer
+      asset.transition_queue_dir!("enriched")
+      asset.update!(status: :enriched, error_message: nil, error_context: nil)
+      asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")
+      Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")
+
+      # Release staged copy
+      release_working_file(asset, working_file)
+      scrub_scratch!(asset)
+
+      # Trigger dispatch to publish and next intake scan
+      PublishDispatchJob.perform_later
+      ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
+    end
+  rescue StagingDeferred => e
+    asset.update(status: :pending, error_message: nil, error_context: nil)
+    asset.restore_to_pending!
+    asset.record_event!("staging_deferred", from_status: "processing", to_status: "pending", details: { "reason" => e.message })
+    Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} deferred (#{e.message}). Rescheduling.")
+    self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
+  rescue StandardError => e
+    mark_lane_failed!(asset, e, from_status: "processing", lane: :enrich)
+    raise
+  ensure
+    release_working_file(asset, working_file) if working_file
+    scrub_scratch!(asset) if asset
+  end
+end

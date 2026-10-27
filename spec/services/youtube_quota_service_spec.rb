@@ -54,6 +54,34 @@ RSpec.describe YoutubeQuotaService do
     end
   end
 
+  describe ".record_spend! and .can_afford?" do
+    let(:test_ledger_file) { Rails.root.join("tmp/test_quota_ledger.json").to_s }
+
+    before do
+      allow(described_class).to receive(:ledger_file).and_return(test_ledger_file)
+      FileUtils.rm_f(test_ledger_file)
+    end
+
+    after do
+      FileUtils.rm_f(test_ledger_file)
+    end
+
+    it "records units spent in ledger JSON keyed by PT date" do
+      described_class.record_spend!(1600, operation: "upload_video")
+      expect(File.exist?(test_ledger_file)).to be true
+      expect(described_class.current_spent_units).to eq(1600)
+      expect(described_class.remaining_units).to eq(8400)
+    end
+
+    it "evaluates can_afford? based on remaining units and required operation costs" do
+      expect(described_class.can_afford?(:publish)).to be true
+      described_class.record_spend!(9000, operation: "bulk_uploads")
+      expect(described_class.remaining_units).to eq(1000)
+      # Publish requires 2050 units (1600 + 400 + 50)
+      expect(described_class.can_afford?(:publish)).to be false
+    end
+  end
+
   describe ".unblock_expired_assets!" do
     let(:target) { MediaTarget.create!(series_name: "Errata", slug: "errata", channel_handle: "@whoistechcmty", playlist_id: "PL123") }
 

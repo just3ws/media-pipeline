@@ -1,4 +1,5 @@
 {
+  "0": "ApplicationJob",
   "1": "required",
   "2": "YoutubeClient",
   "3": "Subcommands",
@@ -173,7 +174,6 @@
   "181": "Types::QueryType",
   "182": "cadence_analyzer_service.rb",
   "183": "Mutations::UpdateMediaAsset",
-  "184": "MaintenanceVacuumJob",
   "187": "cadence_analyzer_service_spec.rb",
   "188": "pipeline_classifier_service_spec.rb"
 }

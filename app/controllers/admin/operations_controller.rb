@@ -28,6 +28,12 @@ module Admin
       redirect_to admin_operations_path, notice: "Ephemerality horizon and playlist deduplication sweep executed across #{swept} target series."
     end
 
+    def publish_next
+      count = PublishDispatchJob.perform_now rescue 0
+      notice = count.positive? ? "Dispatched next enriched asset for publication." : "No enriched asset ready or publish already in flight / quota cooldown."
+      redirect_to admin_operations_path, notice: notice
+    end
+
     def clear_failed_jobs
       count = 0
       if defined?(SolidQueue::FailedExecution)

@@ -13,7 +13,7 @@ RSpec.describe ScanIntakeQueuesJob, type: :job do
         status: :processing
       )
 
-      expect(ProcessMediaAssetJob).not_to receive(:perform_later)
+      expect(EnrichMediaAssetJob).not_to receive(:perform_later)
       result = described_class.new.perform
       expect(result).to eq(0)
     end
@@ -25,9 +25,19 @@ RSpec.describe ScanIntakeQueuesJob, type: :job do
         status: :pending
       )
 
-      expect(ProcessMediaAssetJob).not_to receive(:perform_later)
+      expect(EnrichMediaAssetJob).not_to receive(:perform_later)
       result = described_class.new.perform
       expect(result).to eq(0)
+    end
+
+    it "continues scanning and enqueuing EnrichMediaAssetJob even when YouTube quota is in cooldown" do
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(true)
+      allow_any_instance_of(described_class).to receive(:find_first_eligible_candidate).and_return([target, "/tmp/candidate.mp4"])
+      allow_any_instance_of(described_class).to receive(:available_disk_space_bytes).and_return(20.gigabytes)
+      allow(File).to receive(:size).with("/tmp/candidate.mp4").and_return(50_000_000)
+
+      expect { described_class.new.perform }
+        .to have_enqueued_job(EnrichMediaAssetJob)
     end
   end
 

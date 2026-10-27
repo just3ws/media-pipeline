@@ -54,7 +54,10 @@ class MediaAsset < ApplicationRecord
   aasm column: :status do
     state :staged
     state :pending, initial: true
-    state :processing
+    state :enriching
+    state :enriched
+    state :publishing
+    state :processing # legacy alias for enriching
     state :uploaded
     state :processed
     state :failed
@@ -64,29 +67,48 @@ class MediaAsset < ApplicationRecord
       transitions from: [:staged, :failed, :blocked], to: :pending
     end
 
+    event :begin_enrich do
+      transitions from: [:pending, :failed, :blocked], to: :enriching
+    end
+
+    event :finish_enrich do
+      transitions from: [:enriching, :processing], to: :enriched
+    end
+
+    event :begin_publish do
+      transitions from: [:enriched, :failed, :blocked], to: :publishing
+    end
+
+    event :defer_publish do
+      transitions from: :publishing, to: :enriched
+    end
+
     event :begin_processing do
       transitions from: [:pending, :blocked, :failed], to: :processing
     end
 
     event :mark_uploaded do
-      transitions from: :processing, to: :uploaded
+      transitions from: [:processing, :publishing], to: :uploaded
     end
 
     event :complete do
-      transitions from: [:processing, :uploaded], to: :processed
+      transitions from: [:processing, :publishing, :uploaded], to: :processed
     end
 
     event :block_quota do
-      transitions from: :processing, to: :blocked
+      transitions from: [:processing, :publishing], to: :blocked
     end
 
     event :fail_processing do
-      transitions from: [:processing, :pending, :uploaded], to: :failed
+      transitions from: [:processing, :enriching, :publishing, :pending, :uploaded], to: :failed
     end
   end
 
   scope :queued, -> { where(status: [:pending, :blocked]).order(created_at: :asc) }
-  scope :in_flight, -> { where(status: :processing) }
+  scope :in_flight, -> { where(status: [:processing, :enriching, :publishing]) }
+  scope :enrich_in_flight, -> { where(status: [:enriching, :processing]) }
+  scope :publish_ready, -> { where(status: :enriched).order(recorded_at: :asc, created_at: :asc) }
+  scope :publish_in_flight, -> { where(status: [:publishing, :uploaded]) }
   scope :completed, -> { where(status: :processed) }
   scope :errored, -> { where(status: :failed) }
   scope :evergreen, -> { where(evergreen: true) }

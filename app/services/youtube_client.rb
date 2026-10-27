@@ -86,6 +86,7 @@ class YoutubeClient
 
     res = make_request(uri, method: :put, body: body)
     if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_update"] || 50, operation: "update_video")
       JSON.parse(res.body)
     else
       raise "YouTube API Error updating video #{video_id}: #{res.code} #{res.body}"
@@ -144,6 +145,7 @@ class YoutubeClient
     uri = URI("#{API_BASE}/playlistItems?id=#{playlist_item_id}")
     res = make_request(uri, method: :delete)
     if res.is_a?(Net::HTTPSuccess) || res.code.to_i == 204
+      YoutubeQuotaService.record_spend!(50, operation: "delete_playlist_item")
       true
     else
       raise "YouTube API Error deleting playlist item #{playlist_item_id} (#{res.code}): #{res.body}"
@@ -166,6 +168,7 @@ class YoutubeClient
 
     res = make_request(uri, method: :post, body: body)
     if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["playlist_insert"] || 50, operation: "add_playlist_item")
       JSON.parse(res.body)
     else
       raise "YouTube API Error adding item to playlist #{playlist_id} (#{res.code}): #{res.body}"
@@ -210,6 +213,7 @@ class YoutubeClient
       upload_req.body_stream = f
       upload_res = upload_http.request(upload_req)
       if [200, 201].include?(upload_res.code.to_i)
+        YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_upload"] || 1600, operation: "upload_video")
         return JSON.parse(upload_res.body)
       else
         raise "Failed to upload video chunk (#{upload_res.code}): #{upload_res.body}"
@@ -246,6 +250,7 @@ class YoutubeClient
     res = http.request(req)
 
     if [200, 201].include?(res.code.to_i)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["captions_upload"] || 400, operation: "upload_caption")
       JSON.parse(res.body)
     else
       raise "YouTube Caption Upload failed (#{res.code}): #{res.body}"

@@ -1,0 +1,95 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe EnrichMediaAssetJob, type: :job do
+  let(:target) do
+    MediaTarget.create!(
+      slug: "ramblin-amblin",
+      series_name: "Ramblin' & Amblin'",
+      playlist_id: "PLTest123"
+    )
+  end
+
+  let(:temp_video) do
+    file = Tempfile.new(["test_video", ".mp4"])
+    file.write("simulated mp4 payload")
+    file.flush
+    file
+  end
+
+  after do
+    temp_video.close
+    temp_video.unlink
+  end
+
+  describe "#perform" do
+    it "defers (not fails) the asset when staging hits transient backpressure" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending
+      )
+
+      allow_any_instance_of(described_class).to receive(:stage_working_file)
+        .and_raise(MediaStaging::StagingDeferred, "WIP limit exceeded: 1 active download already in enrich staging.")
+
+      expect { described_class.new.perform(asset.id) }
+        .to have_enqueued_job(described_class).with(asset.id)
+
+      asset.reload
+      expect(asset.status).to eq("pending")
+      expect(asset.error_message).to be_nil
+    end
+
+    it "enriches asset to :enriched and moves master without touching YoutubeClient" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending
+      )
+
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
+      allow(job).to receive(:transcribe_audio).and_return({
+        text: "Spoken field notes on system craftsmanship",
+        vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSpoken field notes\n"
+      })
+      allow(job).to receive(:release_working_file)
+      allow(AssetVectorIndexService).to receive(:index_asset!)
+
+      # Invariant: EnrichMediaAssetJob must NEVER invoke YoutubeClient
+      expect(YoutubeClient).not_to receive(:new)
+      expect { job.perform(asset.id) }.to have_enqueued_job(PublishDispatchJob)
+
+      asset.reload
+      expect(asset.status).to eq("enriched")
+      expect(asset.transcript_text).to include("craftsmanship")
+      expect(asset.media_asset_events.where(event_type: "enrichment_completed")).to exist
+    end
+
+    it "preserves manual pre-flight title and description during metadata resolution" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: "VID_20261026_112233.mp4",
+        file_path: temp_video.path,
+        status: :pending,
+        title: "Operator Pre-Flight Custom Title",
+        description: "Operator custom pre-flight description text.",
+        tags: ["craftsmanship", "systems"],
+        privacy: "unlisted"
+      )
+
+      job = described_class.new
+      metadata = job.send(:resolve_metadata, asset, target, {}, { text: "Spoken hook text that should not override custom title" })
+
+      expect(metadata[:title]).to eq("Operator Pre-Flight Custom Title")
+      expect(metadata[:description]).to eq("Operator custom pre-flight description text.")
+      expect(metadata[:tags]).to eq(%w[craftsmanship systems])
+      expect(metadata[:privacy]).to eq("unlisted")
+    end
+  end
+end

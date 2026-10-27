@@ -29,9 +29,9 @@
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Quota Blocked</div>
-      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;" aria-live="polite"><%= @counts["blocked"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Auto-resumes at 02:00 CT</div>
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Enriched Buffer</div>
+      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= ((@counts["enriched"] || 0) + (@counts["publishing"] || 0) + (@counts["blocked"] || 0)) > 0 ? "#7c3aed" : "#475569" %>;" aria-live="polite"><%= (@counts["enriched"] || 0) + (@counts["publishing"] || 0) + (@counts["blocked"] || 0) %></div>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting quota dispatch</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
@@ -292,15 +292,15 @@
       <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fff7ed; border-bottom: 2px solid #fed7aa; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #9a3412;">5. Quota Cooldown</div>
-            <div style="font-size: 0.72rem; color: #c2410c;">Auto-resumes at 02:00 CT</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #6d28d9;">4. Enriched (Buffer)</div>
+            <div style="font-size: 0.72rem; color: #7c3aed;">Awaiting quota / dispatch</div>
           </div>
-          <span id="col-count-blocked" style="background: #ffedd5; color: #9a3412; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["blocked"] || 0 %></span>
+          <span id="col-count-blocked" style="background: #ede9fe; color: #6d28d9; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= (@counts["enriched"] || 0) + (@counts["publishing"] || 0) + (@counts["blocked"] || 0) %></span>
         </div>
         <div id="col-cards-blocked" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
           <% if @queue_items[:blocked].empty? %>
             <div style="text-align: center; color: #15803d; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">
-              Quota nominal. Ready for uploads.
+              Buffer empty. All enriched media dispatched.
             </div>
           <% else %>
             <% @queue_items[:blocked].each do |item| %>

@@ -238,19 +238,6 @@
       "source_location": "L4"
     },
     {
-      "id": "app_jobs_maintenance_vacuum_job_maintenancevacuumjob",
-      "label": "MaintenanceVacuumJob",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 184,
-      "community_name": "MaintenanceVacuumJob",
-      "file_type": "code",
-      "norm_label": "maintenancevacuumjob",
-      "source_file": "app/jobs/maintenance_vacuum_job.rb",
-      "source_location": "L5"
-    },
-    {
       "id": "app_controllers_intelligence_controller_intelligencecontroller",
       "label": "IntelligenceController",
       "_callable": true,
@@ -316,6 +303,19 @@
       "source_location": "L4"
     },
     {
+      "id": "app_jobs_maintenance_vacuum_job_maintenancevacuumjob",
+      "label": "MaintenanceVacuumJob",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "YoutubeClient",
+      "file_type": "code",
+      "norm_label": "maintenancevacuumjob",
+      "source_file": "app/jobs/maintenance_vacuum_job.rb",
+      "source_location": "L5"
+    },
+    {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob",
       "label": "ProcessMediaAssetJob",
       "_callable": true,
@@ -327,6 +327,19 @@
       "norm_label": "processmediaassetjob",
       "source_file": "app/jobs/process_media_asset_job.rb",
       "source_location": "L7"
+    },
+    {
+      "id": "app_jobs_process_media_asset_job_processmediaassetjob_stagingdeferred",
+      "label": "ProcessMediaAssetJob::StagingDeferred",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "YoutubeClient",
+      "file_type": "code",
+      "norm_label": "processmediaassetjob::stagingdeferred",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L11"
     },
     {
       "id": "app_services_ephemerality_service_ephemeralityservice",
@@ -784,16 +797,16 @@
       "source_location": "L3"
     },
     {
-      "id": "app_services_embedding_service_embeddingservice",
-      "label": "EmbeddingService",
+      "id": "app_services_sync_validator_service_syncvalidatorservice",
+      "label": "SyncValidatorService",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 4,
       "community_name": "transcript_chunker_service.rb",
       "file_type": "code",
-      "norm_label": "embeddingservice",
-      "source_file": "app/services/embedding_service.rb",
+      "norm_label": "syncvalidatorservice",
+      "source_file": "app/services/sync_validator_service.rb",
       "source_location": "L3"
     },
     {
@@ -1434,6 +1447,19 @@
       "source_location": "L3"
     },
     {
+      "id": "app_services_embedding_service_embeddingservice",
+      "label": "EmbeddingService",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "operations_health_service.rb",
+      "file_type": "code",
+      "norm_label": "embeddingservice",
+      "source_file": "app/services/embedding_service.rb",
+      "source_location": "L3"
+    },
+    {
       "id": "app_services_operations_health_service_operationshealthservice",
       "label": "OperationsHealthService",
       "_callable": true,
@@ -1549,19 +1575,6 @@
       "norm_label": "sitesyncservice",
       "source_file": "app/services/site_sync_service.rb",
       "source_location": "L9"
-    },
-    {
-      "id": "app_services_sync_validator_service_syncvalidatorservice",
-      "label": "SyncValidatorService",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": "syncvalidatorservice",
-      "source_file": "app/services/sync_validator_service.rb",
-      "source_location": "L3"
     },
     {
       "id": "app_services_google_drive_client_googledriveclient_authenticated_pred",
@@ -3520,18 +3533,6 @@
       "source_location": "L20"
     },
     {
-      "id": "app_jobs_maintenance_vacuum_job_maintenancevacuumjob_perform",
-      "label": ".perform()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 184,
-      "community_name": "MaintenanceVacuumJob",
-      "file_type": "code",
-      "norm_label": ".perform()",
-      "source_file": "app/jobs/maintenance_vacuum_job.rb",
-      "source_location": "L17"
-    },
-    {
       "id": "app_controllers_intelligence_controller_intelligencecontroller_ask",
       "label": ".ask()",
       "_callable": true,
@@ -3628,6 +3629,18 @@
       "source_location": "L10"
     },
     {
+      "id": "app_jobs_maintenance_vacuum_job_maintenancevacuumjob_perform",
+      "label": ".perform()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "YoutubeClient",
+      "file_type": "code",
+      "norm_label": ".perform()",
+      "source_file": "app/jobs/maintenance_vacuum_job.rb",
+      "source_location": "L17"
+    },
+    {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_available_disk_space_bytes",
       "label": ".available_disk_space_bytes()",
       "_callable": true,
@@ -3637,7 +3650,7 @@
       "file_type": "code",
       "norm_label": ".available_disk_space_bytes()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L488"
+      "source_location": "L502"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_clean_transcript_text",
@@ -3649,7 +3662,7 @@
       "file_type": "code",
       "norm_label": ".clean_transcript_text()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L339"
+      "source_location": "L353"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_extract_audio",
@@ -3661,7 +3674,7 @@
       "file_type": "code",
       "norm_label": ".extract_audio()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L296"
+      "source_location": "L310"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_load_sidecar",
@@ -3673,7 +3686,7 @@
       "file_type": "code",
       "norm_label": ".load_sidecar()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L286"
+      "source_location": "L300"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_mirror_and_release",
@@ -3685,7 +3698,7 @@
       "file_type": "code",
       "norm_label": ".mirror_and_release()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L495"
+      "source_location": "L509"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
@@ -3697,7 +3710,7 @@
       "file_type": "code",
       "norm_label": ".perform()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L22"
+      "source_location": "L28"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_quota_in_cooldown_pred",
@@ -3709,7 +3722,7 @@
       "file_type": "code",
       "norm_label": ".quota_in_cooldown?()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L414"
+      "source_location": "L428"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_resolve_metadata",
@@ -3721,7 +3734,7 @@
       "file_type": "code",
       "norm_label": ".resolve_metadata()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L351"
+      "source_location": "L365"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_stage_working_file",
@@ -3733,7 +3746,7 @@
       "file_type": "code",
       "norm_label": ".stage_working_file()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L418"
+      "source_location": "L432"
     },
     {
       "id": "app_jobs_process_media_asset_job_processmediaassetjob_transcribe_audio",
@@ -3745,7 +3758,7 @@
       "file_type": "code",
       "norm_label": ".transcribe_audio()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L310"
+      "source_location": "L324"
     },
     {
       "id": "app_services_legacy_migration_service_legacymigrationservice_unblock_completed_uploads",
@@ -4264,6 +4277,18 @@
       "source_location": "L14"
     },
     {
+      "id": "app_controllers_media_assets_controller_mediaassetscontroller_verify_sync",
+      "label": ".verify_sync()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "transcript_chunker_service.rb",
+      "file_type": "code",
+      "norm_label": ".verify_sync()",
+      "source_file": "app/controllers/media_assets_controller.rb",
+      "source_location": "L92"
+    },
+    {
       "id": "app_controllers_operations_controller_operationscontroller_verify_all_sync",
       "label": ".verify_all_sync()",
       "_callable": true,
@@ -4285,6 +4310,18 @@
       "file_type": "code",
       "norm_label": ".perform()",
       "source_file": "app/jobs/index_media_assets_job.rb",
+      "source_location": "L6"
+    },
+    {
+      "id": "app_jobs_validate_sync_state_job_validatesyncstatejob_perform",
+      "label": ".perform()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "transcript_chunker_service.rb",
+      "file_type": "code",
+      "norm_label": ".perform()",
+      "source_file": "app/jobs/validate_sync_state_job.rb",
       "source_location": "L6"
     },
     {
@@ -4312,28 +4349,40 @@
       "source_location": "L5"
     },
     {
-      "id": "app_services_embedding_service_context",
-      "label": "context()",
+      "id": "app_services_sync_validator_service_syncvalidatorservice_initialize",
+      "label": ".initialize()",
       "_callable": true,
       "_origin": "ast",
       "community": 4,
       "community_name": "transcript_chunker_service.rb",
       "file_type": "code",
-      "norm_label": "context()",
-      "source_file": "app/services/embedding_service.rb",
-      "source_location": "L28"
+      "norm_label": ".initialize()",
+      "source_file": "app/services/sync_validator_service.rb",
+      "source_location": "L12"
     },
     {
-      "id": "app_services_embedding_service_embed",
-      "label": "embed()",
+      "id": "app_services_sync_validator_service_syncvalidatorservice_validate_all",
+      "label": ".validate_all()",
       "_callable": true,
       "_origin": "ast",
       "community": 4,
       "community_name": "transcript_chunker_service.rb",
       "file_type": "code",
-      "norm_label": "embed()",
-      "source_file": "app/services/embedding_service.rb",
+      "norm_label": ".validate_all()",
+      "source_file": "app/services/sync_validator_service.rb",
       "source_location": "L8"
+    },
+    {
+      "id": "app_services_sync_validator_service_syncvalidatorservice_validate_asset",
+      "label": ".validate_asset()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 4,
+      "community_name": "transcript_chunker_service.rb",
+      "file_type": "code",
+      "norm_label": ".validate_asset()",
+      "source_file": "app/services/sync_validator_service.rb",
+      "source_location": "L4"
     },
     {
       "id": "app_services_transcript_chunker_service_chunk",
@@ -4513,7 +4562,7 @@
       "file_type": "code",
       "norm_label": ".find_ztranscribe_binary()",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L347"
+      "source_location": "L361"
     },
     {
       "id": "app_jobs_scan_intake_queues_job_scanintakequeuesjob_available_disk_space_bytes",
@@ -4922,6 +4971,30 @@
       "norm_label": ".index()",
       "source_file": "app/controllers/ahoy_dashboard_controller.rb",
       "source_location": "L4"
+    },
+    {
+      "id": "app_services_embedding_service_context",
+      "label": "context()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "operations_health_service.rb",
+      "file_type": "code",
+      "norm_label": "context()",
+      "source_file": "app/services/embedding_service.rb",
+      "source_location": "L28"
+    },
+    {
+      "id": "app_services_embedding_service_embed",
+      "label": "embed()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "operations_health_service.rb",
+      "file_type": "code",
+      "norm_label": "embed()",
+      "source_file": "app/services/embedding_service.rb",
+      "source_location": "L8"
     },
     {
       "id": "app_services_media_search_service_search",
@@ -5356,18 +5429,6 @@
       "source_location": "L37"
     },
     {
-      "id": "app_controllers_media_assets_controller_mediaassetscontroller_verify_sync",
-      "label": ".verify_sync()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": ".verify_sync()",
-      "source_file": "app/controllers/media_assets_controller.rb",
-      "source_location": "L92"
-    },
-    {
       "id": "app_controllers_media_assets_controller_mediaassetscontroller_youtube_metadata_changed_pred",
       "label": ".youtube_metadata_changed?()",
       "_callable": true,
@@ -5378,18 +5439,6 @@
       "norm_label": ".youtube_metadata_changed?()",
       "source_file": "app/controllers/media_assets_controller.rb",
       "source_location": "L227"
-    },
-    {
-      "id": "app_jobs_validate_sync_state_job_validatesyncstatejob_perform",
-      "label": ".perform()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": ".perform()",
-      "source_file": "app/jobs/validate_sync_state_job.rb",
-      "source_location": "L6"
     },
     {
       "id": "app_services_site_sync_service_generate_slug",
@@ -5440,40 +5489,15 @@
       "source_location": "L13"
     },
     {
-      "id": "app_services_sync_validator_service_syncvalidatorservice_initialize",
-      "label": ".initialize()",
-      "_callable": true,
+      "id": "app_jobs_process_media_asset_job_rb_applicationjob",
+      "label": "ApplicationJob",
       "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
+      "community": 0,
+      "community_name": "ApplicationJob",
       "file_type": "code",
-      "norm_label": ".initialize()",
-      "source_file": "app/services/sync_validator_service.rb",
-      "source_location": "L12"
-    },
-    {
-      "id": "app_services_sync_validator_service_syncvalidatorservice_validate_all",
-      "label": ".validate_all()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": ".validate_all()",
-      "source_file": "app/services/sync_validator_service.rb",
-      "source_location": "L8"
-    },
-    {
-      "id": "app_services_sync_validator_service_syncvalidatorservice_validate_asset",
-      "label": ".validate_asset()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": ".validate_asset()",
-      "source_file": "app/services/sync_validator_service.rb",
-      "source_location": "L4"
+      "norm_label": "applicationjob",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "docs_schemas_status_schema_collector_online_type",
@@ -8559,28 +8583,6 @@
       "source_location": ""
     },
     {
-      "id": "app_jobs_maintenance_vacuum_job",
-      "label": "maintenance_vacuum_job.rb",
-      "_origin": "ast",
-      "community": 184,
-      "community_name": "MaintenanceVacuumJob",
-      "file_type": "code",
-      "norm_label": "maintenance_vacuum_job.rb",
-      "source_file": "app/jobs/maintenance_vacuum_job.rb",
-      "source_location": "L1"
-    },
-    {
-      "id": "applicationjob",
-      "label": "ApplicationJob",
-      "_origin": "ast",
-      "community": 184,
-      "community_name": "MaintenanceVacuumJob",
-      "file_type": "code",
-      "norm_label": "applicationjob",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
       "id": "spec_services_cadence_analyzer_service_spec",
       "label": "cadence_analyzer_service_spec.rb",
       "_origin": "ast",
@@ -8658,6 +8660,17 @@
       "source_location": ""
     },
     {
+      "id": "app_jobs_maintenance_vacuum_job",
+      "label": "maintenance_vacuum_job.rb",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "YoutubeClient",
+      "file_type": "code",
+      "norm_label": "maintenance_vacuum_job.rb",
+      "source_file": "app/jobs/maintenance_vacuum_job.rb",
+      "source_location": "L1"
+    },
+    {
       "id": "app_jobs_process_media_asset_job",
       "label": "process_media_asset_job.rb",
       "_origin": "ast",
@@ -8667,17 +8680,6 @@
       "norm_label": "process_media_asset_job.rb",
       "source_file": "app/jobs/process_media_asset_job.rb",
       "source_location": "L1"
-    },
-    {
-      "id": "app_jobs_process_media_asset_job_rb_applicationjob",
-      "label": "ApplicationJob",
-      "_origin": "ast",
-      "community": 2,
-      "community_name": "YoutubeClient",
-      "file_type": "code",
-      "norm_label": "applicationjob",
-      "source_file": "",
-      "source_location": ""
     },
     {
       "id": "app_services_pipeline_classifier_service",
@@ -8722,6 +8724,17 @@
       "norm_label": "youtube_client.rb",
       "source_file": "app/services/youtube_client.rb",
       "source_location": "L1"
+    },
+    {
+      "id": "applicationjob",
+      "label": "ApplicationJob",
+      "_origin": "ast",
+      "community": 2,
+      "community_name": "YoutubeClient",
+      "file_type": "code",
+      "norm_label": "applicationjob",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "standarderror",
@@ -9640,14 +9653,14 @@
       "source_location": "L1"
     },
     {
-      "id": "app_services_embedding_service",
-      "label": "embedding_service.rb",
+      "id": "app_services_sync_validator_service",
+      "label": "sync_validator_service.rb",
       "_origin": "ast",
       "community": 4,
       "community_name": "transcript_chunker_service.rb",
       "file_type": "code",
-      "norm_label": "embedding_service.rb",
-      "source_file": "app/services/embedding_service.rb",
+      "norm_label": "sync_validator_service.rb",
+      "source_file": "app/services/sync_validator_service.rb",
       "source_location": "L1"
     },
     {
@@ -10919,6 +10932,17 @@
       "source_location": "L1"
     },
     {
+      "id": "app_services_embedding_service",
+      "label": "embedding_service.rb",
+      "_origin": "ast",
+      "community": 7,
+      "community_name": "operations_health_service.rb",
+      "file_type": "code",
+      "norm_label": "embedding_service.rb",
+      "source_file": "app/services/embedding_service.rb",
+      "source_location": "L1"
+    },
+    {
       "id": "app_services_media_search_service",
       "label": "media_search_service.rb",
       "_origin": "ast",
@@ -11367,17 +11391,6 @@
       "file_type": "code",
       "norm_label": "site_sync_service.rb",
       "source_file": "app/services/site_sync_service.rb",
-      "source_location": "L1"
-    },
-    {
-      "id": "app_services_sync_validator_service",
-      "label": "sync_validator_service.rb",
-      "_origin": "ast",
-      "community": 9,
-      "community_name": "MediaAssetsController",
-      "file_type": "code",
-      "norm_label": "sync_validator_service.rb",
-      "source_file": "app/services/sync_validator_service.rb",
       "source_location": "L1"
     },
     {
@@ -12245,7 +12258,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L348",
+      "source_location": "L362",
       "weight": 1.0
     },
     {
@@ -12257,187 +12270,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L496",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_jobs_process_media_asset_job_processmediaassetjob_resolve_metadata",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L108",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_pipeline_classifier_service_pipelineclassifierservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L109",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_youtube_quota_service_youtubequotaservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L126",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_youtube_client_youtubeclient",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L144",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_youtube_client_youtubeclient_upload_video",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L158",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_youtube_client_youtubeclient_upload_caption",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L167",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_youtube_client_youtubeclient_add_playlist_item",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L175",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_ephemerality_service_ephemeralityservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L182",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_jobs_process_media_asset_job_processmediaassetjob_mirror_and_release",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L190",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_site_sync_service_sitesyncservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L195",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_asset_vector_index_service_assetvectorindexservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L202",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_models_media_asset_mediaasset",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L23",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_jobs_process_media_asset_job_processmediaassetjob_stage_working_file",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L56",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_jobs_process_media_asset_job_processmediaassetjob_load_sidecar",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L59",
-      "weight": 1.0
-    },
-    {
-      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
-      "target": "app_services_video_metadata_extractor_videometadataextractor_extract",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L64",
+      "source_location": "L510",
       "weight": 1.0
     },
     {
@@ -12449,7 +12282,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L94",
+      "source_location": "L100",
       "weight": 1.0
     },
     {
@@ -12461,7 +12294,187 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L98",
+      "source_location": "L104",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_jobs_process_media_asset_job_processmediaassetjob_resolve_metadata",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L114",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_pipeline_classifier_service_pipelineclassifierservice",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L115",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_youtube_quota_service_youtubequotaservice",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L132",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_youtube_client_youtubeclient",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L150",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_youtube_client_youtubeclient_upload_video",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L164",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_youtube_client_youtubeclient_upload_caption",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L173",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_youtube_client_youtubeclient_add_playlist_item",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L181",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_ephemerality_service_ephemeralityservice",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L188",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_jobs_process_media_asset_job_processmediaassetjob_mirror_and_release",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L196",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_site_sync_service_sitesyncservice",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L201",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_asset_vector_index_service_assetvectorindexservice",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L208",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_models_media_asset_mediaasset",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L29",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_jobs_process_media_asset_job_processmediaassetjob_stage_working_file",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_jobs_process_media_asset_job_processmediaassetjob_load_sidecar",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L65",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_perform",
+      "target": "app_services_video_metadata_extractor_videometadataextractor_extract",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L70",
       "weight": 1.0
     },
     {
@@ -12473,7 +12486,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L415",
+      "source_location": "L429",
       "weight": 1.0
     },
     {
@@ -12485,7 +12498,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L354",
+      "source_location": "L368",
       "weight": 1.0
     },
     {
@@ -12497,7 +12510,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L365",
+      "source_location": "L379",
       "weight": 1.0
     },
     {
@@ -12509,7 +12522,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L423",
+      "source_location": "L437",
       "weight": 1.0
     },
     {
@@ -12521,7 +12534,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L336",
+      "source_location": "L350",
       "weight": 1.0
     },
     {
@@ -17066,6 +17079,17 @@
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
       "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob",
+      "target": "app_jobs_process_media_asset_job_processmediaassetjob_stagingdeferred",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L11",
       "weight": 1.0
     },
     {
@@ -22009,13 +22033,24 @@
     },
     {
       "source": "app_jobs_process_media_asset_job_processmediaassetjob",
-      "target": "app_jobs_process_media_asset_job_rb_applicationjob",
+      "target": "applicationjob",
       "relation": "inherits",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
       "source_location": "L7",
+      "weight": 1.0
+    },
+    {
+      "source": "app_jobs_process_media_asset_job_processmediaassetjob_stagingdeferred",
+      "target": "standarderror",
+      "relation": "inherits",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "app/jobs/process_media_asset_job.rb",
+      "source_location": "L11",
       "weight": 1.0
     },
     {
@@ -22807,7 +22842,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L22",
+      "source_location": "L28",
       "weight": 1.0
     },
     {
@@ -22818,7 +22853,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L286",
+      "source_location": "L300",
       "weight": 1.0
     },
     {
@@ -22829,7 +22864,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L296",
+      "source_location": "L310",
       "weight": 1.0
     },
     {
@@ -22840,7 +22875,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L310",
+      "source_location": "L324",
       "weight": 1.0
     },
     {
@@ -22851,7 +22886,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L339",
+      "source_location": "L353",
       "weight": 1.0
     },
     {
@@ -22862,7 +22897,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L347",
+      "source_location": "L361",
       "weight": 1.0
     },
     {
@@ -22873,7 +22908,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L351",
+      "source_location": "L365",
       "weight": 1.0
     },
     {
@@ -22884,7 +22919,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L414",
+      "source_location": "L428",
       "weight": 1.0
     },
     {
@@ -22895,7 +22930,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L418",
+      "source_location": "L432",
       "weight": 1.0
     },
     {
@@ -22906,7 +22941,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L488",
+      "source_location": "L502",
       "weight": 1.0
     },
     {
@@ -22917,7 +22952,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/process_media_asset_job.rb",
-      "source_location": "L495",
+      "source_location": "L509",
       "weight": 1.0
     },
     {
@@ -24352,5 +24387,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "91c58eeb1adc683a34cf6b84385ac0878e9b1ec7"
+  "built_at_commit": "6e461dbdcb9eaa65932831a2c791ced32bf6ab5f"
 }

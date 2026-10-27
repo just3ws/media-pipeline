@@ -39,7 +39,10 @@ class PipelineStatusService
       queue_paused: (defined?(SolidQueue::Queue) ? (SolidQueue::Queue.find_by_name("media_processing")&.paused? || false) : false),
       queues: {
         pending: counts["pending"] || 0,
-        processing: counts["processing"] || 0,
+        processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
+        enriching: counts["enriching"] || 0,
+        enriched: counts["enriched"] || 0,
+        publishing: counts["publishing"] || 0,
         blocked: counts["blocked"] || 0,
         failed: counts["failed"] || 0,
         processed: counts["processed"] || 0
@@ -47,6 +50,8 @@ class PipelineStatusService
       queue_items: {
         pending: pending_card_payloads,
         processing: processing_card_payloads,
+        enriched: enriched_card_payloads,
+        publishing: publishing_card_payloads,
         processed: processed_card_payloads,
         blocked: blocked_card_payloads,
         failed: failed_card_payloads
@@ -56,6 +61,8 @@ class PipelineStatusService
         resets_at: (YoutubeQuotaService.next_reset_time.iso8601 if YoutubeQuotaService.in_cooldown?),
         reason: (File.exist?(YoutubeQuotaService::COOLDOWN_FILE) ? (JSON.parse(File.read(YoutubeQuotaService::COOLDOWN_FILE))["reason"] rescue nil) : nil),
         daily_budget: PipelineConfigService.daily_budget,
+        spent_today: YoutubeQuotaService.current_spent_units,
+        remaining_units: YoutubeQuotaService.remaining_units,
         costs: PipelineConfigService.quota_costs
       },
       telemetry: {
@@ -86,7 +93,7 @@ class PipelineStatusService
   end
 
   def self.processing_card_payloads
-    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :processing)
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: [:processing, :enriching])
     assets.map do |a|
       latest_event = a.media_asset_events.max_by(&:created_at)
       elapsed = (Time.current - a.updated_at).to_i
@@ -100,6 +107,47 @@ class PipelineStatusService
         updated_at: a.updated_at.iso8601,
         elapsed_seconds: elapsed,
         current_step: latest_event&.event_type || "processing_started",
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.enriched_card_payloads
+    assets = MediaAsset.includes(:media_target).where(status: :enriched).order(recorded_at: :asc, created_at: :asc)
+    assets.each_with_index.map do |a, idx|
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        size_bytes: a.file_size_bytes || (File.size(a.file_path) rescue 0),
+        recorded_at: a.recorded_at&.iso8601,
+        updated_at: a.updated_at.iso8601,
+        has_transcript: a.transcript_text.present?,
+        fifo_index: idx + 1,
+        is_next: idx.zero?,
+        summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.publishing_card_payloads
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: [:publishing, :uploaded])
+    assets.map do |a|
+      latest_event = a.media_asset_events.max_by(&:created_at)
+      elapsed = (Time.current - a.updated_at).to_i
+      {
+        id: a.id,
+        filename: a.filename,
+        title: a.title.presence || a.filename,
+        target_slug: a.media_target&.slug,
+        target_series_name: a.media_target&.series_name,
+        video_id: a.video_id,
+        size_bytes: a.file_size_bytes || (File.size(a.file_path) rescue 0),
+        updated_at: a.updated_at.iso8601,
+        elapsed_seconds: elapsed,
+        current_step: latest_event&.event_type || "publishing_started",
         summary_badges: build_substate_badges(a)
       }
     end
@@ -131,15 +179,23 @@ class PipelineStatusService
   end
 
   def self.blocked_card_payloads
-    assets = MediaAsset.includes(:media_target).where(status: :blocked).order(updated_at: :desc)
+    # In partitioned architecture, the blocked swimlane renders enriched, publishing, and legacy blocked assets
+    assets = MediaAsset.includes(:media_target).where(status: [:enriched, :publishing, :blocked]).order(updated_at: :desc)
     assets.map do |a|
+      tag = if a.publishing?
+              "🚀 PUBLISHING"
+      elsif a.enriched?
+              "🌲 ENRICHED (AWAITING PUBLISH)"
+      else
+              "COOLDOWN"
+      end
       {
         id: a.id,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
         target_series_name: a.media_target&.series_name,
-        error_message: a.error_message,
+        error_message: a.error_message || tag,
         resets_at: YoutubeQuotaService.next_reset_time.iso8601,
         updated_at: a.updated_at.iso8601,
         summary_badges: build_substate_badges(a)

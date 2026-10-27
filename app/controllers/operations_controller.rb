@@ -12,18 +12,22 @@ class OperationsController < ApplicationController
   end
 
   def pause
-    SolidQueue::Queue.find_by_name("media_processing")&.pause
+    PipelineConfigService.lane_queues.each do |q_name|
+      SolidQueue::Queue.find_by_name(q_name)&.pause
+    end
     respond_to do |format|
-      format.html { redirect_to root_path, notice: "Processing queue paused." }
-      format.json { render json: { status: "paused", queue: "media_processing" } }
+      format.html { redirect_to root_path, notice: "Processing and publishing queues paused." }
+      format.json { render json: { status: "paused", queues: PipelineConfigService.lane_queues } }
     end
   end
 
   def resume
-    SolidQueue::Queue.find_by_name("media_processing")&.resume
+    PipelineConfigService.lane_queues.each do |q_name|
+      SolidQueue::Queue.find_by_name(q_name)&.resume
+    end
     respond_to do |format|
-      format.html { redirect_to root_path, notice: "Processing queue resumed." }
-      format.json { render json: { status: "resumed", queue: "media_processing" } }
+      format.html { redirect_to root_path, notice: "Processing and publishing queues resumed." }
+      format.json { render json: { status: "resumed", queues: PipelineConfigService.lane_queues } }
     end
   end
 

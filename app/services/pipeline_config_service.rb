@@ -92,6 +92,35 @@ class PipelineConfigService
       pipeline["scan_concurrency_key"] || "scan_intake_queues_global"
     end
 
+    # Enrich lane (local, quota-free). Keeps the historical queue name so pause/resume
+    # controls and in-flight jobs remain compatible.
+    def enrich_queue
+      pipeline["enrich_queue"] || "media_processing"
+    end
+
+    # Publish lane (YouTube, quota-gated).
+    def publish_queue
+      pipeline["publish_queue"] || "media_publish"
+    end
+
+    def publish_concurrency_key
+      pipeline["publish_concurrency_key"] || "media_publish_wip_single"
+    end
+
+    def lane_queues
+      [enrich_queue, publish_queue]
+    end
+
+    def quota_ledger_file
+      File.expand_path(env_val("MEDIA_PIPELINE_QUOTA_LEDGER") || quota["ledger_file"] || "~/.local/state/just3ws/youtube_quota_ledger.json")
+    end
+
+    # Units one full publish consumes (upload + captions + playlist insert).
+    def publish_unit_cost
+      costs = quota_costs
+      %w[video_upload captions_upload playlist_insert].sum { |k| costs[k].to_i }
+    end
+
     def safety_floor_gb
       pipeline["safety_floor_gb"] || 10.0
     end
@@ -368,6 +397,19 @@ class PipelineConfigService
 
       unless daily_budget.is_a?(Integer) && daily_budget.positive?
         errors << "quota.daily_budget must be a positive integer, got: #{daily_budget.inspect}"
+      end
+
+      # 4. CM-6 Lane Partition Invariants (enrich vs publish must never share a lock or queue)
+      if concurrency_key == publish_concurrency_key
+        errors << "pipeline.publish_concurrency_key must differ from pipeline.concurrency_key, got: #{publish_concurrency_key.inspect}"
+      end
+
+      if enrich_queue == publish_queue
+        errors << "pipeline.publish_queue must differ from pipeline.enrich_queue, got: #{publish_queue.inspect}"
+      end
+
+      unless publish_unit_cost.positive? && publish_unit_cost <= daily_budget.to_i
+        errors << "quota.costs must sum to a positive publish cost within quota.daily_budget, got: #{publish_unit_cost.inspect}"
       end
 
       if errors.any?

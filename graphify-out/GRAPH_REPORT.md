@@ -1,20 +1,21 @@
-# Graph Report - media-pipeline  (2026-10-26)
+# Graph Report - media-pipeline  (2026-10-27)
 
 ## Corpus Check
-- 210 files · ~81,891 words
+- 210 files · ~82,037 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 955 nodes · 1133 edges · 177 communities (57 shown, 36 thin omitted)
+- 956 nodes · 1135 edges · 177 communities (57 shown, 36 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `91c58eeb`
+- Built from commit: `6e461dbd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
+- ApplicationJob
 - required
 - YoutubeClient
 - Subcommands
@@ -107,31 +108,30 @@
 - Types::QueryType
 - cadence_analyzer_service.rb
 - Mutations::UpdateMediaAsset
-- MaintenanceVacuumJob
 
 ## God Nodes (most connected - your core abstractions)
 1. `MediaAsset` - 52 edges
 2. `env_val()` - 32 edges
 3. `YoutubeClient` - 19 edges
-4. `PipelineConfigService` - 17 edges
-5. `ProcessMediaAssetJob` - 17 edges
-6. `ScanIntakeQueuesJob` - 17 edges
+4. `ProcessMediaAssetJob` - 18 edges
+5. `ScanIntakeQueuesJob` - 17 edges
+6. `PipelineConfigService` - 17 edges
 7. `MediaAssetsController` - 17 edges
 8. `MediaTarget` - 16 edges
 9. `GoogleDriveClient` - 12 edges
 10. `TranscriptEnrichmentService` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `daemon_statuses()` --calls--> `PipelineConfigService`  [EXTRACTED]
-  app/services/operations_health_service.rb → app/services/pipeline_config_service.rb
-- `enrich_asset!()` --calls--> `PipelineConfigService`  [EXTRACTED]
-  app/services/retroactive_enrichment_service.rb → app/services/pipeline_config_service.rb
-- `next_reset_time()` --calls--> `PipelineConfigService`  [EXTRACTED]
-  app/services/youtube_quota_service.rb → app/services/pipeline_config_service.rb
 - `index_all_unindexed!()` --calls--> `MediaAsset`  [EXTRACTED]
   app/services/asset_vector_index_service.rb → app/models/media_asset.rb
 - `reconcile!()` --calls--> `MediaAsset`  [EXTRACTED]
   app/services/ephemerality_service.rb → app/models/media_asset.rb
+- `throughput_metrics()` --calls--> `MediaAsset`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/models/media_asset.rb
+- `unblock_expired_assets!()` --calls--> `MediaAsset`  [EXTRACTED]
+  app/services/youtube_quota_service.rb → app/models/media_asset.rb
+- `AhoyDashboardController` --inherits--> `ApplicationController`  [EXTRACTED]
+  app/controllers/ahoy_dashboard_controller.rb → app/controllers/application_controller.rb
 
 ## Import Cycles
 - None detected.
@@ -144,15 +144,15 @@ Nodes (49): type, type, type, required, type, type, properties, collector_online
 
 ### Community 2 - "YoutubeClient"
 Cohesion: 0.06
-Nodes (18): Mutations, Mutations::RetryAsset, BaseMutation, ProcessMediaAssetJob, ApplicationJob, EphemeralityService, quota_metrics(), classify_archetype() (+10 more)
+Nodes (20): Mutations, Mutations::RetryAsset, BaseMutation, MaintenanceVacuumJob, ProcessMediaAssetJob, ProcessMediaAssetJob::StagingDeferred, EphemeralityService, quota_metrics() (+12 more)
 
 ### Community 3 - "Subcommands"
 Cohesion: 0.18
 Nodes (10): 1. `mp-status`, 2. `mp-scan`, 3. `mp-sync`, 4. `mp-backup`, 5. `mp-mcp`, 6. `mp-swiftbar`, 7. `mp-verify`, Dispatcher: `mp` (+2 more)
 
 ### Community 4 - "transcript_chunker_service.rb"
-Cohesion: 0.10
-Nodes (14): ApplicationJob, Base, IndexMediaAssetsJob, ValidateSyncStateJob, AssetVectorIndexService, index_all_unindexed!(), index_asset!(), EmbeddingService (+6 more)
+Cohesion: 0.09
+Nodes (14): ApplicationJob, Base, IndexMediaAssetsJob, ValidateSyncStateJob, AssetVectorIndexService, index_all_unindexed!(), index_asset!(), SyncValidatorService (+6 more)
 
 ### Community 5 - "ScanIntakeQueuesJob"
 Cohesion: 0.06
@@ -163,16 +163,16 @@ Cohesion: 0.06
 Nodes (40): minimum, type, type, type, type, type, properties, type (+32 more)
 
 ### Community 7 - "operations_health_service.rb"
-Cohesion: 0.08
-Nodes (13): AhoyDashboardController, Ahoy::Event, Ahoy::Visit, ApplicationRecord, Base, MediaAssetChunk, MediaAssetEvent, MediaAssetVersion (+5 more)
+Cohesion: 0.07
+Nodes (14): AhoyDashboardController, Ahoy::Event, Ahoy::Visit, ApplicationRecord, Base, MediaAssetChunk, MediaAssetEvent, MediaAssetVersion (+6 more)
 
 ### Community 8 - "MediaTarget"
 Cohesion: 0.12
 Nodes (7): Mutations, Mutations::SyncTargets, BaseMutation, MediaTarget, LegacyMigrationService, TargetSyncService, AddMediaAssetsCountToMediaTargets
 
 ### Community 9 - "MediaAssetsController"
-Cohesion: 0.09
-Nodes (7): MediaAssetsController, generate_slug(), register_in_video_assets(), save_transcript_dossier(), SiteSyncService, sync_asset!(), SyncValidatorService
+Cohesion: 0.11
+Nodes (6): MediaAssetsController, generate_slug(), register_in_video_assets(), save_transcript_dossier(), SiteSyncService, sync_asset!()
 
 ### Community 10 - "properties"
 Cohesion: 0.12
@@ -368,14 +368,14 @@ Nodes (3): Mutations, Mutations::UpdateMediaAsset, BaseMutation
 
 ## Knowledge Gaps
 - **140 isolated node(s):** `CadenceAnalyzerService`, `RetroactiveEnrichmentService`, `ApplicationHelper`, `type`, `type` (+135 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 468 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 466 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MediaAsset` connect `MediaAsset` to `YoutubeClient`, `ephemerality_service.rb`, `transcript_chunker_service.rb`, `ScanIntakeQueuesJob`, `operations_health_service.rb`, `MediaTarget`, `MediaAssetsController`, `GeolocationBackfillService`, `ApplicationController`, `.index`, `OperationsController`, `Types::QueryType`, `Mutations::UpdateMediaAsset`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Why does `PipelineConfigService` connect `ScanIntakeQueuesJob` to `ApplicationController`, `YoutubeClient`, `pipeline_config_service.rb`, `operations_health_service.rb`?**
   _High betweenness centrality (0.072) - this node is a cross-community bridge._
 - **Why does `MediaTarget` connect `MediaTarget` to `YoutubeClient`, `ScanIntakeQueuesJob`, `operations_health_service.rb`, `MediaAssetsController`, `Types::QueryType`?**
@@ -385,6 +385,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `required` be split into smaller, more focused modules?**
   _Cohesion score 0.04591836734693878 - nodes in this community are weakly interconnected._
 - **Should `YoutubeClient` be split into smaller, more focused modules?**
-  _Cohesion score 0.06265664160401002 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05737704918032787 - nodes in this community are weakly interconnected._
 - **Should `transcript_chunker_service.rb` be split into smaller, more focused modules?**
-  _Cohesion score 0.10144927536231885 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09401709401709402 - nodes in this community are weakly interconnected._

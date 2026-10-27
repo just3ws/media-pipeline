@@ -8,6 +8,9 @@ pipeline:
   site_root: "~/github.com/just3ws/just3ws.github.io"
   concurrency_limit: 1
   concurrency_key: "media_processing_wip_single"
+  publish_concurrency_key: "media_publish_wip_single"
+  enrich_queue: "media_processing"
+  publish_queue: "media_publish"
   scan_concurrency_key: "scan_intake_queues_global"
   safety_floor_gb: 10.0
   poll_interval_seconds: 120
@@ -83,6 +86,8 @@ quota:
     video_upload: 1600
     captions_upload: 400
     playlist_insert: 50
+    video_update: 50
+  ledger_file: "~/.local/state/just3ws/youtube_quota_ledger.json"
   reset_window:
     timezone: "America/Los_Angeles"
     boundary_hour_pt: 0
@@ -234,12 +239,12 @@ swimlanes:
     empty_msg: "Queue empty. Drop recordings into pending/"
 
   - key: "processing"
-    title: "3. Processing (In Flight)"
-    subtitle: "Strict 1-Item WIP Limit"
+    title: "3. Enriching (In Flight)"
+    subtitle: "Local Metal GPU STT"
     badge_style: "background: #dbeafe; color: #1e40af;"
     border_color: "#bfdbfe"
     header_bg: "#eff6ff"
-    empty_msg: "Ingress slot idle. Concurrency Lock released. Ready for next FIFO candidate."
+    empty_msg: "Enrich slot idle. Concurrency Lock released. Ready for next candidate."
 
   - key: "processed"
     title: "4. Processed (Deployed)"
@@ -250,12 +255,12 @@ swimlanes:
     empty_msg: "Loading archive history..."
 
   - key: "blocked"
-    title: "5. Quota Cooldown"
-    subtitle: "Auto-resumes at 02:00 CT"
-    badge_style: "background: #ffedd5; color: #9a3412;"
-    border_color: "#fed7aa"
-    header_bg: "#fff7ed"
-    empty_msg: "Quota nominal. Ready for uploads."
+    title: "5. Enriched (Buffer)"
+    subtitle: "Awaiting quota / dispatch"
+    badge_style: "background: #f5f3ff; color: #6d28d9;"
+    border_color: "#ddd6fe"
+    header_bg: "#faf5ff"
+    empty_msg: "Buffer empty. All enriched media dispatched."
 
   - key: "failed"
     title: "6. Failed (Quarantine)"

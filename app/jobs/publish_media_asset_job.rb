@@ -1,0 +1,204 @@
+# frozen_string_literal: true
+
+class PublishMediaAssetJob < ApplicationJob
+  include MediaStaging
+  include MediaEnrichmentSteps
+  include MediaLaneFailure
+
+  queue_as :media_publish
+  limits_concurrency to: 1, key: ->(_asset_id) { PipelineConfigService.publish_concurrency_key }
+
+  retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
+    asset = MediaAsset.find_by(id: job.arguments.first)
+    if asset
+      asset.update(
+        status: :failed,
+        error_message: error.message,
+        error_context: error.backtrace&.take(15)&.join("\n")
+      )
+    end
+  end
+
+  def perform(asset_id)
+    asset = MediaAsset.find(asset_id)
+    target = asset.media_target
+    working_file = nil
+
+    # Idempotency Guard: if asset has already completed processing
+    if asset.processed?
+      Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} (#{asset.filename}) already marked processed.")
+      return
+    end
+
+    # Quota Pre-flight Check: Proactive check via ledger & cooldown
+    if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
+      defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
+      return
+    end
+
+    tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
+    tracer.in_span("media.publish_asset", attributes: {
+      "asset.id" => asset.id,
+      "asset.filename" => asset.filename,
+      "target.slug" => target.slug
+    }) do |span|
+      asset.update!(status: :publishing, error_message: nil, error_context: nil)
+      asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
+
+      # Stage working file locally for upload in publish lane staging dir
+      working_file = stage_working_file(asset.file_path, lane: :publish)
+
+      # 1. Video Upload (or simulation if dry run or already uploaded)
+      video_id = asset.video_id
+      is_dry_run = ENV["PIPELINE_DRY_RUN"] == "true" || asset.sidecar_data&.dig("dry_run") == true
+
+      if video_id.blank?
+        if is_dry_run
+          video_id = "sim_#{SecureRandom.hex(6)}"
+          Rails.logger.info("PublishMediaAssetJob: Dry run active. Simulated upload with video_id=#{video_id}")
+          asset.update!(video_id: video_id, status: :uploaded)
+          asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id, "dry_run" => true })
+          span.set_attribute("youtube.video_id", video_id)
+          span.set_attribute("youtube.dry_run", true)
+        else
+          client = YoutubeClient.new
+          payload = {
+            snippet: {
+              title: asset.title,
+              description: asset.description,
+              tags: asset.tags,
+              categoryId: target.category_id || "28"
+            },
+            status: {
+              privacyStatus: asset.privacy.presence || "unlisted",
+              selfDeclaredMadeForKids: false
+            }
+          }
+
+          upload_result = client.upload_video(working_file, payload)
+          video_id = upload_result["id"]
+          asset.update!(video_id: video_id, status: :uploaded)
+          asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })
+          span.set_attribute("youtube.video_id", video_id)
+        end
+      end
+
+      # 2. Captions Upload
+      if !is_dry_run && asset.transcript_vtt.present?
+        client ||= YoutubeClient.new
+        begin
+          client.upload_caption(video_id, asset.transcript_vtt)
+        rescue StandardError => e
+          Rails.logger.warn("PublishMediaAssetJob: Caption upload skipped: #{e.message}")
+        end
+      end
+
+      # 3. Playlist Insertion
+      if !is_dry_run && target.playlist_id.present?
+        client ||= YoutubeClient.new
+        begin
+          client.add_playlist_item(target.playlist_id, video_id)
+          asset.update!(youtube_playlist_id: target.playlist_id)
+        rescue StandardError => e
+          Rails.logger.warn("PublishMediaAssetJob: Playlist insertion skipped: #{e.message}")
+        end
+      end
+
+      # 4. Digital Ephemerality Horizon Sweep
+      if !is_dry_run && target.ephemerality_enabled?
+        client ||= YoutubeClient.new
+        begin
+          EphemeralityService.reconcile!(target, client: client)
+        rescue StandardError => e
+          Rails.logger.warn("PublishMediaAssetJob: Ephemerality reconciliation error: #{e.message}")
+        end
+      end
+
+      # 5. Cloud Archive Mirror & Local SSD Release
+      mirror_and_release(asset, target, working_file)
+      asset.record_event!("cloud_mirrored_and_released")
+
+      # 6. Canonical Site Knowledge System Sync
+      begin
+        SiteSyncService.sync_asset!(asset)
+      rescue StandardError => e
+        Rails.logger.warn("PublishMediaAssetJob: SiteSyncService error: #{e.message}")
+      end
+
+      asset.update!(status: :processed)
+      asset.export_sidecar_yaml!
+      asset.record_event!("completed", from_status: "publishing", to_status: "processed")
+
+      # Trigger next publish if more enriched assets are available
+      PublishDispatchJob.set(wait: 2.seconds).perform_later
+    end
+  rescue YoutubeClient::QuotaExceededError => e
+    YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
+    defer_due_to_quota!(asset, "YouTube Data API quota exceeded: #{e.message}")
+  rescue StagingDeferred => e
+    asset.update(status: :enriched, error_message: nil, error_context: nil)
+    asset.record_event!("staging_deferred", from_status: "publishing", to_status: "enriched", details: { "reason" => e.message })
+    Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} staging deferred (#{e.message}). Rescheduling.")
+    self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
+  rescue StandardError => e
+    triage = PipelineClassifierService.classify_error_triage(e.message, backtrace: e.backtrace)
+    if triage[:decision] == "upstream_quota_blocked" || e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
+      YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
+      defer_due_to_quota!(asset, e.message)
+      return
+    end
+
+    mark_lane_failed!(asset, e, from_status: "publishing", lane: :publish)
+    raise
+  ensure
+    release_working_file(asset, working_file) if working_file
+    scrub_scratch!(asset) if asset
+  end
+
+  private
+
+  def defer_due_to_quota!(asset, reason)
+    asset.update!(status: :enriched, error_message: reason)
+    asset.record_event!("quota_deferred", from_status: "publishing", to_status: "enriched", details: {
+      "reason" => reason,
+      "resets_at" => YoutubeQuotaService.next_reset_time.iso8601
+    })
+    Rails.logger.warn("PublishMediaAssetJob: Asset #{asset.id} deferred to enriched queue due to quota. Resumes after 02:00 CT.")
+  end
+
+  def mirror_and_release(asset, target, working_file = nil)
+    archive_base = PipelineConfigService.archive_base
+    return unless Dir.exist?(archive_base)
+
+    target_archive_dir = File.join(archive_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
+    FileUtils.mkdir_p(target_archive_dir)
+
+    source_for_mirror = (working_file.present? && File.exist?(working_file)) ? working_file : asset.file_path
+    archive_dest = File.join(target_archive_dir, asset.filename)
+
+    if source_for_mirror.present? && File.exist?(source_for_mirror)
+      FileUtils.cp(source_for_mirror, archive_dest) unless source_for_mirror == archive_dest
+      if File.exist?(archive_dest) && File.size(archive_dest) == File.size(source_for_mirror)
+        archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
+        asset.export_sidecar_yaml!(archive_sidecar)
+
+        # Move/delete source files
+        if File.exist?(asset.file_path) && asset.file_path != archive_dest
+          FileUtils.rm_f(asset.file_path)
+          FileUtils.rm_f("#{asset.file_path}.state.json")
+          FileUtils.rm_f("#{asset.file_path}.yml")
+        end
+
+        # Clean cloud enriched/pending file if different
+        if (cloud_base = PipelineConfigService.cloud_base)
+          %w[enriched pending processing].each do |stage|
+            cloud_file = File.join(cloud_base, target.slug, stage, asset.filename)
+            FileUtils.rm_f(cloud_file) if File.exist?(cloud_file)
+          end
+        end
+
+        asset.update_column(:file_path, archive_dest)
+      end
+    end
+  end
+end
