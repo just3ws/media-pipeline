@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="MediaPipelineDefinitions"
+                  targetNamespace="https://media-pipeline.localhost/workflow">
+  <bpmn:process id="MediaAssetLifecycle" name="Media asset lifecycle" isExecutable="false">
+    <bpmn:documentation>As-is reference model for the Rails implementation. See docs/workflow-map.md for persistence caveats, code locations, and known duplicate risk.</bpmn:documentation>
+    <bpmn:startEvent id="AssetReady" name="Asset discovered or explicitly promoted" />
+    <bpmn:task id="RegisterAndHydrate" name="Persist hydrating state and enqueue hydration" />
+    <bpmn:task id="MaterializeSource" name="Copy Drive source to local staging" />
+    <bpmn:exclusiveGateway id="SourceReadable" name="Source readable?" />
+    <bpmn:intermediateCatchEvent id="WaitForProvider" name="Wait for File Provider retry">
+      <bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT2M</bpmn:timeDuration></bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="VerifySource" name="Verify bytes and ffprobe container" />
+    <bpmn:exclusiveGateway id="SourceValid" name="Source valid?" />
+    <bpmn:endEvent id="HydrationFailed" name="Failed, source requires recovery" />
+    <bpmn:task id="QueueEnrichment" name="Move to pending and enqueue enrichment" />
+    <bpmn:task id="EnrichAsset" name="Extract metadata, audio, transcript, and analysis" />
+    <bpmn:exclusiveGateway id="TitleEvidence" name="Title evidence sufficient?" />
+    <bpmn:userTask id="HumanTitleReview" name="Block until operator edits and approves title" />
+    <bpmn:task id="DispatchPublish" name="Check quota and publication WIP" />
+    <bpmn:exclusiveGateway id="CanPublish" name="Quota and slot available?" />
+    <bpmn:task id="WaitForQuota" name="Wait for scheduled dispatch or quota reset" />
+    <bpmn:task id="ClaimPublish" name="Stage media and persist publishing state" />
+    <bpmn:task id="UploadVideo" name="Resume or upload YouTube video" />
+    <bpmn:exclusiveGateway id="UploadOutcome" name="Upload outcome?" />
+    <bpmn:task id="StartReplacementSession" name="Start a new session after expired response (duplicate risk)" />
+    <bpmn:task id="UploadCaptions" name="Upload captions when absent" />
+    <bpmn:task id="ReconcilePlaylist" name="Check playlist membership, insert if absent" />
+    <bpmn:task id="ArchiveMaster" name="Mirror master when archive root is available" />
+    <bpmn:task id="SyncSite" name="Attempt canonical site metadata sync" />
+    <bpmn:task id="PersistProcessed" name="Persist processed state and lifecycle event" />
+    <bpmn:endEvent id="LifecycleComplete" name="Processed" />
+
+    <bpmn:sequenceFlow id="Flow01" sourceRef="AssetReady" targetRef="RegisterAndHydrate" />
+    <bpmn:sequenceFlow id="Flow02" sourceRef="RegisterAndHydrate" targetRef="MaterializeSource" />
+    <bpmn:sequenceFlow id="Flow03" sourceRef="MaterializeSource" targetRef="SourceReadable" />
+    <bpmn:sequenceFlow id="Flow04" sourceRef="SourceReadable" targetRef="VerifySource" name="read succeeds" />
+    <bpmn:sequenceFlow id="Flow05" sourceRef="SourceReadable" targetRef="WaitForProvider" name="transient provider delay" />
+    <bpmn:sequenceFlow id="Flow05b" sourceRef="SourceReadable" targetRef="HydrationFailed" name="permanent read or filesystem error" />
+    <bpmn:sequenceFlow id="Flow06" sourceRef="WaitForProvider" targetRef="MaterializeSource" />
+    <bpmn:sequenceFlow id="Flow07" sourceRef="VerifySource" targetRef="SourceValid" />
+    <bpmn:sequenceFlow id="Flow08" sourceRef="SourceValid" targetRef="QueueEnrichment" name="valid" />
+    <bpmn:sequenceFlow id="Flow09" sourceRef="SourceValid" targetRef="HydrationFailed" name="invalid or unrecoverable" />
+    <bpmn:sequenceFlow id="Flow10" sourceRef="QueueEnrichment" targetRef="EnrichAsset" />
+    <bpmn:sequenceFlow id="Flow11" sourceRef="EnrichAsset" targetRef="TitleEvidence" />
+    <bpmn:sequenceFlow id="Flow12" sourceRef="TitleEvidence" targetRef="HumanTitleReview" name="review required" />
+    <bpmn:sequenceFlow id="Flow13" sourceRef="HumanTitleReview" targetRef="DispatchPublish" name="operator approves, asset returns to enriched" />
+    <bpmn:sequenceFlow id="Flow14" sourceRef="TitleEvidence" targetRef="DispatchPublish" name="approved or sufficient" />
+    <bpmn:sequenceFlow id="Flow15" sourceRef="DispatchPublish" targetRef="CanPublish" />
+    <bpmn:sequenceFlow id="Flow16" sourceRef="CanPublish" targetRef="ClaimPublish" name="yes" />
+    <bpmn:sequenceFlow id="Flow17" sourceRef="CanPublish" targetRef="WaitForQuota" name="no" />
+    <bpmn:sequenceFlow id="Flow18" sourceRef="WaitForQuota" targetRef="DispatchPublish" />
+    <bpmn:sequenceFlow id="Flow19" sourceRef="ClaimPublish" targetRef="UploadVideo" />
+    <bpmn:sequenceFlow id="Flow20" sourceRef="UploadVideo" targetRef="UploadOutcome" />
+    <bpmn:sequenceFlow id="Flow21" sourceRef="UploadOutcome" targetRef="UploadCaptions" name="complete response, video ID persisted" />
+    <bpmn:sequenceFlow id="Flow22" sourceRef="UploadOutcome" targetRef="UploadVideo" name="incomplete, continue same session" />
+    <bpmn:sequenceFlow id="Flow23" sourceRef="UploadOutcome" targetRef="StartReplacementSession" name="session reports expired" />
+    <bpmn:sequenceFlow id="Flow23b" sourceRef="StartReplacementSession" targetRef="UploadVideo" />
+    <bpmn:sequenceFlow id="Flow24" sourceRef="UploadCaptions" targetRef="ReconcilePlaylist" />
+    <bpmn:sequenceFlow id="Flow25" sourceRef="ReconcilePlaylist" targetRef="ArchiveMaster" />
+    <bpmn:sequenceFlow id="Flow26" sourceRef="ArchiveMaster" targetRef="SyncSite" />
+    <bpmn:sequenceFlow id="Flow27" sourceRef="SyncSite" targetRef="PersistProcessed" />
+    <bpmn:sequenceFlow id="Flow28" sourceRef="PersistProcessed" targetRef="LifecycleComplete" />
+  </bpmn:process>
+</bpmn:definitions>

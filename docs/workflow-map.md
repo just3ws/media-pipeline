@@ -1,0 +1,230 @@
+---
+title: Media Pipeline Workflow Map
+slug: workflow-map
+version: 1.0.0
+last_updated: "2026-10-29T14:00:00-05:00"
+author: Mike Hall
+classification: internal_platform_documentation
+---
+
+# Media Pipeline Workflow Map
+
+This map connects the Rails jobs and persisted states to Google Drive, local
+media tools, YouTube, the portfolio site, the cockpit, and SwiftBar. The BPMN
+model is at [`workflow/media-pipeline.bpmn`](workflow/media-pipeline.bpmn).
+The Mermaid diagrams below are the quick review view.
+
+## System boundary
+
+```mermaid
+flowchart LR
+  Operator["Operator"] -->|promote, retry, metadata review| Cockpit["Rails cockpit and CLI"]
+  Drive["Google Drive My Drive<br/>File Provider on-demand source"] -->|File Provider reads| Hydrate["HydrateMediaAssetJob"]
+  Drive -->|verified archive rename| Archive["processed/YYYY-MM"]
+  Cockpit --> Rails["Rails application"]
+  Scanner["ScanIntakeQueuesJob"] --> Rails
+  Rails --> DB[("PostgreSQL<br/>MediaAsset status and events")]
+  Rails --> Queue["Solid Queue<br/>hydrate, enrich, publish"]
+  Queue --> Hydrate
+  Queue --> Enrich["EnrichMediaAssetJob"]
+  Queue --> Dispatch["PublishDispatchJob"]
+  Queue --> Publish["PublishMediaAssetJob"]
+  Hydrate --> Local["Local NVMe staging"]
+  Enrich --> Local
+  Publish --> Local
+  Local --> Tools["ffprobe, ffmpeg, Whisper Metal,<br/>local title model and embeddings"]
+  Tools --> Enrich
+  Dispatch --> Quota["Quota ledger and cooldown"]
+  Quota --> Publish
+  Publish --> YouTube["YouTube Data API<br/>resumable video, captions, playlist"]
+  Publish --> Site["just3ws.github.io<br/>canonical media metadata and transcripts"]
+  DB --> Cockpit
+  DB --> SwiftBar["Pipeline SwiftBar plugin"]
+  Site --> SitePlugin["Site SwiftBar plugin"]
+  Rails --> SitePlugin
+```
+
+`MediaAsset.status` and `MediaAssetEvent` are the application record of state.
+Queue directories are a storage projection. During recovery, an asset can be
+`hydrating` while its source remains in `failed/`; the original moves only
+after its local staged copy passes verification.
+
+## Asset lifecycle and decision points
+
+```mermaid
+flowchart TD
+  staged["staged: operator hold"] -->|explicit promotion| hydrating["hydrating"]
+  pending["pending: automatic intake"] -->|scan or hydration guard| hydrating
+  failed["failed or blocked, no YouTube ID"] -->|inventory retry queues hydration| hydrating
+  hydrating -->|copy from Drive into local staging| verify{"size and ffprobe valid?"}
+  verify -->|transient File Provider read| deferred["keep partial, defer and retry"]
+  deferred --> hydrating
+  verify -->|yes| pending
+  verify -->|invalid or unrecoverable error| failed
+  pending -->|FIFO WIP 1| enrich["processing: enrich"]
+  enrich --> title{"title has sufficient evidence?"}
+  title -->|no, or local model unavailable| blocked["blocked: human title review"]
+  title -->|yes or human-authored title| enriched["enriched: awaiting publish"]
+  blocked -->|edit title and approve| enriched
+  enriched --> dispatch{"quota available and publish slot free?"}
+  dispatch -->|no| enriched
+  dispatch -->|yes| publishing["publishing"]
+  publishing -->|upload session incomplete| resume["resume same session from offset"]
+  resume --> publishing
+  publishing -->|upload or post-upload exception| failed
+  publishing -->|upload response has video ID| uploaded["uploaded"]
+  uploaded --> captions["upload captions if needed"]
+  captions --> playlist["check playlist, insert if absent"]
+  playlist --> archive["mirror and release if archive root exists"]
+  archive --> sync["attempt canonical site sync"]
+  sync --> processed["processed"]
+```
+
+The retry command accepts failed or blocked assets without a YouTube video ID.
+It queues hydration, preserves a resumable upload session, and does not probe a
+Drive placeholder directly. Assets with a YouTube video ID require publication
+reconciliation, not intake retry.
+
+## Runtime sequence
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Operator
+  participant Cockpit as Cockpit or CLI
+  participant Rails as Rails services
+  participant DB as PostgreSQL
+  participant Queue as Solid Queue
+  participant Drive as Google Drive File Provider
+  participant NVMe as Local staging
+  participant Media as ffprobe, ffmpeg, Whisper, title model
+  participant YT as YouTube API
+  participant Site as just3ws.github.io
+participant Archive as Google Drive archive
+
+  opt staged recording
+    Operator->>Cockpit: Promote staged asset
+    Cockpit->>Rails: StagingPromotionService
+    Rails->>DB: staged to hydrating, record event
+    Rails->>Queue: enqueue HydrateMediaAssetJob
+  end
+  opt pending recording discovered by poller
+    Queue->>Rails: ScanIntakeQueuesJob
+    Rails->>DB: register source and hydrating state
+    Rails->>Queue: enqueue HydrateMediaAssetJob
+  end
+  opt failed source retry, no video ID
+    Operator->>Cockpit: mp inventory retry ID
+    Cockpit->>Rails: MediaRecoveryService.queue_hydration!
+    Rails->>DB: hydrating state, preserve session URL
+    Rails->>Queue: enqueue HydrateMediaAssetJob
+  end
+  Queue->>Rails: HydrateMediaAssetJob
+  Rails->>Drive: Read online-only source on demand
+  Drive-->>Rails: Source bytes or transient File Provider backpressure
+  Rails->>NVMe: Stream resumable local staging copy
+  Rails->>Media: ffprobe local staged copy
+  alt verified source
+    Rails->>DB: hydration complete, status pending
+    Rails->>Queue: enqueue EnrichMediaAssetJob
+    Queue->>Rails: EnrichMediaAssetJob
+    Rails->>NVMe: Stage enrich working copy
+    Rails->>Media: inspect, extract audio, transcribe, curate metadata
+    Media-->>Rails: transcript, metadata, title review result
+    alt title requires human review
+      Rails->>DB: blocked state and review reason
+    else title approved
+      Rails->>DB: enriched state and metadata
+      Rails->>Queue: enqueue PublishDispatchJob
+      Queue->>Rails: check quota and publish WIP
+      Rails->>DB: claim publish job and persist state
+      Queue->>Rails: PublishMediaAssetJob
+      Rails->>NVMe: Stage publish working copy
+      Rails->>YT: Query or resume resumable upload session
+      YT-->>Rails: completed video ID, current offset, or expired session
+      Rails->>DB: persist video ID and clear completed session
+      Rails->>YT: captions and playlist operations
+      opt archive root exists
+        Rails->>Archive: copy master and sidecar, verify byte size, release source
+      end
+      Rails->>Site: attempt canonical asset and transcript sync
+      Rails->>DB: processed state and lifecycle event
+    end
+  else temporary File Provider error
+    Rails->>DB: keep hydrating state and record defer event
+    Rails->>Queue: schedule hydration retry
+  end
+```
+
+## Implementation map
+
+| Workflow responsibility | Implementation | Persisted effect |
+| --- | --- | --- |
+| Detect pending sources and enforce intake WIP | `ScanIntakeQueuesJob` | Create/update asset, enter `hydrating`, enqueue hydrate |
+| Promote staged sources | `StagingPromotionService` | Move source and sidecars to `hydrating/`, enter `hydrating` |
+| Retry failed or blocked source | `MediaRecoveryService.queue_hydration!` via `bin/mp inventory retry` | Enter `hydrating`, keep upload session reference, enqueue hydrate |
+| Materialize and verify Drive source | `HydrateMediaAssetJob`, `MediaStaging` | Local staged copy, `ffprobe`, then `pending` or deferred/failed |
+| Enrich and gate weak titles | `EnrichMediaAssetJob`, `MediaEnrichmentSteps`, `VideoTitleCurationService` | `enriched` or `blocked` with title review reason |
+| Select one quota-safe publication | `PublishDispatchJob`, `YoutubeQuotaService` | Enqueue one eligible `enriched` asset |
+| Upload and complete publication | `PublishMediaAssetJob`, `YoutubeClient` | Session URL, video ID, captions, playlist, archive, `processed` |
+| Reconcile linked video and playlist state | `VideoReconciliationService`, `bin/mp reconcile videos` | Read-only report; YouTube reads are grouped in batches |
+| Surface state | `PipelineStatusService`, dashboard, API, SwiftBar | Read from persisted statuses and events |
+
+## State and persistence notes
+
+- `staged` is a deliberate operator hold. The intake scanner searches
+  `pending/`; explicit promotion starts hydration directly.
+- `hydrating` is persisted before the Drive copy begins. Transient staging
+  failures retain the partial local copy and schedule another hydration job.
+  Verification requires a non-empty file, matching expected byte count, and
+  successful `ffprobe` duration/container output before entering `pending`.
+- Enrichment persists intermediate metadata and transcript updates on the
+  asset. A title review failure ends in `blocked`; it does not enqueue publish.
+  The enrichment job then queues the next scan.
+- Publishing persists the resumable session URL before sending video bytes.
+  A completed upload response persists the YouTube ID before captions,
+  playlist, archive, or site synchronization. Caption completion is represented
+  by an event; playlist membership is looked up before insertion.
+- Quota deferral returns the asset to `enriched`. Other publish exceptions
+  enter `failed`; if a video ID was already saved, retry must continue
+  publication reconciliation rather than upload another video.
+- Current code marks the asset `processed` after attempting site sync even
+  when `SiteSyncService` raises. Archive copying is skipped if the configured
+  archive root is absent, and the caller still continues. These are visible
+  implementation limitations, so `processed` currently does not prove both
+  downstream mirrors succeeded.
+- `YoutubeClient#upload_video` starts a new upload session when the existing
+  session probe reports expired (HTTP 404/410). The current code does not first
+  reconcile YouTube by identity/title; this remains an ambiguous-outcome
+  duplicate risk and is called out for follow-up rather than presented as a
+  proven no-duplicate guarantee.
+
+## Failure paths and safety rules
+
+- File Provider online-only status is normal. Read the source into local
+  staging when work begins; do not require a Finder pin for ordinary flow.
+- A resumable upload offset means continue that session. Inspect each asset's
+  persisted session and remote identity before retrying; session expiry alone
+  does not prove that YouTube created no video.
+- Sparse transcripts or unavailable local title inference must block
+  publication for human title review. The test fixture is not a substitute for
+  editorial approval of real recordings.
+- This workflow deliberately serializes active hydration, enrichment, and
+  publication. Correct state and resumability take priority over throughput.
+
+## Small fixture and safe checks
+
+The synthetic fixture is [`spec/fixtures/media/pipeline-smoke-test.mp4`](../spec/fixtures/media/pipeline-smoke-test.mp4).
+It is 377 KB, 24.8 seconds long, and outside watched media intake roots. It
+contains synthetic speech and video, and the focused hydration spec verifies it
+with the same `ffprobe` gate used by the pipeline. No YouTube call is made by
+that spec.
+
+```sh
+ffprobe -v error -show_entries format=duration,size,format_name -of json spec/fixtures/media/pipeline-smoke-test.mp4
+bundle exec rspec spec/jobs/hydrate_media_asset_job_spec.rb
+```
+
+Both checks are local and do not enqueue jobs, access YouTube, or modify an
+asset. Exercise queue transitions with the test database and job specs. Never
+put the fixture in a watched production intake directory.

@@ -60,4 +60,17 @@ RSpec.describe HydrateMediaAssetJob, type: :job do
       .to raise_error(/size mismatch/)
     expect(Open3).not_to have_received(:capture3)
   end
+
+  it "validates the small synthetic smoke video with ffprobe" do
+    fixture_path = Rails.root.join("spec/fixtures/media/pipeline-smoke-test.mp4").to_s
+    fixture_asset = double(file_size_bytes: File.size(fixture_path))
+    job = described_class.new
+
+    job.send(:verify_hydrated_file!, fixture_asset, fixture_path)
+
+    verified = job.instance_variable_get(:@verified_container)
+    expect(verified.fetch("duration").to_f).to be > 0
+    expect(verified.fetch("size").to_i).to eq(File.size(fixture_path))
+    expect(verified.fetch("format_name")).to include("mp4")
+  end
 end
