@@ -70,7 +70,7 @@
   "68": "mp-fmt",
   "69": "mp-lint",
   "70": "mp-metadata",
-  "71": "mp-status",
+  "71": "VideoReconciliationService",
   "72": "mp-swiftbar",
   "73": "mp-verify",
   "74": "setup",
@@ -153,7 +153,7 @@
   "151": "PipelineConfigService",
   "152": "EnrichMediaAssetJob",
   "153": "Media Pipeline Operations & Runbooks",
-  "154": "MediaPipelineSchema",
+  "154": "media_pipeline_coordinated_copy.swift",
   "155": "mp-service",
   "156": "Media Publication Pipeline",
   "157": "README.md",
@@ -203,7 +203,7 @@
   "201": "Mutations::RetryAsset",
   "202": "Media Pipeline API Reference",
   "203": ".handle_tool_call",
-  "204": ".perform",
+  "204": "StandardError",
   "205": "quota",
   "206": "Licensing Terms",
   "207": "mp-youtube",
@@ -240,5 +240,6 @@
   "238": "media/README.md",
   "239": "ApplicationJob",
   "240": "youtube_upload_reconciliation_service_spec.rb",
-  "241": "StandardError"
+  "241": "ApplicationJob",
+  "242": "file_provider_coordinated_copy_spec.rb"
 }
