@@ -69,6 +69,20 @@ RSpec.describe YoutubeClient do
       expect(video["snippet"]["title"]).to eq("Test Video")
     end
 
+    it "retrieves videos in batches of at most 50 IDs" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      ids = 51.times.map { |index| format("%011d", index) }
+      response = instance_double(Net::HTTPSuccess, is_a?: true, code: "200", body: { items: [] }.to_json)
+      requested_batches = []
+      allow(client).to receive(:make_request) do |uri, **_options|
+        requested_batches << URI.decode_www_form(uri.query).to_h.fetch("id").split(",")
+        response
+      end
+
+      expect(client.get_videos(ids)).to eq([])
+      expect(requested_batches.map(&:size)).to eq([50, 1])
+    end
+
     it "checks playlist membership with the filtered YouTube list endpoint" do
       client.instance_variable_set(:@access_token, "cached-token")
       response = instance_double(
@@ -97,6 +111,9 @@ RSpec.describe YoutubeClient do
       mock_http = instance_double(Net::HTTP)
       allow(Net::HTTP).to receive(:new).and_return(mock_http)
       allow(mock_http).to receive(:use_ssl=)
+      allow(mock_http).to receive(:open_timeout=)
+      allow(mock_http).to receive(:read_timeout=)
+      allow(mock_http).to receive(:write_timeout=)
 
       mock_response = instance_double(
         Net::HTTPSuccess,
@@ -116,6 +133,10 @@ RSpec.describe YoutubeClient do
       )
 
       client.get_video("vid123")
+
+      expect(mock_http).to have_received(:open_timeout=).with(10)
+      expect(mock_http).to have_received(:read_timeout=).with(30)
+      expect(mock_http).to have_received(:write_timeout=).with(30)
     end
 
     it "recovers the video ID from a completed resumable session without uploading again" do

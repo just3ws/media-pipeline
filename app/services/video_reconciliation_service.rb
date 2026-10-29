@@ -46,6 +46,27 @@ class VideoReconciliationService
     }
   end
 
+  def load_youtube_videos(video_ids, client)
+    videos = {}
+    errors = {}
+
+    if client.respond_to?(:get_videos)
+      video_ids.each_slice(50) do |batch|
+        Array(client.get_videos(batch)).each { |video| videos[video["id"]] = video }
+      rescue StandardError => e
+        batch.each { |video_id| errors[video_id] = e.message }
+      end
+    else
+      video_ids.each do |video_id|
+        videos[video_id] = client.get_video(video_id)
+      rescue StandardError => e
+        errors[video_id] = e.message
+      end
+    end
+
+    [videos, errors]
+  end
+
   def youtube_report(assets, client)
     remote = {
       checked: 0,
@@ -58,47 +79,47 @@ class VideoReconciliationService
     }
     remote_videos = []
 
-    assets.map(&:video_id).uniq.each do |video_id|
-      next if video_id !~ YOUTUBE_ID_PATTERN
+    video_ids = assets.map(&:video_id).uniq.select { |video_id| video_id.match?(YOUTUBE_ID_PATTERN) }
+    remote[:checked] = video_ids.size
+    videos_by_id, errors_by_id = load_youtube_videos(video_ids, client)
+    remote[:errors].concat(errors_by_id.map { |video_id, message| { video_id: video_id, message: message } })
 
+    video_ids.each do |video_id|
       matching_assets = assets.select { |asset| asset.video_id == video_id }
-      remote[:checked] += 1
-      begin
-        video = client.get_video(video_id)
-        unless video
-          remote[:missing] << { video_id: video_id, asset_ids: matching_assets.map(&:id) }
-          next
-        end
+      next if errors_by_id.key?(video_id)
 
-        remote[:found] += 1
-        snippet = video["snippet"] || {}
-        status = video["status"] || {}
-        remote_videos << {
+      video = videos_by_id[video_id]
+      unless video
+        remote[:missing] << { video_id: video_id, asset_ids: matching_assets.map(&:id) }
+        next
+      end
+
+      remote[:found] += 1
+      snippet = video["snippet"] || {}
+      status = video["status"] || {}
+      remote_videos << {
+        video_id: video_id,
+        title: snippet["title"],
+        duration: video.dig("contentDetails", "duration"),
+        published_at: snippet["publishedAt"],
+        privacy: status["privacyStatus"],
+        views: video.dig("statistics", "viewCount").to_s.to_i,
+        asset_ids: matching_assets.map(&:id)
+      }
+      matching_assets.each do |asset|
+        diffs = []
+        diffs << "title" if asset.title.present? && asset.title != snippet["title"]
+        diffs << "description" if asset.description.present? && asset.description != snippet["description"]
+        diffs << "privacy" if asset.privacy.present? && asset.privacy != status["privacyStatus"]
+        next if diffs.empty?
+
+        remote[:metadata_drift] << {
+          asset_id: asset.id,
           video_id: video_id,
-          title: snippet["title"],
-          duration: video.dig("contentDetails", "duration"),
-          published_at: snippet["publishedAt"],
-          privacy: status["privacyStatus"],
-          views: video.dig("statistics", "viewCount").to_s.to_i,
-          asset_ids: matching_assets.map(&:id)
+          fields: diffs,
+          local_title: asset.title,
+          youtube_title: snippet["title"]
         }
-        matching_assets.each do |asset|
-          diffs = []
-          diffs << "title" if asset.title.present? && asset.title != snippet["title"]
-          diffs << "description" if asset.description.present? && asset.description != snippet["description"]
-          diffs << "privacy" if asset.privacy.present? && asset.privacy != status["privacyStatus"]
-          next if diffs.empty?
-
-          remote[:metadata_drift] << {
-            asset_id: asset.id,
-            video_id: video_id,
-            fields: diffs,
-            local_title: asset.title,
-            youtube_title: snippet["title"]
-          }
-        end
-      rescue StandardError => e
-        remote[:errors] << { video_id: video_id, message: e.message }
       end
     end
 

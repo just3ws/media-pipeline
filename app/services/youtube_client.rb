@@ -9,6 +9,9 @@ require "signet/oauth_2/client"
 
 class YoutubeClient
   RESUMABLE_UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
+  API_OPEN_TIMEOUT_SECONDS = 10
+  API_READ_TIMEOUT_SECONDS = 30
+  API_WRITE_TIMEOUT_SECONDS = 30
   class QuotaExceededError < StandardError; end
 
   API_BASE = PipelineConfigService.youtube_api_base
@@ -96,6 +99,27 @@ class YoutubeClient
       items.first
     else
       raise "YouTube API Error fetching video #{video_id}: #{res.code} #{res.body}"
+    end
+  end
+
+  def get_videos(video_ids)
+    fetch_access_token! if @access_token.nil?
+
+    video_ids.compact.uniq.each_slice(50).flat_map do |batch|
+      query = URI.encode_www_form(
+        part: "snippet,status,contentDetails,statistics",
+        id: batch.join(",")
+      )
+      uri = URI("#{API_BASE}/videos?#{query}")
+      response = make_request(
+        uri,
+        operation: "get_videos",
+        quota_cost: 1,
+        request_summary: { video_ids: batch }
+      )
+      raise "YouTube API Error fetching video batch (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(response.body).fetch("items", [])
     end
   end
 
@@ -409,6 +433,9 @@ class YoutubeClient
 
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = true
+    http.open_timeout = API_OPEN_TIMEOUT_SECONDS
+    http.read_timeout = API_READ_TIMEOUT_SECONDS
+    http.write_timeout = API_WRITE_TIMEOUT_SECONDS
 
     caption_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     res = nil
@@ -504,6 +531,9 @@ class YoutubeClient
 
     http = Net::HTTP.new(uri.host, uri.port)
     http.use_ssl = true
+    http.open_timeout = API_OPEN_TIMEOUT_SECONDS
+    http.read_timeout = API_READ_TIMEOUT_SECONDS
+    http.write_timeout = API_WRITE_TIMEOUT_SECONDS
 
     req = case method
     when :post then Net::HTTP::Post.new(uri)
