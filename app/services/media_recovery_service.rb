@@ -5,11 +5,35 @@ require "json"
 require "open3"
 
 class MediaRecoveryService
-  def ensure_source_ready!(identifier)
-    result = inspect_source(identifier)
-    raise ArgumentError, result[:reason] unless result[:ready]
+  def queue_hydration!(identifier, path: nil)
+    asset = find_asset(identifier)
+    source_path = path.presence || asset.file_path.to_s
+    raise ArgumentError, "Source file is missing for #{asset.filename}." unless source_path.present? && File.exist?(source_path)
+    raise ArgumentError, "Asset ##{asset.id} already has a YouTube video ID; reconcile it instead of retrying upload." if asset.video_id.present?
 
-    result
+    source_size = begin
+      File.size(source_path)
+    rescue Errno::EDEADLK, Errno::ETIMEDOUT, IOError
+      asset.file_size_bytes.to_i
+    end
+    raise ArgumentError, "Source size is unavailable for #{asset.filename}." unless source_size.positive?
+
+    asset.with_lock do
+      asset.reload
+      raise ArgumentError, "Asset ##{asset.id} is already #{asset.status}." unless asset.failed? || asset.blocked?
+      raise ArgumentError, "Asset ##{asset.id} already has a YouTube video ID; reconcile it instead of retrying upload." if asset.video_id.present?
+
+      from_status = asset.status
+      asset.update!(file_path: source_path, file_size_bytes: source_size, error_message: nil, error_context: nil)
+      asset.begin_hydration!
+      asset.record_event!("recovery_hydration_queued", from_status: from_status, to_status: "hydrating", details: {
+        "source_bytes" => source_size,
+        "upload_session_preserved" => asset.youtube_upload_session_url.present?
+      })
+      HydrateMediaAssetJob.perform_later(asset.id)
+    end
+
+    asset
   end
 
   def inspect_source(identifier, verify: false, expected_md5: nil)
@@ -40,7 +64,7 @@ class MediaRecoveryService
     if !exists
       result[:reason] = "Source file is not present at the recorded path."
     elsif dataless
-      result[:reason] = "Source is online-only. In Finder, choose Available offline, then rerun this check."
+      result[:reason] = "Source is online-only. Retry queues on-demand hydration through the pipeline."
     elsif asset.file_size_bytes.present? && size != asset.file_size_bytes
       result[:reason] = "Local file size differs from the recorded asset size."
     else

@@ -71,8 +71,8 @@ Inspects a media asset's source file and gives a safe recovery next step.
 - `mp recover source <ID_OR_FILENAME>`: Reports the database path, File Provider state, logical and recorded sizes, and free disk.
 - `--verify`: Runs `ffprobe` only after the source is local and its size matches the asset record.
 - `--md5 HEX`: Optionally verifies a supplied expected MD5 after local availability is confirmed.
-- For online-only Drive files, choose **Available offline** for that single file in Finder, then rerun the check. Do not requeue an asset that is already processing, publishing, uploaded, or processed.
-- A failed asset that reports `READY` can be re-evaluated with `mp inventory retry <ID>`.
+- Online-only Drive files are normal. `mp inventory retry <ID>` queues a failed asset through the hydration lane, which copies the source on demand into local staging and verifies it before continuing. Finder's **Available offline** is an optional fallback if Drive cannot serve the source. Do not requeue an asset that is already processing, publishing, uploaded, or processed.
+- A failed or blocked asset with an available source can be queued with `mp inventory retry <ID>`; container validation happens against the local staged copy.
 
 ### 4. `mp-titles`
 

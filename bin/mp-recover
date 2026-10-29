@@ -12,7 +12,7 @@ if %w[-h --help help].include?(subcommand)
     Usage: mp recover source <ASSET_ID_OR_FILENAME> [options]
 
     Inspect cloud hydration, local size, free space, and optionally container integrity.
-    This command is read-only. Hydrate an online-only file through Finder before retrying it.
+    This command is read-only. `mp inventory retry` queues on-demand hydration for failed or blocked assets.
 
     Options:
       --verify                 Run ffprobe after confirming the source is local
@@ -27,7 +27,7 @@ unless %w[source check verify].include?(subcommand)
     Usage: mp recover source <ASSET_ID_OR_FILENAME> [options]
 
     Inspect cloud hydration, local size, free space, and optionally container integrity.
-    This command is read-only. Hydrate an online-only file through Finder before retrying it.
+    This command is read-only. `mp inventory retry` queues on-demand hydration for failed or blocked assets.
 
     Options:
       --verify                 Run ffprobe after confirming the source is local
@@ -74,6 +74,8 @@ else
   puts "Next step:   #{report[:reason]}"
   if report[:ready] && report[:status] == "failed"
     puts "Retry:       bin/mp inventory retry #{report[:asset_id]}"
+  elsif report[:storage_state] == "online_only" && report[:status].in?(%w[failed blocked])
+    puts "Retry:       bin/mp inventory retry #{report[:asset_id]} (queues on-demand hydration)"
   elsif report[:status].in?(%w[processing enriching publishing uploaded processed])
     puts "Retry:       Do not requeue an asset that is already in flight or complete."
   end

@@ -65,13 +65,15 @@ with filtering by status, target, and limit.
 .It Cm inventory
 Audits catalog manifest across database and storage tiers, cross-references
 source folders against pipeline status (unseen, queued, processed, collision),
-exports clean TSV, CSV, or JSON manifests, and re-evaluates repaired corrupt files.
+exports clean TSV, CSV, or JSON manifests, and queues failed or blocked sources
+through on-demand hydration before retrying processing.
 .It Cm reconcile
 Compares local video identifiers and titles, and optionally reads YouTube metadata
 and configured playlists. Reconciliation reports are read-only.
 .It Cm recover
 Inspects local source availability, File Provider hydration, recorded size, and
-optionally media container integrity. Source inspection is read-only.
+optionally media container integrity. Source inspection is read-only. Online-only
+Drive files are hydrated automatically when a retry is queued.
 .It Cm titles
 Reviews transcript-grounded YouTube title candidates using the local language model.
 Applying a title is local by default; pushing title updates to YouTube consumes quota.

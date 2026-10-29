@@ -168,6 +168,14 @@ module MediaStaging
         pause_reason = e.is_a?(Errno::ENOENT) ? "Cloud source temporarily unavailable" : "APFS dataless pause"
         Rails.logger.warn("stage_working_file: #{pause_reason} on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
         sleep 3
+      rescue IOError => e
+        raise unless e.message.match?(/resource deadlock avoided|timed out|temporarily unavailable/i)
+
+        retries += 1
+        raise StagingDeferred, "Cloud storage read deferred after #{STAGING_MAX_RETRIES} attempts: #{e.message}." if retries > STAGING_MAX_RETRIES
+
+        Rails.logger.warn("stage_working_file: File Provider read backpressure on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
+        sleep 3
       end
     end
   end

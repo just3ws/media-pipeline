@@ -4,6 +4,32 @@ require "rails_helper"
 
 RSpec.describe MediaStaging do
   describe "#stage_working_file" do
+    it "retries File Provider deadlock read errors instead of failing the asset" do
+      Dir.mktmpdir("media_staging_deadlock") do |root|
+        source_path = File.join(root, "recording.mp4")
+        dest_path = File.join(root, "staging", "recording.mp4")
+        File.binwrite(source_path, "on-demand source bytes")
+        FileUtils.mkdir_p(File.dirname(dest_path))
+        stager = Class.new { include MediaStaging }.new
+        source_open_attempts = 0
+
+        allow(File).to receive(:open).and_wrap_original do |original, path, *args, &block|
+          if path == source_path && args == ["rb"] && source_open_attempts.zero?
+            source_open_attempts += 1
+            raise IOError, "Resource deadlock avoided - read"
+          end
+
+          original.call(path, *args, &block)
+        end
+        allow(stager).to receive(:sleep)
+
+        stager.send(:stream_cloud_file, source_path, dest_path, File.size(source_path))
+
+        expect(File.binread(dest_path)).to eq("on-demand source bytes")
+        expect(source_open_attempts).to eq(1)
+      end
+    end
+
     it "copies files reached through the cloud-backed local ingress symlink into lane staging" do
       Dir.mktmpdir("media_staging_symlink") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")

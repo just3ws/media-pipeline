@@ -40,7 +40,7 @@ mp reconcile videos --youtube
 
 This performs YouTube API reads and consumes quota. The command is report-only: it does not update metadata, change privacy, upload videos, or modify playlist membership. Same-title groups are candidates for review, not proof of duplicate content.
 
-For a streamed Google Drive source, `mp recover source <ID> --verify` reports hydration and integrity. If it says `online_only`, use Finder's **Available offline** action for that individual source. Rerun the command after hydration; it checks expected size and can validate the media container with `ffprobe`. Only use `mp inventory retry <ID>` when the asset is in a retryable state and the source reports `READY`.
+For a streamed Google Drive source, `mp recover source <ID> --verify` reports provider state and integrity without downloading it. An `online_only` result is normal for an on-demand Drive source. For a failed or blocked asset, `mp inventory retry <ID>` queues the hydration lane, which copies the source to local staging, checks size and container integrity, and resumes processing. Use Finder's **Available offline** only as a fallback when on-demand reads keep deferring. Active, uploaded, and processed assets must not be requeued.
 
 Review generated Ramblin' & Amblin' title candidates with the local Llama model using `mp titles review --target ramblin-amblin`. `--apply` saves supported local titles and holds titles with insufficient transcript evidence for human review. Add `--push` to propagate title-only updates to existing YouTube videos; this consumes quota. Sparse speech requires human context before publication.
 

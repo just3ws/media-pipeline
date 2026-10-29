@@ -17,8 +17,10 @@ down ahead of publication.
 
 Split the conveyor into independently paced enrichment and publication lanes,
 with an explicit operator hold and a verified local-hydration gate before
-automatic processing. Cloud File Provider stubs must never be mistaken for
-complete local media.
+automatic processing. Google Drive online-only files are expected inputs:
+reading through File Provider should materialize them on demand. The pipeline
+copies each source into local staging and verifies that copy. Operators should
+not need to pin Drive files manually during normal processing.
 
 ```mermaid
 flowchart LR
@@ -49,14 +51,15 @@ flowchart LR
 | State/directory | Meaning | Automatic action |
 | --- | --- | --- |
 | `staged/` (`staged`) | Explicit operator hold. The recording may still be uploading to Drive or require a deliberate promotion decision. | Never auto-process or auto-promote. |
-| `hydrating/` (`hydrating`) | Explicitly promoted; source is being materialized from File Provider and validated for local use. | Retry hydration on bounded transient failures. Do not run DSP, transcription, or publishing. |
+| `hydrating/` (`hydrating`) | Explicitly promoted or recovered; source is being copied from File Provider into local staging and validated. An online-only provider state is expected. | Retry transient reads. Do not run DSP, transcription, or publishing until the staged copy passes verification. |
 | `pending/` (`pending`) | Hydration completed and source passed integrity/readability checks. | Eligible for FIFO enrichment. |
 
 Promotion is an explicit operator action. It moves the asset from `staged/` to
-`hydrating/` and schedules hydration. Hydration must verify that the source is
-not dataless/downloading, that its size matches the stable expected size, that
-the container can be inspected with `ffprobe`, and that configured disk
-headroom is available. Only after those checks pass does it move the source to
+`hydrating/` and schedules hydration. Hydration reads the Drive source into
+local staging, verifies that the staged copy matches the stable expected size,
+that the container can be inspected with `ffprobe`, and that configured disk
+headroom is available. The Drive source may remain online-only while this copy
+is in progress. Only after those checks pass does it move the source to
 `pending/` and enqueue enrichment. The transition and enqueue must be
 idempotent so a scanner, retry, and operator action cannot create competing
 work. Hydration failure preserves the source and diagnostic details, leaves the
@@ -219,7 +222,8 @@ same asset, and each affected asset has a documented safe next state.
    duplicate-job prevention, and safe handling of partial downloads.
 4. Complete reusable human-operated recovery tooling with report-only defaults,
    clear repair actions, and tests for online-only, partial, valid, missing,
-   and genuinely corrupt files.
+   and genuinely corrupt files. Retrying a failed asset queues hydration; it
+   must not require Finder pinning or probe a cloud placeholder directly.
 5. Ensure staged remains an intentional hold and cannot be picked up by scans.
 
 **Exit gate:** assets 289 and 290 can be diagnosed through the same documented
