@@ -1890,9 +1890,9 @@
     "semantic_hash": ""
   },
   "spec/jobs/hydrate_media_asset_job_spec.rb": {
-    "mtime": 1793294434.282009,
-    "seen": 1793301176.587692,
-    "ast_hash": "f44151ab45f70e311f456b1f551465eb",
+    "mtime": 1793303846.59328,
+    "seen": 1793304117.9260778,
+    "ast_hash": "9f270c55538d6ea5af9bb4e870ea1fd0",
     "semantic_hash": ""
   },
   "spec/services/video_title_curation_service_spec.rb": {
@@ -1917,6 +1917,24 @@
     "mtime": 1793303395.3347576,
     "seen": 1793303752.9740942,
     "ast_hash": "29870a23fc7edace8964b161596df7e7",
+    "semantic_hash": ""
+  },
+  "docs/workflow-map.md": {
+    "mtime": 1793303946.0925987,
+    "seen": 1793304117.9261498,
+    "ast_hash": "ce4cf427b6becd89e86b06559e902150",
+    "semantic_hash": ""
+  },
+  "spec/fixtures/media/README.md": {
+    "mtime": 1793303846.5936239,
+    "seen": 1793304117.926155,
+    "ast_hash": "0a6b2d3b224fb8eeb0775662e63fb8bc",
+    "semantic_hash": ""
+  },
+  "spec/fixtures/media/pipeline-smoke-test.mp4": {
+    "mtime": 1793303802.8434882,
+    "seen": 1793304117.926157,
+    "ast_hash": "5a82cf2516b2ea3cf9c202432a925ded",
     "semantic_hash": ""
   }
 }
