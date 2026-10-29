@@ -5,6 +5,8 @@ class DashboardController < ApplicationController
     @targets = MediaTarget.all
     @counts = MediaAsset.group(:status).count
     @counts["staged"] = PipelineStatusService.staged_count
+    @counts["processing"] = (@counts["processing"] || 0) + (@counts["enriching"] || 0)
+    @counts["publishing"] = (@counts["publishing"] || 0) + (@counts["uploaded"] || 0)
     @recent_assets = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(25)
     @catalog_assets = MediaAsset.includes(:media_target).order(recorded_at: :desc, updated_at: :desc).limit(256)
 
@@ -17,6 +19,8 @@ class DashboardController < ApplicationController
       staged: PipelineStatusService.staged_card_payloads,
       pending: PipelineStatusService.pending_card_payloads,
       processing: PipelineStatusService.processing_card_payloads,
+      enriched: PipelineStatusService.enriched_card_payloads,
+      publishing: PipelineStatusService.publishing_card_payloads,
       processed: PipelineStatusService.processed_card_payloads,
       blocked: PipelineStatusService.blocked_card_payloads,
       failed: PipelineStatusService.failed_card_payloads

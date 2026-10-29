@@ -43,7 +43,7 @@ class PipelineStatusService
         processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
         enriching: counts["enriching"] || 0,
         enriched: counts["enriched"] || 0,
-        publishing: counts["publishing"] || 0,
+        publishing: (counts["publishing"] || 0) + (counts["uploaded"] || 0),
         blocked: counts["blocked"] || 0,
         failed: counts["failed"] || 0,
         processed: counts["processed"] || 0
@@ -163,6 +163,7 @@ class PipelineStatusService
     assets.each_with_index.map do |a, idx|
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
@@ -183,6 +184,7 @@ class PipelineStatusService
       elapsed = (Time.current - a.updated_at).to_i
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
@@ -201,6 +203,7 @@ class PipelineStatusService
     assets.each_with_index.map do |a, idx|
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
@@ -223,6 +226,7 @@ class PipelineStatusService
       elapsed = (Time.current - a.updated_at).to_i
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
@@ -263,23 +267,16 @@ class PipelineStatusService
   end
 
   def self.blocked_card_payloads
-    # In partitioned architecture, the blocked swimlane renders enriched, publishing, and legacy blocked assets
-    assets = MediaAsset.includes(:media_target).where(status: [:enriched, :publishing, :blocked]).order(updated_at: :desc)
+    assets = MediaAsset.includes(:media_target).where(status: :blocked).order(updated_at: :desc)
     assets.map do |a|
-      tag = if a.publishing?
-              "🚀 PUBLISHING"
-      elsif a.enriched?
-              "🌲 ENRICHED (AWAITING PUBLISH)"
-      else
-              "COOLDOWN"
-      end
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
         target_series_name: a.media_target&.series_name,
-        error_message: a.error_message || tag,
+        error_message: a.error_message.presence || "Blocked for operator review",
         resets_at: YoutubeQuotaService.next_reset_time.iso8601,
         updated_at: a.updated_at.iso8601,
         summary_badges: build_substate_badges(a)
@@ -288,10 +285,11 @@ class PipelineStatusService
   end
 
   def self.failed_card_payloads
-    assets = MediaAsset.includes(:media_target).where(status: :failed).order(updated_at: :desc)
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :failed).order(updated_at: :desc)
     assets.map do |a|
       {
         id: a.id,
+        status: a.status,
         filename: a.filename,
         title: a.title.presence || a.filename,
         target_slug: a.media_target&.slug,
@@ -306,12 +304,13 @@ class PipelineStatusService
   def self.build_substate_badges(asset)
     is_proc = asset.status == "processing"
     is_done = asset.status == "processed"
+    failed_stage = failed_stage_for(asset)
 
     has_wav = is_done || asset.duration_seconds.present?
     has_trans = is_done || asset.transcript_text.present?
     has_meta = is_done || (asset.title.present? && asset.description.present?)
     has_yt = is_done || asset.video_id.present?
-    has_caps = is_done || (asset.video_id.present? && asset.transcript_vtt.present?)
+    has_caps = is_done || (asset.video_id.present? && asset.media_asset_events.exists?(event_type: "captions_uploaded"))
 
     [
       {
@@ -322,34 +321,54 @@ class PipelineStatusService
       {
         key: "dsp",
         label: "DSP WAV",
-        status: has_wav ? "completed" : (is_proc ? "in_progress" : "pending")
+        status: failed_stage == "dsp" ? "failed" : (has_wav ? "completed" : (is_proc ? "in_progress" : "pending"))
       },
       {
         key: "whisper",
         label: "Whisper STT",
-        status: has_trans ? "completed" : (is_proc && has_wav ? "in_progress" : "pending")
+        status: failed_stage == "whisper" ? "failed" : (has_trans ? "completed" : (is_proc && has_wav ? "in_progress" : "pending"))
       },
       {
         key: "metadata",
         label: "Metadata",
-        status: has_meta ? "completed" : (is_proc && has_trans ? "in_progress" : "pending")
+        status: failed_stage == "metadata" ? "failed" : (has_meta ? "completed" : (is_proc && has_trans ? "in_progress" : "pending"))
       },
       {
         key: "youtube",
         label: "YouTube API",
-        status: has_yt ? "completed" : (is_proc && has_meta ? "in_progress" : "pending")
+        status: failed_stage == "youtube" ? "failed" : (has_yt ? "completed" : (is_proc && has_meta ? "in_progress" : "pending"))
       },
       {
         key: "captions",
         label: "Captions",
-        status: has_caps ? "completed" : "pending"
+        status: failed_stage == "captions" ? "failed" : (has_caps ? "completed" : "pending")
       },
       {
         key: "archive",
         label: "Archive",
-        status: is_done ? "completed" : "pending"
+        status: failed_stage == "archive" ? "failed" : (is_done ? "completed" : "pending")
       }
     ]
+  end
+
+  def self.failed_stage_for(asset)
+    return unless asset.failed?
+
+    events = asset.media_asset_events.to_a
+    failure_event = events.select { |event| event.event_type == "failed" }.max_by(&:created_at)
+    case failure_event&.details&.dig("lane")
+    when "publish"
+      return "youtube" if asset.video_id.blank?
+      return "captions" if asset.transcript_vtt.present? && events.none? { |event| event.event_type == "captions_uploaded" }
+
+      "youtube"
+    when "enrich"
+      return "dsp" if asset.duration_seconds.blank?
+      return "whisper" if asset.transcript_text.blank?
+      return "metadata" unless asset.title.present? && asset.description.present?
+
+      "metadata"
+    end
   end
 
   def self.format_duration(seconds)

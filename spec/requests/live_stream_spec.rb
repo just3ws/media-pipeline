@@ -51,6 +51,49 @@ RSpec.describe "LiveStream & Operations", type: :request do
         "target" => "ramblin-amblin"
       )
     end
+
+    it "reports lifecycle states in distinct swimlanes with matching counts" do
+      enriched = MediaAsset.create!(
+        media_target: target,
+        filename: "ready.mp4",
+        status: :enriched,
+        title: "Ready",
+        description: "Ready to publish",
+        transcript_text: "Transcript",
+        transcript_vtt: "WEBVTT\n"
+      )
+      publishing = MediaAsset.create!(media_target: target, filename: "uploading.mp4", status: :publishing)
+      uploaded = MediaAsset.create!(
+        media_target: target,
+        filename: "uploaded.mp4",
+        status: :uploaded,
+        video_id: "yt_uploaded_fixture",
+        transcript_vtt: "WEBVTT\n"
+      )
+      blocked = MediaAsset.create!(media_target: target, filename: "held.mp4", status: :blocked, error_message: "Quota hold")
+      failed = MediaAsset.create!(
+        media_target: target,
+        filename: "failed-upload.mp4",
+        status: :failed,
+        title: "Failed upload",
+        description: "Upload failed",
+        transcript_text: "Transcript",
+        transcript_vtt: "WEBVTT\n",
+        error_message: "Resource deadlock avoided - read"
+      )
+      failed.record_event!("failed", details: { "lane" => "publish" })
+
+      get "/api/status"
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["queues"]).to include("enriched" => 1, "publishing" => 2, "blocked" => 1, "failed" => 1)
+      expect(json.dig("queue_items", "enriched").map { |item| item["id"] }).to eq([enriched.id])
+      expect(json.dig("queue_items", "publishing").map { |item| item["id"] }).to match_array([publishing.id, uploaded.id])
+      expect(json.dig("queue_items", "blocked").map { |item| item["id"] }).to eq([blocked.id])
+      expect(json.dig("queue_items", "failed").first.dig("summary_badges").find { |badge| badge["key"] == "youtube" }["status"]).to eq("failed")
+      expect(json.dig("queue_items", "publishing").find { |item| item["id"] == uploaded.id }.dig("summary_badges").find { |badge| badge["key"] == "captions" }["status"]).to eq("pending")
+    end
   end
 
   describe "POST /operations/scan" do

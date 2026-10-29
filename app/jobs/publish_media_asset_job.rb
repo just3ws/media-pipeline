@@ -46,7 +46,7 @@ class PublishMediaAssetJob < ApplicationJob
       asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
 
       # Stage working file locally for upload in publish lane staging dir
-      working_file = stage_working_file(asset.file_path, lane: :publish)
+      working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
 
       # 1. Video Upload (or simulation if dry run or already uploaded)
       video_id = asset.video_id

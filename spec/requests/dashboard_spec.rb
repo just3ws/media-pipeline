@@ -57,6 +57,10 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include("Total Requests")
       expect(response.body).to include("Quota Spent")
       expect(response.body).to include("Active Queue Swimlanes")
+      expect(response.body).to include("repeat(8, minmax(250px, 1fr))")
+      expect(response.body).to include('id="col-cards-enriched"')
+      expect(response.body).to include('id="col-cards-publishing"')
+      expect(response.body).to include('id="col-cards-blocked"')
       expect(response.body).to include("Configuration-Driven Pipeline Steps")
 
       # Zero em dash compliance check on rendered response body

@@ -26,9 +26,9 @@ module MediaStaging
     File.join(PipelineConfigService.staging_dir, lane.to_s)
   end
 
-  def stage_working_file(source_path, lane: :enrich)
+  def stage_working_file(source_path, lane: :enrich, asset_id: nil)
     return source_path if source_path.blank? || !File.exist?(source_path)
-    return source_path unless source_path.to_s.include?("CloudStorage")
+    return source_path unless cloud_backed_path?(source_path)
 
     # Guard: Ensure minimum free disk headroom before downloading cloud files
     if available_disk_space_bytes < PipelineConfigService.safety_floor_bytes
@@ -37,23 +37,83 @@ module MediaStaging
 
     staging_dir = lane_staging_dir(lane)
     FileUtils.mkdir_p(staging_dir)
-    dest_path = File.join(staging_dir, File.basename(source_path))
+    acquire_lane_staging_lock!(staging_dir)
+    lock_transferred = false
+    begin
+      asset_staging_dir = asset_id.present? ? File.join(staging_dir, asset_id.to_s) : staging_dir
+      FileUtils.mkdir_p(asset_staging_dir)
+      dest_path = File.join(asset_staging_dir, File.basename(source_path))
 
-    # WIP limit: strictly guarantee at most one active staged file per lane
-    existing_other = Dir.glob(File.join(staging_dir, "*.{mp4,mov,m4v,mkv}")).reject { |p| p == dest_path }
-    if existing_other.any?
-      raise StagingDeferred, "WIP limit exceeded: #{existing_other.size} active download already in #{lane} staging."
+      # A held lane lock proves no active job owns these files. Remove orphaned
+      # copies from interrupted jobs, but retain this asset's partial for resume.
+      Dir.glob(File.join(staging_dir, "**", "*.{mp4,mov,m4v,mkv}")).each do |path|
+        FileUtils.rm_f(path) unless path == dest_path
+      end
+      Dir.glob(File.join(staging_dir, "*")).each do |path|
+        FileUtils.rm_rf(path) if File.directory?(path) && path != asset_staging_dir
+      end
+
+      target_size = File.size(source_path)
+      if File.exist?(dest_path) && File.size(dest_path) > target_size
+        FileUtils.rm_f(dest_path)
+      end
+
+      if File.exist?(dest_path) && File.size(dest_path) == target_size
+        result_path = dest_path
+      else
+        # Check if a copy already exists in canonical local NVMe ingress.
+        local_candidate = nil
+        unless local_ingress_is_cloud_symlink?
+          local_candidate = Dir.glob(File.join(PipelineConfigService.local_base, "*", "{pending,enriched}", File.basename(source_path))).first
+        end
+        if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
+          result_path = local_candidate
+        else
+          stream_cloud_file(source_path, dest_path, target_size)
+          result_path = dest_path
+        end
+      end
+      lock_transferred = true
+      result_path
+    ensure
+      release_lane_staging_lock! unless lock_transferred
+    end
+  end
+
+  def cloud_backed_path?(source_path)
+    path = File.expand_path(source_path.to_s)
+    return true if path.include?("/CloudStorage/")
+
+    # The configured ingress root is a symlink directly into My Drive on this host.
+    # Compare the lexical ingress path so this check never has to open a dataless file.
+    local_base = File.expand_path(PipelineConfigService.local_base)
+    path_is_in_symlinked_ingress = path == local_base || path.start_with?("#{local_base}#{File::SEPARATOR}")
+
+    local_ingress_is_cloud_symlink? && path_is_in_symlinked_ingress
+  end
+
+  def local_ingress_is_cloud_symlink?
+    File.symlink?(File.expand_path(PipelineConfigService.local_root))
+  end
+
+  def acquire_lane_staging_lock!(staging_dir)
+    lock_path = File.join(staging_dir, ".staging.lock")
+    lock_file = File.open(lock_path, File::RDWR | File::CREAT, 0o600)
+    unless lock_file.flock(File::LOCK_EX | File::LOCK_NB)
+      lock_file.close
+      raise StagingDeferred, "Another active job owns the #{File.basename(staging_dir)} staging slot."
     end
 
-    target_size = File.size(source_path)
-    return dest_path if File.exist?(dest_path) && File.size(dest_path) == target_size
+    @lane_staging_lock_file = lock_file
+  rescue Errno::EWOULDBLOCK, Errno::EAGAIN
+    lock_file&.close unless lock_file&.closed?
+    raise StagingDeferred, "Another active job owns the #{File.basename(staging_dir)} staging slot."
+  end
 
-    # Check if a copy already exists in canonical local NVMe ingress
-    local_candidate = Dir.glob(File.join(PipelineConfigService.local_base, "*", "{pending,enriched}", File.basename(source_path))).first
-    return local_candidate if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
-
-    stream_cloud_file(source_path, dest_path, target_size)
-    dest_path
+  def release_lane_staging_lock!
+    lock_file = @lane_staging_lock_file
+    @lane_staging_lock_file = nil
+    lock_file&.close unless lock_file&.closed?
   end
 
   # Stream virtual file in 1 MB chunks with seek resumption to handle APFS FileProvider faults
@@ -95,7 +155,15 @@ module MediaStaging
     return if working_file.blank? || working_file == asset.file_path || !File.exist?(working_file)
     return unless working_file.start_with?(PipelineConfigService.staging_dir)
 
-    FileUtils.rm_f(working_file)
+    asset_staging_dir = File.dirname(working_file)
+    lane_dir = @lane_staging_lock_file && File.dirname(@lane_staging_lock_file.path)
+    if lane_dir.present? && asset_staging_dir != lane_dir
+      FileUtils.rm_rf(asset_staging_dir)
+    else
+      FileUtils.rm_f(working_file)
+    end
+  ensure
+    release_lane_staging_lock!
   end
 
   def available_disk_space_bytes

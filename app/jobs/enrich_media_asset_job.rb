@@ -42,7 +42,7 @@ class EnrichMediaAssetJob < ApplicationJob
       asset.record_event!("enrichment_started", from_status: "pending", to_status: "processing")
 
       # Stage cloud storage files locally in enrich lane staging dir
-      working_file = stage_working_file(asset.file_path, lane: :enrich)
+      working_file = stage_working_file(asset.file_path, lane: :enrich, asset_id: asset.id)
 
       # 1. Inspect companion sidecars
       sidecar_data = load_sidecar(working_file)

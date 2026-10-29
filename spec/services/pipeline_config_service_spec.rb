@@ -17,11 +17,11 @@ RSpec.describe PipelineConfigService do
       ])
     end
 
-    it "exposes 6 ordered swimlane columns" do
+    it "exposes 8 ordered swimlane columns that match asset lifecycle states" do
       swimlanes = described_class.swimlanes
-      expect(swimlanes.size).to eq(6)
+      expect(swimlanes.size).to eq(8)
       expect(swimlanes.map { |s| s["key"] }).to eq(%w[
-        staged pending processing processed blocked failed
+        staged pending processing enriched publishing processed blocked failed
       ])
     end
 
