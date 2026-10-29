@@ -10,6 +10,7 @@ class PipelineClassifierService
   ERROR_ACTIONS = %w[
     upstream_quota_blocked
     transient_network_retry
+    local_source_read_recovery
     audio_codec_resample
     credential_refresh
     quarantine_operator_review
@@ -66,6 +67,15 @@ class PipelineClassifierService
       ],
       weight: 3.0,
       remediation: "Transient network or upstream HTTP 5xx fault; safe for automatic exponential backoff retry."
+    },
+    "local_source_read_recovery" => {
+      patterns: [
+        /resource deadlock avoided/i,
+        /errno::?edeadlk/i,
+        /deadlock avoided.*read/i
+      ],
+      weight: 5.0,
+      remediation: "The media source read failed while streaming the upload. Confirm the source is fully copied into local lane staging and readable there, then retry. Do not retry directly from a Google Drive File Provider path."
     },
     "audio_codec_resample" => {
       patterns: [
@@ -156,24 +166,33 @@ class PipelineClassifierService
     end
 
     def classify_error_triage(error_message, backtrace: [])
-      full_diagnostic = [error_message.to_s, Array(backtrace).first(5).join("\n")].join("\n")
-      scores = ERROR_ACTIONS.index_with { 0.2 }
+      frames = Array(backtrace)
+      app_frames = frames.select { |frame| frame.match?(%r{/(?:app|lib)/}) }.first(12)
+      diagnostic_frames = (frames.first(8) + app_frames).uniq
+      full_diagnostic = [error_message.to_s, diagnostic_frames.join("\n")].join("\n")
+      scores = ERROR_ACTIONS.index_with { 0.0 }
+      matched_rules = []
 
       ERROR_MARKERS.each do |action, cfg|
         cfg[:patterns].each do |pattern|
-          scores[action] += cfg[:weight] if full_diagnostic.match?(pattern)
+          next unless full_diagnostic.match?(pattern)
+
+          scores[action] += cfg[:weight]
+          matched_rules << action
         end
       end
 
-      scores["quarantine_operator_review"] += 2.0 if scores.values.all? { |v| v <= 0.2 }
-
-      probabilities = normalize_distribution(scores)
-      best_action, highest_prob = probabilities.max_by { |_act, prob| prob }
+      matched_rules.uniq!
+      best_action = if matched_rules.empty?
+        "quarantine_operator_review"
+      else
+        matched_rules.max_by { |action| scores[action] }
+      end
 
       {
         decision: best_action,
-        confidence: highest_prob,
-        probabilities: probabilities,
+        matched_rules: matched_rules,
+        rationale: matched_rules.any? ? "Matched diagnostic rule: #{matched_rules.join(', ')}" : "No known diagnostic rule matched; routed to operator review.",
         remediation: ERROR_MARKERS.dig(best_action, :remediation),
         diagnostic: error_message.to_s.strip
       }

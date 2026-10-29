@@ -39,5 +39,34 @@ RSpec.describe PipelineClassifierService do
       res = described_class.classify_error_triage("ffmpeg audio extraction failed: invalid audio stream")
       expect(res[:decision]).to eq("audio_codec_resample")
     end
+
+    it "classifies source read deadlocks with a specific recovery and no false confidence percentage" do
+      res = described_class.classify_error_triage("Resource deadlock avoided - read")
+
+      expect(res[:decision]).to eq("local_source_read_recovery")
+      expect(res[:matched_rules]).to eq(["local_source_read_recovery"])
+      expect(res[:rationale]).to include("Matched diagnostic rule")
+      expect(res[:remediation]).to include("local lane staging")
+      expect(res).not_to have_key(:confidence)
+    end
+
+    it "uses application frames beyond the leading library frames when triaging" do
+      backtrace = Array.new(10) { "/gems/net-http/request.rb:1:in `request'" }
+      backtrace << "/repo/app/jobs/publish_media_asset_job.rb:42: no such file or directory"
+
+      res = described_class.classify_error_triage("unexpected read failure", backtrace: backtrace)
+
+      expect(res[:decision]).to eq("quarantine_operator_review")
+      expect(res[:matched_rules]).to eq(["quarantine_operator_review"])
+      expect(res[:rationale]).to include("Matched diagnostic rule")
+    end
+
+    it "explains when operator review is only the no-match fallback" do
+      res = described_class.classify_error_triage("unrecognized failure")
+
+      expect(res[:decision]).to eq("quarantine_operator_review")
+      expect(res[:matched_rules]).to be_empty
+      expect(res[:rationale]).to include("No known diagnostic rule matched")
+    end
   end
 end

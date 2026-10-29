@@ -1553,6 +1553,9 @@
               var detailsStr = '';
               if (ev.details && Object.keys(ev.details).length > 0) {
                 detailsStr = Object.entries(ev.details).map(function(pair) {
+                  if (ev.event_type === 'failed' && pair[0] === 'confidence') {
+                    return 'legacy triage score (not calibrated): ' + pair[1];
+                  }
                   return pair[0] + ': ' + pair[1];
                 }).join(' | ');
               }

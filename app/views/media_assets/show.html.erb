@@ -366,7 +366,10 @@
         <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
           <h2 style="font-size: 1rem; font-weight: 800; color: #991b1b; margin-top: 0; margin-bottom: 0.5rem;">System-One Error Triage</h2>
           <div style="font-size: 0.8rem; color: #7f1d1d; margin-bottom: 0.4rem;">
-            <strong>Classification:</strong> <code><%= triage[:decision] %></code> (<%= (triage[:confidence] * 100).round %>% confidence)
+            <strong>Classification:</strong> <code><%= triage[:decision] %></code>
+          </div>
+          <div style="font-size: 0.78rem; color: #7f1d1d; margin-bottom: 0.4rem;">
+            <strong>Basis:</strong> <%= triage[:rationale] %>
           </div>
           <div style="font-size: 0.78rem; color: #991b1b; line-height: 1.4;">
             <strong>Remediation:</strong> <%= triage[:remediation] %>
@@ -394,6 +397,10 @@
     <% if @media_asset.media_asset_events.any? %>
       <div style="position: relative; padding-left: 1.5rem; border-left: 2px solid #e2e8f0; margin-left: 0.5rem;">
         <% @media_asset.media_asset_events.each do |event| %>
+          <% event_details = event.details %>
+          <% if event.event_type == "failed" && event_details.is_a?(Hash) && event_details.key?("confidence") %>
+            <% event_details = event_details.except("confidence").merge("legacy_triage_score_not_calibrated" => event_details["confidence"]) %>
+          <% end %>
           <div style="position: relative; margin-bottom: 1rem;">
             <div style="position: absolute; left: -1.85rem; top: 0.25rem; width: 10px; height: 10px; border-radius: 50%; background: #2563eb; border: 2px solid #ffffff;"></div>
             <div style="font-size: 0.8rem; font-weight: 700; color: #0f172a;">
@@ -407,7 +414,7 @@
             </div>
             <% if event.details.present? %>
               <div style="font-size: 0.75rem; color: #475569; font-family: monospace; background: #f8fafc; padding: 0.35rem 0.6rem; border-radius: 4px; margin-top: 0.25rem; display: inline-block;">
-                <%= event.details.to_json %>
+                <%= event_details.to_json %>
               </div>
             <% end %>
           </div>
