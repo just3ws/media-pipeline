@@ -176,6 +176,33 @@ class YoutubeClient
     items
   end
 
+  def playlist_contains_video?(playlist_id, video_id)
+    fetch_access_token! if @access_token.nil?
+
+    query = URI.encode_www_form(
+      part: "contentDetails,snippet",
+      playlistId: playlist_id,
+      videoId: video_id,
+      maxResults: 1,
+      fields: "items(contentDetails/videoId,snippet/resourceId/videoId)"
+    )
+    uri = URI("#{API_BASE}/playlistItems?#{query}")
+    cost = PipelineConfigService.quota_costs["playlist_lookup"] || 1
+    response = make_request(
+      uri,
+      operation: "playlist_contains_video",
+      quota_cost: cost,
+      request_summary: { playlist_id: playlist_id, video_id: video_id }
+    )
+    raise "YouTube API Error checking playlist #{playlist_id} for video #{video_id} (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+    YoutubeQuotaService.record_spend!(cost, operation: "playlist_contains_video")
+    data = JSON.parse(response.body)
+    Array(data["items"]).any? do |item|
+      item.dig("contentDetails", "videoId") == video_id || item.dig("snippet", "resourceId", "videoId") == video_id
+    end
+  end
+
   def delete_playlist_item(playlist_item_id)
     fetch_access_token! if @access_token.nil?
 
@@ -226,97 +253,123 @@ class YoutubeClient
     end
   end
 
-  def upload_video(file_path, payload, content_type: nil)
+  def upload_video(file_path, payload, content_type: nil, session_url: nil)
     fetch_access_token! if @access_token.nil?
 
     file_size = File.size(file_path)
     mime_type = content_type || "video/mp4"
 
     init_uri = URI("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status")
-    http = Net::HTTP.new(init_uri.host, init_uri.port)
-    http.use_ssl = true
-
-    req = Net::HTTP::Post.new(init_uri)
-    req["Authorization"] = "Bearer #{@access_token}"
-    req["Content-Type"] = "application/json; charset=UTF-8"
-    req["X-Upload-Content-Length"] = file_size.to_s
-    req["X-Upload-Content-Type"] = mime_type
-    req.body = JSON.generate(payload)
-
-    init_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     init_res = nil
-    init_error = nil
-    begin
-      init_res = http.request(req)
-      if init_res.code.to_i == 403 && (init_res.body.include?("quota") || init_res.body.include?("exceeded"))
-        raise QuotaExceededError, "YouTube upload initiation quota exceeded (HTTP 403): #{init_res.body}"
+    if session_url.blank?
+      http = Net::HTTP.new(init_uri.host, init_uri.port)
+      http.use_ssl = true
+
+      req = Net::HTTP::Post.new(init_uri)
+      req["Authorization"] = "Bearer #{@access_token}"
+      req["Content-Type"] = "application/json; charset=UTF-8"
+      req["X-Upload-Content-Length"] = file_size.to_s
+      req["X-Upload-Content-Type"] = mime_type
+      req.body = JSON.generate(payload)
+
+      init_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      init_error = nil
+      begin
+        init_res = http.request(req)
+        if init_res.code.to_i == 403 && (init_res.body.include?("quota") || init_res.body.include?("exceeded"))
+          raise QuotaExceededError, "YouTube upload initiation quota exceeded (HTTP 403): #{init_res.body}"
+        end
+        unless init_res.code.to_i == 200 && init_res["Location"]
+          raise "Failed to initiate resumable upload (#{init_res.code}): #{init_res.body}"
+        end
+      rescue StandardError => e
+        init_error = e.message
+        raise
+      ensure
+        init_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - init_start) * 1000.0).round(1)
+        YoutubeRequestLoggerService.log_request(
+          method: "POST",
+          url: init_uri.to_s,
+          operation: "upload_video_init",
+          status_code: init_res&.code&.to_i,
+          duration_ms: init_ms,
+          quota_cost: 0,
+          request_body_size: req.body&.bytesize,
+          request_summary: { file_size_mb: (file_size / (1024.0 * 1024.0)).round(2), title: payload.dig("snippet", "title") },
+          response_summary: init_res&.code.to_i == 200 ? { location_acquired: true } : { error: init_res&.body&.slice(0, 200) },
+          error: init_error
+        )
       end
-      unless init_res.code.to_i == 200 && init_res["Location"]
-        raise "Failed to initiate resumable upload (#{init_res.code}): #{init_res.body}"
-      end
-    rescue StandardError => e
-      init_error = e.message
-      raise
-    ensure
-      init_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - init_start) * 1000.0).round(1)
-      YoutubeRequestLoggerService.log_request(
-        method: "POST",
-        url: init_uri.to_s,
-        operation: "upload_video_init",
-        status_code: init_res&.code&.to_i,
-        duration_ms: init_ms,
-        quota_cost: 0,
-        request_body_size: req.body&.bytesize,
-        request_summary: { file_size_mb: (file_size / (1024.0 * 1024.0)).round(2), title: payload.dig("snippet", "title") },
-        response_summary: init_res&.code.to_i == 200 ? { location_acquired: true } : { error: init_res&.body&.slice(0, 200) },
-        error: init_error
-      )
     end
 
-    upload_url = URI(init_res["Location"])
+    upload_url = URI(session_url.presence || init_res["Location"])
+    yield upload_url.to_s if block_given? && session_url.blank?
+    unless upload_url.scheme == "https" && upload_url.host == init_uri.host
+      raise "Invalid YouTube resumable upload session URL"
+    end
     upload_http = Net::HTTP.new(upload_url.host, upload_url.port)
     upload_http.use_ssl = true
     upload_http.read_timeout = 600
+    status = session_url.present? ? resumable_upload_offset(upload_http, upload_url, file_size) : 0
+    if status.is_a?(Net::HTTPResponse) && [200, 201].include?(status.code.to_i)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_upload"] || 1600, operation: "upload_video")
+      return JSON.parse(status.body)
+    elsif status == :expired
+      yield nil if block_given?
+      return upload_video(file_path, payload, content_type: content_type) { |url| yield(url) if block_given? }
+    end
+    offset = status
 
-    upload_req = Net::HTTP::Put.new(upload_url)
-    upload_req["Content-Type"] = mime_type
-    upload_req["Content-Length"] = file_size.to_s
+    while offset < file_size
+      chunk_offset = offset
+      request = Net::HTTP::Put.new(upload_url)
+      request["Content-Type"] = mime_type
+      request["Content-Length"] = (file_size - offset).to_s
+      request["Content-Range"] = "bytes #{offset}-#{file_size - 1}/#{file_size}"
+      request.body_stream = File.open(file_path, "rb")
+      request.body_stream.seek(offset)
 
-    chunk_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    upload_res = nil
-    upload_error = nil
-    begin
-      File.open(file_path, "rb") do |f|
-        upload_req.body_stream = f
-        upload_res = upload_http.request(upload_req)
-        if [200, 201].include?(upload_res.code.to_i)
+      start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      response = nil
+      request_error = nil
+      begin
+        response = upload_http.request(request)
+        if [200, 201].include?(response.code.to_i)
           cost = PipelineConfigService.quota_costs["video_upload"] || 1600
           YoutubeQuotaService.record_spend!(cost, operation: "upload_video")
-          return JSON.parse(upload_res.body)
+          return JSON.parse(response.body)
+        elsif response.code.to_i == 308
+          next_offset = offset_from_upload_response(response)
+          raise "YouTube resumable upload made no progress" if next_offset <= offset
+
+          offset = next_offset
         else
-          raise "Failed to upload video chunk (#{upload_res.code}): #{upload_res.body}"
+          raise "Failed to upload video chunk (#{response.code}): #{response.body}"
         end
+      rescue StandardError => e
+        request_error = e.message
+        raise
+      ensure
+        request.body_stream.close if request.body_stream && !request.body_stream.closed?
+        duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time) * 1000.0).round(1)
+        parsed_body = JSON.parse(response.body) rescue nil if response&.body
+        succeeded = [200, 201].include?(response&.code&.to_i)
+        YoutubeRequestLoggerService.log_request(
+          method: "PUT",
+          url: upload_url.to_s,
+          operation: "upload_video_chunk",
+          status_code: response&.code&.to_i,
+          duration_ms: duration_ms,
+          quota_cost: succeeded ? (PipelineConfigService.quota_costs["video_upload"] || 1600) : 0,
+          request_body_size: file_size - chunk_offset,
+          request_summary: { file_path: File.basename(file_path), file_size_mb: (file_size / (1024.0 * 1024.0)).round(2), offset: chunk_offset },
+          response_summary: parsed_body ? { video_id: parsed_body["id"] } : { error: response&.body&.slice(0, 200) },
+          error: request_error
+        )
       end
-    rescue StandardError => e
-      upload_error = e.message
-      raise
-    ensure
-      chunk_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - chunk_start) * 1000.0).round(1)
-      parsed_body = JSON.parse(upload_res.body) rescue nil if upload_res&.body
-      cost = [200, 201].include?(upload_res&.code&.to_i) ? (PipelineConfigService.quota_costs["video_upload"] || 1600) : 0
-      YoutubeRequestLoggerService.log_request(
-        method: "PUT",
-        url: upload_url.to_s,
-        operation: "upload_video_chunk",
-        status_code: upload_res&.code&.to_i,
-        duration_ms: chunk_ms,
-        quota_cost: cost,
-        request_body_size: file_size,
-        request_summary: { file_path: File.basename(file_path), file_size_mb: (file_size / (1024.0 * 1024.0)).round(2) },
-        response_summary: parsed_body ? { video_id: parsed_body["id"] } : { error: upload_res&.body&.slice(0, 200) },
-        error: upload_error
-      )
     end
+
+    raise "YouTube resumable upload ended without a completed response"
   end
 
   def upload_caption(video_id, vtt_content, language: "en", name: "English (Human Verified)")
@@ -380,6 +433,44 @@ class YoutubeClient
   end
 
   private
+
+  def resumable_upload_offset(http, url, file_size)
+    request = Net::HTTP::Put.new(url)
+    request["Content-Length"] = "0"
+    request["Content-Range"] = "bytes */#{file_size}"
+    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    response = http.request(request)
+    duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000.0).round(1)
+
+    YoutubeRequestLoggerService.log_request(
+      method: "PUT",
+      url: url.to_s,
+      operation: "upload_video_status",
+      status_code: response.code.to_i,
+      duration_ms: duration_ms,
+      quota_cost: 0,
+      request_body_size: 0,
+      request_summary: { file_size_bytes: file_size },
+      response_summary: { range: response["Range"] },
+      error: nil
+    )
+
+    return response if [200, 201].include?(response.code.to_i)
+    return :expired if [404, 410].include?(response.code.to_i)
+    return offset_from_upload_response(response) if response.code.to_i == 308
+
+    raise "Failed to query YouTube resumable upload (#{response.code}): #{response.body}"
+  end
+
+  def offset_from_upload_response(response)
+    range = response["Range"]
+    return 0 if range.blank?
+
+    match = range.match(/\Abytes=0-(\d+)\z/)
+    raise "Invalid YouTube resumable upload range: #{range}" unless match
+
+    match[1].to_i + 1
+  end
 
   def load_credentials(opts)
     @client_id = opts[:client_id] || ENV["YT_CLIENT_ID"]
@@ -498,6 +589,7 @@ class YoutubeClient
     when "update_video" then PipelineConfigService.quota_costs["video_update"] || 50
     when "add_playlist_item" then PipelineConfigService.quota_costs["playlist_insert"] || 50
     when "delete_playlist_item" then 50
+    when "playlist_contains_video" then PipelineConfigService.quota_costs["playlist_lookup"] || 1
     when "get_video", "get_channel_info", "get_playlist_items" then 1
     else 0
     end

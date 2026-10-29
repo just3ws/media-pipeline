@@ -69,6 +69,28 @@ RSpec.describe YoutubeClient do
       expect(video["snippet"]["title"]).to eq("Test Video")
     end
 
+    it "checks playlist membership with the filtered YouTube list endpoint" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      response = instance_double(
+        Net::HTTPSuccess,
+        is_a?: true,
+        code: "200",
+        body: { items: [{ contentDetails: { videoId: "video-123" } }] }.to_json
+      )
+      expect(client).to receive(:make_request).with(
+        satisfy do |uri|
+          query = URI.decode_www_form(uri.query).to_h
+          query.values_at("playlistId", "videoId", "maxResults") == ["playlist-123", "video-123", "1"]
+        end,
+        operation: "playlist_contains_video",
+        quota_cost: 1,
+        request_summary: { playlist_id: "playlist-123", video_id: "video-123" }
+      ).and_return(response)
+      expect(YoutubeQuotaService).to receive(:record_spend!).with(1, operation: "playlist_contains_video")
+
+      expect(client.playlist_contains_video?("playlist-123", "video-123")).to be(true)
+    end
+
     it "logs outbound HTTP requests in make_request" do
       client.instance_variable_set(:@access_token, "cached-token")
 
@@ -94,6 +116,39 @@ RSpec.describe YoutubeClient do
       )
 
       client.get_video("vid123")
+    end
+
+    it "recovers the video ID from a completed resumable session without uploading again" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      file = Tempfile.new(["resumable", ".mp4"])
+      file.write("video bytes")
+      file.flush
+
+      response = Net::HTTPOK.new("1.1", "200", "OK")
+      response.instance_variable_set(:@read, true)
+      response.instance_variable_set(:@body, { id: "recovered_video_id" }.to_json)
+      http = instance_double(Net::HTTP)
+      allow(http).to receive(:use_ssl=)
+      allow(http).to receive(:read_timeout=)
+      allow(Net::HTTP).to receive(:new).and_return(http)
+      allow(http).to receive(:request) do |request|
+        expect(request["Content-Range"]).to eq("bytes */#{File.size(file.path)}")
+        response
+      end
+      allow(YoutubeQuotaService).to receive(:record_spend!)
+      allow(YoutubeRequestLoggerService).to receive(:log_request)
+
+      result = client.upload_video(
+        file.path,
+        { "snippet" => { "title" => "Test" }, "status" => {} },
+        session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=existing"
+      )
+
+      expect(result["id"]).to eq("recovered_video_id")
+      expect(http).to have_received(:request).once
+      expect(YoutubeQuotaService).to have_received(:record_spend!).once
+    ensure
+      file&.close!
     end
   end
 end

@@ -75,33 +75,37 @@ class PublishMediaAssetJob < ApplicationJob
             }
           }
 
-          upload_result = client.upload_video(working_file, payload)
+          upload_result = client.upload_video(
+            working_file,
+            payload,
+            session_url: asset.youtube_upload_session_url
+          ) do |session_url|
+            asset.update_column(:youtube_upload_session_url, session_url)
+          end
           video_id = upload_result["id"]
-          asset.update!(video_id: video_id, status: :uploaded)
+          raise "YouTube upload response did not include a video ID" if video_id.blank?
+
+          asset.update!(video_id: video_id, youtube_upload_session_url: nil, status: :uploaded)
           asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })
           span.set_attribute("youtube.video_id", video_id)
         end
       end
 
       # 2. Captions Upload
-      if !is_dry_run && asset.transcript_vtt.present?
+      captions_uploaded = asset.media_asset_events.exists?(event_type: "captions_uploaded")
+      if !is_dry_run && asset.transcript_vtt.present? && !captions_uploaded
         client ||= YoutubeClient.new
-        begin
-          client.upload_caption(video_id, asset.transcript_vtt)
-        rescue StandardError => e
-          Rails.logger.warn("PublishMediaAssetJob: Caption upload skipped: #{e.message}")
-        end
+        client.upload_caption(video_id, asset.transcript_vtt)
+        asset.record_event!("captions_uploaded", details: { "video_id" => video_id })
       end
 
       # 3. Playlist Insertion
-      if !is_dry_run && target.playlist_id.present?
+      if !is_dry_run && target.playlist_id.present? && asset.youtube_playlist_id != target.playlist_id
         client ||= YoutubeClient.new
-        begin
+        unless client.playlist_contains_video?(target.playlist_id, video_id)
           client.add_playlist_item(target.playlist_id, video_id)
-          asset.update!(youtube_playlist_id: target.playlist_id)
-        rescue StandardError => e
-          Rails.logger.warn("PublishMediaAssetJob: Playlist insertion skipped: #{e.message}")
         end
+        asset.update!(youtube_playlist_id: target.playlist_id)
       end
 
       # 4. Digital Ephemerality Horizon Sweep

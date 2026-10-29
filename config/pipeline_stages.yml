@@ -87,6 +87,7 @@ quota:
     video_upload: 1600
     captions_upload: 400
     playlist_insert: 50
+    playlist_lookup: 1
     video_update: 50
   ledger_file: "~/.local/state/just3ws/youtube_quota_ledger.json"
   reset_window:

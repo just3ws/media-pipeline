@@ -71,6 +71,26 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       expect(asset.media_asset_events.where(event_type: "enrichment_completed")).to exist
     end
 
+    it "fails enrichment instead of publishing when transcription fails" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending
+      )
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
+      allow(job).to receive(:transcribe_audio).and_raise("ztranscribe executable is unavailable")
+      allow(job).to receive(:release_working_file)
+      allow(AssetVectorIndexService).to receive(:index_asset!)
+
+      expect { job.perform(asset.id) }.to raise_error("ztranscribe executable is unavailable")
+
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.transcript_text).to be_blank
+    end
+
     it "preserves manual pre-flight title and description during metadata resolution" do
       asset = MediaAsset.create!(
         media_target: target,

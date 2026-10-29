@@ -38,14 +38,15 @@ module MediaEnrichmentSteps
 
   def transcribe_audio(wav_path, target)
     ztranscribe_bin = find_ztranscribe_binary
-    return { text: "", vtt: "" } unless ztranscribe_bin && File.exist?(ztranscribe_bin)
+    raise "ztranscribe executable is unavailable" unless ztranscribe_bin && File.exist?(ztranscribe_bin)
 
     out_dir = File.dirname(wav_path)
     stem = File.basename(wav_path, ".*")
     prompt = "UGtastic, Software Craftsmanship, Chicago Alt.NET, NUnit, NHibernate, StructureMap, Ruby, Rails, RSpec, Obtiva"
 
     cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
-    _out, _err, _status = Open3.capture3(*cmd)
+    _out, err, status = Open3.capture3(*cmd)
+    raise "ztranscribe failed: #{err}" unless status.success?
 
     # ztranscribe outputs to out_dir/stem/stem.txt or out_dir/stem.txt
     expected_dir = File.join(out_dir, stem)
@@ -56,8 +57,11 @@ module MediaEnrichmentSteps
     txt_file = File.join(out_dir, "#{stem}.txt") unless File.exist?(txt_file)
     vtt_file = File.join(out_dir, "#{stem}.vtt") unless File.exist?(vtt_file)
 
-    text = File.exist?(txt_file) ? File.read(txt_file).strip : ""
-    vtt = File.exist?(vtt_file) ? File.read(vtt_file).strip : ""
+    raise "ztranscribe did not produce transcript text and WebVTT" unless File.file?(txt_file) && File.file?(vtt_file)
+
+    text = File.read(txt_file).strip
+    vtt = File.read(vtt_file).strip
+    raise "ztranscribe produced empty transcript text or WebVTT" if text.blank? || vtt.blank?
 
     # Cleanup nested dir
     FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir

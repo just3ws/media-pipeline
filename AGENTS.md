@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-10-27
+     CURRENT FOCUS - last updated 2026-10-28
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,22 @@
      handoff, never here.
 
        In flight:
+       - APPLICATION-OWNED SWIFTBAR HEALTH (2026-10-28):
+         Renamed the pipeline plugin to `bin/just3ws-media-pipeline-swiftbar` and aligned its menu with the site integration:
+         - The pipeline plugin owns queue, quota, publishing, and lifecycle controls; it also reports just3ws site-context availability.
+         - `bin/media-pipeline-swiftbar` and `bin/mp-swiftbar` remain compatibility entrypoints to the canonical plugin.
+         - The companion `just3ws.github.io/bin/just3ws-site-swiftbar` reports site, The Sound Above, and pipeline dependency health.
+         - Publication retries check playlist membership before insertion, so an ambiguous prior response does not create a duplicate. The 1-unit lookup is included in the 2,051-unit preflight floor.
+         - Verification: 232/232 RSpec examples, `bin/mp-lint`, and service doctor passed; both live plugins report the site and pipeline READY.
+
+       - TRANSCRIPTION, RESUMABLE PUBLISH RECOVERY & LOCAL SERVICE HEALTH (2026-10-28):
+         Hardened publication recovery and restored the local cockpit after a pending database migration caused Rails requests to fail:
+         - Enrichment now fails if ztranscribe is unavailable, exits unsuccessfully, or does not produce non-empty transcript and WebVTT files.
+         - YouTube resumable upload session URLs persist on MediaAsset. Retries query session state and recover/resume upload before creating another session.
+         - Caption and playlist failures now use the publish retry path. Completed caption work is recorded, successful playlist insertion is recognized, and retry retains the uploaded video ID.
+         - bin/mp service status now queries the GUI launchd domain and bypasses proxies for loopback health checks.
+         - Verification: focused RSpec 14 examples, 0 failures; test and development migrations applied; local HTTPS dashboard, status API, and health endpoint returned HTTP 200 after nginx restart.
+
        - YOUTUBE API REQUEST LOGGING, TELEMETRY & OPTIMIZATION (2026-10-27):
          Implemented structured logging, telemetry, and bottleneck analytics for outbound YouTube Data API v3 calls:
          - YoutubeRequestLoggerService:
@@ -280,7 +296,7 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
    - Vector chunking and pgvector embeddings.
    - Promotes master video to cloud `enriched/` buffer with 0 bytes left on host SSD.
 2. **Quota-Gated Publishing Lane (`PublishMediaAssetJob`)**:
-   - Supervised by `PublishDispatchJob` which checks `YoutubeQuotaService.can_afford?(:publish)` (2,050 units floor).
+   - Supervised by `PublishDispatchJob` which checks `YoutubeQuotaService.can_afford?(:publish)` (2,051 units floor, including retry-safe playlist lookup).
    - Resumable video upload (1,600 units) and WebVTT captions upload (400 units).
    - Series playlist insertion (50 units).
    - Scheduled ephemerality sweep and duplicate playlist item removal (`EphemeralityService`).

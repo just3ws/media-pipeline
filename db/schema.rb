@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_26_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_28_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -131,6 +131,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_26_153000) do
     t.json "sync_details"
     t.vector "embedding", limit: 768
     t.boolean "evergreen", default: false, null: false
+    t.text "youtube_upload_session_url"
     t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["evergreen"], name: "index_media_assets_on_evergreen"
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"

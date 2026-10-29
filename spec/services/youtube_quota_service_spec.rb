@@ -75,9 +75,12 @@ RSpec.describe YoutubeQuotaService do
 
     it "evaluates can_afford? based on remaining units and required operation costs" do
       expect(described_class.can_afford?(:publish)).to be true
-      described_class.record_spend!(9000, operation: "bulk_uploads")
-      expect(described_class.remaining_units).to eq(1000)
-      # Publish requires 2050 units (1600 + 400 + 50)
+      described_class.record_spend!(7949, operation: "bulk_uploads")
+      expect(described_class.remaining_units).to eq(2051)
+      expect(described_class.can_afford?(:publish)).to be true
+      described_class.record_spend!(1, operation: "bulk_uploads")
+      expect(described_class.remaining_units).to eq(2050)
+      # Publish requires 2051 units (1600 upload + 400 captions + 50 insert + 1 lookup)
       expect(described_class.can_afford?(:publish)).to be false
     end
   end

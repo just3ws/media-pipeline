@@ -88,7 +88,7 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
     it "outputs help flag information" do
       stdout, stderr, status = Open3.capture3("#{bin_dir}/mp-swiftbar", "--help")
       expect(status.success?).to be true
-      expect(stdout).to include("Usage: mp swiftbar [options]")
+      expect(stdout).to include("Usage: mp swiftbar, mp-swiftbar, or just3ws-media-pipeline-swiftbar [options]")
     end
   end
 

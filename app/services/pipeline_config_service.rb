@@ -48,7 +48,7 @@ class PipelineConfigService
     end
 
     def quota_costs
-      quota["costs"] || { "video_upload" => 1600, "captions_upload" => 400, "playlist_insert" => 50 }
+      quota["costs"] || { "video_upload" => 1600, "captions_upload" => 400, "playlist_insert" => 50, "playlist_lookup" => 1 }
     end
 
     def daily_budget
@@ -116,10 +116,10 @@ class PipelineConfigService
       File.expand_path(env_val("MEDIA_PIPELINE_QUOTA_LEDGER") || quota["ledger_file"] || "~/.local/state/just3ws/youtube_quota_ledger.json")
     end
 
-    # Units one full publish consumes (upload + captions + playlist insert).
+    # Units one full publish consumes (upload + captions + playlist insert + retry-safe lookup).
     def publish_unit_cost
       costs = quota_costs
-      %w[video_upload captions_upload playlist_insert].sum { |k| costs[k].to_i }
+      %w[video_upload captions_upload playlist_insert playlist_lookup].sum { |k| costs[k].to_i }
     end
 
     def safety_floor_gb

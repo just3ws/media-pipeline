@@ -61,18 +61,18 @@ check_status() {
   local user_id
   user_id="$(get_uid)"
   local launch_info
-  launch_info="$(launchctl list "$SERVICE_NAME" 2>/dev/null || true)"
+  launch_info="$(launchctl print "gui/$user_id/$SERVICE_NAME" 2>/dev/null || true)"
 
   if [[ -n "$launch_info" ]]; then
     local pid
-    pid="$(echo "$launch_info" | grep -E '^\s*"PID"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
-    local last_exit
-    last_exit="$(echo "$launch_info" | grep -E '^\s*"LastExitStatus"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
+    pid="$(echo "$launch_info" | sed -n 's/^[[:space:]]*pid = //p' | head -1)"
+    local state
+    state="$(echo "$launch_info" | sed -n 's/^[[:space:]]*state = //p' | head -1)"
 
-    if [[ -n "$pid" && "$pid" != "0" ]]; then
+    if [[ "$state" == "running" && -n "$pid" && "$pid" != "0" ]]; then
       echo "Launchd State:    ACTIVE (PID: $pid)"
     else
-      echo "Launchd State:    LOADED (Not running, LastExitStatus: ${last_exit:-0})"
+      echo "Launchd State:    LOADED (Not running)"
     fi
   else
     echo "Launchd State:    NOT LOADED"
@@ -89,7 +89,7 @@ check_status() {
 
   # HTTP Health check
   local http_status
-  http_status="$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 "$HEALTH_URL" 2>/dev/null || echo "000")"
+  http_status="$(curl --noproxy '*' -s -o /dev/null -w "%{http_code}" --max-time 5 "$HEALTH_URL" 2>/dev/null || echo "000")"
   if [[ "$http_status" == "200" ]]; then
     echo "Health /up:       200 OK (Healthy)"
   else
@@ -134,7 +134,7 @@ restart_service() {
   echo "Restarting $SERVICE_NAME..."
   local user_id
   user_id="$(get_uid)"
-  if launchctl list "$SERVICE_NAME" >/dev/null 2>&1; then
+  if launchctl print "gui/$user_id/$SERVICE_NAME" >/dev/null 2>&1; then
     launchctl kickstart -k "gui/$user_id/$SERVICE_NAME"
   else
     start_service
@@ -143,7 +143,7 @@ restart_service() {
 
   echo -n "Waiting for $HEALTH_URL..."
   for _ in {1..15}; do
-    if curl -s --max-time 1 "$HEALTH_URL" >/dev/null 2>&1; then
+    if curl --noproxy '*' -s --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
       echo " Healthy!"
       check_status
       return 0
@@ -321,10 +321,10 @@ run_doctor() {
 
   # 9. Launchd LastExitStatus interpretation
   local launch_info
-  launch_info="$(launchctl list "$SERVICE_NAME" 2>/dev/null || true)"
+  launch_info="$(launchctl print "gui/$(get_uid)/$SERVICE_NAME" 2>/dev/null || true)"
   if [[ -n "$launch_info" ]]; then
     local last_exit
-    last_exit="$(echo "$launch_info" | grep -E '^\s*"LastExitStatus"\s*=' | awk -F'= ' '{print $2}' | tr -d '";' || true)"
+    last_exit="$(echo "$launch_info" | sed -n 's/^[[:space:]]*last exit code = //p' | head -1)"
     if [[ "$last_exit" == "0" || -z "$last_exit" ]]; then
       echo "[PASS] Last launchd exit status: 0 (Clean)"
     elif [[ "$last_exit" == "9" ]]; then

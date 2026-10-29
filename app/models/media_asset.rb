@@ -27,6 +27,7 @@
 #  media_target_id     :integer          not null
 #  video_id            :string
 #  youtube_playlist_id :string
+#  youtube_upload_session_url :text
 #
 # Indexes
 #

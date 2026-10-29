@@ -6,7 +6,8 @@ last_updated: "2026-10-24T09:15:00-05:00"
 services:
   launchd_label: com.just3ws.media-pipeline
   nginx_vhost: /opt/homebrew/etc/nginx/servers/media-pipeline.conf
-  swiftbar_plugin: ~/.swiftbar/youtube-pipeline.30s.sh
+  media_pipeline_swiftbar: bin/just3ws-media-pipeline-swiftbar
+  site_swiftbar: ../just3ws.github.io/bin/just3ws-site-swiftbar
   backup_schedule: "daily at 3:00 AM CT"
 ---
 
