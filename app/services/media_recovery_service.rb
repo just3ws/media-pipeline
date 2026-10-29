@@ -5,6 +5,13 @@ require "json"
 require "open3"
 
 class MediaRecoveryService
+  def ensure_source_ready!(identifier)
+    result = inspect_source(identifier)
+    raise ArgumentError, result[:reason] unless result[:ready]
+
+    result
+  end
+
   def inspect_source(identifier, verify: false, expected_md5: nil)
     asset = find_asset(identifier)
     path = asset.file_path.to_s

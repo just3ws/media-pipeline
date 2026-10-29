@@ -318,6 +318,14 @@ when "retry", "requeue"
     exit 1
   end
 
+  begin
+    MediaRecoveryService.new.ensure_source_ready!(asset.id)
+  rescue ArgumentError => e
+    warn "Error: #{e.message}"
+    warn "Run `bin/mp recover source #{asset.id} --verify` after the file is available offline."
+    exit 1
+  end
+
   # Re-evaluate container validity
   reason = IntakeQuarantineService.corrupt_reason(file_to_check)
   if reason
