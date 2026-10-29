@@ -12,12 +12,15 @@
   // =========================================================================
   // TAB NAVIGATION
   // =========================================================================
-  function switchYtTab(tabName) {
+  function switchYtTab(tabName, shouldFocus) {
     if (!tabName) tabName = 'queue';
     document.querySelectorAll('.yt-tab-pane').forEach(function(pane) {
-      pane.style.display = 'none';
+      pane.hidden = true;
     });
     document.querySelectorAll('.yt-tab-btn').forEach(function(btn) {
+      var selected = btn.id === 'tab-btn-' + tabName;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
       btn.style.borderBottomColor = 'transparent';
       btn.style.color = '#64748b';
       btn.style.fontWeight = '600';
@@ -26,11 +29,12 @@
     var targetPane = document.getElementById('tab-pane-' + tabName);
     var targetBtn = document.getElementById('tab-btn-' + tabName);
 
-    if (targetPane) targetPane.style.display = 'block';
+    if (targetPane) targetPane.hidden = false;
     if (targetBtn) {
       targetBtn.style.borderBottomColor = '#0f766e';
       targetBtn.style.color = '#0f766e';
       targetBtn.style.fontWeight = '700';
+      if (shouldFocus) targetBtn.focus();
     }
 
     if (history.replaceState) {
@@ -41,6 +45,24 @@
       setTimeout(function() { spatialMap.invalidateSize(); }, 150);
     }
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var tablist = document.getElementById('yt-dashboard-nav');
+    if (!tablist) return;
+    tablist.addEventListener('keydown', function(event) {
+      var tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      var index = tabs.indexOf(document.activeElement);
+      if (index < 0) return;
+      var next = index;
+      if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      switchYtTab(tabs[next].id.replace('tab-btn-', ''), true);
+    });
+  });
 
   function handleHashTab() {
     var hash = window.location.hash.replace('#', '');
@@ -599,14 +621,16 @@
   // =========================================================================
   function inspectFunnelStep(stageKey, el) {
     document.querySelectorAll('.bpmn-funnel-step').forEach(function(s) {
+      s.setAttribute('aria-pressed', 'false');
       s.style.borderColor = '#cbd5e1';
-      var textEl = s.querySelector('div');
+      var textEl = s.querySelector('span');
       if (textEl) textEl.style.color = '#64748b';
       s.classList.remove('active');
     });
     if (el) {
+      el.setAttribute('aria-pressed', 'true');
       el.style.borderColor = '#0f766e';
-      var activeText = el.querySelector('div');
+      var activeText = el.querySelector('span');
       if (activeText) activeText.style.color = '#0f766e';
       el.classList.add('active');
     }
@@ -1198,13 +1222,20 @@
       if (colCountBlocked) colCountBlocked.innerText = data.queues.blocked || 0;
       if (colCountFailed) colCountFailed.innerText = data.queues.failed || 0;
       if (colCountProcessed) colCountProcessed.innerText = data.queues.processed || 0;
+      var liveSummary = document.getElementById('queue-live-summary');
+      if (liveSummary) {
+        var summaryText = 'Pipeline counts: ' + ['staged', 'pending', 'processing', 'enriched', 'publishing', 'blocked', 'failed', 'processed'].map(function(key) {
+          return key + ' ' + (data.queues[key] || 0);
+        }).join(', ') + '.';
+        if (liveSummary.textContent !== summaryText) liveSummary.textContent = summaryText;
+      }
     }
 
     // 0. Staged Swimlane
     var stagedCardsEl = document.getElementById('col-cards-staged');
     if (stagedCardsEl && qi.staged) {
       if (qi.staged.length === 0) {
-        stagedCardsEl.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>';
+        stagedCardsEl.innerHTML = '<div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>';
       } else {
         stagedCardsEl.innerHTML = qi.staged.map(function(item) {
           var sizeStr = item.size_formatted || ((item.size_bytes / (1024 * 1024)).toFixed(1) + ' MB');
@@ -1223,7 +1254,7 @@
               '</div>' +
             '</div>' +
             '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">' +
-              '<a href="javascript:void(0)" onclick="openStagedDetailModal(\'' + item.filename + '\', \'' + (item.target_slug || '') + '\')" style="color: #0f172a; text-decoration: underline;">' + item.filename + '</a>' +
+              '<button type="button" onclick="openStagedDetailModal(\'' + item.filename + '\', \'' + (item.target_slug || '') + '\')" style="background:none;border:0;padding:0;color:#0f172a;text-decoration:underline;text-align:left;cursor:pointer;">' + item.filename + '</button>' +
             '</div>' +
             dateBox +
             '<div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem;">' +
@@ -1242,7 +1273,7 @@
     var pendingCardsEl = document.getElementById('col-cards-pending');
     if (pendingCardsEl && qi.pending) {
       if (qi.pending.length === 0) {
-        pendingCardsEl.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">Queue empty. Drop recordings into pending/</div>';
+        pendingCardsEl.innerHTML = '<div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">Queue empty. Drop recordings into pending/</div>';
       } else {
         pendingCardsEl.innerHTML = qi.pending.map(function(item) {
           var sizeMb = (item.size_bytes / (1024 * 1024)).toFixed(1);
@@ -1394,7 +1425,7 @@
     var processedCardsEl = document.getElementById('col-cards-processed');
     if (processedCardsEl && qi.processed) {
       if (qi.processed.length === 0) {
-        processedCardsEl.innerHTML = '<div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No processed videos yet.</div>';
+        processedCardsEl.innerHTML = '<div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">No processed videos yet.</div>';
       } else {
         processedCardsEl.innerHTML = qi.processed.map(function(item) {
           var ytLink = item.video_id ? '<a href="' + item.youtube_url + '" target="_blank" rel="noopener" style="color: #2563eb; text-decoration: underline; font-family: ui-monospace, monospace;">YT: ' + item.video_id + ' &rarr;</a>' : '<span style="color: #64748b;">Cloud Archive Only</span>';
@@ -1432,12 +1463,15 @@
   // JOB DETAIL MODAL & OPERATIONS
   // =========================================================================
   var activeModalAssetId = null;
+  var jobModalOpener = null;
+  var stagedModalOpener = null;
 
   function openJobDetailModal(assetId) {
     var modal = document.getElementById('job-detail-modal');
     if (!modal) return;
     activeModalAssetId = assetId;
-    modal.style.display = 'flex';
+    jobModalOpener = document.activeElement;
+    if (!modal.open) modal.showModal();
     document.getElementById('modal-loading').style.display = 'block';
     document.getElementById('modal-content').style.display = 'none';
 
@@ -1530,7 +1564,7 @@
               '</tr>';
             }).join('') + '</tbody></table>';
         } else {
-          eventsEl.innerHTML = '<div style="padding: 1rem; color: #94a3b8; text-align: center;">No lifecycle events logged for this asset.</div>';
+          eventsEl.innerHTML = '<div style="padding: 1rem; color: #64748b; text-align: center;">No lifecycle events logged for this asset.</div>';
         }
       })
       .catch(function(err) {
@@ -1543,7 +1577,7 @@
 
   function closeJobDetailModal() {
     var modal = document.getElementById('job-detail-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal && modal.open) modal.close();
     activeModalAssetId = null;
   }
 
@@ -1679,7 +1713,8 @@
   function openStagedDetailModal(filename, targetSlug) {
     var modal = document.getElementById('staged-detail-modal');
     if (!modal) return;
-    modal.style.display = 'flex';
+    stagedModalOpener = document.activeElement;
+    if (!modal.open) modal.showModal();
     document.getElementById('staged-modal-loading').style.display = 'block';
     document.getElementById('staged-modal-content').style.display = 'none';
 
@@ -1748,8 +1783,21 @@
 
   function closeStagedDetailModal() {
     var modal = document.getElementById('staged-detail-modal');
-    if (modal) modal.style.display = 'none';
+    if (modal && modal.open) modal.close();
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var jobDialog = document.getElementById('job-detail-modal');
+    var stagedDialog = document.getElementById('staged-detail-modal');
+    if (jobDialog) jobDialog.addEventListener('close', function() {
+      if (jobModalOpener && jobModalOpener.isConnected) jobModalOpener.focus();
+      jobModalOpener = null;
+    });
+    if (stagedDialog) stagedDialog.addEventListener('close', function() {
+      if (stagedModalOpener && stagedModalOpener.isConnected) stagedModalOpener.focus();
+      stagedModalOpener = null;
+    });
+  });
 
   function refreshDashboardTelemetry(btn) {
     if (btn) {
@@ -1913,7 +1961,7 @@
         '<ul style="margin:0;padding-left:1.2rem;font-size:0.8rem;color:#334155;line-height:1.4;">';
 
       group.items.slice(0, 5).forEach(function(item) {
-        popupHtml += '<li><a href="/media_assets/' + item.id + '" style="color:#2563eb;text-decoration:none;font-weight:600;">' + item.title + '</a> <span style="color:#94a3b8;font-size:0.72rem;">(' + (item.recorded_at || 'archive') + ')</span></li>';
+        popupHtml += '<li><a href="/media_assets/' + item.id + '" style="color:#2563eb;text-decoration:none;font-weight:600;">' + item.title + '</a> <span style="color:#64748b;font-size:0.72rem;">(' + (item.recorded_at || 'archive') + ')</span></li>';
       });
       if (group.items.length > 5) {
         popupHtml += '<li style="color:#64748b;font-style:italic;">+ ' + (group.items.length - 5) + ' more videos</li>';

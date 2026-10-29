@@ -1,4 +1,5 @@
-<section id="tab-pane-queue" class="yt-tab-pane" style="display: block;" aria-label="Live Ingress and Publishing Funnel">
+<section id="tab-pane-queue" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-queue" tabindex="0" aria-label="Live Ingress and Publishing Funnel">
+  <div id="queue-live-summary" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <!-- Ingress Guide Banner -->
   <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 6px; padding: 0.85rem 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: #334155; flex-wrap: wrap; gap: 0.75rem;">
     <div>
@@ -15,46 +16,46 @@
   </div>
 
   <!-- Live Pulse Metric Cards -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;" aria-label="Pipeline Queue Metrics">
+  <div role="group" aria-label="Pipeline Queue Metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Pending Ingress</div>
-      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;" aria-live="polite"><%= @counts["pending"] || 0 %></div>
+      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;"><%= @counts["pending"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting worker pickup</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">In-Flight Processing</div>
-      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;" aria-live="polite"><%= @counts["processing"] || 0 %></div>
+      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;"><%= @counts["processing"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">WIP Limit: 1 active job</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Enriched Ready</div>
-      <div id="count-enriched" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["enriched"] || 0) > 0 ? "#7c3aed" : "#475569" %>;" aria-live="polite"><%= @counts["enriched"] || 0 %></div>
+      <div id="count-enriched" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["enriched"] || 0) > 0 ? "#7c3aed" : "#475569" %>;"><%= @counts["enriched"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting quota dispatch</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Publishing</div>
-      <div id="count-publishing" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["publishing"] || 0) > 0 ? "#c2410c" : "#475569" %>;" aria-live="polite"><%= @counts["publishing"] || 0 %></div>
+      <div id="count-publishing" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["publishing"] || 0) > 0 ? "#c2410c" : "#475569" %>;"><%= @counts["publishing"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Upload and finalization in flight</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Blocked / Hold</div>
-      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;" aria-live="polite"><%= @counts["blocked"] || 0 %></div>
+      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;"><%= @counts["blocked"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Waiting for recovery</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Failed / Redress</div>
-      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["failed"] || 0) > 0 ? "#dc2626" : "#475569" %>;" aria-live="polite"><%= @counts["failed"] || 0 %></div>
+      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["failed"] || 0) > 0 ? "#dc2626" : "#475569" %>;"><%= @counts["failed"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Actionable in Mission Control</div>
     </div>
 
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Processed &amp; Mirrored</div>
-      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;" aria-live="polite"><%= @counts["processed"] || 0 %></div>
+      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;"><%= @counts["processed"] || 0 %></div>
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Live on YouTube &amp; Drive</div>
     </div>
   </div>
@@ -78,11 +79,11 @@
     <!-- Linear Step Chain -->
     <div id="bpmn-funnel-step-chain" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem;">
       <% @pipeline_stages.each_with_index do |stage, idx| %>
-        <div class="bpmn-funnel-step <%= "active" if idx.zero? %>" onclick="inspectFunnelStep('<%= stage["key"] %>', this)" style="background: #faf8f5; border: 1px solid <%= idx.zero? ? "#0f766e" : "#cbd5e1" %>; border-radius: 0.375rem; padding: 0.55rem 0.45rem; cursor: pointer; text-align: center; transition: all 0.15s ease;">
-          <div style="font-size: 0.68rem; font-weight: 700; color: <%= idx.zero? ? "#0f766e" : "#64748b" %>; text-transform: uppercase;"><%= stage["short_title"] %></div>
-          <div style="font-size: 0.78rem; font-weight: 800; color: #0f172a; margin: 0.2rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= stage["task_name"] %></div>
-          <div style="font-size: 0.68rem; color: #15803d; font-weight: 600;"><%= stage["slo"] %></div>
-        </div>
+        <button type="button" class="bpmn-funnel-step <%= "active" if idx.zero? %>" aria-pressed="<%= idx.zero? %>" onclick="inspectFunnelStep('<%= stage["key"] %>', this)" style="background: #faf8f5; border: 1px solid <%= idx.zero? ? "#0f766e" : "#cbd5e1" %>; border-radius: 0.375rem; padding: 0.55rem 0.45rem; cursor: pointer; text-align: center; transition: all 0.15s ease;">
+          <span style="display: block; font-size: 0.68rem; font-weight: 700; color: <%= idx.zero? ? "#0f766e" : "#64748b" %>; text-transform: uppercase;"><%= stage["short_title"] %></span>
+          <span style="display: block; font-size: 0.78rem; font-weight: 800; color: #0f172a; margin: 0.2rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= stage["task_name"] %></span>
+          <span style="display: block; font-size: 0.68rem; color: #15803d; font-weight: 600;"><%= stage["slo"] %></span>
+        </button>
       <% end %>
     </div>
 
@@ -134,13 +135,13 @@
     </div>
 
     <!-- Swimlanes Grid Container -->
-    <div style="display: grid; grid-template-columns: repeat(8, minmax(250px, 1fr)); gap: 1rem; align-items: start; overflow-x: auto; padding-bottom: 1rem;">
+    <div class="queue-swimlanes" style="display: grid; grid-template-columns: repeat(8, minmax(250px, 1fr)); gap: 1rem; align-items: start; overflow-x: auto; padding-bottom: 1rem;">
 
       <!-- Col 1: Staged (Hold) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <section aria-labelledby="lane-title-staged" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #f8fafc; border-bottom: 2px solid #cbd5e1; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #334155;">1. Staged (Hold)</div>
+            <h3 id="lane-title-staged" style="font-weight: 800; font-size: 0.875rem; color: #334155; margin: 0;">1. Staged (Hold)</h3>
             <div style="font-size: 0.72rem; color: #64748b;">Cloud parking, not yet queued</div>
           </div>
           <div style="display: flex; gap: 0.35rem; align-items: center;">
@@ -154,7 +155,7 @@
         </div>
         <div id="col-cards-staged" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
           <% if (@queue_items[:staged] || []).empty? %>
-            <div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>
+            <div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">No files on hold in staged/</div>
           <% else %>
             <% @queue_items[:staged].each do |item| %>
               <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
@@ -168,9 +169,9 @@
                   </div>
                 </div>
                 <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #0f172a; word-break: break-all; margin-bottom: 0.35rem;">
-                  <a href="javascript:void(0)" onclick="openStagedDetailModal('<%= item[:filename] %>', '<%= item[:target_slug] %>')" style="color: #0f172a; text-decoration: underline;">
+                  <button type="button" onclick="openStagedDetailModal('<%= item[:filename] %>', '<%= item[:target_slug] %>')" style="background: none; border: 0; padding: 0; color: #0f172a; text-decoration: underline; text-align: left; cursor: pointer;">
                     <%= item[:filename] %>
-                  </a>
+                  </button>
                 </div>
                 <% if item[:recorded_date_formatted].present? %>
                   <div style="background: #f1f5f9; border-radius: 0.25rem; padding: 0.25rem 0.4rem; font-size: 0.72rem; color: #334155; margin-bottom: 0.4rem; display: flex; align-items: center; justify-content: space-between;">
@@ -189,10 +190,10 @@
             <% end %>
           <% end %>
         </div>
-      </div>
+      </section>
 
       <!-- Col 2: Pending (FIFO) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Pending FIFO queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fffbeb; border-bottom: 2px solid #fde68a; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">2. Pending (FIFO)</div>
@@ -202,7 +203,7 @@
         </div>
         <div id="col-cards-pending" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
           <% if @queue_items[:pending].empty? %>
-            <div style="text-align: center; color: #94a3b8; font-size: 0.8rem; padding: 2rem 0.5rem;">Queue empty. Drop recordings into pending/</div>
+            <div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">Queue empty. Drop recordings into pending/</div>
           <% else %>
             <% @queue_items[:pending].each do |item| %>
               <div style="background: #faf8f5; border: 1px solid #fde68a; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem; box-shadow: 0 1px 2px rgba(0,0,0,0.02);">
@@ -238,7 +239,7 @@
       </div>
 
       <!-- Col 3: Processing (In Flight) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Processing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #eff6ff; border-bottom: 2px solid #bfdbfe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #1e40af;">3. Processing (In Flight)</div>
@@ -285,7 +286,7 @@
       </div>
 
       <!-- Col 4: Enriched (Ready to Publish) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Enriched queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #faf5ff; border-bottom: 2px solid #ddd6fe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #6d28d9;">4. Enriched (Ready)</div>
@@ -319,7 +320,7 @@
       </div>
 
       <!-- Col 5: Publishing (In Flight) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Publishing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fff7ed; border-bottom: 2px solid #fed7aa; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #9a3412;">5. Publishing (In Flight)</div>
@@ -349,7 +350,7 @@
       </div>
 
       <!-- Col 6: Processed (Deployed) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Processed archive lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #f0fdf4; border-bottom: 2px solid #bbf7d0; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #166534;">6. Processed (Deployed)</div>
@@ -406,7 +407,7 @@
       </div>
 
       <!-- Col 7: Blocked (Hold) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Blocked queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #faf5ff; border-bottom: 2px solid #ddd6fe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">7. Blocked (Hold)</div>
@@ -444,7 +445,7 @@
       </div>
 
       <!-- Col 8: Failed (Quarantine) -->
-      <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div role="region" aria-label="Failed queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fef2f2; border-bottom: 2px solid #fecaca; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #991b1b;">8. Failed (Quarantine)</div>
@@ -646,7 +647,7 @@
                       <%= asset.video_id %>
                     </a>
                   <% else %>
-                    <span style="color: #94a3b8; font-size: 0.8rem;">Pending upload</span>
+                    <span style="color: #64748b; font-size: 0.8rem;">Pending upload</span>
                   <% end %>
                 </td>
                 <td style="padding: 0.75rem 1rem; color: #64748b; font-size: 0.8rem;">
@@ -668,7 +669,7 @@
   </div>
 
   <!-- Job Detail & Diagnostics Modal -->
-  <div id="job-detail-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;">
+  <dialog id="job-detail-modal" aria-labelledby="modal-title" style="border: 0; padding: 1rem; background: transparent; max-width: 100%; max-height: 100%; overflow: auto;">
     <div style="background: #ffffff; border-radius: 0.75rem; max-width: 780px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2), 0 8px 10px -6px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; overflow: hidden;">
       <!-- Modal Header -->
       <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
@@ -676,13 +677,13 @@
           <h3 id="modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a;">Job Diagnostics &amp; Subprocess Report</h3>
           <span id="modal-status-badge" style="font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; text-transform: uppercase;"></span>
         </div>
-        <button type="button" onclick="closeJobDetailModal()" style="background: none; border: none; font-size: 1.5rem; line-height: 1; color: #64748b; cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 0.25rem;">&times;</button>
+        <button type="button" autofocus aria-label="Close job diagnostics" onclick="closeJobDetailModal()" style="background: none; border: none; font-size: 1.5rem; line-height: 1; color: #64748b; cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 0.25rem;">&times;</button>
       </div>
 
       <!-- Modal Body (Scrollable) -->
       <div id="modal-body" style="padding: 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem;">
         <!-- Loading Spinner -->
-        <div id="modal-loading" style="text-align: center; padding: 2.5rem; color: #64748b;">
+        <div id="modal-loading" role="status" aria-live="polite" style="text-align: center; padding: 2.5rem; color: #64748b;">
           <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔄</div>
           <div>Loading forensic report...</div>
         </div>
@@ -715,7 +716,7 @@
           </div>
 
           <!-- Error Callout & Stack Trace -->
-          <div id="modal-error-box" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.5rem; padding: 1rem;">
+          <div id="modal-error-box" role="alert" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 0.5rem; padding: 1rem;">
             <div style="font-weight: 700; color: #991b1b; font-size: 0.85rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.4rem;">
               <span>⚠️ Error Diagnostic</span>
             </div>
@@ -744,24 +745,24 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Staged Recording Inspection & Promotion Modal -->
-  <div id="staged-detail-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem;">
+  <dialog id="staged-detail-modal" aria-labelledby="staged-modal-title" style="border: 0; padding: 1rem; background: transparent; max-width: 100%; max-height: 100%; overflow: auto;">
     <div style="background: #ffffff; border-radius: 0.75rem; max-width: 680px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2), 0 8px 10px -6px rgba(0,0,0,0.1); border: 1px solid #cbd5e1; overflow: hidden;">
       <!-- Modal Header -->
       <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
         <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a;">Staged Recording Context &amp; Promotion</h3>
+          <h3 id="staged-modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 700; color: #0f172a;">Staged Recording Context &amp; Promotion</h3>
           <span style="background: #dbeafe; color: #1e40af; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;">STAGED AIRLOCK</span>
         </div>
-        <button type="button" onclick="closeStagedDetailModal()" style="background: none; border: none; font-size: 1.5rem; line-height: 1; color: #64748b; cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 0.25rem;">&times;</button>
+        <button type="button" autofocus aria-label="Close staged recording details" onclick="closeStagedDetailModal()" style="background: none; border: none; font-size: 1.5rem; line-height: 1; color: #64748b; cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 0.25rem;">&times;</button>
       </div>
 
       <!-- Modal Body -->
       <div id="staged-modal-body" style="padding: 1.25rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem;">
         <!-- Loading -->
-        <div id="staged-modal-loading" style="text-align: center; padding: 2.5rem; color: #64748b;">
+        <div id="staged-modal-loading" role="status" aria-live="polite" style="text-align: center; padding: 2.5rem; color: #64748b;">
           <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔄</div>
           <div>Reading recording metadata and context...</div>
         </div>
@@ -825,5 +826,5 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 </section>

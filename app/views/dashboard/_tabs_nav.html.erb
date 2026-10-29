@@ -1,32 +1,32 @@
-<nav id="yt-dashboard-nav" style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0;" aria-label="Cockpit Sections">
-  <button type="button" class="yt-tab-btn active" onclick="switchYtTab('queue')" id="tab-btn-queue" style="background: none; border: none; border-bottom: 3px solid #0f766e; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 700; color: #0f766e; cursor: pointer; white-space: nowrap;">
+<nav id="yt-dashboard-nav" class="cockpit-tabs" role="tablist" aria-label="Cockpit Sections" aria-orientation="horizontal" style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0;">
+  <button type="button" role="tab" aria-selected="true" aria-controls="tab-pane-queue" tabindex="0" class="yt-tab-btn active" onclick="switchYtTab('queue')" id="tab-btn-queue" style="background: none; border: none; border-bottom: 3px solid #0f766e; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 700; color: #0f766e; cursor: pointer; white-space: nowrap;">
     🎬 Live Ingress &amp; Funnel
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('teleprompter')" id="tab-btn-teleprompter" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-teleprompter" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('teleprompter')" id="tab-btn-teleprompter" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     📜 Broadcast Teleprompter
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('status')" id="tab-btn-status" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-status" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('status')" id="tab-btn-status" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     📊 Archive &amp; Sync Catalog
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('audit')" id="tab-btn-audit" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-audit" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('audit')" id="tab-btn-audit" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     🎯 Content Quality Audit
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('live')" id="tab-btn-live" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-live" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('live')" id="tab-btn-live" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     🎙️ Livestream &amp; Scheduling
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('workshop')" id="tab-btn-workshop" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-workshop" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('workshop')" id="tab-btn-workshop" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     🛠️ Episode Studio &amp; Workshop
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('analytics')" id="tab-btn-analytics" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-analytics" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('analytics')" id="tab-btn-analytics" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     📈 Analytics &amp; Intelligence
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('map')" id="tab-btn-map" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-map" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('map')" id="tab-btn-map" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     🗺️ Spatial History &amp; Movement
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('bpmn')" id="tab-btn-bpmn" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-bpmn" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('bpmn')" id="tab-btn-bpmn" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     ⚙️ BPMN Workflow &amp; SLO
   </button>
-  <button type="button" class="yt-tab-btn" onclick="switchYtTab('architecture')" id="tab-btn-architecture" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
+  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-architecture" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('architecture')" id="tab-btn-architecture" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
     📐 System Architecture
   </button>
 </nav>
