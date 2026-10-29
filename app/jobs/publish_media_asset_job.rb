@@ -130,11 +130,8 @@ class PublishMediaAssetJob < ApplicationJob
       asset.record_event!("cloud_mirrored_and_released")
 
       # 6. Canonical Site Knowledge System Sync
-      begin
-        SiteSyncService.sync_asset!(asset)
-      rescue StandardError => e
-        Rails.logger.warn("PublishMediaAssetJob: SiteSyncService error: #{e.message}")
-      end
+      sync_result = SiteSyncService.sync_asset!(asset)
+      raise SiteSyncService::SyncError, "Site sync did not confirm completion for asset ##{asset.id}" unless sync_result
 
       asset.update!(status: :processed)
       asset.export_sidecar_yaml!
@@ -146,6 +143,13 @@ class PublishMediaAssetJob < ApplicationJob
   rescue YoutubeClient::QuotaExceededError => e
     YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
     defer_due_to_quota!(asset, "YouTube Data API quota exceeded: #{e.message}")
+  rescue YoutubeClient::UploadSessionExpiredError => e
+    mark_lane_failed!(asset, e, from_status: "publishing", lane: :publish) if asset
+    asset&.record_event!("upload_outcome_ambiguous", from_status: "publishing", to_status: "failed", details: {
+      "upload_session_retained" => asset.youtube_upload_session_url.present?,
+      "resolution_command" => "mp reconcile upload"
+    })
+    Rails.logger.error("PublishMediaAssetJob: Asset #{asset&.id} requires remote upload reconciliation: #{e.message}")
   rescue StagingDeferred => e
     asset.reload
     if asset.publishing? || asset.uploaded? || asset.processed?
@@ -185,36 +189,40 @@ class PublishMediaAssetJob < ApplicationJob
 
   def mirror_and_release(asset, target, working_file = nil)
     archive_base = PipelineConfigService.archive_base
-    return unless Dir.exist?(archive_base)
+    unless archive_base.present? && Dir.exist?(archive_base)
+      raise IOError, "Archive root is unavailable: #{archive_base.presence || '(not configured)'}"
+    end
 
     target_archive_dir = File.join(archive_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
     FileUtils.mkdir_p(target_archive_dir)
 
     source_for_mirror = (working_file.present? && File.exist?(working_file)) ? working_file : asset.file_path
     archive_dest = File.join(target_archive_dir, asset.filename)
+    raise IOError, "Publish source is missing; cannot archive #{asset.filename}" unless source_for_mirror.present? && File.file?(source_for_mirror)
 
-    if source_for_mirror.present? && File.exist?(source_for_mirror)
-      FileUtils.cp(source_for_mirror, archive_dest) unless source_for_mirror == archive_dest
-      if File.exist?(archive_dest) && File.size(archive_dest) == File.size(source_for_mirror)
-        archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
-        asset.export_sidecar_yaml!(archive_sidecar)
+    FileUtils.cp(source_for_mirror, archive_dest) unless source_for_mirror == archive_dest
+    unless File.file?(archive_dest) && File.size(archive_dest) == File.size(source_for_mirror)
+      raise IOError, "Archive verification failed for #{asset.filename}: destination size does not match source"
+    end
 
-        # Move/delete source files
-        if File.exist?(asset.file_path) && asset.file_path != archive_dest
-          FileUtils.rm_f(asset.file_path)
-          FileUtils.rm_f("#{asset.file_path}.state.json")
-          FileUtils.rm_f("#{asset.file_path}.yml")
-        end
+    archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
+    asset.export_sidecar_yaml!(archive_sidecar)
 
-        # Clean cloud enriched/pending file if different
-        if (cloud_base = PipelineConfigService.cloud_base)
-          %w[enriched pending processing].each do |stage|
-            cloud_file = File.join(cloud_base, target.slug, stage, asset.filename)
-            FileUtils.rm_f(cloud_file) if File.exist?(cloud_file)
-          end
-        end
+    original_asset_path = asset.file_path
+    asset.update_column(:file_path, archive_dest)
 
-        asset.update_column(:file_path, archive_dest)
+    # Move/delete source files only after the archive copy is verified.
+    if File.exist?(original_asset_path) && original_asset_path != archive_dest
+      FileUtils.rm_f(original_asset_path)
+      FileUtils.rm_f("#{original_asset_path}.state.json")
+      FileUtils.rm_f("#{original_asset_path}.yml")
+    end
+
+    # Clean cloud enriched/pending file if different.
+    if (cloud_base = PipelineConfigService.cloud_base)
+      %w[enriched pending processing].each do |stage|
+        cloud_file = File.join(cloud_base, target.slug, stage, asset.filename)
+        FileUtils.rm_f(cloud_file) if File.exist?(cloud_file)
       end
     end
   end

@@ -2,7 +2,7 @@
 title: Media Pipeline Workflow Map
 slug: workflow-map
 version: 1.0.0
-last_updated: "2026-10-29T14:00:00-05:00"
+last_updated: "2026-10-29T15:51:00-05:00"
 author: Mike Hall
 classification: internal_platform_documentation
 ---
@@ -20,7 +20,7 @@ The Mermaid diagrams below are the quick review view.
 flowchart LR
   Operator["Operator"] -->|promote, retry, metadata review| Cockpit["Rails cockpit and CLI"]
   Drive["Google Drive My Drive<br/>File Provider on-demand source"] -->|File Provider reads| Hydrate["HydrateMediaAssetJob"]
-  Drive -->|verified archive rename| Archive["processed/YYYY-MM"]
+  Drive -->|verified archive mirror| Archive["processed/YYYY-MM"]
   Cockpit --> Rails["Rails application"]
   Scanner["ScanIntakeQueuesJob"] --> Rails
   Rails --> DB[("PostgreSQL<br/>MediaAsset status and events")]
@@ -72,12 +72,17 @@ flowchart TD
   publishing -->|upload session incomplete| resume["resume same session from offset"]
   resume --> publishing
   publishing -->|upload or post-upload exception| failed
+  publishing -->|session expired, outcome ambiguous| ambiguous["failed: session retained"]
+  ambiguous -->|operator finds existing video| uploaded
+  ambiguous -->|operator confirms no video| enriched
   publishing -->|upload response has video ID| uploaded["uploaded"]
   uploaded --> captions["upload captions if needed"]
   captions --> playlist["check playlist, insert if absent"]
-  playlist --> archive["mirror and release if archive root exists"]
-  archive --> sync["attempt canonical site sync"]
-  sync --> processed["processed"]
+  playlist --> archive["verify and mirror archive master"]
+  archive -->|verified| sync["sync canonical site data"]
+  archive -->|root missing or copy invalid| failed
+  sync -->|success| processed["processed"]
+  sync -->|failure| failed
 ```
 
 The retry command accepts failed or blocked assets without a YouTube video ID.
@@ -141,14 +146,35 @@ participant Archive as Google Drive archive
       Queue->>Rails: PublishMediaAssetJob
       Rails->>NVMe: Stage publish working copy
       Rails->>YT: Query or resume resumable upload session
-      YT-->>Rails: completed video ID, current offset, or expired session
-      Rails->>DB: persist video ID and clear completed session
-      Rails->>YT: captions and playlist operations
-      opt archive root exists
-        Rails->>Archive: copy master and sidecar, verify byte size, release source
+      loop while YouTube acknowledges partial upload
+        YT-->>Rails: current acknowledged byte offset
+        Rails->>YT: send next resumable chunk
       end
-      Rails->>Site: attempt canonical asset and transcript sync
-      Rails->>DB: processed state and lifecycle event
+      alt upload completed
+        YT-->>Rails: completed video ID
+        Rails->>DB: persist video ID and clear completed session
+      else session expired, HTTP 404 or 410
+        YT-->>Rails: expired session, outcome ambiguous
+        Rails->>DB: failed state, retain session and record ambiguity event
+        Operator->>YT: inspect channel uploads in YouTube Studio
+        alt matching video exists
+          Operator->>Cockpit: mp reconcile upload ID --video-id VIDEO_ID
+          Cockpit->>DB: attach ID, clear session, set uploaded
+          Cockpit->>Queue: enqueue post-upload completion only
+        else operator confirms no video exists
+          Operator->>Cockpit: mp reconcile upload ID --confirm-no-video
+          Cockpit->>DB: clear session and return asset to enriched
+          Cockpit->>Queue: enqueue publish dispatch
+        end
+      end
+      Rails->>YT: captions and playlist operations
+      alt archive and site sync succeed
+        Rails->>Archive: require root, copy master and sidecar, verify byte size, release source
+        Rails->>Site: validate manifest and atomically sync asset and transcript
+        Rails->>DB: processed state and lifecycle event
+      else archive or site sync fails
+        Rails->>DB: failed state, retain video ID and retryable source
+      end
     end
   else temporary File Provider error
     Rails->>DB: keep hydrating state and record defer event
@@ -167,6 +193,7 @@ participant Archive as Google Drive archive
 | Enrich and gate weak titles | `EnrichMediaAssetJob`, `MediaEnrichmentSteps`, `VideoTitleCurationService` | `enriched` or `blocked` with title review reason |
 | Select one quota-safe publication | `PublishDispatchJob`, `YoutubeQuotaService` | Enqueue one eligible `enriched` asset |
 | Upload and complete publication | `PublishMediaAssetJob`, `YoutubeClient` | Session URL, video ID, captions, playlist, archive, `processed` |
+| Reconcile an expired upload outcome | `YoutubeUploadReconciliationService`, `mp reconcile upload` | Operator links an existing video for completion or confirms absence before dispatching a new upload |
 | Reconcile linked video and playlist state | `VideoReconciliationService`, `bin/mp reconcile videos` | Read-only report; YouTube reads are grouped in batches |
 | Surface state | `PipelineStatusService`, dashboard, API, SwiftBar | Read from persisted statuses and events |
 
@@ -188,16 +215,20 @@ participant Archive as Google Drive archive
 - Quota deferral returns the asset to `enriched`. Other publish exceptions
   enter `failed`; if a video ID was already saved, retry must continue
   publication reconciliation rather than upload another video.
-- Current code marks the asset `processed` after attempting site sync even
-  when `SiteSyncService` raises. Archive copying is skipped if the configured
-  archive root is absent, and the caller still continues. These are visible
-  implementation limitations, so `processed` currently does not prove both
-  downstream mirrors succeeded.
-- `YoutubeClient#upload_video` starts a new upload session when the existing
-  session probe reports expired (HTTP 404/410). The current code does not first
-  reconcile YouTube by identity/title; this remains an ambiguous-outcome
-  duplicate risk and is called out for follow-up rather than presented as a
-  proven no-duplicate guarantee.
+- Site sync now requires an available site root and valid `video_assets.yml`.
+  Transcript and manifest writes are atomic, and sync errors fail publication
+  while retaining the YouTube video ID for a publish-only retry.
+- Archive root, source, and copied byte size are required before the job
+  releases the source or reaches `processed`. If archive verification fails,
+  the asset remains retryable with its YouTube video ID.
+- If a saved YouTube upload session returns 404/410, the client retains the
+  session URL and fails closed with an ambiguous-outcome error. It does not
+  create a new session. Run `mp reconcile upload <ID> --video-id <VIDEO_ID>`
+  after finding the upload, or `mp reconcile upload <ID> --confirm-no-video`
+  only after confirming no video exists. The second form queues a future upload.
+  Reconciliation only accepts assets with the persisted
+  `upload_outcome_ambiguous` event; existing video IDs already assigned locally
+  are rejected.
 
 ## Failure paths and safety rules
 

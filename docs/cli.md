@@ -2,7 +2,7 @@
 title: Media Pipeline CLI Reference (mp-*)
 slug: cli-reference
 version: 1.0.0
-last_updated: "2026-10-29T10:30:00-05:00"
+last_updated: "2026-10-29T15:51:00-05:00"
 namespace: "mp-*"
 subcommands:
   - mp-status
@@ -36,6 +36,8 @@ mp status --check
 mp status --stale-after 300
 mp reconcile videos
 mp reconcile videos --youtube
+mp reconcile upload <ID> --video-id <YOUTUBE_ID>
+mp reconcile upload <ID> --confirm-no-video
 mp recover source 290 --verify
 mp titles review --target ramblin-amblin
 mp scan
@@ -58,10 +60,12 @@ Displays queue counts, quota cooldown state, and recent activity.
 
 ### 2. `mp-reconcile`
 
-Runs a read-only reconciliation report for local video records.
+Provides read-only video comparison and explicit recovery for ambiguous uploads.
 
 - `mp reconcile videos`: Finds duplicate local YouTube IDs, same-title candidates with distinct IDs, and non-YouTube legacy identifiers without API access.
 - `mp reconcile videos --youtube`: Also checks linked video metadata and configured active/vault playlists, accounting for private retired assets in ephemerality-enabled series. This performs YouTube API reads and consumes quota, but changes no local or remote records.
+- `mp reconcile upload <ID> --video-id <YOUTUBE_ID>`: After verifying the matching upload in YouTube Studio, associates its ID with a failed ambiguous upload and queues captions, playlist, archive, and site completion. It makes no YouTube API call and never uploads another video.
+- `mp reconcile upload <ID> --confirm-no-video`: After confirming in YouTube Studio that no upload exists, clears the expired session and queues publish dispatch. The worker may create a new upload. This command makes no YouTube API call.
 - `--json`: Outputs the report as JSON for scripting.
 
 ### 3. `mp-recover`

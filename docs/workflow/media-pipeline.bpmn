@@ -4,7 +4,7 @@
                   id="MediaPipelineDefinitions"
                   targetNamespace="https://media-pipeline.localhost/workflow">
   <bpmn:process id="MediaAssetLifecycle" name="Media asset lifecycle" isExecutable="false">
-    <bpmn:documentation>As-is reference model for the Rails implementation. See docs/workflow-map.md for persistence caveats, code locations, and known duplicate risk.</bpmn:documentation>
+    <bpmn:documentation>As-is reference model for the Rails implementation. See docs/workflow-map.md for persistence rules, explicit upload reconciliation, and code locations.</bpmn:documentation>
     <bpmn:startEvent id="AssetReady" name="Asset discovered or explicitly promoted" />
     <bpmn:task id="RegisterAndHydrate" name="Persist hydrating state and enqueue hydration" />
     <bpmn:task id="MaterializeSource" name="Copy Drive source to local staging" />
@@ -25,11 +25,18 @@
     <bpmn:task id="ClaimPublish" name="Stage media and persist publishing state" />
     <bpmn:task id="UploadVideo" name="Resume or upload YouTube video" />
     <bpmn:exclusiveGateway id="UploadOutcome" name="Upload outcome?" />
-    <bpmn:task id="StartReplacementSession" name="Start a new session after expired response (duplicate risk)" />
+    <bpmn:task id="MarkUploadAmbiguous" name="Fail closed and retain session for operator reconciliation" />
+    <bpmn:userTask id="ReviewYouTubeStudio" name="Operator checks channel uploads in YouTube Studio" />
+    <bpmn:exclusiveGateway id="RemoteVideoFound" name="Matching video found?" />
+    <bpmn:task id="AttachExistingVideo" name="Link existing video ID and queue completion" />
+    <bpmn:task id="ConfirmNoRemoteVideo" name="Clear session after explicit no-video confirmation" />
     <bpmn:task id="UploadCaptions" name="Upload captions when absent" />
     <bpmn:task id="ReconcilePlaylist" name="Check playlist membership, insert if absent" />
-    <bpmn:task id="ArchiveMaster" name="Mirror master when archive root is available" />
+    <bpmn:task id="ArchiveMaster" name="Require archive root and verify copied master" />
+    <bpmn:exclusiveGateway id="ArchiveVerified" name="Archive verified?" />
     <bpmn:task id="SyncSite" name="Attempt canonical site metadata sync" />
+    <bpmn:exclusiveGateway id="SiteSyncSucceeded" name="Site sync succeeded?" />
+    <bpmn:endEvent id="PublishRecovery" name="Failed, retain video ID for publish-only recovery" />
     <bpmn:task id="PersistProcessed" name="Persist processed state and lifecycle event" />
     <bpmn:endEvent id="LifecycleComplete" name="Processed" />
 
@@ -56,12 +63,21 @@
     <bpmn:sequenceFlow id="Flow20" sourceRef="UploadVideo" targetRef="UploadOutcome" />
     <bpmn:sequenceFlow id="Flow21" sourceRef="UploadOutcome" targetRef="UploadCaptions" name="complete response, video ID persisted" />
     <bpmn:sequenceFlow id="Flow22" sourceRef="UploadOutcome" targetRef="UploadVideo" name="incomplete, continue same session" />
-    <bpmn:sequenceFlow id="Flow23" sourceRef="UploadOutcome" targetRef="StartReplacementSession" name="session reports expired" />
-    <bpmn:sequenceFlow id="Flow23b" sourceRef="StartReplacementSession" targetRef="UploadVideo" />
+    <bpmn:sequenceFlow id="Flow23" sourceRef="UploadOutcome" targetRef="MarkUploadAmbiguous" name="session reports expired" />
+    <bpmn:sequenceFlow id="Flow23b" sourceRef="MarkUploadAmbiguous" targetRef="ReviewYouTubeStudio" />
+    <bpmn:sequenceFlow id="Flow23c" sourceRef="ReviewYouTubeStudio" targetRef="RemoteVideoFound" />
+    <bpmn:sequenceFlow id="Flow23d" sourceRef="RemoteVideoFound" targetRef="AttachExistingVideo" name="yes" />
+    <bpmn:sequenceFlow id="Flow23e" sourceRef="RemoteVideoFound" targetRef="ConfirmNoRemoteVideo" name="no, operator confirms" />
+    <bpmn:sequenceFlow id="Flow23f" sourceRef="AttachExistingVideo" targetRef="UploadCaptions" />
+    <bpmn:sequenceFlow id="Flow23g" sourceRef="ConfirmNoRemoteVideo" targetRef="DispatchPublish" />
     <bpmn:sequenceFlow id="Flow24" sourceRef="UploadCaptions" targetRef="ReconcilePlaylist" />
     <bpmn:sequenceFlow id="Flow25" sourceRef="ReconcilePlaylist" targetRef="ArchiveMaster" />
-    <bpmn:sequenceFlow id="Flow26" sourceRef="ArchiveMaster" targetRef="SyncSite" />
-    <bpmn:sequenceFlow id="Flow27" sourceRef="SyncSite" targetRef="PersistProcessed" />
+    <bpmn:sequenceFlow id="Flow26" sourceRef="ArchiveMaster" targetRef="ArchiveVerified" />
+    <bpmn:sequenceFlow id="Flow26a" sourceRef="ArchiveVerified" targetRef="SyncSite" name="copy verified" />
+    <bpmn:sequenceFlow id="Flow26b" sourceRef="ArchiveVerified" targetRef="PublishRecovery" name="archive unavailable or invalid" />
+    <bpmn:sequenceFlow id="Flow27" sourceRef="SyncSite" targetRef="SiteSyncSucceeded" />
+    <bpmn:sequenceFlow id="Flow27a" sourceRef="SiteSyncSucceeded" targetRef="PersistProcessed" name="success" />
+    <bpmn:sequenceFlow id="Flow27b" sourceRef="SiteSyncSucceeded" targetRef="PublishRecovery" name="failure" />
     <bpmn:sequenceFlow id="Flow28" sourceRef="PersistProcessed" targetRef="LifecycleComplete" />
   </bpmn:process>
 </bpmn:definitions>

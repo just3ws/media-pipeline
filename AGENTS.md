@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-10-28
+     CURRENT FOCUS - last updated 2026-10-29
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,13 @@
      handoff, never here.
 
        In flight:
+       - PUBLICATION FINALIZATION AND AMBIGUOUS UPLOAD RECOVERY (2026-10-29):
+         Hardened the finalization gates and added an operator path for ambiguous YouTube upload sessions:
+         - Site synchronization requires an available site root and valid video_assets.yml; transcript and manifest writes are atomic and serialized.
+         - Publication remains failed and retryable if archive verification or site sync fails. Processed now follows both required steps.
+         - Expired resumable sessions retain their URL and fail closed. `bin/mp reconcile upload` lets an operator attach an existing video or explicitly confirm no video before another upload is dispatched.
+         - This is a software and tooling change only; no real asset, YouTube video, or publication was modified.
+
        - APPLICATION-OWNED SWIFTBAR HEALTH (2026-10-28):
          Renamed the pipeline plugin to `bin/just3ws-media-pipeline-swiftbar` and aligned its menu with the site integration:
          - The pipeline plugin owns queue, quota, publishing, and lifecycle controls; it also reports just3ws site-context availability.
@@ -215,6 +222,8 @@ bin/mp youtube --tail           # Stream live YouTube API requests in real time
 # Cross-reference an external directory or re-uploaded video
 bin/mp inventory check /path/to/folder
 bin/mp inventory retry <FILE_OR_ID>
+bin/mp reconcile upload <ID> --video-id <VIDEO_ID> # attach an operator-verified upload without re-uploading
+bin/mp reconcile upload <ID> --confirm-no-video # clear an expired session only after checking YouTube Studio
 
 # Real-time daemon and process inspection
 bin/mp service status

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "tempfile"
 require "yaml"
 
 # Bridges published media assets back into just3ws.github.io's canonical knowledge system:
@@ -8,22 +9,58 @@ require "yaml"
 # 2. Appends newly published videos to _data/video_assets.yml
 class SiteSyncService
   SITE_ROOT = PipelineConfigService.site_root
+  class SyncError < StandardError; end
 
   class << self
     def sync_asset!(asset)
-      return unless Dir.exist?(SITE_ROOT) && asset.video_id.present?
+      return false unless asset.video_id.present?
 
-      target = asset.media_target
-      slug = generate_slug(target.slug, asset.title)
+      raise SyncError, "Site root is unavailable: #{SITE_ROOT}" unless Dir.exist?(SITE_ROOT)
 
-      # 1. Save transcript dossier if transcript is present
-      save_transcript_dossier(slug, asset, target) if asset.transcript_text.present?
+      with_sync_lock do
+        video_assets_path = File.join(SITE_ROOT, "_data", "video_assets.yml")
+        raw = load_video_manifest!(video_assets_path)
 
-      # 2. Register in _data/video_assets.yml
-      register_in_video_assets(slug, asset, target)
+        target = asset.media_target
+        slug = generate_slug(target.slug, asset.title)
+
+        # 1. Save transcript dossier if transcript is present
+        save_transcript_dossier(slug, asset, target) if asset.transcript_text.present?
+
+        # 2. Register in _data/video_assets.yml
+        register_in_video_assets(slug, asset, target, video_assets_path, raw)
+      end
+      true
+    rescue SyncError
+      raise
+    rescue StandardError => e
+      raise SyncError, "Site sync failed for asset ##{asset.id}: #{e.message}"
     end
 
     private
+
+    def with_sync_lock
+      lock_path = Rails.root.join("tmp/site_sync.lock")
+      FileUtils.mkdir_p(lock_path.dirname)
+      File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
+        lock.flock(File::LOCK_EX)
+        yield
+      ensure
+        lock&.flock(File::LOCK_UN)
+      end
+    end
+
+    def load_video_manifest!(path)
+      raise SyncError, "Site video_assets.yml manifest is missing: #{path}" unless File.file?(path)
+
+      raw = YAML.safe_load(File.read(path), permitted_classes: [Date, Time], aliases: true)
+      valid_hash = raw.is_a?(Hash) && raw["items"].is_a?(Array)
+      raise SyncError, "Site video_assets.yml manifest has an unsupported structure: #{path}" unless valid_hash || raw.is_a?(Array)
+
+      raw
+    rescue Psych::Exception, SystemCallError => e
+      raise SyncError, "Site video_assets.yml manifest is invalid: #{e.message}"
+    end
 
     def generate_slug(target_slug, title)
       clean = title.to_s.downcase.gsub(/[^a-z0-9\s-]/, "").gsub(/\s+/, "-").strip
@@ -58,21 +95,15 @@ class SiteSyncService
         "turns" => turns
       }
 
-      File.write(transcript_file, YAML.dump(payload))
+      atomic_write(transcript_file, YAML.dump(payload))
       Rails.logger.info("[SiteSyncService] Saved transcript dossier to _data/transcripts/#{slug}.yml")
     end
 
-    def register_in_video_assets(slug, asset, target)
-      video_assets_path = File.join(SITE_ROOT, "_data", "video_assets.yml")
-      return unless File.exist?(video_assets_path)
-
-      raw = YAML.safe_load(File.read(video_assets_path), permitted_classes: [Date, Time], aliases: true) rescue nil
+    def register_in_video_assets(slug, asset, target, video_assets_path, raw)
       items = if raw.is_a?(Hash) && raw["items"].is_a?(Array)
                 raw["items"]
       elsif raw.is_a?(Array)
                 raw
-      else
-                []
       end
 
       clean_title = asset.title.to_s.gsub("\u2014", ": ")
@@ -128,7 +159,20 @@ class SiteSyncService
       end
 
       output_data = raw.is_a?(Hash) ? raw.merge("items" => items) : items
-      File.write(video_assets_path, YAML.dump(output_data))
+      atomic_write(video_assets_path, YAML.dump(output_data))
+    end
+
+    def atomic_write(path, content)
+      directory = File.dirname(path)
+      FileUtils.mkdir_p(directory)
+      Tempfile.create([".#{File.basename(path)}-", ".tmp"], directory) do |file|
+        mode = File.exist?(path) ? File.stat(path).mode & 0o777 : 0o644
+        file.chmod(mode)
+        file.write(content)
+        file.flush
+        file.fsync
+        File.rename(file.path, path)
+      end
     end
   end
 end

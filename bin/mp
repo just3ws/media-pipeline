@@ -18,7 +18,7 @@ Commands:
   status       Display real-time queue metrics, worker status, and quota
   assets       Query, inspect, and export media assets in TSV or JSON format
   inventory    Audit catalog manifest, check source videos, and retry corrupt files
-  reconcile    Compare local video records with YouTube and configured playlists (read-only)
+  reconcile    Compare records or resolve an ambiguous upload outcome
   recover      Inspect cloud-backed source hydration and media integrity (read-only)
   titles       Curate, review, and reconcile YouTube titles from transcripts
   scan         Trigger an immediate scan of Maildir ingress queues

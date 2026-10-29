@@ -7,9 +7,46 @@ require "json"
 subcommand = ARGV.shift
 options = { youtube: false, json: false }
 
+if subcommand == "upload"
+  upload_options = {}
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp reconcile upload <ASSET_ID_OR_FILENAME> (--video-id ID | --confirm-no-video)"
+    opts.separator "Resolve an expired upload session after checking the channel in YouTube Studio."
+    opts.separator "This command makes no YouTube API calls. --confirm-no-video permits a future new upload."
+    opts.on("--video-id ID", "Attach a verified existing video and queue captions, playlist, archive, and site sync") { |value| upload_options[:video_id] = value }
+    opts.on("--confirm-no-video", "Assert no remote upload exists, clear the old session, and queue publish") { upload_options[:confirm_no_video] = true }
+    opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+  end
+  parser.parse!(ARGV)
+  identifier = ARGV.shift
+  if identifier.blank? || ARGV.any? || (upload_options.key?(:video_id) == upload_options.key?(:confirm_no_video))
+    warn parser.to_s
+    exit 2
+  end
+
+  require_relative "../config/environment"
+  require_relative "../app/services/youtube_upload_reconciliation_service"
+
+  begin
+    service = YoutubeUploadReconciliationService.new
+    if upload_options[:video_id]
+      asset = service.attach_existing_video!(identifier, video_id: upload_options[:video_id])
+      puts "Asset ##{asset.id} linked to the operator-verified video and queued for publication completion. No new video upload will be started."
+    else
+      asset = service.confirm_no_video_and_retry!(identifier)
+      puts "Asset ##{asset.id} upload session cleared and publish dispatch queued. The worker may create a new upload."
+    end
+  rescue StandardError => e
+    warn "Upload reconciliation failed: #{e.message}"
+    exit 1
+  end
+  exit 0
+end
+
 unless subcommand == "videos"
   warn "Usage: mp reconcile videos [--youtube] [--json]"
-  warn "Run 'mp reconcile videos --help' for details."
+  warn "       mp reconcile upload <ASSET_ID_OR_FILENAME> (--video-id ID | --confirm-no-video)"
+  warn "Run 'mp reconcile --help' for details."
   exit(subcommand == "help" || subcommand == "--help" ? 0 : 1)
 end
 

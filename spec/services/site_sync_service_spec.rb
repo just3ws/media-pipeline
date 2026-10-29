@@ -41,7 +41,7 @@ RSpec.describe SiteSyncService do
   end
 
   it "syncs transcript file and updates video_assets.yml" do
-    described_class.sync_asset!(asset)
+    expect(described_class.sync_asset!(asset)).to be(true)
 
     slug = "ramblin-amblin-2026-10-22-test-spoken-hook"
     transcript_file = File.join(transcripts_dir, "#{slug}.yml")
@@ -64,5 +64,29 @@ RSpec.describe SiteSyncService do
     updated_data = YAML.safe_load_file(video_assets_path)
     updated_entry = updated_data["items"].find { |a| a["id"] == slug }
     expect(updated_entry["evergreen"]).to be(true)
+  end
+
+  it "fails when the site root is unavailable instead of reporting a silent sync" do
+    stub_const("SiteSyncService::SITE_ROOT", File.join(tmp_dir, "missing-site"))
+
+    expect { described_class.sync_asset!(asset) }
+      .to raise_error(described_class::SyncError, /site root is unavailable/i)
+  end
+
+  it "fails before writing a transcript when the site manifest is missing" do
+    FileUtils.rm_f(video_assets_path)
+
+    expect { described_class.sync_asset!(asset) }
+      .to raise_error(described_class::SyncError, /video_assets.yml.*missing/i)
+    expect(Dir.glob(File.join(transcripts_dir, "*.yml"))).to be_empty
+  end
+
+  it "preserves an invalid site manifest and reports the sync failure" do
+    File.write(video_assets_path, "items: [unterminated\n")
+
+    expect { described_class.sync_asset!(asset) }
+      .to raise_error(described_class::SyncError, /manifest.*invalid/i)
+    expect(File.read(video_assets_path)).to eq("items: [unterminated\n")
+    expect(Dir.glob(File.join(transcripts_dir, "*.yml"))).to be_empty
   end
 end

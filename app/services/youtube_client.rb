@@ -13,6 +13,7 @@ class YoutubeClient
   API_READ_TIMEOUT_SECONDS = 30
   API_WRITE_TIMEOUT_SECONDS = 30
   class QuotaExceededError < StandardError; end
+  class UploadSessionExpiredError < StandardError; end
 
   API_BASE = PipelineConfigService.youtube_api_base
   CREDENTIAL_PATHS = PipelineConfigService.credentials_paths.freeze
@@ -343,8 +344,8 @@ class YoutubeClient
       YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_upload"] || 1600, operation: "upload_video")
       return JSON.parse(status.body)
     elsif status == :expired
-      yield nil if block_given?
-      return upload_video(file_path, payload, content_type: content_type) { |url| yield(url) if block_given? }
+      raise UploadSessionExpiredError,
+            "YouTube resumable upload session expired; outcome is ambiguous. Use 'mp reconcile upload' after checking YouTube Studio before starting another upload."
     end
     offset = status
 

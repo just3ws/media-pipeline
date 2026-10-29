@@ -18,9 +18,18 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     file
   end
 
+  let(:tmp_dir) { Dir.mktmpdir("publish_job_test") }
+  let(:asset_source_path) do
+    path = File.join(tmp_dir, "target", "processing", File.basename(temp_video.path))
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, "simulated source media")
+    path
+  end
+
   after do
     temp_video.close
     temp_video.unlink
+    FileUtils.rm_rf(tmp_dir)
   end
 
   describe "#perform" do
@@ -28,7 +37,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       asset = MediaAsset.create!(
         media_target: target,
         filename: File.basename(temp_video.path),
-        file_path: temp_video.path,
+        file_path: asset_source_path,
         status: :enriched,
         title: "Test Enriched Asset"
       )
@@ -47,7 +56,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       asset = MediaAsset.create!(
         media_target: target,
         filename: File.basename(temp_video.path),
-        file_path: temp_video.path,
+        file_path: asset_source_path,
         status: :blocked,
         title: "Title review required"
       )
@@ -62,7 +71,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       asset = MediaAsset.create!(
         media_target: target,
         filename: File.basename(temp_video.path),
-        file_path: temp_video.path,
+        file_path: asset_source_path,
         status: :enriched,
         title: "Ready For YouTube",
         transcript_text: "Transcript",
@@ -80,7 +89,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(client_double).to receive(:upload_caption)
       allow(client_double).to receive(:playlist_contains_video?).and_return(false)
       allow(client_double).to receive(:add_playlist_item)
-      allow(SiteSyncService).to receive(:sync_asset!)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
 
       job.perform(asset.id)
 
@@ -94,7 +103,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       asset = MediaAsset.create!(
         media_target: target,
         filename: File.basename(temp_video.path),
-        file_path: temp_video.path,
+        file_path: asset_source_path,
         status: :enriched,
         title: "Ready For YouTube",
         transcript_text: "Transcript",
@@ -116,7 +125,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
 
         { "id" => "playlist_item_123" }
       end
-      allow(SiteSyncService).to receive(:sync_asset!)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
 
       expect { job.perform(asset.id) }.to raise_error("playlist unavailable")
 
@@ -134,11 +143,105 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(client).to have_received(:add_playlist_item).twice
     end
 
+    it "keeps a published asset failed and retryable when site sync fails" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        video_id: "yt_existing_789",
+        title: "Ready For YouTube"
+      )
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:mirror_and_release)
+      allow(job).to receive(:release_working_file)
+      allow(asset).to receive(:transition_queue_dir!).and_return(temp_video.path)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:playlist_contains_video?).and_return(true)
+      sync_attempts = 0
+      allow(SiteSyncService).to receive(:sync_asset!) do
+        sync_attempts += 1
+        raise SiteSyncService::SyncError, "site unavailable" if sync_attempts == 1
+
+        true
+      end
+      expect(client).not_to receive(:upload_video)
+
+      expect { job.perform(asset.id) }.to raise_error(SiteSyncService::SyncError, "site unavailable")
+
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.video_id).to eq("yt_existing_789")
+      expect(asset.media_asset_events.where(event_type: "failed", to_status: "failed")).to exist
+
+      job.perform(asset.id)
+
+      expect(asset.reload.status).to eq("processed")
+      expect(sync_attempts).to eq(2)
+    end
+
+    it "keeps a published asset failed when the archive root is unavailable" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        video_id: "yt_existing_789",
+        title: "Ready For YouTube"
+      )
+      missing_root = File.join(Dir.tmpdir, "missing-media-pipeline-archive-#{SecureRandom.hex(6)}")
+      allow(PipelineConfigService).to receive(:archive_base).and_return(missing_root)
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:release_working_file)
+      allow(asset).to receive(:transition_queue_dir!).and_return(temp_video.path)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:playlist_contains_video?).and_return(true)
+      expect(SiteSyncService).not_to receive(:sync_asset!)
+
+      expect { job.perform(asset.id) }.to raise_error(/archive root is unavailable/i)
+
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.video_id).to eq("yt_existing_789")
+      expect(asset.media_asset_events.where(event_type: "cloud_mirrored_and_released")).not_to exist
+      expect(File).to exist(asset.file_path)
+    end
+
+    it "does not clear an expired upload session or start a replacement upload" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        file_size_bytes: File.size(asset_source_path),
+        status: :enriched,
+        title: "Ready For YouTube",
+        youtube_upload_session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=expired"
+      )
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:release_working_file)
+      allow(asset).to receive(:transition_queue_dir!).and_return(temp_video.path)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:upload_video).and_raise(YoutubeClient::UploadSessionExpiredError, "upload outcome is ambiguous")
+
+      expect { job.perform(asset.id) }.not_to raise_error
+
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.video_id).to be_nil
+      expect(asset.youtube_upload_session_url).to be_present
+      expect(asset.error_message).to include("upload outcome is ambiguous")
+      expect(client).to have_received(:upload_video).once
+      expect(asset.media_asset_events.where(event_type: "upload_outcome_ambiguous")).to exist
+    end
+
     it "marks a playlist item present after an ambiguous prior insert without inserting again" do
       asset = MediaAsset.create!(
         media_target: target,
         filename: File.basename(temp_video.path),
-        file_path: temp_video.path,
+        file_path: asset_source_path,
         status: :enriched,
         video_id: "yt_existing_789",
         title: "Already Uploaded"
@@ -151,7 +254,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(YoutubeClient).to receive(:new).and_return(client)
       allow(client).to receive(:playlist_contains_video?).with("PLTest123", "yt_existing_789").and_return(true)
       allow(client).to receive(:add_playlist_item)
-      allow(SiteSyncService).to receive(:sync_asset!)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
 
       job.perform(asset.id)
 

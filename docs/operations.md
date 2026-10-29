@@ -2,7 +2,7 @@
 title: Media Pipeline Operations & Runbooks
 slug: operations
 version: 1.0.0
-last_updated: "2026-10-29T10:30:00-05:00"
+last_updated: "2026-10-29T15:51:00-05:00"
 services:
   launchd_label: com.just3ws.media-pipeline
   nginx_vhost: /opt/homebrew/etc/nginx/servers/media-pipeline.conf
@@ -39,6 +39,18 @@ mp reconcile videos --youtube
 ```
 
 This performs YouTube API reads and consumes quota. The command is report-only: it does not update metadata, change privacy, upload videos, or modify playlist membership. Same-title groups are candidates for review, not proof of duplicate content.
+
+If a saved resumable upload session expires, the publish job fails closed and retains the session URL. Do not use `mp inventory retry` for this case. First inspect YouTube Studio's channel uploads to determine whether the video exists. Then resolve exactly one asset:
+
+```bash
+# Existing video found: attach it and continue without starting another upload.
+mp reconcile upload <ID> --video-id <YOUTUBE_VIDEO_ID>
+
+# No video found after checking YouTube Studio: allow a future upload attempt.
+mp reconcile upload <ID> --confirm-no-video
+```
+
+The command itself makes no YouTube API call. The first form queues only post-upload completion. The second form clears the saved session and queues publication, which can upload a new video. The explicit confirmation is the duplicate-prevention gate.
 
 For a streamed Google Drive source, `mp recover source <ID> --verify` reports provider state and integrity without downloading it. An `online_only` result is normal for an on-demand Drive source. For a failed or blocked asset, `mp inventory retry <ID>` queues the hydration lane, which copies the source to local staging, checks size and container integrity, and resumes processing. Use Finder's **Available offline** only as a fallback when on-demand reads keep deferring. Active, uploaded, and processed assets must not be requeued.
 

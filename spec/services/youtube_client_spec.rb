@@ -173,5 +173,37 @@ RSpec.describe YoutubeClient do
     ensure
       file&.close!
     end
+
+    it "does not start a new upload when a resumable session has expired" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      file = Tempfile.new(["expired-resumable", ".mp4"])
+      file.write("video bytes")
+      file.flush
+      session_url = "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=expired"
+      http = instance_double(Net::HTTP)
+      allow(http).to receive(:use_ssl=)
+      allow(http).to receive(:open_timeout=)
+      allow(http).to receive(:write_timeout=)
+      allow(http).to receive(:read_timeout=)
+      allow(Net::HTTP).to receive(:new).and_return(http)
+      allow(client).to receive(:resumable_upload_offset).and_return(:expired)
+
+      expect(http).not_to receive(:request)
+      expect(client).to receive(:upload_video).once.with(
+        file.path,
+        { "snippet" => { "title" => "Test" }, "status" => {} },
+        session_url: session_url
+      ).and_call_original
+
+      expect {
+        client.upload_video(
+          file.path,
+          { "snippet" => { "title" => "Test" }, "status" => {} },
+          session_url: session_url
+        ) { |new_session_url| raise "unexpected session update: #{new_session_url.inspect}" }
+      }.to raise_error(described_class::UploadSessionExpiredError, /outcome is ambiguous/i)
+    ensure
+      file&.close!
+    end
   end
 end
