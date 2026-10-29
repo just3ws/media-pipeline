@@ -129,6 +129,8 @@ RSpec.describe YoutubeClient do
       response.instance_variable_set(:@body, { id: "recovered_video_id" }.to_json)
       http = instance_double(Net::HTTP)
       allow(http).to receive(:use_ssl=)
+      allow(http).to receive(:open_timeout=)
+      allow(http).to receive(:write_timeout=)
       allow(http).to receive(:read_timeout=)
       allow(Net::HTTP).to receive(:new).and_return(http)
       allow(http).to receive(:request) do |request|

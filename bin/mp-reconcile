@@ -1,0 +1,79 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+
+subcommand = ARGV.shift
+options = { youtube: false, json: false }
+
+unless subcommand == "videos"
+  warn "Usage: mp reconcile videos [--youtube] [--json]"
+  warn "Run 'mp reconcile videos --help' for details."
+  exit(subcommand == "help" || subcommand == "--help" ? 0 : 1)
+end
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp reconcile videos [options]"
+  opts.separator "Compare local video records and, optionally, YouTube metadata and playlists."
+  opts.separator "The report is read-only. It does not change local records or remote videos."
+  opts.on("--youtube", "Read YouTube videos and configured playlists (consumes API quota)") { options[:youtube] = true }
+  opts.on("--json", "Output machine-readable JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+parser.parse!(ARGV)
+
+require_relative "../config/environment"
+
+report = VideoReconciliationService.new.call(include_youtube: options[:youtube])
+
+if options[:json]
+  puts JSON.pretty_generate(report)
+  exit 0
+end
+
+local = report.fetch(:local)
+puts "VIDEO RECONCILIATION (READ ONLY)"
+puts "Local assets: #{local[:asset_count]} total, #{local[:linked_asset_count]} linked to YouTube"
+puts "Duplicate local video IDs: #{local[:duplicate_video_ids].size}"
+puts "Same-title candidates: #{local[:title_collision_candidates].size} groups (distinct IDs; title match alone is not proof of duplicate content)"
+puts "Non-YouTube ID records: #{local[:non_youtube_id_records].size}"
+
+local[:duplicate_video_ids].each do |entry|
+  puts "  Duplicate ID #{entry[:video_id]} on assets #{entry[:asset_ids].join(', ')}"
+end
+local[:title_collision_candidates].each do |group|
+  ids = group[:assets].map { |asset| "##{asset[:id]} #{asset[:video_id]}" }.join(", ")
+  puts "  Same title #{group[:assets].first[:title].inspect}: #{ids}"
+end
+local[:non_youtube_id_records].each do |entry|
+  puts "  Legacy ID on asset ##{entry[:id]}: #{entry[:video_id]}"
+end
+
+if (youtube = report[:youtube])
+  puts "YouTube videos: #{youtube[:found]}/#{youtube[:checked]} found, #{youtube[:missing].size} missing, #{youtube[:errors].size} read errors"
+  puts "Metadata drift: #{youtube[:metadata_drift].size} assets"
+  puts "Likely duplicate upload candidates: #{youtube[:likely_duplicate_upload_candidates].size} groups (same title and duration, uploaded within five minutes; review before changing visibility)"
+  youtube[:likely_duplicate_upload_candidates].each do |group|
+    puts "  #{group[:title].inspect} (#{group[:duration]}):"
+    group[:uploads].each do |video|
+      puts "    #{video[:video_id]} #{video[:published_at]} privacy=#{video[:privacy]} views=#{video[:views]} local_assets=#{video[:asset_ids].join(',')}"
+    end
+  end
+  youtube[:playlist_checks].each do |check|
+    puts "Playlist #{check[:target]} #{check[:role]}: #{check[:remote_item_count]} items, #{check[:duplicate_references].size} duplicate references, #{check[:locally_assigned_missing_remotely].size} assigned missing, #{check[:local_assets_with_other_primary_playlist].size} local assets also present under another primary playlist, #{check[:remotely_unlinked_locally].size} remote unlinked"
+    check[:duplicate_references].each do |entry|
+      puts "  Duplicate playlist references for #{entry[:video_id]}: #{entry[:playlist_item_ids].join(', ')}"
+    end
+    check[:local_assets_with_other_primary_playlist].each do |entry|
+      puts "  Local asset ##{entry[:asset_id]} (#{entry[:target]}) also appears here; primary playlist is #{entry[:assigned_playlist_id]}"
+    end
+  end
+  youtube[:missing].each { |entry| puts "  YouTube ID not found: #{entry[:video_id]} (assets #{entry[:asset_ids].join(', ')})" }
+  youtube[:errors].each { |entry| puts "  Read error for #{entry[:video_id] || entry[:playlist_id]}: #{entry[:message]}" }
+end
+
+puts "No local or YouTube records were changed."

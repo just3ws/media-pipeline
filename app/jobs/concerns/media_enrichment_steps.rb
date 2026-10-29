@@ -84,24 +84,32 @@ module MediaEnrichmentSteps
   def resolve_metadata(asset, target, sidecar, transcript)
     sidecar = sidecar.with_indifferent_access rescue (sidecar || {})
     transcript ||= {}
-    recorded_at = asset.recorded_at || VideoMetadataExtractor.new(asset.file_path).send(:parse_time, nil) || Time.now
-    date_str = recorded_at.strftime("%Y-%m-%d")
+    recorded_at = asset.recorded_at || VideoMetadataExtractor.new(asset.file_path).send(:parse_time, nil) || asset.created_at || Time.current
     date_human = recorded_at.strftime("%B %-d, %Y")
 
-    # 1. Title Resolution
-    # DB pre-flight override > Sidecar override > Speech hook > Date fallback. Never raw VID_...
-    raw_title = if asset.title.present? && !asset.title.start_with?("VID_")
-                  asset.title
-    elsif sidecar[:title].present?
-                  sidecar[:title]
-    elsif transcript[:text].present?
-                  hook = VideoMetadataExtractor.extract_hook_from_text(transcript[:text])
-                  hook.present? ? "#{target.series_name} (#{date_str}): #{hook}" : "#{target.series_name} (#{date_str})"
+    # 1. Title Resolution: retain human-authored titles, otherwise curate from
+    # transcript evidence. Sparse speech is held for human review, never guessed.
+    db_title_is_manual = asset.title.present? && !asset.title.start_with?("VID_") &&
+                         !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
+    sidecar_title_is_manual = sidecar[:title].present? &&
+                              !VideoTitleGenerator.generated_title?(sidecar[:title], series_name: target.series_name)
+    if db_title_is_manual
+      title = asset.title.to_s.strip.slice(0, 100)
+      title_review = { status: "approved", source: "database" }
+    elsif sidecar_title_is_manual
+      title = sidecar[:title].to_s.strip.slice(0, 100)
+      title_review = { status: "approved", source: "sidecar" }
     else
-                  "#{target.series_name} (#{date_str})"
+      title_result = VideoTitleCurationService.curate(
+        transcript: transcript[:text],
+        series_name: target.series_name,
+        recorded_at: recorded_at,
+        context: sidecar[:notes] || sidecar[:prompt],
+        asset_id: asset.id
+      )
+      title = title_result.title || VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: recorded_at)
+      title_review = { status: title_result.status, reason: title_result.reason, source: "local_llm" }.compact
     end
-
-    title = raw_title.to_s.strip.slice(0, 100)
 
     # 2. Description Resolution
     # DB pre-flight override > Sidecar override > Template + Spoken Overview
@@ -141,6 +149,6 @@ module MediaEnrichmentSteps
                 target.default_privacy || "unlisted"
     end
 
-    { title: title, description: clean_desc, tags: tags, privacy: privacy, evergreen: is_evergreen }
+    { title: title, title_review: title_review, description: clean_desc, tags: tags, privacy: privacy, evergreen: is_evergreen }
   end
 end

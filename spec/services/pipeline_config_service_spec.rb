@@ -9,19 +9,19 @@ RSpec.describe PipelineConfigService do
       expect(described_class.pipeline["name"]).to include("Media Intake")
     end
 
-    it "exposes 9 ordered processing stages" do
+    it "exposes 10 ordered processing stages including hydration verification" do
       stages = described_class.stages
-      expect(stages.size).to eq(9)
+      expect(stages.size).to eq(10)
       expect(stages.map { |s| s["key"] }).to eq(%w[
-        ingress concurrency staging audio_dsp transcription metadata youtube_upload captions_sync archival_release
+        ingress hydration concurrency staging audio_dsp transcription metadata youtube_upload captions_sync archival_release
       ])
     end
 
-    it "exposes 8 ordered swimlane columns that match asset lifecycle states" do
+    it "exposes 9 ordered swimlane columns that match asset lifecycle states" do
       swimlanes = described_class.swimlanes
-      expect(swimlanes.size).to eq(8)
+      expect(swimlanes.size).to eq(9)
       expect(swimlanes.map { |s| s["key"] }).to eq(%w[
-        staged pending processing enriched publishing processed blocked failed
+        staged hydrating pending processing enriched publishing processed blocked failed
       ])
     end
 
@@ -81,6 +81,12 @@ RSpec.describe PipelineConfigService do
       expect(report[:valid]).to be(true)
       expect(report[:controls]).to include("CM-2", "CM-6", "CM-8")
       expect(report.dig(:effective, :port, :value)).to eq(32_000)
+    end
+
+    it "keeps hydrate, enrich, and publish lanes on distinct queues and locks" do
+      expect(described_class.lane_queues.uniq.size).to eq(3)
+      expect(described_class.hydrate_concurrency_key).not_to eq(described_class.concurrency_key)
+      expect(described_class.hydrate_concurrency_key).not_to eq(described_class.publish_concurrency_key)
     end
   end
 

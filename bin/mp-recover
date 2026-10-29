@@ -1,0 +1,82 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+require_relative "../config/environment"
+require_relative "../app/services/media_recovery_service"
+
+subcommand = ARGV.shift || "help"
+if %w[-h --help help].include?(subcommand)
+  puts <<~HELP
+    Usage: mp recover source <ASSET_ID_OR_FILENAME> [options]
+
+    Inspect cloud hydration, local size, free space, and optionally container integrity.
+    This command is read-only. Hydrate an online-only file through Finder before retrying it.
+
+    Options:
+      --verify                 Run ffprobe after confirming the source is local
+      --md5 HEX                Compare a supplied expected MD5 with the local file
+      --json                   Output machine-readable JSON
+      -h, --help               Show this help
+  HELP
+  exit 0
+end
+unless %w[source check verify].include?(subcommand)
+  puts <<~HELP
+    Usage: mp recover source <ASSET_ID_OR_FILENAME> [options]
+
+    Inspect cloud hydration, local size, free space, and optionally container integrity.
+    This command is read-only. Hydrate an online-only file through Finder before retrying it.
+
+    Options:
+      --verify                 Run ffprobe after confirming the source is local
+      --md5 HEX                Compare a supplied expected MD5 with the local file
+      --json                   Output machine-readable JSON
+      -h, --help               Show this help
+  HELP
+  exit(subcommand == "help" ? 0 : 2)
+end
+
+options = { verify: subcommand == "verify", json: false }
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp recover source <ASSET_ID_OR_FILENAME> [options]"
+  opts.on("--verify", "Run ffprobe after confirming the source is local") { options[:verify] = true }
+  opts.on("--md5 HEX", "Compare a supplied expected MD5 checksum") do |md5|
+    raise OptionParser::InvalidArgument, "MD5 must contain 32 hexadecimal characters" unless md5.match?(/\A[0-9a-fA-F]{32}\z/)
+
+    options[:expected_md5] = md5
+  end
+  opts.on("--json", "Output machine-readable JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+parser.parse!(ARGV)
+identifier = ARGV.shift
+if identifier.blank?
+  warn "Error: specify a media asset ID or filename."
+  exit 2
+end
+
+report = MediaRecoveryService.new.inspect_source(identifier, **options.except(:json))
+if options[:json]
+  puts JSON.pretty_generate(report)
+else
+  puts "MEDIA SOURCE RECOVERY CHECK"
+  puts "Asset:       ##{report[:asset_id]} #{report[:filename]} (#{report[:status]})"
+  puts "Path:        #{report[:path]}"
+  puts "Storage:     #{report[:storage_state]}"
+  puts "File size:   #{report[:actual_size_bytes] || "missing"} / recorded #{report[:expected_size_bytes] || "unknown"} bytes"
+  puts "Disk free:   #{report[:available_disk_bytes] ? ActiveSupport::NumberHelper.number_to_human_size(report[:available_disk_bytes]) : "unknown"}"
+  puts "Provider:    #{report[:provider_state].presence || "state unavailable"}"
+  puts "ffprobe:     #{report[:container].presence || "not run"}"
+  puts "Checksum:    #{report[:checksum].presence || "not run"}"
+  puts "Result:      #{report[:ready] ? "READY" : "NEEDS ATTENTION"}"
+  puts "Next step:   #{report[:reason]}"
+  if report[:ready] && report[:status] == "failed"
+    puts "Retry:       bin/mp inventory retry #{report[:asset_id]}"
+  elsif report[:status].in?(%w[processing enriching publishing uploaded processed])
+    puts "Retry:       Do not requeue an asset that is already in flight or complete."
+  end
+end
+
+exit(report[:ready] ? 0 : 1)

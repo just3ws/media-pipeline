@@ -106,6 +106,7 @@ RSpec.describe YoutubeQuotaService do
       past_time = 10.minutes.ago.utc.iso8601
       File.write(test_cooldown_file, JSON.dump({ "resets_at" => past_time }))
       asset = MediaAsset.create!(media_target: target, filename: "video.mp4", status: :blocked)
+      asset.record_event!("quota_deferred", from_status: "publishing", to_status: "blocked")
 
       count = described_class.unblock_expired_assets!
       expect(count).to eq(1)

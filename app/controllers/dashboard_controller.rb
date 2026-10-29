@@ -17,6 +17,7 @@ class DashboardController < ApplicationController
     @quota_config = PipelineConfigService.quota
     @queue_items = {
       staged: PipelineStatusService.staged_card_payloads,
+      hydrating: PipelineStatusService.hydrating_card_payloads,
       pending: PipelineStatusService.pending_card_payloads,
       processing: PipelineStatusService.processing_card_payloads,
       enriched: PipelineStatusService.enriched_card_payloads,

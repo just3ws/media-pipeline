@@ -73,7 +73,7 @@ class OperationsController < ApplicationController
       target_slug: params[:target_slug]
     )
     respond_to do |format|
-      format.html { redirect_to root_path(anchor: "queue"), notice: "Enqueued #{result[:filename]} to pending queue." }
+      format.html { redirect_to root_path(anchor: "queue"), notice: "Started hydration for #{result[:filename]}. It will enter pending after verification." }
       format.json { render json: result }
     end
   rescue StandardError => e
@@ -85,7 +85,7 @@ class OperationsController < ApplicationController
 
   def enqueue_all_staged
     result = StagingPromotionService.promote_all(target_slug: params[:target_slug])
-    msg = "#{result[:promoted_count]} staged video(s) enqueued to pending."
+    msg = "#{result[:promoted_count]} staged video(s) moved to hydration for verification."
     respond_to do |format|
       format.html { redirect_to root_path(anchor: "queue"), notice: msg }
       format.json { render json: result }

@@ -5,6 +5,8 @@ module Types
     description "Aggregated queue counts across the publication pipeline"
 
     field :pending, Integer, null: false
+    field :staged, Integer, null: false
+    field :hydrating, Integer, null: false
     field :processing, Integer, null: false
     field :enriching, Integer, null: true
     field :enriched, Integer, null: true

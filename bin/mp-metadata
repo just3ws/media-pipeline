@@ -89,11 +89,14 @@ when "set"
     exit 1
   end
 
+  title_was_set = options.key?(:title)
   should_push = options.delete(:push)
   asset.update!(options)
+  title_review_approved = title_was_set && asset.approve_title_review!(source: "cli")
   asset.export_sidecar_yaml!
   SiteSyncService.sync_asset!(asset)
   puts "Asset ##{asset.id} updated locally."
+  puts "Title review approved; asset released to the publish queue." if title_review_approved
 
   if should_push
     if asset.video_id.blank?

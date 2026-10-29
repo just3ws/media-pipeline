@@ -121,6 +121,9 @@ class YoutubeQuotaService
 
       # 1. Unblock database MediaAsset records in blocked state
       MediaAsset.where(status: :blocked).find_each do |asset|
+        latest_event = asset.media_asset_events.order(created_at: :desc, id: :desc).limit(1).pick(:event_type)
+        next unless latest_event == "quota_deferred"
+
         if asset.transcript_text.present? && asset.transcript_vtt.present?
           asset.transition_queue_dir!("enriched")
           asset.update!(status: :enriched, error_message: nil)

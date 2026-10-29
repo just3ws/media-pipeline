@@ -9,6 +9,7 @@ require "fileutils"
 # and zero external cloud egress.
 class StagingPromotionService
   CAMERA_TIMESTAMP_REGEX = /(?:VID_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/
+  COMPANION_EXTENSIONS = %w[.yml .yaml .state.json .json .txt .prompt .jpg .jpeg .png].freeze
 
   class << self
     def promote(filename: nil, file_path: nil, target_slug: nil)
@@ -132,73 +133,69 @@ class StagingPromotionService
     staged_dir = File.dirname(resolved_path)
     channel_dir = File.dirname(staged_dir) # target dir or channel base dir
 
-    pending_dir = if File.basename(channel_dir) == target.slug
-                    File.join(channel_dir, "pending")
+    hydrating_dir = if File.basename(channel_dir) == target.slug
+                      File.join(channel_dir, "hydrating")
     else
-                    File.join(File.dirname(channel_dir), target.slug, "pending")
+                    File.join(File.dirname(channel_dir), target.slug, "hydrating")
     end
 
-    FileUtils.mkdir_p(pending_dir)
     fname = File.basename(resolved_path)
-    dest_path = File.join(pending_dir, fname)
+    dest_path = File.join(hydrating_dir, fname)
+    asset = MediaAsset.find_by(media_target: target, filename: fname)
 
-    # Atomic move of video file
+    if asset&.hydrating? && File.exist?(asset.file_path)
+      return promotion_result(asset, dest_path: asset.file_path, already_promoted: true)
+    end
+
+    if asset && !asset.staged? && !asset.hydrating?
+      return promotion_result(asset, dest_path: asset.file_path, already_promoted: true)
+    end
+
+    FileUtils.mkdir_p(hydrating_dir)
     if resolved_path != dest_path
+      if File.exist?(dest_path)
+        raise StandardError, "Hydration destination already exists for '#{fname}'. Inspect both files before retrying."
+      end
+
       FileUtils.mv(resolved_path, dest_path)
 
       # Move companion sidecars and screenshots
       stem = File.basename(fname, ".*")
-      %w[.yml .yaml .state.json .json .txt .prompt .jpg .jpeg .png].each do |ext|
+      COMPANION_EXTENSIONS.each do |ext|
         sidecar = File.join(staged_dir, "#{stem}#{ext}")
-        FileUtils.mv(sidecar, File.join(pending_dir, "#{stem}#{ext}")) if File.exist?(sidecar)
+        FileUtils.mv(sidecar, File.join(hydrating_dir, "#{stem}#{ext}")) if File.exist?(sidecar)
       end
     end
 
     recorded_time = self.class.parse_recording_date(fname, dest_path)
-    sz = (File.size(dest_path) rescue 0)
+    sz = (File.size(dest_path) rescue asset&.file_size_bytes.to_i)
 
     # Initialize or update MediaAsset
-    asset = MediaAsset.find_or_initialize_by(
-      media_target: target,
-      filename: fname
-    )
+    asset ||= MediaAsset.find_or_initialize_by(media_target: target, filename: fname)
+    from_status = asset.persisted? ? asset.status : "staged"
 
     asset.assign_attributes(
       original_filename: asset.original_filename.presence || fname,
       file_path: dest_path,
-      file_size_bytes: sz,
-      status: :pending,
+      file_size_bytes: (sz.positive? ? sz : asset.file_size_bytes),
+      status: (asset.new_record? ? :staged : asset.status),
       recorded_at: asset.recorded_at.presence || recorded_time,
       error_message: nil,
       error_context: nil
     )
     asset.save!
+    asset.begin_hydration! if asset.may_begin_hydration?
 
-    asset.record_event!("enqueued_from_staged", from_status: "staged", to_status: "pending", details: {
+    asset.record_event!("enqueued_from_staged", from_status: from_status.presence || "staged", to_status: "hydrating", details: {
       "filename" => fname,
       "target_slug" => target.slug,
       "dest_path" => dest_path,
       "recorded_at" => asset.recorded_at&.iso8601
     })
 
-    # Trigger worker pipeline
-    if !MediaAsset.where(status: :processing).exists? && !SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
-      ProcessMediaAssetJob.perform_later(asset.id)
-    else
-      ScanIntakeQueuesJob.perform_later
-    end
+    HydrateMediaAssetJob.perform_later(asset.id)
 
-    {
-      status: "enqueued",
-      asset_id: asset.id,
-      filename: fname,
-      target_slug: target.slug,
-      target_series_name: target.series_name,
-      dest_path: dest_path,
-      recorded_at: asset.recorded_at&.iso8601,
-      recorded_date_formatted: asset.recorded_at&.strftime("%B %-d, %Y"),
-      file_size_formatted: self.class.format_size(sz)
-    }
+    promotion_result(asset, dest_path: dest_path)
   end
 
   def promote_all
@@ -270,6 +267,21 @@ class StagingPromotionService
 
   private
 
+  def promotion_result(asset, dest_path:, already_promoted: false)
+    {
+      status: asset.status,
+      already_promoted: already_promoted,
+      asset_id: asset.id,
+      filename: asset.filename,
+      target_slug: asset.media_target&.slug,
+      target_series_name: asset.media_target&.series_name,
+      dest_path: dest_path,
+      recorded_at: asset.recorded_at&.iso8601,
+      recorded_date_formatted: asset.recorded_at&.strftime("%B %-d, %Y"),
+      file_size_formatted: self.class.format_size(asset.file_size_bytes.to_i)
+    }
+  end
+
   def resolve_staged_path
     return @file_path if @file_path.present? && File.exist?(@file_path)
 
@@ -280,15 +292,19 @@ class StagingPromotionService
     # Search in targets
     MediaTarget.find_each do |target|
       bases.each do |base|
-        p = File.join(base, target.slug, "staged", candidate_filename)
-        return p if File.exist?(p)
+        %w[staged hydrating].each do |queue|
+          p = File.join(base, target.slug, queue, candidate_filename)
+          return p if File.exist?(p)
+        end
       end
     end
 
     # Search in unassigned bases
     bases.each do |base|
-      p = File.join(base, "staged", candidate_filename)
-      return p if File.exist?(p)
+      %w[staged hydrating].each do |queue|
+        p = File.join(base, queue, candidate_filename)
+        return p if File.exist?(p)
+      end
     end
 
     nil

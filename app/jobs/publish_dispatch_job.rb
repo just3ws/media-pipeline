@@ -42,17 +42,22 @@ class PublishDispatchJob < ApplicationJob
   def publish_in_flight?
     return true if MediaAsset.publish_in_flight.exists?
 
-    active_job_ids = SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_publish" }).pluck(:job_id) +
-                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: "media_publish" }).pluck(:job_id)
+    return true if SolidQueue::ClaimedExecution.joins(:job)
+      .where(solid_queue_jobs: { queue_name: PipelineConfigService.publish_queue }).exists?
 
-    return false if active_job_ids.empty?
+    # Ready/scheduled duplicates for completed or operator-blocked assets must
+    # not hold the global publish lane forever. Unknown job arguments remain a
+    # conservative WIP hold.
+    SolidQueue::Job.where(queue_name: PipelineConfigService.publish_queue, finished_at: nil).any? do |job|
+      arguments = job.arguments
+      asset_id = if arguments.is_a?(Hash)
+                   Array(arguments["arguments"]).first
+      else
+                   Array(arguments).first
+      end
+      next true if asset_id.blank?
 
-    SolidQueue::Job.where(id: active_job_ids).any? do |job|
-      asset_id = job.arguments&.dig("arguments", 0) || job.arguments&.first
-      next true unless asset_id
-
-      asset = MediaAsset.find_by(id: asset_id)
-      !asset || asset.publishing? || asset.uploaded?
+      MediaAsset.where(id: asset_id, status: %i[enriched publishing uploaded failed]).exists?
     end
   end
 end

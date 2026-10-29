@@ -20,7 +20,7 @@ RSpec.describe RetroactiveEnrichmentService do
       video_id: "yt_vid_456",
       status: "uploaded",
       recorded_at: Time.parse("2026-10-22 10:52:46 UTC"),
-      transcript_text: "So the key takeaway here is you should automate your tests.",
+      transcript_text: "The key takeaway is to automate your tests. Teams benefit from repeatable validation, clear feedback, stable environments, and small changes that reveal failures early. Automation creates confidence, improves collaboration, and gives engineers more time to reason about design instead of repeating manual checks.",
       transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSo the key takeaway here is you should automate your tests.\n"
     )
   end
@@ -31,12 +31,20 @@ RSpec.describe RetroactiveEnrichmentService do
     allow(client).to receive(:update_video)
     allow(client).to receive(:upload_caption)
     allow(SiteSyncService).to receive(:sync_asset!)
+    allow(VideoTitleCurationService).to receive(:curate).and_return(
+      VideoTitleCurationService::Result.new(
+        title: "Automating Tests for Reliable Software | Ramblin' & Amblin' | Oct 22, 2026",
+        topic: "Automating Tests for Reliable Software",
+        status: "generated",
+        reason: nil
+      )
+    )
   end
 
   it "enriches existing uploaded asset with canonical title, description, and captions" do
     expect(client).to receive(:update_video).with(
       "yt_vid_456",
-      hash_including("snippet" => hash_including("title" => "Ramblin' & Amblin' (2026-10-22): The key takeaway here is you should automate"))
+      hash_including("snippet" => hash_including("title" => "Automating Tests for Reliable Software | Ramblin' & Amblin' | Oct 22, 2026"))
     )
     expect(client).to receive(:upload_caption).with("yt_vid_456", asset.transcript_vtt)
     expect(SiteSyncService).to receive(:sync_asset!).with(asset)
@@ -44,6 +52,24 @@ RSpec.describe RetroactiveEnrichmentService do
     described_class.enrich_asset!(asset, client: client)
 
     asset.reload
-    expect(asset.title).to eq("Ramblin' & Amblin' (2026-10-22): The key takeaway here is you should automate")
+    expect(asset.title).to eq("Automating Tests for Reliable Software | Ramblin' & Amblin' | Oct 22, 2026")
+  end
+
+  it "preserves an existing title when transcript evidence is too sparse" do
+    asset.update!(title: "Existing Human Title", transcript_text: "A few unclear words here.", transcript_vtt: "WEBVTT\n")
+    allow(VideoTitleCurationService).to receive(:curate).and_return(
+      VideoTitleCurationService::Result.new(
+        title: nil, topic: nil, status: "review_required", reason: "Transcript is too sparse"
+      )
+    )
+    expect(client).to receive(:update_video).with(
+      "yt_vid_456",
+      hash_including("snippet" => hash_including("title" => "Existing Human Title"))
+    )
+
+    described_class.enrich_asset!(asset, client: client)
+
+    expect(asset.reload.title).to eq("Existing Human Title")
+    expect(asset.sidecar_data.dig("title_review", "status")).to eq("approved")
   end
 end

@@ -2,7 +2,7 @@
 title: Media Pipeline Operations & Runbooks
 slug: operations
 version: 1.0.0
-last_updated: "2026-10-24T09:15:00-05:00"
+last_updated: "2026-10-29T10:30:00-05:00"
 services:
   launchd_label: com.just3ws.media-pipeline
   nginx_vhost: /opt/homebrew/etc/nginx/servers/media-pipeline.conf
@@ -16,6 +16,33 @@ services:
 Operational procedures, health monitoring, redress mechanisms, and service administration.
 
 ## Service Administration
+
+### Health and Video Reconciliation
+
+Run these read-only checks before recording, publishing, or investigating a queue alert:
+
+```bash
+mp service status
+mp service doctor
+mp status --check --stale-after 300
+mp reconcile videos
+mp recover source 290 --verify
+mp titles review --target ramblin-amblin
+```
+
+`mp service status` reports launchd, port binding, and the local `/up` endpoint. It bypasses configured HTTP proxies for loopback requests. `mp service doctor` checks host dependencies, intake roots, and live web/queue health. `mp status` reports web health separately from queue state and flags stale or repeatedly deferred in-flight assets. Failed assets are review work, not evidence that Puma is down.
+
+To compare local records against YouTube and configured active/vault playlists, run:
+
+```bash
+mp reconcile videos --youtube
+```
+
+This performs YouTube API reads and consumes quota. The command is report-only: it does not update metadata, change privacy, upload videos, or modify playlist membership. Same-title groups are candidates for review, not proof of duplicate content.
+
+For a streamed Google Drive source, `mp recover source <ID> --verify` reports hydration and integrity. If it says `online_only`, use Finder's **Available offline** action for that individual source. Rerun the command after hydration; it checks expected size and can validate the media container with `ffprobe`. Only use `mp inventory retry <ID>` when the asset is in a retryable state and the source reports `READY`.
+
+Review generated Ramblin' & Amblin' title candidates with the local Llama model using `mp titles review --target ramblin-amblin`. `--apply` saves supported local titles and holds titles with insufficient transcript evidence for human review. Add `--push` to propagate title-only updates to existing YouTube videos; this consumes quota. Sparse speech requires human context before publication.
 
 ### Launchd Daemon
 

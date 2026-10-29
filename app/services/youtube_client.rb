@@ -8,6 +8,7 @@ require "uri"
 require "signet/oauth_2/client"
 
 class YoutubeClient
+  RESUMABLE_UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
   class QuotaExceededError < StandardError; end
 
   API_BASE = PipelineConfigService.youtube_api_base
@@ -101,12 +102,13 @@ class YoutubeClient
   def update_video(video_id, snippet_payload)
     fetch_access_token! if @access_token.nil?
 
-    uri = URI("#{API_BASE}/videos?part=snippet,status")
     body = {
       "id" => video_id,
       "snippet" => snippet_payload["snippet"] || snippet_payload[:snippet],
       "status" => snippet_payload["status"] || snippet_payload[:status]
     }.compact
+    parts = body.keys.reject { |key| key == "id" }.join(",")
+    uri = URI("#{API_BASE}/videos?part=#{parts}")
 
     cost = PipelineConfigService.quota_costs["video_update"] || 50
     res = make_request(
@@ -309,6 +311,8 @@ class YoutubeClient
     end
     upload_http = Net::HTTP.new(upload_url.host, upload_url.port)
     upload_http.use_ssl = true
+    upload_http.open_timeout = 30
+    upload_http.write_timeout = 300
     upload_http.read_timeout = 600
     status = session_url.present? ? resumable_upload_offset(upload_http, upload_url, file_size) : 0
     if status.is_a?(Net::HTTPResponse) && [200, 201].include?(status.code.to_i)
@@ -322,10 +326,12 @@ class YoutubeClient
 
     while offset < file_size
       chunk_offset = offset
+      chunk_length = [RESUMABLE_UPLOAD_CHUNK_BYTES, file_size - offset].min
+      chunk_end = offset + chunk_length - 1
       request = Net::HTTP::Put.new(upload_url)
       request["Content-Type"] = mime_type
-      request["Content-Length"] = (file_size - offset).to_s
-      request["Content-Range"] = "bytes #{offset}-#{file_size - 1}/#{file_size}"
+      request["Content-Length"] = chunk_length.to_s
+      request["Content-Range"] = "bytes #{offset}-#{chunk_end}/#{file_size}"
       request.body_stream = File.open(file_path, "rb")
       request.body_stream.seek(offset)
 
@@ -361,9 +367,14 @@ class YoutubeClient
           status_code: response&.code&.to_i,
           duration_ms: duration_ms,
           quota_cost: succeeded ? (PipelineConfigService.quota_costs["video_upload"] || 1600) : 0,
-          request_body_size: file_size - chunk_offset,
-          request_summary: { file_path: File.basename(file_path), file_size_mb: (file_size / (1024.0 * 1024.0)).round(2), offset: chunk_offset },
-          response_summary: parsed_body ? { video_id: parsed_body["id"] } : { error: response&.body&.slice(0, 200) },
+          request_body_size: chunk_length,
+          request_summary: {
+            file_path: File.basename(file_path),
+            file_size_mb: (file_size / (1024.0 * 1024.0)).round(2),
+            offset_start: chunk_offset,
+            offset_end: chunk_end
+          },
+          response_summary: parsed_body ? { video_id: parsed_body["id"] } : { next_offset: offset, error: response&.body&.slice(0, 200) },
           error: request_error
         )
       end

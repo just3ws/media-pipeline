@@ -398,6 +398,16 @@ run_doctor() {
     warnings=$((warnings + 1))
   fi
 
+  # 11. Live web and in-flight pipeline health, including repeated staging deferrals
+  local pipeline_pulse
+  pipeline_pulse="$("$REPO_DIR/bin/mp-status" --compact --stale-after 300 2>/dev/null || true)"
+  if [[ "$pipeline_pulse" == *"[WEB UP | PIPELINE READY]"* || "$pipeline_pulse" == *"[WEB UP | PIPELINE ACTIVE]"* ]]; then
+    echo "[PASS] Live web and pipeline health: $pipeline_pulse"
+  else
+    echo "[WARN] Live web or pipeline needs attention: ${pipeline_pulse:-status unavailable}"
+    warnings=$((warnings + 1))
+  fi
+
   echo "-----------------------------------"
   echo "Diagnostics complete: $errors error(s), $warnings warning(s)."
   if [[ $errors -eq 0 && $warnings -eq 0 ]]; then

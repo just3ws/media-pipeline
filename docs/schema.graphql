@@ -162,9 +162,11 @@ Aggregated queue counts across the publication pipeline
 type QueueMetrics {
   blocked: Int!
   failed: Int!
+  hydrating: Int!
   pending: Int!
   processed: Int!
   processing: Int!
+  staged: Int!
 }
 
 """

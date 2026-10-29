@@ -26,9 +26,16 @@ module MediaStaging
     File.join(PipelineConfigService.staging_dir, lane.to_s)
   end
 
-  def stage_working_file(source_path, lane: :enrich, asset_id: nil)
-    return source_path if source_path.blank? || !File.exist?(source_path)
-    return source_path unless cloud_backed_path?(source_path)
+  def stage_working_file(source_path, lane: :enrich, asset_id: nil, on_progress: nil)
+    return source_path if source_path.blank?
+
+    cloud_source = cloud_backed_path?(source_path)
+    unless File.exist?(source_path)
+      raise StagingDeferred, "Cloud source is not currently available: #{File.basename(source_path)}" if cloud_source
+
+      return source_path
+    end
+    return source_path unless cloud_source
 
     # Guard: Ensure minimum free disk headroom before downloading cloud files
     if available_disk_space_bytes < PipelineConfigService.safety_floor_bytes
@@ -53,7 +60,11 @@ module MediaStaging
         FileUtils.rm_rf(path) if File.directory?(path) && path != asset_staging_dir
       end
 
-      target_size = File.size(source_path)
+      begin
+        target_size = File.size(source_path)
+      rescue Errno::ENOENT
+        raise StagingDeferred, "Cloud source disappeared while staging: #{File.basename(source_path)}"
+      end
       if File.exist?(dest_path) && File.size(dest_path) > target_size
         FileUtils.rm_f(dest_path)
       end
@@ -69,7 +80,7 @@ module MediaStaging
         if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
           result_path = local_candidate
         else
-          stream_cloud_file(source_path, dest_path, target_size)
+          stream_cloud_file(source_path, dest_path, target_size, on_progress: on_progress)
           result_path = dest_path
         end
       end
@@ -117,7 +128,7 @@ module MediaStaging
   end
 
   # Stream virtual file in 1 MB chunks with seek resumption to handle APFS FileProvider faults
-  def stream_cloud_file(source_path, dest_path, target_size)
+  def stream_cloud_file(source_path, dest_path, target_size, on_progress: nil)
     retries = 0
     last_size = File.exist?(dest_path) ? File.size(dest_path) : 0
 
@@ -133,19 +144,29 @@ module MediaStaging
           File.open(dest_path, "ab") do |dst|
             while (chunk = src.read(1024 * 1024))
               dst.write(chunk)
+              on_progress&.call(dst.pos, target_size)
             end
           end
+        end
+        copied_size = File.exist?(dest_path) ? File.size(dest_path) : 0
+        if copied_size <= current_size
+          retries += 1
+          raise StagingDeferred, "Cloud source made no read progress after #{retries} attempts: #{File.basename(source_path)}" if retries > STAGING_MAX_RETRIES
+
+          Rails.logger.warn("stage_working_file: No bytes received from #{File.basename(source_path)} at #{current_size}/#{target_size}. Retrying (#{retries}/#{STAGING_MAX_RETRIES}).")
+          sleep 3
         end
       rescue Errno::EPERM => e
         Rails.logger.warn("stage_working_file: Fallback copy via system cp on #{File.basename(source_path)} (#{e.class}: #{e.message})")
         break if system("/bin/cp", source_path, dest_path) && File.exist?(dest_path) && File.size(dest_path) == target_size
 
         raise "Cloud storage file access denied by OS permissions (#{e.message}). Ensure Full Disk Access is active or stage file to #{PipelineConfigService.local_root}."
-      rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+      rescue Errno::EDEADLK, Errno::ETIMEDOUT, Errno::ENOENT => e
         retries += 1
         raise StagingDeferred, "Cloud storage file streaming error after #{STAGING_MAX_RETRIES} attempts: #{e.message}. Deferring." if retries > STAGING_MAX_RETRIES
 
-        Rails.logger.warn("stage_working_file: APFS dataless pause on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
+        pause_reason = e.is_a?(Errno::ENOENT) ? "Cloud source temporarily unavailable" : "APFS dataless pause"
+        Rails.logger.warn("stage_working_file: #{pause_reason} on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
         sleep 3
       end
     end

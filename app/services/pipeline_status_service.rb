@@ -36,9 +36,10 @@ class PipelineStatusService
       pipeline_config: PipelineConfigService.pipeline,
       stages: PipelineConfigService.stages,
       swimlanes: PipelineConfigService.swimlanes,
-      queue_paused: (defined?(SolidQueue::Queue) ? (SolidQueue::Queue.find_by_name("media_processing")&.paused? || false) : false),
+      queue_paused: (defined?(SolidQueue::Queue) ? PipelineConfigService.lane_queues.any? { |name| SolidQueue::Queue.find_by_name(name)&.paused? } : false),
       queues: {
         staged: staged_count,
+        hydrating: counts["hydrating"] || 0,
         pending: counts["pending"] || 0,
         processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
         enriching: counts["enriching"] || 0,
@@ -50,6 +51,7 @@ class PipelineStatusService
       },
       queue_items: {
         staged: staged_card_payloads,
+        hydrating: hydrating_card_payloads,
         pending: pending_card_payloads,
         processing: processing_card_payloads,
         enriched: enriched_card_payloads,
@@ -173,6 +175,31 @@ class PipelineStatusService
         fifo_index: idx + 1,
         is_next: idx.zero?,
         summary_badges: build_substate_badges(a)
+      }
+    end
+  end
+
+  def self.hydrating_card_payloads
+    MediaAsset.includes(:media_target, :media_asset_events).where(status: :hydrating).order(updated_at: :asc).map do |asset|
+      latest_event = asset.media_asset_events.max_by(&:created_at)
+      progress_event = asset.media_asset_events.select { |event| event.event_type == "hydration_progress" }.max_by(&:created_at)
+      progress_details = progress_event&.details || {}
+      {
+        id: asset.id,
+        status: asset.status,
+        filename: asset.filename,
+        title: asset.title.presence || asset.filename,
+        target_slug: asset.media_target&.slug,
+        target_series_name: asset.media_target&.series_name,
+        size_bytes: asset.file_size_bytes,
+        updated_at: asset.updated_at.iso8601,
+        elapsed_seconds: (Time.current - asset.updated_at).to_i,
+        current_step: latest_event&.event_type || "hydration_started",
+        progress_percent: progress_details["progress_percent"].to_i,
+        bytes_received: progress_details["bytes_received"].to_i,
+        total_bytes: progress_details["total_bytes"].to_i,
+        error_message: asset.error_message,
+        summary_badges: build_substate_badges(asset)
       }
     end
   end

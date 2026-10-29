@@ -43,6 +43,21 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.media_asset_events.where(event_type: "quota_deferred")).to exist
     end
 
+    it "does not publish operator-blocked assets" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :blocked,
+        title: "Title review required"
+      )
+
+      expect(YoutubeClient).not_to receive(:new)
+      described_class.new.perform(asset.id)
+
+      expect(asset.reload.status).to eq("blocked")
+    end
+
     it "publishes enriched asset to YouTube, archives master, and marks processed" do
       asset = MediaAsset.create!(
         media_target: target,

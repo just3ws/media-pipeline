@@ -293,12 +293,20 @@ components:
         queues:
           type: object
           required:
+            - staged
+            - hydrating
             - pending
             - processing
             - blocked
             - failed
             - processed
           properties:
+            staged:
+              type: integer
+              example: 27
+            hydrating:
+              type: integer
+              example: 1
             pending:
               type: integer
               example: 2

@@ -32,8 +32,10 @@
     },
     "queues": {
       "type": "object",
-      "required": ["pending", "processing", "blocked", "failed", "processed"],
+      "required": ["staged", "hydrating", "pending", "processing", "blocked", "failed", "processed"],
       "properties": {
+        "staged": { "type": "integer", "minimum": 0 },
+        "hydrating": { "type": "integer", "minimum": 0 },
         "pending": { "type": "integer", "minimum": 0 },
         "processing": { "type": "integer", "minimum": 0 },
         "blocked": { "type": "integer", "minimum": 0 },
@@ -82,12 +84,37 @@
           "title": { "type": ["string", "null"] },
           "status": {
             "type": "string",
-            "enum": ["staged", "pending", "processing", "uploaded", "processed", "failed", "blocked"]
+            "enum": ["staged", "hydrating", "pending", "processing", "uploaded", "processed", "failed", "blocked"]
           },
           "target": { "type": ["string", "null"] },
           "video_id": { "type": ["string", "null"] },
           "error": { "type": ["string", "null"] },
           "updated_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "required": ["status_source", "http_status", "pipeline_state", "stale_after_seconds", "stalled_assets"],
+      "properties": {
+        "status_source": { "type": "string", "enum": ["http_api", "database_direct"] },
+        "http_status": { "type": "integer", "minimum": 0, "maximum": 599 },
+        "pipeline_state": { "type": "string", "enum": ["READY", "ACTIVE", "REVIEW", "BLOCKED", "STALLED"] },
+        "stale_after_seconds": { "type": "integer", "minimum": 1 },
+        "stalled_assets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "filename", "elapsed_seconds"],
+            "properties": {
+              "id": { "type": "integer" },
+              "filename": { "type": "string" },
+              "status": { "type": "string" },
+              "elapsed_seconds": { "type": "integer", "minimum": 0 },
+              "staging_deferred_count": { "type": "integer", "minimum": 0 },
+              "stalled_reason": { "type": "array", "items": { "type": "string" } }
+            }
+          }
         }
       }
     }

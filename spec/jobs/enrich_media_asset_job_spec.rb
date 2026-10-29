@@ -31,6 +31,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
         file_path: temp_video.path,
         status: :pending
       )
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
 
       allow_any_instance_of(described_class).to receive(:stage_working_file)
         .and_raise(MediaStaging::StagingDeferred, "WIP limit exceeded: 1 active download already in enrich staging.")
@@ -50,14 +51,23 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
         file_path: temp_video.path,
         status: :pending
       )
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
 
       job = described_class.new
       allow(job).to receive(:stage_working_file).and_return(temp_video.path)
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       allow(job).to receive(:transcribe_audio).and_return({
-        text: "Spoken field notes on system craftsmanship",
+        text: "These spoken field notes explore software craftsmanship, practical automation, careful system design, reliable testing, community experience, and the decisions that help teams build maintainable software over time.",
         vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nSpoken field notes\n"
       })
+      allow(VideoTitleCurationService).to receive(:curate).and_return(
+        VideoTitleCurationService::Result.new(
+          title: "Practical Software Craftsmanship | Ramblin' & Amblin' | Oct 26, 2026",
+          topic: "Practical Software Craftsmanship",
+          status: "generated",
+          reason: nil
+        )
+      )
       allow(job).to receive(:release_working_file)
       allow(AssetVectorIndexService).to receive(:index_asset!)
 
@@ -71,6 +81,28 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       expect(asset.media_asset_events.where(event_type: "enrichment_completed")).to exist
     end
 
+    it "holds sparse transcripts for title review without dispatching publication" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending
+      )
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
+      allow(job).to receive(:transcribe_audio).and_return({ text: "A fragment without a clear subject.", vtt: "WEBVTT" })
+      allow(job).to receive(:release_working_file)
+      allow(AssetVectorIndexService).to receive(:index_asset!)
+
+      expect { job.perform(asset.id) }.not_to have_enqueued_job(PublishDispatchJob)
+
+      expect(asset.reload).to have_attributes(status: "blocked")
+      expect(asset.error_message).to include("Title review required")
+      expect(asset.media_asset_events.where(event_type: "title_review_required")).to exist
+    end
+
     it "fails enrichment instead of publishing when transcription fails" do
       asset = MediaAsset.create!(
         media_target: target,
@@ -78,6 +110,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
         file_path: temp_video.path,
         status: :pending
       )
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
       job = described_class.new
       allow(job).to receive(:stage_working_file).and_return(temp_video.path)
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")

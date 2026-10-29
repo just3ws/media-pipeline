@@ -1206,6 +1206,7 @@
 
     if (data.queues) {
       var colCountStaged = document.getElementById('col-count-staged');
+      var colCountHydrating = document.getElementById('col-count-hydrating');
       var colCountPending = document.getElementById('col-count-pending');
       var colCountProcessing = document.getElementById('col-count-processing');
       var colCountEnriched = document.getElementById('col-count-enriched');
@@ -1215,6 +1216,7 @@
       var colCountProcessed = document.getElementById('col-count-processed');
 
       if (colCountStaged) colCountStaged.innerText = data.queues.staged || 0;
+      if (colCountHydrating) colCountHydrating.innerText = data.queues.hydrating || 0;
       if (colCountPending) colCountPending.innerText = data.queues.pending || 0;
       if (colCountProcessing) colCountProcessing.innerText = data.queues.processing || 0;
       if (colCountEnriched) colCountEnriched.innerText = data.queues.enriched || 0;
@@ -1224,10 +1226,50 @@
       if (colCountProcessed) colCountProcessed.innerText = data.queues.processed || 0;
       var liveSummary = document.getElementById('queue-live-summary');
       if (liveSummary) {
-        var summaryText = 'Pipeline counts: ' + ['staged', 'pending', 'processing', 'enriched', 'publishing', 'blocked', 'failed', 'processed'].map(function(key) {
+        var summaryText = 'Pipeline counts: ' + ['staged', 'hydrating', 'pending', 'processing', 'enriched', 'publishing', 'blocked', 'failed', 'processed'].map(function(key) {
           return key + ' ' + (data.queues[key] || 0);
         }).join(', ') + '.';
         if (liveSummary.textContent !== summaryText) liveSummary.textContent = summaryText;
+      }
+    }
+
+    var hydratingCardsEl = document.getElementById('col-cards-hydrating');
+    if (hydratingCardsEl && qi.hydrating) {
+      hydratingCardsEl.replaceChildren();
+      if (qi.hydrating.length === 0) {
+        var emptyHydrating = document.createElement('div');
+        emptyHydrating.className = 'queue-empty-state';
+        emptyHydrating.textContent = 'No files are being hydrated.';
+        hydratingCardsEl.appendChild(emptyHydrating);
+      } else {
+        qi.hydrating.forEach(function(item) {
+          var card = document.createElement('article');
+          card.className = 'hydrating-queue-card';
+          var link = document.createElement('a');
+          link.href = '/media_assets/' + encodeURIComponent(item.id);
+          link.textContent = item.filename || 'Unnamed media asset';
+          var target = document.createElement('div');
+          target.textContent = item.target_series_name || '';
+          var progress = document.createElement('div');
+          progress.textContent = 'Verifying local bytes and media container';
+          var progressBar = document.createElement('progress');
+          progressBar.max = 100;
+          progressBar.value = item.progress_percent || 0;
+          progressBar.setAttribute('aria-label', 'Hydration progress for ' + (item.filename || 'media asset'));
+          progressBar.style.width = '100%';
+          var progressText = document.createElement('div');
+          progressText.textContent = (item.progress_percent || 0) + '% (' + (item.bytes_received || 0) + ' of ' + (item.total_bytes || 0) + ' bytes)';
+          var age = document.createElement('div');
+          age.textContent = 'Updated ' + (item.elapsed_seconds || 0) + ' seconds ago';
+          card.append(link, target, progress, progressBar, progressText, age);
+          if (item.error_message) {
+            var error = document.createElement('div');
+            error.setAttribute('role', 'alert');
+            error.textContent = item.error_message;
+            card.appendChild(error);
+          }
+          hydratingCardsEl.appendChild(card);
+        });
       }
     }
 
@@ -1648,7 +1690,7 @@
     var originalText = btn ? btn.innerText : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerText = 'Enqueuing...';
+      btn.innerText = 'Starting hydration...';
       btn.style.opacity = '0.6';
     }
 
@@ -1670,21 +1712,21 @@
       refreshDashboardTelemetry();
     })
     .catch(function(err) {
-      alert('Error enqueuing staged asset: ' + err.message);
+      alert('Error starting hydration: ' + err.message);
       if (btn) {
         btn.disabled = false;
-        btn.innerText = originalText || '⚡ Enqueue to Pending';
+        btn.innerText = originalText || '⚡ Start Hydration';
         btn.style.opacity = '1';
       }
     });
   }
 
   function enqueueAllStagedAssets(btn) {
-    if (!confirm('Enqueue all staged video recordings to the pending queue for processing?')) return;
+    if (!confirm('Move all staged recordings into hydration? They will enter pending only after local integrity checks pass.')) return;
     var originalText = btn ? btn.innerText : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerText = 'Enqueuing All...';
+      btn.innerText = 'Starting hydration...';
       btn.style.opacity = '0.6';
     }
 
@@ -1704,7 +1746,7 @@
       refreshDashboardTelemetry();
     })
     .catch(function(err) {
-      alert('Error enqueuing all staged assets: ' + err.message);
+      alert('Error starting hydration: ' + err.message);
       if (btn) {
         btn.disabled = false;
         btn.innerText = originalText || '⚡ Enqueue All';
@@ -1771,7 +1813,7 @@
         var enqueueBtn = document.getElementById('staged-modal-enqueue-btn');
         if (enqueueBtn) {
           enqueueBtn.disabled = false;
-          enqueueBtn.innerText = '⚡ Enqueue to Pending';
+          enqueueBtn.innerText = '⚡ Start Hydration';
           enqueueBtn.style.opacity = '1';
           enqueueBtn.onclick = function() {
             var chosenTarget = selectEl ? selectEl.value : data.target_slug;

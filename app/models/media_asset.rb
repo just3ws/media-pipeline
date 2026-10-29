@@ -54,6 +54,7 @@ class MediaAsset < ApplicationRecord
 
   aasm column: :status do
     state :staged
+    state :hydrating
     state :pending, initial: true
     state :enriching
     state :enriched
@@ -66,6 +67,14 @@ class MediaAsset < ApplicationRecord
 
     event :queue_for_ingest do
       transitions from: [:staged, :failed, :blocked], to: :pending
+    end
+
+    event :begin_hydration do
+      transitions from: [:staged, :pending, :failed, :blocked], to: :hydrating
+    end
+
+    event :finish_hydration do
+      transitions from: :hydrating, to: :pending
     end
 
     event :begin_enrich do
@@ -106,7 +115,7 @@ class MediaAsset < ApplicationRecord
   end
 
   scope :queued, -> { where(status: [:pending, :blocked]).order(created_at: :asc) }
-  scope :in_flight, -> { where(status: [:processing, :enriching, :publishing]) }
+  scope :in_flight, -> { where(status: [:hydrating, :processing, :enriching, :publishing]) }
   scope :enrich_in_flight, -> { where(status: [:enriching, :processing]) }
   scope :publish_ready, -> { where(status: :enriched).order(recorded_at: :asc, created_at: :asc) }
   scope :publish_in_flight, -> { where(status: [:publishing, :uploaded]) }
@@ -129,6 +138,30 @@ class MediaAsset < ApplicationRecord
     }
 
     client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
+  end
+
+  def approve_title_review!(source: "human")
+    review = sidecar_data.to_h.deep_dup
+    title_review = review["title_review"] || review[:title_review]
+    return false unless title_review.to_h["status"] == "review_required" || title_review.to_h[:status] == "review_required"
+    return false if title.blank?
+
+    was_blocked = blocked?
+    review["title_review"] = title_review.to_h.stringify_keys.merge(
+      "status" => "approved",
+      "approved_by" => source,
+      "approved_at" => Time.current.iso8601
+    )
+    update!(sidecar_data: review, status: (was_blocked ? :enriched : status), error_message: (was_blocked ? nil : error_message))
+    record_event!("title_review_approved", from_status: (was_blocked ? "blocked" : status), to_status: status, details: { "source" => source })
+    export_sidecar_yaml! if file_path.present?
+    SiteSyncService.sync_asset!(self)
+    PublishDispatchJob.perform_later if was_blocked
+    true
+  end
+
+  def hydration_verified?
+    media_asset_events.exists?(event_type: "hydration_completed")
   end
 
   def update_privacy!(new_privacy, sync_remote: true)
@@ -254,7 +287,7 @@ class MediaAsset < ApplicationRecord
     if file_path != dest_path
       FileUtils.mv(file_path, dest_path)
       stem = File.basename(filename, ".*")
-      [".yml", ".state.json"].each do |ext|
+      [".yml", ".yaml", ".state.json", ".json", ".txt", ".prompt", ".jpg", ".jpeg", ".png"].each do |ext|
         sidecar = File.join(parent_dir, "#{stem}#{ext}")
         FileUtils.mv(sidecar, File.join(dest_dir, "#{stem}#{ext}")) if File.exist?(sidecar)
       end

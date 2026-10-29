@@ -24,6 +24,18 @@ class EnrichMediaAssetJob < ApplicationJob
     target = asset.media_target
     working_file = nil
 
+    if asset.pending? && !asset.hydration_verified?
+      asset.with_lock do
+        if asset.pending? && !asset.hydration_verified?
+          asset.transition_queue_dir!("hydrating")
+          asset.begin_hydration!
+          asset.record_event!("hydration_required", from_status: "pending", to_status: "hydrating")
+          HydrateMediaAssetJob.perform_later(asset.id)
+        end
+      end
+      return
+    end
+
     # Guard: if already enriched, dispatched or processed
     if asset.enriched? || asset.publishing? || asset.uploaded? || asset.processed?
       Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) already enriched/processed (status: #{asset.status}). Skipping.")
@@ -104,7 +116,9 @@ class EnrichMediaAssetJob < ApplicationJob
       asset.record_event!("metadata_resolved", details: {
         "archetype_decision" => archetype_classification[:decision],
         "archetype_confidence" => archetype_classification[:confidence],
-        "evergreen" => metadata[:evergreen]
+        "evergreen" => metadata[:evergreen],
+        "title_review_status" => metadata.dig(:title_review, :status),
+        "title_review_reason" => metadata.dig(:title_review, :reason)
       })
 
       # 5. Cognitive Analysis: Affective Tone & Pinnable Insights (Classy Classifier)
@@ -114,7 +128,10 @@ class EnrichMediaAssetJob < ApplicationJob
         asset: asset,
         duration_seconds: asset.duration_seconds
       )
-      updated_sidecar = (asset.sidecar_data || {}).merge("sentiment_analysis" => sentiment_analysis.as_json)
+      updated_sidecar = (asset.sidecar_data || {}).merge(
+        "sentiment_analysis" => sentiment_analysis.as_json,
+        "title_review" => metadata[:title_review].stringify_keys
+      )
       updates = { sidecar_data: updated_sidecar }
       if asset.lessons_learned.blank? && sentiment_analysis[:insights].present?
         updates[:lessons_learned] = sentiment_analysis[:insights].map { |i| "- [#{i[:timestamp]}] #{i[:text]}" }.join("\n")
@@ -144,16 +161,23 @@ class EnrichMediaAssetJob < ApplicationJob
 
       # 7. Move master from pending/processing to enriched/ buffer
       asset.transition_queue_dir!("enriched")
-      asset.update!(status: :enriched, error_message: nil, error_context: nil)
-      asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")
-      Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")
+      if metadata.dig(:title_review, :status) == "review_required"
+        reason = metadata.dig(:title_review, :reason)
+        asset.update!(status: :blocked, error_message: "Title review required: #{reason}", error_context: nil)
+        asset.record_event!("title_review_required", from_status: "processing", to_status: "blocked", details: metadata[:title_review].stringify_keys)
+        Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for title review (#{reason}).")
+      else
+        asset.update!(status: :enriched, error_message: nil, error_context: nil)
+        asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")
+        Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")
+      end
 
       # Release staged copy
       release_working_file(asset, working_file)
       scrub_scratch!(asset)
 
       # Trigger dispatch to publish and next intake scan
-      PublishDispatchJob.perform_later
+      PublishDispatchJob.perform_later unless metadata.dig(:title_review, :status) == "review_required"
       ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
     end
   rescue StagingDeferred => e

@@ -52,4 +52,24 @@ RSpec.describe PublishDispatchJob, type: :job do
         .to have_enqueued_job(PublishMediaAssetJob).with(older_asset.id)
     end
   end
+
+  describe "#publish_in_flight?" do
+    it "ignores unfinished duplicate jobs for an already processed asset" do
+      asset = MediaAsset.create!(media_target: target, filename: "done.mp4", status: :processed, video_id: "yt_done")
+      job = instance_double(SolidQueue::Job, arguments: { "arguments" => [asset.id] })
+      allow(SolidQueue::ClaimedExecution).to receive_message_chain(:joins, :where, :exists?).and_return(false)
+      allow(SolidQueue::Job).to receive(:where).and_return([job])
+
+      expect(described_class.new.send(:publish_in_flight?)).to be false
+    end
+
+    it "keeps queued work for an enriched asset inside the global WIP limit" do
+      asset = MediaAsset.create!(media_target: target, filename: "ready.mp4", status: :enriched)
+      job = instance_double(SolidQueue::Job, arguments: { "arguments" => [asset.id] })
+      allow(SolidQueue::ClaimedExecution).to receive_message_chain(:joins, :where, :exists?).and_return(false)
+      allow(SolidQueue::Job).to receive(:where).and_return([job])
+
+      expect(described_class.new.send(:publish_in_flight?)).to be true
+    end
+  end
 end

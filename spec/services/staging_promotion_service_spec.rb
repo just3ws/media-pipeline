@@ -14,11 +14,11 @@ RSpec.describe StagingPromotionService do
 
   let(:tmp_dir) { Dir.mktmpdir("staging_promo_test") }
   let(:staged_dir) { File.join(tmp_dir, target.slug, "staged") }
-  let(:pending_dir) { File.join(tmp_dir, target.slug, "pending") }
+  let(:hydrating_dir) { File.join(tmp_dir, target.slug, "hydrating") }
 
   before do
     FileUtils.mkdir_p(staged_dir)
-    FileUtils.mkdir_p(pending_dir)
+    FileUtils.mkdir_p(hydrating_dir)
     allow(PipelineConfigService).to receive(:local_base).and_return(tmp_dir)
     allow(PipelineConfigService).to receive(:cloud_base).and_return(nil)
   end
@@ -71,16 +71,16 @@ RSpec.describe StagingPromotionService do
       File.write(sidecar_path, { "notes" => "Staged field recording test" }.to_yaml)
     end
 
-    it "promotes a staged recording and sidecars into pending queue and creates MediaAsset" do
+    it "promotes a staged recording and sidecars into hydrating before creating MediaAsset" do
       result = described_class.promote(filename: video_filename, target_slug: target.slug)
 
-      expect(result[:status]).to eq("enqueued")
+      expect(result[:status]).to eq("hydrating")
       expect(result[:filename]).to eq(video_filename)
       expect(result[:target_slug]).to eq(target.slug)
 
       # Verify file moved
-      dest_video = File.join(pending_dir, video_filename)
-      dest_sidecar = File.join(pending_dir, "VID_20261026_121418509.yml")
+      dest_video = File.join(hydrating_dir, video_filename)
+      dest_sidecar = File.join(hydrating_dir, "VID_20261026_121418509.yml")
 
       expect(File.exist?(dest_video)).to be true
       expect(File.exist?(dest_sidecar)).to be true
@@ -89,10 +89,13 @@ RSpec.describe StagingPromotionService do
       # Verify MediaAsset record
       asset = MediaAsset.find_by(filename: video_filename)
       expect(asset).not_to be_nil
-      expect(asset.status).to eq("pending")
+      expect(asset.status).to eq("hydrating")
       expect(asset.file_path).to eq(dest_video)
       expect(asset.recorded_at).not_to be_nil
       expect(asset.media_asset_events.where(event_type: "enqueued_from_staged").exists?).to be true
+      expect(asset.media_asset_events.where(event_type: "enqueued_from_staged", to_status: "hydrating")).to exist
+      expect { described_class.promote(filename: video_filename, target_slug: target.slug) }
+        .not_to have_enqueued_job(HydrateMediaAssetJob)
     end
   end
 

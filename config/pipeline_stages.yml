@@ -7,6 +7,8 @@ pipeline:
   working_directory: "~/github.com/just3ws/media-pipeline"
   site_root: "~/github.com/just3ws/just3ws.github.io"
   concurrency_limit: 1
+  hydrate_concurrency_key: "media_hydrate_wip_single"
+  hydrate_queue: "media_hydrate"
   concurrency_key: "media_processing_wip_single"
   publish_concurrency_key: "media_publish_wip_single"
   enrich_queue: "media_processing"
@@ -111,10 +113,24 @@ stages:
     runbook: "Scans pending directories every 2 minutes. Falls back to manual operator trigger."
     description: "Auto-detects new recordings dropped into local Maildir or Google Drive cloud storage."
 
-  - key: "concurrency"
+  - key: "hydration"
     step_number: 2
+    name: "Source Hydration & Verification"
+    short_title: "2. Hydrate"
+    task_name: "File Provider Materialization"
+    service_task: "HydrateMediaAssetJob"
+    slo: "Verified bytes before processing"
+    lock_type: "media_hydrate_wip_single"
+    disk_overhead: "One temporary local verification copy"
+    quota_units: 0
+    icon: "download"
+    runbook: "Promoted sources stream to local staging, verify expected size and ffprobe readability, then enter pending/; transient reads retry safely."
+    description: "Separates an operator-held staged recording from automatic processing until the complete local source passes integrity checks."
+
+  - key: "concurrency"
+    step_number: 3
     name: "Concurrency & FIFO Lock"
-    short_title: "2. Lock & FIFO"
+    short_title: "3. Lock & FIFO"
     task_name: "Serialize (1-at-a-time)"
     service_task: "SolidQueue Concurrency Semaphore"
     slo: "Strict oldest arrival order"
@@ -126,9 +142,9 @@ stages:
     description: "Enforces single-item WIP limits across worker threads and validates 10 GB disk headroom."
 
   - key: "staging"
-    step_number: 3
+    step_number: 4
     name: "APFS Chunk Streaming"
-    short_title: "3. APFS Streaming"
+    short_title: "4. APFS Streaming"
     task_name: "Virtual File Staging"
     service_task: "ProcessMediaAssetJob#stage_working_file"
     slo: "Zero APFS deadlocks"
@@ -140,9 +156,9 @@ stages:
     description: "Materializes dataless cloud files into local working storage safely."
 
   - key: "audio_dsp"
-    step_number: 4
+    step_number: 5
     name: "Ephemeral Audio DSP"
-    short_title: "4. Audio DSP"
+    short_title: "5. Audio DSP"
     task_name: "ffmpeg 16kHz WAV Extraction"
     service_task: "ProcessMediaAssetJob#extract_audio"
     slo: "0 NVMe waste"
@@ -154,9 +170,9 @@ stages:
     description: "Lossless FFmpeg audio extraction tailored for speech-to-text acoustic models."
 
   - key: "transcription"
-    step_number: 5
+    step_number: 6
     name: "Neural Speech-to-Text"
-    short_title: "5. Whisper STT"
+    short_title: "6. Whisper STT"
     task_name: "ztranscribe / Whisper Metal"
     service_task: "ProcessMediaAssetJob#transcribe_audio"
     slo: "< 0.3x Realtime"
@@ -168,9 +184,9 @@ stages:
     description: "Transcribes audio on local hardware, producing raw text and timed WebVTT subtitles."
 
   - key: "metadata"
-    step_number: 6
+    step_number: 7
     name: "Metadata & Chapters"
-    short_title: "6. Metadata"
+    short_title: "7. Metadata"
     task_name: "Enrichment & Sanitize"
     service_task: "TranscriptEnrichmentService"
     slo: "0 em dash compliance"
@@ -182,9 +198,9 @@ stages:
     description: "Resolves title, descriptions, tags, privacy, and chapter marks."
 
   - key: "youtube_upload"
-    step_number: 7
+    step_number: 8
     name: "YouTube Video Upload"
-    short_title: "7. YouTube API"
+    short_title: "8. YouTube API"
     task_name: "Resumable Stream PUT"
     service_task: "YoutubeClient#upload_video"
     slo: "1600 units/vid"
@@ -196,9 +212,9 @@ stages:
     description: "Uploads video binary and sets initial playlist and privacy status via YouTube Data API v3."
 
   - key: "captions_sync"
-    step_number: 8
+    step_number: 9
     name: "Captions Synchronization"
-    short_title: "8. Captions"
+    short_title: "9. Captions"
     task_name: "WebVTT Alignment"
     service_task: "YoutubeClient#upload_captions"
     slo: "100% parity"
@@ -210,9 +226,9 @@ stages:
     description: "Attaches verified caption tracks overriding Google automated speech models."
 
   - key: "archival_release"
-    step_number: 9
+    step_number: 10
     name: "Cloud Mirror & NVMe Release"
-    short_title: "9. Archival"
+    short_title: "10. Archival"
     task_name: "Mirror & Purge"
     service_task: "ProcessMediaAssetJob#mirror_and_release"
     slo: "Zero local SSD waste"
@@ -232,8 +248,16 @@ swimlanes:
     header_bg: "#f8fafc"
     empty_msg: "No files on hold in staged/"
 
+  - key: "hydrating"
+    title: "2. Hydrating (Verification)"
+    subtitle: "Materializing cloud media and checking file integrity"
+    badge_style: "background: #e0f2fe; color: #075985;"
+    border_color: "#7dd3fc"
+    header_bg: "#f0f9ff"
+    empty_msg: "No promoted files are being hydrated."
+
   - key: "pending"
-    title: "2. Pending (FIFO)"
+    title: "3. Pending (FIFO)"
     subtitle: "Oldest arrival order"
     badge_style: "background: #fef3c7; color: #92400e;"
     border_color: "#fde68a"
@@ -241,7 +265,7 @@ swimlanes:
     empty_msg: "Queue empty. Drop recordings into pending/"
 
   - key: "processing"
-    title: "3. Enriching (In Flight)"
+    title: "4. Enriching (In Flight)"
     subtitle: "Local Metal GPU STT"
     badge_style: "background: #dbeafe; color: #1e40af;"
     border_color: "#bfdbfe"
@@ -249,7 +273,7 @@ swimlanes:
     empty_msg: "Enrich slot idle. Concurrency Lock released. Ready for next candidate."
 
   - key: "enriched"
-    title: "4. Enriched (Ready)"
+    title: "5. Enriched (Ready)"
     subtitle: "Waiting for publish dispatch"
     badge_style: "background: #f5f3ff; color: #6d28d9;"
     border_color: "#ddd6fe"
@@ -257,7 +281,7 @@ swimlanes:
     empty_msg: "No enriched assets waiting to publish."
 
   - key: "publishing"
-    title: "5. Publishing (In Flight)"
+    title: "6. Publishing (In Flight)"
     subtitle: "YouTube upload and finalization"
     badge_style: "background: #ffedd5; color: #9a3412;"
     border_color: "#fed7aa"
@@ -265,7 +289,7 @@ swimlanes:
     empty_msg: "No publication jobs in flight."
 
   - key: "processed"
-    title: "6. Processed (Deployed)"
+    title: "7. Processed (Deployed)"
     subtitle: "YouTube published & archived"
     badge_style: "background: #dcfce7; color: #166534;"
     border_color: "#bbf7d0"
@@ -273,7 +297,7 @@ swimlanes:
     empty_msg: "Loading archive history..."
 
   - key: "blocked"
-    title: "7. Blocked (Hold)"
+    title: "8. Blocked (Hold)"
     subtitle: "Paused for operator or quota recovery"
     badge_style: "background: #f5f3ff; color: #6d28d9;"
     border_color: "#ddd6fe"
@@ -281,7 +305,7 @@ swimlanes:
     empty_msg: "No assets are blocked."
 
   - key: "failed"
-    title: "8. Failed (Quarantine)"
+    title: "9. Failed (Quarantine)"
     subtitle: "Isolated for operator review"
     badge_style: "background: #fee2e2; color: #991b1b;"
     border_color: "#fecaca"

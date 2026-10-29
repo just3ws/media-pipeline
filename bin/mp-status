@@ -10,7 +10,9 @@ require "uri"
 
 options = {
   format: :text,
-  section: :all
+  section: :all,
+  stale_after: 300,
+  check: false
 }
 
 parser = OptionParser.new do |opts|
@@ -22,6 +24,12 @@ parser = OptionParser.new do |opts|
   opts.on("-j", "--json", "Output pure structured JSON payload") { options[:format] = :json }
   opts.on("-t", "--tsv", "Output clean Tab-Separated Values") { options[:format] = :tsv }
   opts.on("-q", "--queues", "Display only target queue metrics") { options[:section] = :queues }
+  opts.on("--stale-after SECONDS", Integer, "Flag in-flight work older than SECONDS (default: 300)") do |seconds|
+    raise OptionParser::InvalidArgument, "must be greater than zero" unless seconds.positive?
+
+    options[:stale_after] = seconds
+  end
+  opts.on("--check", "Exit nonzero if web health or pipeline work needs attention") { options[:check] = true }
   opts.on("-h", "--help", "Show this help message") do
     puts opts
     exit 0
@@ -32,16 +40,66 @@ parser.parse!
 require_relative "../app/services/pipeline_config_service"
 
 API_URL = "#{PipelineConfigService.internal_base_url}/api/status"
+HEALTH_URL = "#{PipelineConfigService.internal_base_url}/up"
 
 def fetch_status
   uri = URI(API_URL)
-  http = Net::HTTP.new(uri.host, uri.port)
-  http.open_timeout = 0.5
-  http.read_timeout = 1.0
+  http = Net::HTTP.new(uri.host, uri.port, nil)
+  http.open_timeout = 1.0
+  http.read_timeout = 5.0
   res = http.request(Net::HTTP::Get.new(uri))
   JSON.parse(res.body) if res.code.to_i == 200
 rescue StandardError
   nil
+end
+
+def fetch_http_health
+  uri = URI(HEALTH_URL)
+  http = Net::HTTP.new(uri.host, uri.port, nil)
+  http.open_timeout = 1.0
+  http.read_timeout = 5.0
+  http.request(Net::HTTP::Get.new(uri)).code.to_i
+rescue StandardError
+  0
+end
+
+def current_work_health_items(stale_after, include_pending:)
+  require_relative "../config/environment" unless defined?(MediaAsset)
+
+  now = Time.current
+  deferred_counts = MediaAssetEvent.where(event_type: %w[staging_deferred hydration_deferred], created_at: (now - 30.minutes)..now).group(:media_asset_id).count
+  active_ids = MediaAsset.where(status: [:hydrating, :processing, :enriching]).pluck(:id)
+  pending_ids = if include_pending
+                  deferred_counts.select { |_id, count| count >= 2 }.keys - active_ids
+  else
+                  []
+  end
+  assets = MediaAsset.where(id: active_ids + pending_ids).includes(:media_asset_events)
+
+  assets.map do |asset|
+    events = asset.media_asset_events.to_a
+    started_at = events.select { |event| %w[hydration_started processing_started enrichment_started].include?(event.event_type) }
+                       .max_by(&:created_at)&.created_at
+    staging_deferred_count = deferred_counts[asset.id] || 0
+    elapsed_seconds = (now - (started_at || asset.updated_at)).to_i
+    stalled_reason = []
+    if %w[processing enriching].include?(asset.status) && elapsed_seconds >= stale_after
+      stalled_reason << "no state update for #{elapsed_seconds}s"
+    end
+    if asset.status == "hydrating" && elapsed_seconds >= stale_after
+      stalled_reason << "hydration has not completed for #{elapsed_seconds}s"
+    end
+    stalled_reason << "#{staging_deferred_count} source staging deferrals in 30m" if staging_deferred_count >= 2
+
+    {
+      "id" => asset.id,
+      "filename" => asset.filename,
+      "status" => asset.status,
+      "elapsed_seconds" => elapsed_seconds,
+      "staging_deferred_count" => staging_deferred_count,
+      "stalled_reason" => stalled_reason
+    }
+  end
 end
 
 data = fetch_status
@@ -49,42 +107,62 @@ data = fetch_status
 if data.nil?
   # Fallback to direct database inspection if HTTP endpoint is unavailable
   require_relative "../config/environment"
-  counts = MediaAsset.group(:status).count
-  staged_c = PipelineStatusService.staged_count rescue 0
-  data = {
-    "service" => "media-pipeline",
-    "source" => "database_direct",
-    "host" => PipelineConfigService.host,
-    "port" => PipelineConfigService.port,
-    "queues" => {
-      "staged" => staged_c,
-      "pending" => counts["pending"] || 0,
-      "processing" => counts["processing"] || 0,
-      "blocked" => counts["blocked"] || 0,
-      "failed" => counts["failed"] || 0,
-      "processed" => counts["processed"] || 0
-    },
-    "quota" => { "in_cooldown" => false },
-    "telemetry" => { "collector_online" => true }
-  }
+  data = PipelineStatusService.payload.deep_stringify_keys
+  data["source"] = "database_direct"
 end
 
+http_status = fetch_http_health
 queues = data["queues"] || {}
 staged = queues["staged"] || 0
 pending = queues["pending"] || 0
+hydrating = queues["hydrating"] || 0
 processing = queues["processing"] || 0
 blocked = queues["blocked"] || 0
 failed = queues["failed"] || 0
 processed = queues["processed"] || 0
+processing_items = Array(data.dig("queue_items", "processing"))
+if processing.positive? || hydrating.positive? || pending.positive?
+  processing_items = current_work_health_items(options[:stale_after], include_pending: pending.positive? || hydrating.positive?)
+end
+stalled_items = processing_items.select do |item|
+  item["elapsed_seconds"].to_i >= options[:stale_after] || item["staging_deferred_count"].to_i >= 2
+end
+pipeline_state = if stalled_items.any?
+                   "STALLED"
+elsif blocked.positive?
+                   "BLOCKED"
+elsif failed.positive?
+                   "REVIEW"
+elsif processing.positive? || hydrating.positive?
+                   "ACTIVE"
+else
+                   "READY"
+end
+health_summary = {
+  "status_source" => data["source"] || "http_api",
+  "http_status" => http_status,
+  "pipeline_state" => pipeline_state,
+  "stale_after_seconds" => options[:stale_after],
+  "stalled_assets" => stalled_items
+}
+data["health"] = health_summary
+check_failed = http_status != 200 || %w[STALLED BLOCKED REVIEW].include?(pipeline_state)
 
 if options[:format] == :json
   puts JSON.pretty_generate(data)
-  exit 0
+  exit(options[:check] && check_failed ? 1 : 0)
 end
 
 if options[:format] == :tsv
   puts %w[SECTION KEY VALUE DETAILS].join("\t")
+  puts ["health", "web", http_status == 200 ? "up" : "down", "HTTP #{http_status}"].join("\t")
+  puts ["health", "pipeline", pipeline_state.downcase, "stale threshold: #{options[:stale_after]} seconds"].join("\t")
+  puts ["queue", "stalled", stalled_items.size, "Stale or repeatedly deferred in-flight work"].join("\t")
+  stalled_items.each do |item|
+    puts ["asset", item["id"], item["filename"], Array(item["stalled_reason"]).join("; ")].join("\t")
+  end
   puts ["queue", "staged", staged, "Awaiting promotion to pending"].join("\t") if staged.positive?
+  puts ["queue", "hydrating", hydrating, "Materializing and verifying sources"].join("\t") if hydrating.positive?
   puts ["queue", "pending", pending, "Awaiting worker pickup"].join("\t")
   puts ["queue", "processing", processing, "In-flight DSP/Whisper"].join("\t")
   puts ["queue", "blocked", blocked, "YouTube quota cooldown"].join("\t")
@@ -97,23 +175,35 @@ if options[:format] == :tsv
   (data["targets"] || []).each do |t|
     puts ["target", t["slug"], t["series_name"], "assets:#{t['asset_count'] || 0}"].join("\t")
   end
-  exit 0
+  exit(options[:check] && check_failed ? 1 : 0)
 end
 
 if options[:format] == :compact
-  health = failed.positive? ? "ERR" : (blocked.positive? ? "BLOCKED" : (processing.positive? ? "ACTIVE" : "READY"))
   staged_txt = staged.positive? ? "#{staged} staged, " : ""
-  puts "[#{health}] Queues: #{staged_txt}#{pending} pending, #{processing} proc, #{blocked} blocked, #{failed} fail, #{processed} done | Host: #{PipelineConfigService.public_url}"
-  exit 0
+  hydration_txt = hydrating.positive? ? "#{hydrating} hydrating, " : ""
+  web_state = http_status == 200 ? "WEB UP" : "WEB DOWN (HTTP #{http_status})"
+  stalled_state = stalled_items.any? ? ", #{stalled_items.size} stalled" : ""
+  puts "[#{web_state} | PIPELINE #{pipeline_state}] Queues: #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} proc#{stalled_state}, #{blocked} blocked, #{failed} failed assets, #{processed} done | Host: #{PipelineConfigService.public_url}"
+  exit(options[:check] && check_failed ? 1 : 0)
 end
 
 puts "=========================================================================="
 puts "MEDIA PUBLICATION PIPELINE STATUS"
 puts "=========================================================================="
 puts "Host:              #{PipelineConfigService.public_url} (Port #{PipelineConfigService.port})"
-puts "Service Health:    #{failed.positive? ? 'ATTENTION NEEDED' : 'OPERATIONAL'}"
+puts "Web Health:        #{http_status == 200 ? 'UP (HTTP 200)' : "DOWN (HTTP #{http_status})"}"
+puts "Pipeline Health:   #{pipeline_state} (stale threshold: #{options[:stale_after]}s)"
 staged_txt = staged.positive? ? "#{staged} staged, " : ""
-puts "Queue Summary:     #{staged_txt}#{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
+hydration_txt = hydrating.positive? ? "#{hydrating} hydrating, " : ""
+puts "Queue Summary:     #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
+
+if stalled_items.any?
+  puts "\nSTALLED OR REPEATEDLY DEFERRED ASSETS"
+  puts "--------------------------------------------------------------------------"
+  stalled_items.each do |item|
+    puts format("  #%s %-32s %ss: %s", item["id"], item["filename"].to_s[0, 32], item["elapsed_seconds"], Array(item["stalled_reason"]).join("; "))
+  end
+end
 
 quota = data["quota"] || {}
 puts "YouTube Quota:     #{quota['in_cooldown'] ? 'COOLDOWN (Resets at 2:00 AM CT)' : 'READY (10,000 daily budget)'}"
@@ -131,3 +221,4 @@ if targets.any?
 end
 
 puts "=========================================================================="
+exit(options[:check] && check_failed ? 1 : 0)

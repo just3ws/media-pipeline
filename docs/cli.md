@@ -2,10 +2,13 @@
 title: Media Pipeline CLI Reference (mp-*)
 slug: cli-reference
 version: 1.0.0
-last_updated: "2026-10-24T09:15:00-05:00"
+last_updated: "2026-10-29T10:30:00-05:00"
 namespace: "mp-*"
 subcommands:
   - mp-status
+  - mp-reconcile
+  - mp-recover
+  - mp-titles
   - mp-scan
   - mp-sync
   - mp-backup
@@ -29,6 +32,12 @@ Examples:
 
 ```bash
 mp status --compact
+mp status --check
+mp status --stale-after 300
+mp reconcile videos
+mp reconcile videos --youtube
+mp recover source 290 --verify
+mp titles review --target ramblin-amblin
 mp scan
 mp backup --list
 mp verify
@@ -43,18 +52,47 @@ Displays queue counts, quota cooldown state, and recent activity.
 - `--compact`, `-c`: Prints single-line pulse for scripts or terminal status bars.
 - `--json`, `-j`: Outputs structured JSON matching `docs/schemas/status.schema.json`.
 - `--queues`, `-q`: Displays only queue metrics.
+- `--stale-after SECONDS`: Marks in-flight assets older than the threshold as `STALLED` (default: 300 seconds).
+- `--check`: Returns a nonzero exit status when the web endpoint is down or the pipeline is stalled, blocked, or needs failed-asset review.
+- Status output separates local HTTP health from pipeline state; failed historical assets show as `REVIEW`, not web-server failure.
 
-### 2. `mp-scan`
+### 2. `mp-reconcile`
+
+Runs a read-only reconciliation report for local video records.
+
+- `mp reconcile videos`: Finds duplicate local YouTube IDs, same-title candidates with distinct IDs, and non-YouTube legacy identifiers without API access.
+- `mp reconcile videos --youtube`: Also checks linked video metadata and configured active/vault playlists, accounting for private retired assets in ephemerality-enabled series. This performs YouTube API reads and consumes quota, but changes no local or remote records.
+- `--json`: Outputs the report as JSON for scripting.
+
+### 3. `mp-recover`
+
+Inspects a media asset's source file and gives a safe recovery next step.
+
+- `mp recover source <ID_OR_FILENAME>`: Reports the database path, File Provider state, logical and recorded sizes, and free disk.
+- `--verify`: Runs `ffprobe` only after the source is local and its size matches the asset record.
+- `--md5 HEX`: Optionally verifies a supplied expected MD5 after local availability is confirmed.
+- For online-only Drive files, choose **Available offline** for that single file in Finder, then rerun the check. Do not requeue an asset that is already processing, publishing, uploaded, or processed.
+- A failed asset that reports `READY` can be re-evaluated with `mp inventory retry <ID>`.
+
+### 4. `mp-titles`
+
+Curates concise YouTube title candidates from transcript evidence using the configured local Llama model.
+
+- `mp titles review --target <slug>`: Read-only title proposals and review flags.
+- `--apply`: Saves supported candidates locally. Sparse or weak transcripts are marked for human review and held from publication.
+- `--push`: With `--apply`, compares the current YouTube snippet and updates only the title while preserving the rest of the remote snippet. This consumes YouTube quota.
+
+### 5. `mp-scan`
 
 Triggers an immediate ingress scan of Maildir directories across local SSD and Google Drive.
 Enqueues newly discovered video files into Solid Queue.
 
-### 3. `mp-sync`
+### 6. `mp-sync`
 
 Synchronizes series targets, categories, and YouTube playlist IDs from canonical definitions.
 Defaults to `just3ws.github.io/_data/media_intake_targets.yml` with optional URL support.
 
-### 4. `mp-backup`
+### 7. `mp-backup`
 
 Creates and manages timestamped SQLite database snapshots.
 
@@ -63,17 +101,17 @@ Creates and manages timestamped SQLite database snapshots.
 - `--database NAME`, `-d NAME`: Selects target database (default: development).
 - Retention: Automatically retains the 10 most recent snapshots and prunes older ones.
 
-### 5. `mp-mcp`
+### 8. `mp-mcp`
 
 Model Context Protocol stdio server for LLM integration.
 Enables AI agents to query status, inspect assets, and trigger operations over JSON-RPC.
 
-### 6. `mp-swiftbar`
+### 9. `mp-swiftbar`
 
 Outputs formatted text for the macOS SwiftBar menu bar plugin.
 Provides a single-line emoji pulse and an interactive dropdown menu with links and actions.
 
-### 7. `mp-verify`
+### 10. `mp-verify`
 
 Comprehensive local verification gate:
 

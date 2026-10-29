@@ -1,0 +1,164 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+require_relative "../config/environment"
+require_relative "../app/services/video_title_curation_service"
+
+options = { apply: false, push: false, json: false }
+if ARGV.first == "--help" || ARGV.first == "-h"
+  puts "Usage: mp titles review --target SERIES_SLUG [--apply] [--push] [--json]"
+  puts "Review is read-only. --apply saves local results. --push updates YouTube titles and consumes quota."
+  exit 0
+end
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp titles review --target SERIES_SLUG [options]"
+  opts.separator "Curate YouTube titles from local transcripts. Review mode is read-only."
+  opts.on("--target SLUG", "Limit to one series target") { |value| options[:target] = value }
+  opts.on("--apply", "Save generated titles locally and hold weak titles for human review") { options[:apply] = true }
+  opts.on("--push", "Also update existing YouTube video titles (requires --apply and consumes quota)") { options[:push] = true }
+  opts.on("--json", "Output machine-readable JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+
+subcommand = ARGV.shift || "review"
+unless %w[review reconcile].include?(subcommand)
+  warn "Unknown titles command: #{subcommand}"
+  warn parser
+  exit 2
+end
+parser.parse!(ARGV)
+if options[:push] && !options[:apply]
+  warn "Error: --push requires --apply."
+  exit 2
+end
+unless options[:target]
+  warn "Error: specify --target SERIES_SLUG."
+  exit 2
+end
+
+target = MediaTarget.find_by(slug: options[:target])
+unless target
+  warn "Error: unknown media target #{options[:target].inspect}."
+  exit 2
+end
+
+assets = MediaAsset.where(media_target_id: target.id).order(:recorded_at, :created_at, :id)
+client = YoutubeClient.new if options[:push]
+report = []
+seen_titles = {}
+
+assets.find_each do |asset|
+  recorded_at = asset.recorded_at || asset.created_at
+  context = asset.sidecar_data.to_h.slice("notes", "prompt", :notes, :prompt).values.compact.join("\n")
+  human_title = asset.title.present? && !asset.title.start_with?("VID_") &&
+                !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
+
+  if asset.publishing? || asset.uploaded?
+    report << { asset_id: asset.id, status: "skipped_in_flight", old_title: asset.title, reason: "Asset is in an active publish state." }
+    next
+  end
+
+  if human_title
+    report << {
+      asset_id: asset.id,
+      state: "human_title_preserved",
+      old_title: asset.title,
+      proposed_title: nil,
+      reason: "Human-authored titles are left unchanged."
+    }
+    next
+  end
+
+  result = VideoTitleCurationService.curate(
+    transcript: asset.transcript_text,
+    series_name: target.series_name,
+    recorded_at: recorded_at,
+    context: context,
+    asset_id: asset.id
+  )
+
+  if result.title && seen_titles[result.title.downcase]
+    result = VideoTitleCurationService::Result.new(title: nil, topic: nil, status: "review_required", reason: "Candidate duplicates asset ##{seen_titles[result.title.downcase]} in this batch.")
+  end
+  seen_titles[result.title.downcase] = asset.id if result.title
+
+  item = {
+    asset_id: asset.id,
+    state: (human_title ? "human_title_preserved" : result.status),
+    old_title: asset.title,
+    proposed_title: result.title,
+    reason: result.reason,
+    video_id: asset.video_id
+  }
+
+  if options[:apply]
+    sidecar = asset.sidecar_data.to_h.deep_dup
+    sidecar["title_review"] = {
+      "status" => result.status,
+      "source" => "local_llm",
+      "reason" => result.reason,
+      "updated_at" => Time.current.iso8601
+    }.compact
+
+    if result.review_required?
+      was_enriched = asset.enriched?
+      asset.update!(sidecar_data: sidecar, status: (was_enriched ? :blocked : asset.status),
+                    error_message: (was_enriched ? "Title review required: #{result.reason}" : asset.error_message))
+      asset.record_event!("title_review_required", from_status: (was_enriched ? "enriched" : asset.status),
+                          to_status: asset.status, details: sidecar["title_review"])
+      item[:applied] = "review_required"
+    else
+      previous_status = asset.status
+      review_blocked = asset.blocked? && asset.sidecar_data.to_h.dig("title_review", "status") == "review_required"
+      sidecar["title_review"] = sidecar["title_review"].merge("status" => "generated", "reason" => nil).compact
+      asset.update!(title: result.title, sidecar_data: sidecar,
+                    status: (review_blocked ? :enriched : asset.status), error_message: (review_blocked ? nil : asset.error_message))
+      asset.record_event!("title_generated", from_status: previous_status, to_status: asset.status,
+                          details: { "source" => "local_llm", "title" => result.title })
+      asset.export_sidecar_yaml! if asset.file_path.present?
+      SiteSyncService.sync_asset!(asset)
+      item[:applied] = "local"
+
+      if options[:push] && asset.video_id.present?
+        if YoutubeQuotaService.can_afford?(51)
+          remote = client.get_video(asset.video_id)
+          if remote.nil?
+            item[:push_error] = "The linked YouTube video could not be found."
+          elsif remote.dig("snippet", "title") != result.title
+            snippet = remote.fetch("snippet").slice("title", "description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage")
+            snippet["title"] = result.title
+            client.update_video(asset.video_id, { "snippet" => snippet })
+            item[:applied] = "local_and_youtube"
+          else
+            item[:applied] = "already_in_sync"
+          end
+        else
+          item[:push_error] = "Insufficient YouTube quota for a title comparison and update (51 units required)."
+        end
+      end
+    end
+  end
+
+  report << item
+rescue StandardError => e
+  report << { asset_id: asset.id, state: "error", old_title: asset.title, reason: "#{e.class}: #{e.message}" }
+end
+
+if options[:json]
+  puts JSON.pretty_generate(target: target.slug, apply: options[:apply], push: options[:push], assets: report)
+else
+  puts "TITLE CURATION: #{target.series_name}"
+  puts options[:apply] ? "Mode: apply#{options[:push] ? " with YouTube title sync" : " locally"}" : "Mode: review only, no records changed"
+  report.each do |item|
+    puts "##{item[:asset_id]} [#{item[:state]}]"
+    puts "  From: #{item[:old_title]}"
+    puts "  To:   #{item[:proposed_title] || item[:reason]}"
+    puts "  Applied: #{item[:applied]}" if item[:applied]
+    puts "  Push: #{item[:push_error]}" if item[:push_error]
+  end
+  puts "Assets reviewed: #{report.size}; title review required: #{report.count { |item| item[:state] == "review_required" }}"
+end
+
+exit(report.any? { |item| item[:state] == "error" || item[:push_error] } ? 1 : 0)

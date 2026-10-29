@@ -39,18 +39,31 @@ class RetroactiveEnrichmentService
         FileUtils.rm_rf(scratch_dir) if Dir.exist?(scratch_dir)
       end
 
-      # 2. Parse recording date from filename or EXIF
-      rec_time = VideoMetadataExtractor.new(file_path).send(:parse_time, nil) || asset.recorded_at || Time.now
-      date_str = rec_time.strftime("%Y-%m-%d")
+      # 2. Prefer persisted recording time so retries do not inherit cloud file mtime drift.
+      rec_time = asset.recorded_at || VideoMetadataExtractor.new(file_path).send(:parse_time, nil) || asset.created_at || Time.current
       date_human = rec_time.strftime("%B %-d, %Y")
 
-      # 3. Synthesize canonical title
-      hook = VideoMetadataExtractor.extract_hook_from_text(stt[:text])
-      title = if hook.present?
-                "#{target.series_name} (#{date_str}): #{hook}".slice(0, 100)
+      # 3. Preserve human titles and require evidence for generated titles.
+      human_title = asset.title.present? && !asset.title.start_with?("VID_") &&
+                    !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
+      title_review = if human_title
+        { "status" => "approved", "source" => "database" }
       else
-                time_str = rec_time.strftime("%H:%M")
-                "#{target.series_name} (#{date_str} #{time_str})".slice(0, 100)
+        result = VideoTitleCurationService.curate(
+          transcript: stt[:text],
+          series_name: target.series_name,
+          recorded_at: rec_time,
+          context: asset.sidecar_data.to_h.values_at("notes", "prompt", :notes, :prompt).compact.join("\n"),
+          asset_id: asset.id
+        )
+        { "status" => result.status, "source" => "local_llm", "reason" => result.reason }.compact.tap do |review|
+          review["candidate"] = result.title if result.title
+        end
+      end
+      title = if human_title
+        asset.title
+      else
+        title_review["candidate"] || asset.title.presence || VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: rec_time)
       end
 
       # 4. Synthesize rich description
@@ -87,8 +100,12 @@ class RetroactiveEnrichmentService
         description: desc,
         transcript_text: stt[:text],
         transcript_vtt: stt[:vtt],
-        recorded_at: rec_time
+        recorded_at: rec_time,
+        sidecar_data: asset.sidecar_data.to_h.deep_dup.merge("title_review" => title_review)
       )
+      if title_review["status"] == "review_required"
+        asset.record_event!("title_review_required", from_status: asset.status, to_status: asset.status, details: title_review)
+      end
 
       # 8. Sync to canonical static site knowledge system
       SiteSyncService.sync_asset!(asset)

@@ -6,7 +6,7 @@ class PublishMediaAssetJob < ApplicationJob
   include MediaLaneFailure
 
   queue_as :media_publish
-  limits_concurrency to: 1, key: ->(_asset_id) { PipelineConfigService.publish_concurrency_key }
+  limits_concurrency to: 1, key: ->(_asset_id) { PipelineConfigService.publish_concurrency_key }, duration: 1.hour
 
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
     asset = MediaAsset.find_by(id: job.arguments.first)
@@ -30,6 +30,11 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
+    unless asset.enriched? || asset.publishing? || asset.uploaded? || (asset.failed? && asset.video_id.present?)
+      Rails.logger.warn("PublishMediaAssetJob: Asset #{asset.id} is not eligible for publication (status: #{asset.status}). Skipping.")
+      return
+    end
+
     # Quota Pre-flight Check: Proactive check via ledger & cooldown
     if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
       defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
@@ -42,11 +47,13 @@ class PublishMediaAssetJob < ApplicationJob
       "asset.filename" => asset.filename,
       "target.slug" => target.slug
     }) do |span|
-      asset.update!(status: :publishing, error_message: nil, error_context: nil)
-      asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
-
       # Stage working file locally for upload in publish lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
+
+      # Claim the persisted publishing state only after this job owns the staging slot.
+      # A duplicate job that loses the lane lock must not overwrite the active job's state.
+      asset.update!(status: :publishing, error_message: nil, error_context: nil)
+      asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
 
       # 1. Video Upload (or simulation if dry run or already uploaded)
       video_id = asset.video_id
@@ -140,10 +147,16 @@ class PublishMediaAssetJob < ApplicationJob
     YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
     defer_due_to_quota!(asset, "YouTube Data API quota exceeded: #{e.message}")
   rescue StagingDeferred => e
-    asset.update(status: :enriched, error_message: nil, error_context: nil)
-    asset.record_event!("staging_deferred", from_status: "publishing", to_status: "enriched", details: { "reason" => e.message })
-    Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} staging deferred (#{e.message}). Rescheduling.")
-    self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
+    asset.reload
+    if asset.publishing? || asset.uploaded? || asset.processed?
+      Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} staging deferred while another publish owns the asset (#{e.message}). Preserving its state.")
+    else
+      previous_status = asset.status
+      asset.update!(status: :enriched, error_message: nil, error_context: nil)
+      asset.record_event!("staging_deferred", from_status: previous_status, to_status: "enriched", details: { "reason" => e.message })
+      Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} staging deferred (#{e.message}). Rescheduling.")
+      self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
+    end
   rescue StandardError => e
     triage = PipelineClassifierService.classify_error_triage(e.message, backtrace: e.backtrace)
     if triage[:decision] == "upstream_quota_blocked" || e.message.include?("quotaExceeded") || e.message.include?("exceeded your")

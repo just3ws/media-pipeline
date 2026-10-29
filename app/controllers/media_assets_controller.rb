@@ -45,6 +45,8 @@ class MediaAssetsController < ApplicationController
     commit_action = params[:commit_action].presence || (params[:commit]&.include?("Push") ? "save_and_push" : "save_local")
 
     if @media_asset.update(media_asset_params)
+      title_review_approved = previous_attrs[:title] != @media_asset.title &&
+                              @media_asset.approve_title_review!(source: "dashboard")
       sync_message = nil
 
       if @media_asset.video_id.present?
@@ -67,6 +69,7 @@ class MediaAssetsController < ApplicationController
       SiteSyncService.sync_asset!(@media_asset)
 
       flash[:notice] = ["Asset ##{@media_asset.id} saved cleanly.", sync_message].compact.join(" ")
+      flash[:notice] += " Title review approved; asset released to the publish queue." if title_review_approved
       redirect_to media_asset_path(@media_asset)
     else
       render :edit, status: :unprocessable_content

@@ -23,6 +23,12 @@
       <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting worker pickup</div>
     </div>
 
+    <div style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #075985; margin-bottom: 0.25rem;">Hydrating</div>
+      <div id="count-hydrating" style="font-size: 2.25rem; font-weight: 800; color: #075985;"><%= @counts["hydrating"] || 0 %></div>
+      <div style="font-size: 0.75rem; color: #475569; margin-top: 0.25rem;">Materializing and verifying source</div>
+    </div>
+
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">In-Flight Processing</div>
       <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;"><%= @counts["processing"] || 0 %></div>
@@ -116,7 +122,7 @@
     </div>
   </div>
 
-  <!-- 8-Column Lifecycle Swimlanes Grid -->
+  <!-- Lifecycle Swimlanes Grid -->
   <div style="margin-bottom: 2rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
       <div>
@@ -135,7 +141,7 @@
     </div>
 
     <!-- Swimlanes Grid Container -->
-    <div class="queue-swimlanes" style="display: grid; grid-template-columns: repeat(8, minmax(250px, 1fr)); gap: 1rem; align-items: start; overflow-x: auto; padding-bottom: 1rem;">
+    <div class="queue-swimlanes" style="display: grid; grid-template-columns: repeat(9, minmax(250px, 1fr)); gap: 1rem; align-items: start; overflow-x: auto; padding-bottom: 1rem;">
 
       <!-- Col 1: Staged (Hold) -->
       <section aria-labelledby="lane-title-staged" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
@@ -147,7 +153,7 @@
           <div style="display: flex; gap: 0.35rem; align-items: center;">
             <% if (@counts["staged"] || 0).positive? %>
               <button type="button" onclick="enqueueAllStagedAssets(this)" style="background: #ffffff; border: 1px solid #93c5fd; color: #1e40af; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 4px; cursor: pointer;">
-                ⚡ Enqueue All (<%= @counts["staged"] %>)
+                ⚡ Hydrate All (<%= @counts["staged"] %>)
               </button>
             <% end %>
             <span id="col-count-staged" style="background: <%= (@counts["staged"] || 0).positive? ? "#dbeafe; color: #1e40af;" : "#e2e8f0; color: #334155;" %>; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["staged"] || 0 %></span>
@@ -184,7 +190,7 @@
                   <span style="background: #f1f5f9; padding: 0.1rem 0.4rem; border-radius: 0.2rem; font-weight: 600;"><%= item[:target_series_name] %></span>
                 </div>
                 <button type="button" onclick="enqueueStagedAsset('<%= item[:filename] %>', '<%= item[:target_slug] %>', this)" style="width: 100%; background: #ffffff; border: 1px solid #2563eb; color: #2563eb; padding: 0.35rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.3rem; transition: all 0.15s ease;">
-                  ⚡ Enqueue to Pending
+                  ⚡ Start Hydration
                 </button>
               </div>
             <% end %>
@@ -192,11 +198,39 @@
         </div>
       </section>
 
-      <!-- Col 2: Pending (FIFO) -->
+      <!-- Col 2: Hydrating (Materialization and Verification) -->
+      <section aria-labelledby="lane-title-hydrating" style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+        <div style="background: #f0f9ff; border-bottom: 2px solid #7dd3fc; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 id="lane-title-hydrating" style="font-weight: 800; font-size: 0.875rem; color: #075985; margin: 0;">2. Hydrating (Verify)</h3>
+            <div style="font-size: 0.72rem; color: #0369a1;">Cloud download and media integrity gate</div>
+          </div>
+          <span id="col-count-hydrating" style="background: #e0f2fe; color: #075985; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["hydrating"] || 0 %></span>
+        </div>
+        <div id="col-cards-hydrating" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
+          <% if @queue_items[:hydrating].empty? %>
+            <div style="text-align: center; color: #64748b; font-size: 0.8rem; padding: 2rem 0.5rem;">No files are being hydrated.</div>
+          <% else %>
+            <% @queue_items[:hydrating].each do |item| %>
+              <article style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">
+                <div style="font-weight: 700; word-break: break-word;"><%= link_to item[:filename], media_asset_path(item[:id]), style: "color: #0f172a; text-decoration: underline;" %></div>
+                <div style="margin-top: 0.35rem; color: #475569;"><%= item[:target_series_name] %></div>
+                <div style="margin-top: 0.35rem; color: #075985;">Verifying local bytes and media container</div>
+                <progress max="100" value="<%= item[:progress_percent] %>" aria-label="Hydration progress for <%= item[:filename] %>" style="width: 100%; margin-top: 0.35rem;"></progress>
+                <div><%= item[:progress_percent] %>% (<%= number_to_human_size(item[:bytes_received]) %> of <%= number_to_human_size(item[:total_bytes]) %>)</div>
+                <div style="margin-top: 0.35rem; color: #64748b;">Updated <%= item[:elapsed_seconds] %> seconds ago</div>
+                <% if item[:error_message].present? %><div role="alert" style="margin-top: 0.35rem; color: #b91c1c;"><%= item[:error_message] %></div><% end %>
+              </article>
+            <% end %>
+          <% end %>
+        </div>
+      </section>
+
+      <!-- Col 3: Pending (FIFO) -->
       <div role="region" aria-label="Pending FIFO queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fffbeb; border-bottom: 2px solid #fde68a; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">2. Pending (FIFO)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">3. Pending (FIFO)</div>
             <div style="font-size: 0.72rem; color: #b45309;">Strict arrival order</div>
           </div>
           <span id="col-count-pending" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["pending"] || 0 %></span>
@@ -238,11 +272,11 @@
         </div>
       </div>
 
-      <!-- Col 3: Processing (In Flight) -->
+      <!-- Col 4: Processing (In Flight) -->
       <div role="region" aria-label="Processing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #eff6ff; border-bottom: 2px solid #bfdbfe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #1e40af;">3. Processing (In Flight)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #1e40af;">4. Processing (In Flight)</div>
             <div style="font-size: 0.72rem; color: #2563eb;">Max 1 video serialized</div>
           </div>
           <span id="col-count-processing" style="background: #dbeafe; color: #1e40af; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["processing"] || 0 %></span>
@@ -819,7 +853,7 @@
       <!-- Modal Footer -->
       <div style="padding: 0.85rem 1.25rem; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; background: #f8fafc;">
         <button id="staged-modal-enqueue-btn" type="button" style="background: #2563eb; color: #ffffff; border: none; padding: 0.45rem 1.25rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;">
-          ⚡ Enqueue to Pending
+          ⚡ Start Hydration
         </button>
         <button type="button" onclick="closeStagedDetailModal()" style="background: #ffffff; border: 1px solid #cbd5e1; color: #334155; padding: 0.45rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
           Close

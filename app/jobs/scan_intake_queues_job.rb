@@ -3,6 +3,8 @@
 require "fileutils"
 
 class ScanIntakeQueuesJob < ApplicationJob
+  include MediaStaging
+
   queue_as :default
   limits_concurrency to: 1, key: -> { PipelineConfigService.scan_concurrency_key }
 
@@ -22,6 +24,7 @@ class ScanIntakeQueuesJob < ApplicationJob
       intake_roots = find_intake_roots
       quarantined = sweep_corrupt_files!(intake_roots)
       span.set_attribute("queues.corrupt_quarantined_count", quarantined) if quarantined.positive?
+      recover_orphaned_hydrations!
 
       # 3. WIP Limit: Guarantee at most one active video asset in flight or pending
       if in_flight_processing?
@@ -52,14 +55,15 @@ class ScanIntakeQueuesJob < ApplicationJob
         asset.assign_attributes(
           original_filename: asset.original_filename.presence || filename,
           file_path: video_path,
-          file_size_bytes: File.size(video_path),
-          status: :pending
+          file_size_bytes: File.size(video_path)
         )
         asset.save!
-        asset.record_event!("detected", from_status: nil, to_status: "pending", details: { "path" => video_path, "bytes" => File.size(video_path) })
+        asset.transition_queue_dir!("hydrating")
+        asset.begin_hydration! if asset.may_begin_hydration?
+        asset.record_event!("detected", from_status: nil, to_status: "hydrating", details: { "path" => asset.file_path, "bytes" => asset.file_size_bytes })
 
-        # Enqueue strictly this single asset to maintain WIP = 1
-        EnrichMediaAssetJob.perform_later(asset.id)
+        # Materialize and validate one source before handing it to enrichment.
+        HydrateMediaAssetJob.perform_later(asset.id)
         span.set_attribute("queues.discovered_count", 1)
         Rails.logger.info("ScanIntakeQueuesJob: Enqueued single asset #{asset.id} (#{filename}) under WIP limit.")
         1
@@ -73,21 +77,24 @@ class ScanIntakeQueuesJob < ApplicationJob
   private
 
   def in_flight_processing?
+    return true if MediaAsset.where(status: :hydrating).exists?
     return true if MediaAsset.enrich_in_flight.exists?
 
     # Check for active solid queue executions in the enrich queue
     active_job_ids = SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.enrich_queue }).pluck(:job_id) +
-                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.enrich_queue }).pluck(:job_id)
+                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.enrich_queue }).pluck(:job_id) +
+                     SolidQueue::ClaimedExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.hydrate_queue }).pluck(:job_id) +
+                     SolidQueue::ReadyExecution.joins(:job).where(solid_queue_jobs: { queue_name: PipelineConfigService.hydrate_queue }).pluck(:job_id)
 
     return false if active_job_ids.empty?
 
-    # Verify that the active executions belong to pending or in-flight enrich assets
+    # Verify that executions belong to an asset in an automatic lifecycle state.
     SolidQueue::Job.where(id: active_job_ids).any? do |job|
       asset_id = job.arguments&.dig("arguments", 0) || job.arguments&.first
       next true unless asset_id
 
       asset = MediaAsset.find_by(id: asset_id)
-      !asset || asset.processing? || asset.enriching? || asset.pending?
+      !asset || asset.hydrating? || asset.processing? || asset.enriching? || asset.pending?
     end
   end
 
@@ -107,6 +114,7 @@ class ScanIntakeQueuesJob < ApplicationJob
 
         begin
           Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
+            next if cloud_backed_path?(video_path)
             next unless (reason = IntakeQuarantineService.corrupt_reason(video_path))
 
             IntakeQuarantineService.quarantine!(video_path, reason)
@@ -130,7 +138,7 @@ class ScanIntakeQueuesJob < ApplicationJob
 
         begin
           Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
-            if (reason = IntakeQuarantineService.corrupt_reason(video_path))
+            if !cloud_backed_path?(video_path) && (reason = IntakeQuarantineService.corrupt_reason(video_path))
               IntakeQuarantineService.quarantine!(video_path, reason)
               next
             end
@@ -189,6 +197,20 @@ class ScanIntakeQueuesJob < ApplicationJob
     PipelineConfigService.intake_roots
   end
 
+  def recover_orphaned_hydrations!
+    MediaAsset.where(status: :hydrating).where("updated_at < ?", 5.minutes.ago).find_each do |asset|
+      queued = SolidQueue::Job.where(queue_name: PipelineConfigService.hydrate_queue, finished_at: nil).any? do |job|
+        arguments = job.arguments
+        asset_id = arguments.is_a?(Hash) ? Array(arguments["arguments"]).first : Array(arguments).first
+        asset_id.to_s == asset.id.to_s
+      end
+      next if queued
+
+      HydrateMediaAssetJob.perform_later(asset.id)
+      asset.record_event!("hydration_job_recovered", from_status: "hydrating", to_status: "hydrating", details: { "stale_seconds" => (Time.current - asset.updated_at).to_i })
+    end
+  end
+
   def stable_file?(path)
     return false unless File.exist?(path)
 
@@ -208,5 +230,8 @@ class ScanIntakeQueuesJob < ApplicationJob
 
     s2 = File.size(path)
     s2 == s1 && s2.positive?
+  rescue Errno::EDEADLK, Errno::ETIMEDOUT, Errno::ENOENT => e
+    Rails.logger.info("ScanIntakeQueuesJob: Deferring unstable cloud source #{File.basename(path)} (#{e.class}).")
+    false
   end
 end

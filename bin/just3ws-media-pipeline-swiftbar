@@ -81,6 +81,7 @@ end
 queues = data["queues"] || {}
 queue_items = data["queue_items"] || {}
 pending_items = queue_items["pending"] || []
+hydrating_items = queue_items["hydrating"] || []
 processing_items = queue_items["processing"] || []
 enriched_items = queue_items["enriched"] || []
 publishing_items = queue_items["publishing"] || []
@@ -90,6 +91,7 @@ blocked_items = queue_items["blocked"] || []
 staged_items = queue_items["staged"] || []
 staged = queues["staged"] || staged_items.size
 pending = queues["pending"] || pending_items.size
+hydrating = queues["hydrating"] || hydrating_items.size
 processing = queues["processing"] || processing_items.size
 enriched = queues["enriched"] || enriched_items.size
 publishing = queues["publishing"] || publishing_items.size
@@ -109,6 +111,8 @@ badge_color = if failed.positive?
                 "#f59e0b" # Paused amber
               elsif blocked.positive?
                 "#f59e0b" # Quota warning amber
+              elsif hydrating.positive?
+                "#0284c7" # File hydration active
               elsif pending.positive? || enriched.positive? || staged.positive?
                 "#10b981" # Green
               else
@@ -121,6 +125,8 @@ status_symbol = if is_paused
                   "🚀"
                 elsif processing.positive?
                   "⚡"
+                elsif hydrating.positive?
+                  "⬇️"
                 elsif failed.positive?
                   "⚠️"
                 else
@@ -129,6 +135,7 @@ status_symbol = if is_paused
 
 title_badge = status_symbol.to_s
 title_badge += " S:#{staged}" if staged.positive?
+title_badge += " H:#{hydrating}" if hydrating.positive?
 title_badge += " P:#{pending}"
 title_badge += " E:#{enriched}" if enriched.positive?
 puts "#{title_badge} | color=#{badge_color} font=Menlo size=12"
@@ -142,6 +149,7 @@ puts "---"
 # Queue Overview
 puts "Queue Overview | font=Menlo-Bold size=11"
 puts "  Staged Airlock (Pre-Ingress): #{staged} | color=#{staged.positive? ? '#2563eb' : '#64748b'}" if staged.positive?
+puts "  Hydrating (Verify Before Processing): #{hydrating} | color=#{hydrating.positive? ? '#0284c7' : '#64748b'}"
 puts "  Pending Ingress: #{pending} | color=#0f172a"
 puts "  Enriching (Whisper Metal): #{processing} | color=#{processing.positive? ? '#2563eb' : '#64748b'}"
 puts "  Enriched (Awaiting Publish): #{enriched} | color=#{enriched.positive? ? '#059669' : '#64748b'}"
@@ -163,6 +171,7 @@ if targets.any?
   targets.each do |t|
     slug = t["slug"]
     t_pending = pending_items.select { |p| p["target_slug"] == slug }
+    t_hydrating = hydrating_items.select { |p| p["target_slug"] == slug }
     t_processing = processing_items.select { |p| p["target_slug"] == slug }
     t_failed = failed_items.select { |p| p["target_slug"] == slug }
     t_dir = File.join(LOCAL_INGRESS_ROOT, slug)
@@ -184,6 +193,11 @@ if targets.any?
       size_mb = item["size_bytes"] ? (item["size_bytes"].to_f / 1_048_576.0).round(1) : 0.0
       next_tag = item["is_next"] ? "#1 NEXT: " : "##{item['fifo_index']}: "
       puts "------ ⏳ #{next_tag}#{item['filename']} (#{size_mb} MB) | size=10 color=#0f172a"
+    end
+
+    puts "---- ⬇️ Hydrating (#{t_hydrating.size} verifying) | color=#{t_hydrating.any? ? '#0284c7' : '#64748b'} size=11"
+    t_hydrating.each do |item|
+      puts "------ ⬇️ #{item['filename']} (#{item['elapsed_seconds']}s) | size=10 color=#075985"
     end
 
     # In-Flight processing submenu

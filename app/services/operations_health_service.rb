@@ -79,7 +79,7 @@ class OperationsHealthService
       end
 
       is_paused = begin
-        SolidQueue::Queue.find_by(name: "media_processing")&.paused? || false
+        PipelineConfigService.lane_queues.any? { |name| SolidQueue::Queue.find_by(name: name)&.paused? }
       rescue StandardError
         false
       end

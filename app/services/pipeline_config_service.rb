@@ -4,7 +4,7 @@ require "yaml"
 
 class PipelineConfigService
   CONFIG_PATH = File.expand_path("../../config/pipeline_stages.yml", __dir__)
-  REQUIRED_QUEUES = %w[staged pending processing processed failed corrupt blocked].freeze
+  REQUIRED_QUEUES = %w[staged hydrating pending processing processed failed corrupt blocked].freeze
 
   class << self
     def config
@@ -99,6 +99,14 @@ class PipelineConfigService
       pipeline["enrich_queue"] || "media_processing"
     end
 
+    def hydrate_queue
+      pipeline["hydrate_queue"] || "media_hydrate"
+    end
+
+    def hydrate_concurrency_key
+      pipeline["hydrate_concurrency_key"] || "media_hydrate_wip_single"
+    end
+
     # Publish lane (YouTube, quota-gated).
     def publish_queue
       pipeline["publish_queue"] || "media_publish"
@@ -109,7 +117,7 @@ class PipelineConfigService
     end
 
     def lane_queues
-      [enrich_queue, publish_queue]
+      [hydrate_queue, enrich_queue, publish_queue]
     end
 
     def quota_ledger_file
@@ -422,13 +430,13 @@ class PipelineConfigService
         errors << "quota.daily_budget must be a positive integer, got: #{daily_budget.inspect}"
       end
 
-      # 4. CM-6 Lane Partition Invariants (enrich vs publish must never share a lock or queue)
-      if concurrency_key == publish_concurrency_key
-        errors << "pipeline.publish_concurrency_key must differ from pipeline.concurrency_key, got: #{publish_concurrency_key.inspect}"
+      # 4. CM-6 Lane Partition Invariants
+      if [concurrency_key, publish_concurrency_key].include?(hydrate_concurrency_key)
+        errors << "pipeline.hydrate_concurrency_key must differ from enrich and publish keys, got: #{hydrate_concurrency_key.inspect}"
       end
 
-      if enrich_queue == publish_queue
-        errors << "pipeline.publish_queue must differ from pipeline.enrich_queue, got: #{publish_queue.inspect}"
+      unless lane_queues.uniq.size == 3
+        errors << "pipeline hydrate, enrich, and publish queues must be distinct, got: #{lane_queues.inspect}"
       end
 
       unless publish_unit_cost.positive? && publish_unit_cost <= daily_budget.to_i
