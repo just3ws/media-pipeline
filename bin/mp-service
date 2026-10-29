@@ -241,6 +241,15 @@ run_doctor() {
     errors=$((errors + 1))
   fi
 
+  # 3a. Coordinated File Provider materialization helper
+  if [[ -x /usr/bin/swift && -f "$REPO_DIR/bin/media_pipeline_coordinated_copy.swift" ]] \
+    && /usr/bin/swiftc -typecheck "$REPO_DIR/bin/media_pipeline_coordinated_copy.swift" >/dev/null 2>&1; then
+    echo "[PASS] Coordinated File Provider copy helper compiles with the macOS SDK"
+  else
+    echo "[FAIL] Swift File Provider copy helper or macOS SDK is unavailable"
+    errors=$((errors + 1))
+  fi
+
   # 3b. Full Disk Access (TCC grant is bound to the exact ruby binary; breaks on ruby upgrade)
   local granted_ruby="$HOME/.local/share/mise/installs/ruby/4.0.6/bin/ruby"
   local active_ruby

@@ -31,6 +31,10 @@ RSpec.describe HydrateMediaAssetJob, type: :job do
   it "verifies the source, moves it into pending, and enqueues enrichment" do
     job = described_class.new
     allow(job).to receive(:verify_hydrated_file!).and_return({ "format_name" => "mp4" })
+    allow(job).to receive(:stage_working_file) do |*_args, **options|
+      options.fetch(:on_wait).call(60)
+      temp_video.path
+    end
 
     expect { job.perform(asset.id) }.to have_enqueued_job(EnrichMediaAssetJob).with(asset.id)
 
@@ -38,6 +42,10 @@ RSpec.describe HydrateMediaAssetJob, type: :job do
     expect(asset.status).to eq("pending")
     expect(File.dirname(asset.file_path)).to end_with("/pending")
     expect(asset.media_asset_events.where(event_type: "hydration_completed", to_status: "pending")).to exist
+    expect(asset.media_asset_events.where(event_type: "hydration_waiting").last.details).to include(
+      "phase" => "file_provider_materialization",
+      "elapsed_seconds" => 60
+    )
   end
 
   it "defers transient File Provider backpressure without failing or moving the asset" do

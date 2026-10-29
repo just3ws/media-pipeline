@@ -17,10 +17,12 @@ down ahead of publication.
 
 Split the conveyor into independently paced enrichment and publication lanes,
 with an explicit operator hold and a verified local-hydration gate before
-automatic processing. Google Drive online-only files are expected inputs:
-reading through File Provider should materialize them on demand. The pipeline
-copies each source into local staging and verifies that copy. Operators should
-not need to pin Drive files manually during normal processing.
+automatic processing. Google Drive online-only files are expected inputs. The
+pipeline uses an `NSFileCoordinator` read to make File Provider materialize a
+source on demand, then atomically installs a verified-size local staging copy.
+It emits wait heartbeats while File Provider downloads, and transient
+coordination errors defer the job for retry. Operators should not need to pin
+Drive files manually during normal processing.
 
 ```mermaid
 flowchart LR
@@ -51,12 +53,13 @@ flowchart LR
 | State/directory | Meaning | Automatic action |
 | --- | --- | --- |
 | `staged/` (`staged`) | Explicit operator hold. The recording may still be uploading to Drive or require a deliberate promotion decision. | Never auto-process or auto-promote. |
-| `hydrating/` (`hydrating`) | Explicitly promoted or recovered; source is being copied from File Provider into local staging and validated. An online-only provider state is expected. | Retry transient reads. Do not run DSP, transcription, or publishing until the staged copy passes verification. |
+| `hydrating/` (`hydrating`) | Explicitly promoted or recovered; a coordinated File Provider read materializes the source before it is atomically copied and validated in local staging. An online-only provider state is expected. | Emit wait heartbeats during provider materialization; defer transient read errors. Do not run DSP, transcription, or publishing until the staged copy passes verification. |
 | `pending/` (`pending`) | Hydration completed and source passed integrity/readability checks. | Eligible for FIFO enrichment. |
 
 Promotion is an explicit operator action. It moves the asset from `staged/` to
-`hydrating/` and schedules hydration. Hydration reads the Drive source into
-local staging, verifies that the staged copy matches the stable expected size,
+`hydrating/` and schedules hydration. Hydration uses a coordinated read to
+materialize the Drive source, atomically installs it in local staging, and
+verifies that the staged copy matches the stable expected size,
 that the container can be inspected with `ffprobe`, and that configured disk
 headroom is available. The Drive source may remain online-only while this copy
 is in progress. Only after those checks pass does it move the source to
@@ -233,7 +236,9 @@ create duplicate jobs.
 ### Phase 2: Harden pipeline and publication correctness
 
 1. Verify transitions, concurrency locks, stale job recovery, retry limits, and
-   partial-failure checkpoints against persisted state and actual files.
+   partial-failure checkpoints against persisted state and actual files. Online
+   Drive sources must materialize through a coordinated read without manual
+   offline pinning; local staging replacement must be atomic and size-verified.
 2. Make upload retries reconcile the remote resumable session/video identity
    before starting a new upload after an ambiguous response. Never infer
    success solely from local job state or infer failure solely from a lost

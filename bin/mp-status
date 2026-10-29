@@ -78,9 +78,17 @@ def current_work_health_items(stale_after, include_pending:)
 
   assets.map do |asset|
     events = asset.media_asset_events.to_a
-    started_at = events.select { |event| %w[hydration_started processing_started enrichment_started].include?(event.event_type) }
+    started_at = events.select { |event| %w[hydration_started hydration_progress hydration_waiting hydration_completed processing_started enrichment_started].include?(event.event_type) }
                        .max_by(&:created_at)&.created_at
-    staging_deferred_count = deferred_counts[asset.id] || 0
+    current_hydration_started_at = events.select { |event| event.event_type == "hydration_started" }
+                                          .max_by(&:created_at)&.created_at
+    staging_deferred_count = if %w[hydrating pending].include?(asset.status) && current_hydration_started_at
+                               events.count do |event|
+                                 %w[staging_deferred hydration_deferred].include?(event.event_type) && event.created_at >= current_hydration_started_at
+                               end
+    else
+                               deferred_counts[asset.id] || 0
+    end
     elapsed_seconds = (now - (started_at || asset.updated_at)).to_i
     stalled_reason = []
     if %w[processing enriching].include?(asset.status) && elapsed_seconds >= stale_after

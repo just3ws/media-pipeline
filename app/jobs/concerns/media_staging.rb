@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "open3"
 
 # Shared local staging for the enrich and publish lanes.
 #
-# Cloud masters are streamed into a per-lane staging subdirectory so each lane
+# Cloud masters are coordinated into a per-lane staging subdirectory so each lane
 # holds at most one local working copy (WIP 1 per lane, two masters peak).
 # Transient backpressure raises StagingDeferred, which callers convert into a
 # reschedule instead of a failure.
@@ -18,15 +19,13 @@ module MediaStaging
   # upgrade trigger: multiple concurrent staging slots or tunable backoff needed.
   STAGING_DEFER_WAIT = 2.minutes
 
-  STAGING_MAX_RETRIES = 120
-
   private
 
   def lane_staging_dir(lane)
     File.join(PipelineConfigService.staging_dir, lane.to_s)
   end
 
-  def stage_working_file(source_path, lane: :enrich, asset_id: nil, on_progress: nil)
+  def stage_working_file(source_path, lane: :enrich, asset_id: nil, on_progress: nil, on_wait: nil)
     return source_path if source_path.blank?
 
     cloud_source = cloud_backed_path?(source_path)
@@ -52,7 +51,7 @@ module MediaStaging
       dest_path = File.join(asset_staging_dir, File.basename(source_path))
 
       # A held lane lock proves no active job owns these files. Remove orphaned
-      # copies from interrupted jobs, but retain this asset's partial for resume.
+      # copies but keep this destination until its coordinated replacement is complete.
       Dir.glob(File.join(staging_dir, "**", "*.{mp4,mov,m4v,mkv}")).each do |path|
         FileUtils.rm_f(path) unless path == dest_path
       end
@@ -80,7 +79,7 @@ module MediaStaging
         if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
           result_path = local_candidate
         else
-          stream_cloud_file(source_path, dest_path, target_size, on_progress: on_progress)
+          stream_cloud_file(source_path, dest_path, target_size, on_progress: on_progress, on_wait: on_wait)
           result_path = dest_path
         end
       end
@@ -127,57 +126,49 @@ module MediaStaging
     lock_file&.close unless lock_file&.closed?
   end
 
-  # Stream virtual file in 1 MB chunks with seek resumption to handle APFS FileProvider faults
-  def stream_cloud_file(source_path, dest_path, target_size, on_progress: nil)
-    retries = 0
-    last_size = File.exist?(dest_path) ? File.size(dest_path) : 0
+  # Coordinate the read so File Provider can materialize cloud-only sources before copying.
+  def stream_cloud_file(source_path, dest_path, target_size, on_progress: nil, on_wait: nil)
+    helper = Rails.root.join("bin/media_pipeline_coordinated_copy.swift").to_s
+    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    next_heartbeat = started_at + 60
+    copying = false
+    diagnostics = []
 
-    while (current_size = File.exist?(dest_path) ? File.size(dest_path) : 0) < target_size
-      if current_size > last_size
-        retries = 0
-        last_size = current_size
+    Open3.popen2e("/usr/bin/swift", helper, source_path, dest_path, target_size.to_s) do |stdin, output, wait_thread|
+      stdin.close
+      loop do
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        if IO.select([output], nil, nil, [next_heartbeat - now, 1].min)
+          line = output.gets
+          break unless line
+
+          fields = line.chomp.split("\t")
+          case fields[0]
+          when "progress"
+            copying = true
+            on_progress&.call(fields[1].to_i, fields[2].to_i)
+          when "complete"
+            copying = true
+          else
+            diagnostics << line.strip
+          end
+        elsif !copying && now >= next_heartbeat
+          on_wait&.call((now - started_at).to_i)
+          next_heartbeat = now + 60
+        end
       end
 
-      begin
-        File.open(source_path, "rb") do |src|
-          src.seek(current_size)
-          File.open(dest_path, "ab") do |dst|
-            while (chunk = src.read(1024 * 1024))
-              dst.write(chunk)
-              on_progress&.call(dst.pos, target_size)
-            end
-          end
-        end
-        copied_size = File.exist?(dest_path) ? File.size(dest_path) : 0
-        if copied_size <= current_size
-          retries += 1
-          raise StagingDeferred, "Cloud source made no read progress after #{retries} attempts: #{File.basename(source_path)}" if retries > STAGING_MAX_RETRIES
-
-          Rails.logger.warn("stage_working_file: No bytes received from #{File.basename(source_path)} at #{current_size}/#{target_size}. Retrying (#{retries}/#{STAGING_MAX_RETRIES}).")
-          sleep 3
-        end
-      rescue Errno::EPERM => e
-        Rails.logger.warn("stage_working_file: Fallback copy via system cp on #{File.basename(source_path)} (#{e.class}: #{e.message})")
-        break if system("/bin/cp", source_path, dest_path) && File.exist?(dest_path) && File.size(dest_path) == target_size
-
-        raise "Cloud storage file access denied by OS permissions (#{e.message}). Ensure Full Disk Access is active or stage file to #{PipelineConfigService.local_root}."
-      rescue Errno::EDEADLK, Errno::ETIMEDOUT, Errno::ENOENT => e
-        retries += 1
-        raise StagingDeferred, "Cloud storage file streaming error after #{STAGING_MAX_RETRIES} attempts: #{e.message}. Deferring." if retries > STAGING_MAX_RETRIES
-
-        pause_reason = e.is_a?(Errno::ENOENT) ? "Cloud source temporarily unavailable" : "APFS dataless pause"
-        Rails.logger.warn("stage_working_file: #{pause_reason} on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
-        sleep 3
-      rescue IOError => e
-        raise unless e.message.match?(/resource deadlock avoided|timed out|temporarily unavailable/i)
-
-        retries += 1
-        raise StagingDeferred, "Cloud storage read deferred after #{STAGING_MAX_RETRIES} attempts: #{e.message}." if retries > STAGING_MAX_RETRIES
-
-        Rails.logger.warn("stage_working_file: File Provider read backpressure on #{File.basename(source_path)} at #{current_size}/#{target_size} bytes. Pausing 3s (#{retries}/#{STAGING_MAX_RETRIES}).")
-        sleep 3
+      unless wait_thread.value.success?
+        reason = diagnostics.join(" ").presence || "coordinated copy helper exited unsuccessfully"
+        raise StagingDeferred, "Cloud File Provider read deferred: #{reason}"
       end
     end
+
+    unless File.file?(dest_path) && File.size(dest_path) == target_size
+      raise StagingDeferred, "Coordinated cloud copy size mismatch: expected #{target_size} bytes."
+    end
+  rescue Errno::ENOENT => e
+    raise "Swift runtime is required for coordinated File Provider reads: #{e.message}"
   end
 
   def release_working_file(asset, working_file)

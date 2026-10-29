@@ -124,7 +124,7 @@ stages:
     disk_overhead: "One temporary local verification copy"
     quota_units: 0
     icon: "download"
-    runbook: "Promoted sources stream to local staging, verify expected size and ffprobe readability, then enter pending/; transient reads retry safely."
+    runbook: "Promoted sources use a coordinated File Provider read to materialize on demand, atomically copy to local staging, verify size and ffprobe readability, then enter pending/. Long provider waits emit heartbeats; transient errors defer safely."
     description: "Separates an operator-held staged recording from automatic processing until the complete local source passes integrity checks."
 
   - key: "concurrency"

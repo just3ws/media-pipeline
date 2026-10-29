@@ -2,7 +2,7 @@
 title: Media Pipeline Workflow Map
 slug: workflow-map
 version: 1.0.0
-last_updated: "2026-10-29T15:51:00-05:00"
+last_updated: "2026-10-29T18:46:00-05:00"
 author: Mike Hall
 classification: internal_platform_documentation
 ---
@@ -56,8 +56,8 @@ flowchart TD
   staged["staged: operator hold"] -->|explicit promotion| hydrating["hydrating"]
   pending["pending: automatic intake"] -->|scan or hydration guard| hydrating
   failed["failed or blocked, no YouTube ID"] -->|inventory retry queues hydration| hydrating
-  hydrating -->|copy from Drive into local staging| verify{"size and ffprobe valid?"}
-  verify -->|transient File Provider read| deferred["keep partial, defer and retry"]
+  hydrating -->|coordinate File Provider read and atomically stage locally| verify{"size and ffprobe valid?"}
+  verify -->|provider read error| deferred["defer coordinated read and retry"]
   deferred --> hydrating
   verify -->|yes| pending
   verify -->|invalid or unrecoverable error| failed
@@ -125,9 +125,9 @@ participant Archive as Google Drive archive
     Rails->>Queue: enqueue HydrateMediaAssetJob
   end
   Queue->>Rails: HydrateMediaAssetJob
-  Rails->>Drive: Read online-only source on demand
-  Drive-->>Rails: Source bytes or transient File Provider backpressure
-  Rails->>NVMe: Stream resumable local staging copy
+  Rails->>Drive: Coordinate read of online-only source
+  Drive-->>Rails: Materialize source, then grant coordinated read
+  Rails->>NVMe: Atomically copy verified-size bytes into local staging
   Rails->>Media: ffprobe local staged copy
   alt verified source
     Rails->>DB: hydration complete, status pending
@@ -201,8 +201,10 @@ participant Archive as Google Drive archive
 
 - `staged` is a deliberate operator hold. The intake scanner searches
   `pending/`; explicit promotion starts hydration directly.
-- `hydrating` is persisted before the Drive copy begins. Transient staging
-  failures retain the partial local copy and schedule another hydration job.
+- `hydrating` is persisted before the coordinated Drive read begins. File
+  Provider materializes the online-only source before the accessor copies it
+  into NVMe. The completed copy replaces the staging destination atomically;
+  transient provider errors defer and schedule another coordinated read.
   Verification requires a non-empty file, matching expected byte count, and
   successful `ffprobe` duration/container output before entering `pending`.
 - Enrichment persists intermediate metadata and transcript updates on the
@@ -232,8 +234,10 @@ participant Archive as Google Drive archive
 
 ## Failure paths and safety rules
 
-- File Provider online-only status is normal. Read the source into local
-  staging when work begins; do not require a Finder pin for ordinary flow.
+- File Provider online-only status is normal. A coordinated read starts
+  on-demand materialization when work begins; do not require a Finder pin for
+  ordinary flow. Heartbeats identify a long provider wait separately from a
+  worker with no activity.
 - A resumable upload offset means continue that session. Inspect each asset's
   persisted session and remote identity before retrying; session expiry alone
   does not prove that YouTube created no video.

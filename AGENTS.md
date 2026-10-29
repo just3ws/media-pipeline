@@ -11,6 +11,9 @@
      handoff, never here.
 
        In flight:
+       - COORDINATED ON-DEMAND GOOGLE DRIVE HYDRATION (2026-10-29):
+         Routed cloud-backed staging through an NSFileCoordinator read so File Provider materializes online-only sources when work starts. The local copy is installed atomically; hydration wait heartbeats keep a long external download distinct from inactive work. Regression checks cover coordinated copy, size mismatch preservation, and hydration telemetry.
+
        - PUBLICATION FINALIZATION AND AMBIGUOUS UPLOAD RECOVERY (2026-10-29):
          Hardened the finalization gates and added an operator path for ambiguous YouTube upload sessions:
          - Site synchronization requires an available site root and valid video_assets.yml; transcript and manifest writes are atomic and serialized.

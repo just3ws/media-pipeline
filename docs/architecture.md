@@ -2,7 +2,7 @@
 title: Media Pipeline Architecture & System Boundaries
 slug: architecture
 version: 1.0.0
-last_updated: "2026-10-24T09:15:00-05:00"
+last_updated: "2026-10-29T18:46:00-05:00"
 author: Mike Hall
 classification: internal_platform_documentation
 components:
@@ -60,6 +60,6 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
    Long-term sovereign archive for video masters organized by series and lifecycle stage (`staged/`, `pending/`, `processed/YYYY-MM/`).
    Important Invariant: `/Users/mike/ai` must never be registered in Google Drive "Folders from your computer" (`My Mac`), as that subsystem forces full local downloads instead of on-demand streaming.
 3. **Local Scratch Working Buffer (`tmp/staging/`)**:
-   Active audio extraction (16kHz WAV mono) and Whisper Metal STT execute in fast local NVMe scratch storage.
+   An `NSFileCoordinator` read triggers on-demand materialization for active cloud sources, then the completed master is atomically copied into fast local NVMe scratch storage. Audio extraction (16kHz WAV mono) and Whisper Metal STT run from this local buffer.
 4. **Automatic Master Release**:
    When an asset is successfully uploaded to YouTube and verified in Google Drive, local scratch buffers are scrubbed, retaining only lightweight JSON receipts and leaving zero permanent bytes behind on host SSD.

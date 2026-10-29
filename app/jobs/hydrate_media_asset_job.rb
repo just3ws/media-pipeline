@@ -16,17 +16,28 @@ class HydrateMediaAssetJob < ApplicationJob
 
     asset.record_event!("hydration_started", from_status: "hydrating", to_status: "hydrating") if asset.hydrating?
     last_progress_bucket = -1
-    working_file = stage_working_file(asset.file_path, lane: :hydrate, asset_id: asset.id, on_progress: lambda { |bytes, total|
-      bucket = total.to_i.positive? ? (bytes * 100 / total).floor / 10 : 0
-      if bucket > last_progress_bucket && bucket < 10
-        last_progress_bucket = bucket
-        asset.record_event!("hydration_progress", from_status: "hydrating", to_status: "hydrating", details: {
-          "bytes_received" => bytes,
-          "total_bytes" => total,
-          "progress_percent" => bucket * 10
+    working_file = stage_working_file(
+      asset.file_path,
+      lane: :hydrate,
+      asset_id: asset.id,
+      on_progress: lambda { |bytes, total|
+        bucket = total.to_i.positive? ? (bytes * 100 / total).floor / 10 : 0
+        if bucket > last_progress_bucket && bucket < 10
+          last_progress_bucket = bucket
+          asset.record_event!("hydration_progress", from_status: "hydrating", to_status: "hydrating", details: {
+            "bytes_received" => bytes,
+            "total_bytes" => total,
+            "progress_percent" => bucket * 10
+          })
+        end
+      },
+      on_wait: lambda { |elapsed_seconds|
+        asset.record_event!("hydration_waiting", from_status: "hydrating", to_status: "hydrating", details: {
+          "phase" => "file_provider_materialization",
+          "elapsed_seconds" => elapsed_seconds
         })
-      end
-    })
+      }
+    )
     verify_hydrated_file!(asset, working_file)
 
     expected_size = File.size(working_file)
