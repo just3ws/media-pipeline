@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "bin/mp-service": {
-    "mtime": 1793317622.333153,
-    "seen": 1793317676.53776,
-    "ast_hash": "4c621ac5cf551acaadd4c09d56b9e732",
+    "mtime": 1793320221.3517387,
+    "seen": 1793320242.8501508,
+    "ast_hash": "545560ded3d92a327cbdaa242b98cd80",
     "semantic_hash": ""
   },
   "bin/mp-status": {
@@ -594,9 +594,9 @@
     "semantic_hash": ""
   },
   "bin/mp-svc": {
-    "mtime": 1793317622.333153,
-    "seen": 1793317676.537761,
-    "ast_hash": "4c621ac5cf551acaadd4c09d56b9e732",
+    "mtime": 1793320221.3517387,
+    "seen": 1793320242.850155,
+    "ast_hash": "545560ded3d92a327cbdaa242b98cd80",
     "semantic_hash": ""
   },
   "bin/mp-swiftbar": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793319812.3009527,
-    "seen": 1793319815.8201349,
-    "ast_hash": "21f616eb579f981608e320e818825f59",
+    "mtime": 1793320239.049131,
+    "seen": 1793320242.850313,
+    "ast_hash": "49de58878b03ed82a351a552279e2d1f",
     "semantic_hash": ""
   },
   "GEMINI.md": {

@@ -16,7 +16,7 @@
          Site sync preserves the published asset's stable transcript ID when titles change, so title-derived paths cannot orphan or mispoint transcript dossiers.
 
        - COORDINATED ON-DEMAND GOOGLE DRIVE HYDRATION (2026-10-29):
-         Routed cloud-backed staging through an NSFileCoordinator read so File Provider materializes online-only sources when work starts. The local copy is installed atomically; hydration wait heartbeats keep a long external download distinct from inactive work. The heartbeat timeout is clamped at zero to avoid a negative IO.select timeout after a delayed wakeup. Recovery enqueue timestamps count as current work in the status CLI, which also reports enriched and publishing lanes as active. Regression checks cover coordinated copy, size mismatch preservation, and hydration telemetry.
+         Routed cloud-backed staging through an NSFileCoordinator read so File Provider materializes online-only sources when work starts. The local copy is installed atomically; hydration wait heartbeats keep a long external download distinct from inactive work. The heartbeat timeout is clamped at zero to avoid a negative IO.select timeout after a delayed wakeup. Recovery enqueue timestamps count as current work in the status CLI, which also reports enriched and publishing lanes as active. The service doctor verifies that a fresh Solid Queue worker subscribes to hydrate, enrich, and publish lanes. Regression checks cover coordinated copy, size mismatch preservation, and hydration telemetry.
 
        - PUBLICATION FINALIZATION AND AMBIGUOUS UPLOAD RECOVERY (2026-10-29):
          Hardened the finalization gates and added an operator path for ambiguous YouTube upload sessions:

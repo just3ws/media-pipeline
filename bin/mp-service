@@ -328,6 +328,24 @@ run_doctor() {
     warnings=$((warnings + 1))
   fi
 
+  # 8a. Confirm the Solid Queue worker serving all media lanes is alive.
+  local media_worker_check
+  media_worker_check="$(ruby -r "$REPO_DIR/config/environment" -e '
+    required = [PipelineConfigService.hydrate_queue, PipelineConfigService.enrich_queue, PipelineConfigService.publish_queue]
+    alive = SolidQueue::Process.where(kind: "Worker").any? do |worker|
+      queues = worker.metadata.to_h.fetch("queues", "").split(",")
+      worker.last_heartbeat_at && worker.last_heartbeat_at > 2.minutes.ago && (required - queues).empty?
+    end
+    puts(alive ? "READY" : "MISSING")
+  ' 2>/dev/null || true)"
+  if [[ "$media_worker_check" == "READY" ]]; then
+    echo "[PASS] Solid Queue media worker is alive for hydration, enrichment, and publishing"
+  else
+    echo "[FAIL] Solid Queue media worker is missing or stale"
+    echo "       Remedy: run 'mp service restart' and inspect Solid Queue job failures"
+    errors=$((errors + 1))
+  fi
+
   # 9. Launchd LastExitStatus interpretation
   local launch_info
   launch_info="$(launchctl print "gui/$(get_uid)/$SERVICE_NAME" 2>/dev/null || true)"
