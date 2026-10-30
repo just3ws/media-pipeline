@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-10-29)
 
 ## Corpus Check
-- 259 files · ~117,271 words
+- 259 files · ~117,389 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9bbf2752`
+- Built from commit: `fae2a4c8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -82,12 +82,13 @@
 - mp-corrupt
 - mp-fmt
 - mp-lint
+- PipelineConfigService
 - mp-verify
 - post-commit
 - pre-commit
 - pre-push
 - env_val
-- PipelineConfigService
+- HydrateMediaAssetJob
 - .perform
 - Media Pipeline Operations & Runbooks
 - media_pipeline_coordinated_copy.swift
@@ -106,7 +107,6 @@
 - .curate
 - audit_report
 - MediaAssetsController
-- HydrateMediaAssetJob
 - cadence_analyzer_service.rb
 - GeolocationBackfillService
 - GEMINI.md: Gemini CLI & Antigravity Project Guidance
@@ -324,6 +324,10 @@ Nodes (3): Application, MediaPipeline, MediaPipeline::Application
 Cohesion: 0.50
 Nodes (3): Description, Panoramic View Impact, Quality and Verification Checklist
 
+### Community 70 - "PipelineConfigService"
+Cohesion: 0.05
+Nodes (25): Admin, Admin::OperationsController, Mutations, Mutations::TriggerScan, BaseMutation, MediaStaging, MediaStaging::StagingDeferred, StandardError (+17 more)
+
 ### Community 75 - "post-commit"
 Cohesion: 0.40
 Nodes (4): post-commit script, GRAPHIFY_CHANGED, GRAPHIFY_REBUILD_LOG, PYTHONHASHSEED
@@ -331,10 +335,6 @@ Nodes (4): post-commit script, GRAPHIFY_CHANGED, GRAPHIFY_REBUILD_LOG, PYTHONHAS
 ### Community 150 - "env_val"
 Cohesion: 0.06
 Nodes (34): bind_host(), cloud_bases(), cloud_root_pattern(), cloud_root_patterns(), cooldown_state_file(), credentials_paths(), dehum_archive_dir(), dehum_root() (+26 more)
-
-### Community 151 - "PipelineConfigService"
-Cohesion: 0.05
-Nodes (25): Admin, Admin::OperationsController, Mutations, Mutations::TriggerScan, BaseMutation, MediaStaging, MediaStaging::StagingDeferred, StandardError (+17 more)
 
 ### Community 152 - ".perform"
 Cohesion: 0.25
@@ -456,7 +456,7 @@ Nodes (10): type, recent_events, stalled_assets, targets, items, type, items, ty
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MediaAsset` connect `MediaAsset` to `transcript_chunker_service.rb`, `YoutubeClient`, `PublishMediaAssetJob`, `MediaTarget`, `.index`, `PipelineInventoryService`, `PipelineConfigService`, `.perform`, `.payload`, `ApplicationRecord`, `.curate`, `MediaAssetsController`, `HydrateMediaAssetJob`, `GeolocationBackfillService`, `MediaRecoveryService`, `Mutations::RetryAsset`, `YoutubeUploadReconciliationService`, `Mutations::UpdateMediaAsset`, `.toggle_evergreen!`, `DashboardController`?**
+- **Why does `MediaAsset` connect `MediaAsset` to `transcript_chunker_service.rb`, `YoutubeClient`, `PublishMediaAssetJob`, `MediaTarget`, `.index`, `PipelineInventoryService`, `HydrateMediaAssetJob`, `.perform`, `.payload`, `ApplicationRecord`, `.curate`, `MediaAssetsController`, `GeolocationBackfillService`, `PipelineConfigService`, `MediaRecoveryService`, `Mutations::RetryAsset`, `YoutubeUploadReconciliationService`, `Mutations::UpdateMediaAsset`, `.toggle_evergreen!`, `DashboardController`?**
   _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `MediaEnrichmentSteps`, `YoutubeClient`, `PublishMediaAssetJob`, `MediaTarget`, `.payload`, `.index`, `GoogleDriveClient`, `ApplicationRecord`, `.curate`, `pipeline_config_service.rb`, `PipelineInventoryService`, `youtube_request_logger_service.rb`?**
   _High betweenness centrality (0.093) - this node is a cross-community bridge._

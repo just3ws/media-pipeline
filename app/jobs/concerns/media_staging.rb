@@ -138,7 +138,8 @@ module MediaStaging
       stdin.close
       loop do
         now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        if IO.select([output], nil, nil, [next_heartbeat - now, 1].min)
+        wait_seconds = [next_heartbeat - now, 1].min.clamp(0.0, 1.0)
+        if IO.select([output], nil, nil, wait_seconds)
           line = output.gets
           break unless line
 

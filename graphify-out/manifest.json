@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "bin/mp-status": {
-    "mtime": 1793317585.7227726,
-    "seen": 1793317676.53776,
-    "ast_hash": "0f687574982a568ba8d7395221f17930",
+    "mtime": 1793319037.5110483,
+    "seen": 1793319120.683198,
+    "ast_hash": "0c2335e5bbb1e4a0c312bbe02ec2e59f",
     "semantic_hash": ""
   },
   "bin/mp-svc": {
@@ -1674,9 +1674,9 @@
     "semantic_hash": ""
   },
   "app/jobs/concerns/media_staging.rb": {
-    "mtime": 1793317549.5917985,
-    "seen": 1793317676.537718,
-    "ast_hash": "582ddb1d3fcb280470d0e933acdc0913",
+    "mtime": 1793319074.8722782,
+    "seen": 1793319120.683158,
+    "ast_hash": "01b29bc6b8d361b9a47c205857fd1d84",
     "semantic_hash": ""
   },
   "app/jobs/enrich_media_asset_job.rb": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793318854.8343062,
-    "seen": 1793318857.892432,
-    "ast_hash": "f918c4256941120e63f27f6efb54e5ca",
+    "mtime": 1793319117.5751622,
+    "seen": 1793319120.683257,
+    "ast_hash": "7b05e19673519e46e722e0168705c04a",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -1836,9 +1836,9 @@
     "semantic_hash": ""
   },
   "spec/jobs/media_staging_spec.rb": {
-    "mtime": 1793317249.4755497,
-    "seen": 1793317676.537791,
-    "ast_hash": "2401f017ccc8b7667a2c312b679d2cf3",
+    "mtime": 1793319079.682181,
+    "seen": 1793319120.6832268,
+    "ast_hash": "c17f5dced71f1e7073eb4dfa70703d6c",
     "semantic_hash": ""
   },
   "app/jobs/hydrate_media_asset_job.rb": {

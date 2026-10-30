@@ -78,7 +78,9 @@ def current_work_health_items(stale_after, include_pending:)
 
   assets.map do |asset|
     events = asset.media_asset_events.to_a
-    started_at = events.select { |event| %w[hydration_started hydration_progress hydration_waiting hydration_completed processing_started enrichment_started].include?(event.event_type) }
+    started_at = events.select do |event|
+      %w[recovery_hydration_queued enqueued_from_staged hydration_started hydration_progress hydration_waiting hydration_completed processing_started enrichment_started].include?(event.event_type)
+    end
                        .max_by(&:created_at)&.created_at
     current_hydration_started_at = events.select { |event| event.event_type == "hydration_started" }
                                           .max_by(&:created_at)&.created_at

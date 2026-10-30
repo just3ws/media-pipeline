@@ -21,6 +21,35 @@ RSpec.describe MediaStaging do
       end
     end
 
+    it "clamps the wait timeout when the hydration heartbeat has elapsed" do
+      Dir.mktmpdir("media_staging_heartbeat") do |root|
+        source_path = File.join(root, "recording.mp4")
+        dest_path = File.join(root, "staging", "recording.mp4")
+        FileUtils.mkdir_p(File.dirname(dest_path))
+        File.binwrite(dest_path, "complete")
+        reader, writer = IO.pipe
+        writer.write("complete\t8\n")
+        writer.close
+        stdin = double("stdin", close: nil)
+        wait_thread = double("wait thread", value: double(success?: true))
+        stager = Class.new { include MediaStaging }.new
+        timeouts = []
+
+        allow(Open3).to receive(:popen2e).and_yield(stdin, reader, wait_thread)
+        allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(0.0, 60.1, 60.2)
+        allow(IO).to receive(:select).and_wrap_original do |original, *arguments|
+          timeouts << arguments.fetch(3)
+          original.call(*arguments)
+        end
+
+        stager.send(:stream_cloud_file, source_path, dest_path, 8)
+
+        expect(timeouts).to all(be >= 0)
+      ensure
+        reader&.close unless reader&.closed?
+      end
+    end
+
     it "copies files reached through the cloud-backed local ingress symlink into lane staging" do
       Dir.mktmpdir("media_staging_symlink") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")
