@@ -80,7 +80,7 @@ Inspects a media asset's source file and gives a safe recovery next step.
 
 ### 4. `mp-titles`
 
-Curates concise YouTube title candidates from transcript evidence using the configured local Llama model.
+Curates concise YouTube title candidates from transcript evidence using the on-device Apple Foundation Model through Apfel, with the configured local language model as a fallback. Candidate review is read-only by default; already curated titles are preserved, and prior human-review holds are not overwritten.
 
 - `mp titles review --target <slug>`: Read-only title proposals and review flags.
 - `--apply`: Saves supported candidates locally. Sparse or weak transcripts are marked for human review and held from publication.

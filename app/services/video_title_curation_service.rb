@@ -30,6 +30,25 @@ class VideoTitleCurationService
     new.curate(**args)
   end
 
+  def self.recorded_at_for(asset)
+    return asset.recorded_at if asset.recorded_at.present?
+
+    if StagingPromotionService::CAMERA_TIMESTAMP_REGEX.match?(asset.filename.to_s)
+      return StagingPromotionService.parse_recording_date(asset.filename)
+    end
+
+    asset.created_at || Time.current
+  end
+
+  def self.already_curated?(asset, series_name:)
+    review = asset.sidecar_data.to_h.dig("title_review").to_h
+    review["status"] == "generated" && VideoTitleGenerator.canonical_title?(asset.title, series_name: series_name)
+  end
+
+  def self.awaiting_human_review?(asset)
+    asset.sidecar_data.to_h.dig("title_review").to_h["status"] == "review_required"
+  end
+
   def curate(transcript:, series_name:, recorded_at:, context: nil, asset_id: nil)
     words = transcript.to_s.split
     return review_result("Transcript has #{words.length} words; at least #{MINIMUM_TRANSCRIPT_WORDS} are required to identify a reliable topic.") if words.length < MINIMUM_TRANSCRIPT_WORDS
@@ -106,7 +125,14 @@ class VideoTitleCurationService
     value = content.to_s.lines.map(&:strip).reject(&:blank?).first.to_s
     value = value.sub(/\A(?:topic|title)\s*:\s*/i, "")
     value = value.gsub(/\A[\s"'`]+|[\s"'`.]+\z/, "").gsub(/\s+/, " ")
-    value = value.sub(/\Aai\b/i, "AI")
+    {
+      /\bai\b/i => "AI",
+      /\bduckdb\b/i => "DuckDB",
+      /\bsqlite\b/i => "SQLite",
+      /\byoutube\b/i => "YouTube",
+      /\bobs\b/i => "OBS",
+      /\bdwight\s+schrute\b/i => "Dwight Schrute"
+    }.each { |pattern, replacement| value = value.gsub(pattern, replacement) }
     value[0] = value[0].upcase if value[0]&.match?(/[a-z]/i)
     value
   end
@@ -116,7 +142,7 @@ class VideoTitleCurationService
     return false if topic.match?(/[\u2014<>|\n\r]/)
 
     words = topic.split
-    words.length.between?(3, MAX_TOPIC_WORDS) && !topic.match?(/\A(?:I|I'm|I’ve|I have|I'm just|Looking at)\b/i)
+    words.length.between?(4, MAX_TOPIC_WORDS) && !topic.match?(/\A(?:I|I'm|I’ve|I have|I'm just|Looking at)\b/i)
   end
 
   def title_collision?(title, asset_id)

@@ -34,4 +34,9 @@ RSpec.describe VideoTitleGenerator do
     expect(described_class.generated_title?("Topic | Ramblin' & Amblin' | Oct 24, 2026", series_name: "Ramblin' & Amblin'")).to be true
     expect(described_class.generated_title?("A human title", series_name: "Ramblin' & Amblin'")).to be false
   end
+
+  it "distinguishes the current canonical format from the legacy format" do
+    expect(described_class.canonical_title?("A grounded topic | Ramblin' & Amblin' | Oct 24, 2026", series_name: "Ramblin' & Amblin'")).to be true
+    expect(described_class.canonical_title?("Ramblin' & Amblin' (2026-10-24): Topic", series_name: "Ramblin' & Amblin'")).to be false
+  end
 end

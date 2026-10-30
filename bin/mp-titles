@@ -50,7 +50,7 @@ report = []
 seen_titles = {}
 
 assets.find_each do |asset|
-  recorded_at = asset.recorded_at || asset.created_at
+  recorded_at = VideoTitleCurationService.recorded_at_for(asset)
   context = asset.sidecar_data.to_h.slice("notes", "prompt", :notes, :prompt).values.compact.join("\n")
   human_title = asset.title.present? && !asset.title.start_with?("VID_") &&
                 !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
@@ -68,6 +68,18 @@ assets.find_each do |asset|
       proposed_title: nil,
       reason: "Human-authored titles are left unchanged."
     }
+    next
+  end
+
+  if VideoTitleCurationService.already_curated?(asset, series_name: target.series_name)
+    report << { asset_id: asset.id, state: "already_curated", old_title: asset.title, proposed_title: asset.title,
+                reason: "Current series title format and saved curation are already present." }
+    next
+  end
+
+  if VideoTitleCurationService.awaiting_human_review?(asset)
+    report << { asset_id: asset.id, state: "review_required_preserved", old_title: asset.title,
+                reason: "An earlier title pass already requires human review." }
     next
   end
 

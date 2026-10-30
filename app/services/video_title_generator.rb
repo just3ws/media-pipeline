@@ -35,4 +35,9 @@ class VideoTitleGenerator
     title.to_s.match?(/\A#{escaped_series} \(\d{4}-\d{2}-\d{2}(?: [0-9:]+)?\):/) ||
       title.to_s.include?(" | #{series_name.to_s.strip} | ")
   end
+
+  def self.canonical_title?(title, series_name:)
+    escaped_series = Regexp.escape(series_name.to_s.strip)
+    title.to_s.match?(/\A.+ \| #{escaped_series} \| [A-Z][a-z]{2} \d{1,2}, \d{4}\z/)
+  end
 end

@@ -54,7 +54,7 @@ The command itself makes no YouTube API call. The first form queues only post-up
 
 For a streamed Google Drive source, `mp recover source <ID> --verify` reports provider state and integrity without downloading it. An `online_only` result is normal for an on-demand Drive source. For a failed or blocked asset, `mp inventory retry <ID>` queues the hydration lane, which copies the source to local staging, checks size and container integrity, and resumes processing. Use Finder's **Available offline** only as a fallback when on-demand reads keep deferring. Active, uploaded, and processed assets must not be requeued.
 
-Review generated Ramblin' & Amblin' title candidates with the local Llama model using `mp titles review --target ramblin-amblin`. `--apply` saves supported local titles and holds titles with insufficient transcript evidence for human review. Add `--push` to propagate title-only updates to existing YouTube videos; this consumes quota. Sparse speech requires human context before publication.
+Review generated Ramblin' & Amblin' title candidates with the on-device Apple Foundation Model through Apfel, falling back to the configured local language model, using `mp titles review --target ramblin-amblin`. Titles use `Topic | Series | Mon D, YYYY`; camera timestamps supply the recording date when `recorded_at` is missing. Review mode is read-only. `--apply` saves supported local titles and holds weak or sparse candidates for human review. Already curated titles and existing review holds are preserved. Add `--push` to propagate title-only updates to existing YouTube videos while retaining other remote snippet fields; this consumes quota. Sparse or ambiguous speech requires human context before publication.
 
 ### Launchd Daemon
 

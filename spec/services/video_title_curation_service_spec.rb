@@ -3,6 +3,41 @@
 require "rails_helper"
 
 RSpec.describe VideoTitleCurationService do
+  describe ".recorded_at_for" do
+    it "uses the camera timestamp when the asset has no recorded date" do
+      asset = instance_double(MediaAsset, recorded_at: nil, filename: "VID_20261018_104929852.mp4", created_at: Time.zone.parse("2026-10-25"))
+      parsed = Time.zone.local(2026, 10, 18, 10, 49, 29)
+      expect(StagingPromotionService).to receive(:parse_recording_date).with(asset.filename).and_return(parsed)
+
+      expect(described_class.recorded_at_for(asset)).to eq(parsed)
+    end
+
+    it "keeps the stored recording date when present" do
+      recorded_at = Time.zone.parse("2026-10-18 10:49:29")
+      asset = instance_double(MediaAsset, recorded_at: recorded_at, filename: "VID_20261018_104929852.mp4")
+
+      expect(StagingPromotionService).not_to receive(:parse_recording_date)
+      expect(described_class.recorded_at_for(asset)).to eq(recorded_at)
+    end
+  end
+
+  describe ".already_curated?" do
+    it "preserves canonical titles with saved generated curation" do
+      asset = instance_double(MediaAsset, title: "A grounded topic | Ramblin' & Amblin' | Oct 24, 2026",
+                                         sidecar_data: { "title_review" => { "status" => "generated" } })
+
+      expect(described_class.already_curated?(asset, series_name: "Ramblin' & Amblin'")).to be true
+    end
+  end
+
+  describe ".awaiting_human_review?" do
+    it "preserves assets already held for human title review" do
+      asset = instance_double(MediaAsset, sidecar_data: { "title_review" => { "status" => "review_required" } })
+
+      expect(described_class.awaiting_human_review?(asset)).to be true
+    end
+  end
+
   describe "#curate" do
     it "does not call the model for a transcript below the evidence threshold" do
       expect(RubyLLM).not_to receive(:context)
@@ -70,6 +105,19 @@ RSpec.describe VideoTitleCurationService do
       )
 
       expect(result.title).to start_with("AI-assisted learning from practice |")
+    end
+
+    it "normalizes known product and person names" do
+      curator = described_class.new
+      allow(curator).to receive(:apfel_topic).and_return("duckdb and sqlite with dwight schrute using ai")
+
+      result = curator.curate(
+        transcript: Array.new(45, "word").join(" "),
+        series_name: "Ramblin' & Amblin'",
+        recorded_at: Time.zone.parse("2026-10-24")
+      )
+
+      expect(result.title).to start_with("DuckDB and SQLite with Dwight Schrute using AI |")
     end
   end
 end

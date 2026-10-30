@@ -179,7 +179,7 @@ if options[:format] == :tsv
   puts ["queue", "processing", processing, "In-flight DSP/Whisper"].join("\t")
   puts ["queue", "enriched", enriched, "Awaiting publish dispatch"].join("\t") if enriched.positive?
   puts ["queue", "publishing", publishing, "YouTube upload and finalization"].join("\t") if publishing.positive?
-  puts ["queue", "blocked", blocked, "YouTube quota cooldown"].join("\t")
+  puts ["queue", "blocked", blocked, "Quota cooldown or operator review hold"].join("\t")
   puts ["queue", "failed", failed, "Needs redress"].join("\t")
   puts ["queue", "processed", processed, "Live on YouTube and Drive"].join("\t")
   quota_val = (data["quota"] || {})["in_cooldown"] ? "cooldown" : "ready"
