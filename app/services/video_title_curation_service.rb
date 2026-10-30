@@ -106,6 +106,8 @@ class VideoTitleCurationService
     value = content.to_s.lines.map(&:strip).reject(&:blank?).first.to_s
     value = value.sub(/\A(?:topic|title)\s*:\s*/i, "")
     value = value.gsub(/\A[\s"'`]+|[\s"'`.]+\z/, "").gsub(/\s+/, " ")
+    value = value.sub(/\Aai\b/i, "AI")
+    value[0] = value[0].upcase if value[0]&.match?(/[a-z]/i)
     value
   end
 

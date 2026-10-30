@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793319117.5751622,
-    "seen": 1793319120.683257,
-    "ast_hash": "7b05e19673519e46e722e0168705c04a",
+    "mtime": 1793319590.8351805,
+    "seen": 1793319594.138869,
+    "ast_hash": "9e1164409d434cba0e4dcdd1f24211b1",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -1860,9 +1860,9 @@
     "semantic_hash": ""
   },
   "app/services/video_title_curation_service.rb": {
-    "mtime": 1793318738.8220427,
-    "seen": 1793318857.892231,
-    "ast_hash": "886acf78b0760613d862f877884aaebd",
+    "mtime": 1793319555.5090115,
+    "seen": 1793319594.138788,
+    "ast_hash": "bdd4c94a8a1a90f1fce9da0aae6a8559",
     "semantic_hash": ""
   },
   "app/services/video_title_generator.rb": {
@@ -1896,9 +1896,9 @@
     "semantic_hash": ""
   },
   "spec/services/video_title_curation_service_spec.rb": {
-    "mtime": 1793318372.3434348,
-    "seen": 1793318857.892409,
-    "ast_hash": "12b8fcdd7195c59626dee1a6a7d3ead3",
+    "mtime": 1793319558.6475472,
+    "seen": 1793319594.138859,
+    "ast_hash": "aa95688f5a2214dead85e067ef747d8f",
     "semantic_hash": ""
   },
   "spec/services/video_title_generator_spec.rb": {

@@ -58,5 +58,18 @@ RSpec.describe VideoTitleCurationService do
       expect(result.status).to eq("generated")
       expect(result.title).to start_with("Recoverable Failures in Software |")
     end
+
+    it "normalizes lowercase Apfel output to sentence case and preserves AI capitalization" do
+      curator = described_class.new
+      allow(curator).to receive(:apfel_topic).and_return("ai-assisted learning from practice")
+
+      result = curator.curate(
+        transcript: Array.new(45, "word").join(" "),
+        series_name: "Ramblin' & Amblin'",
+        recorded_at: Time.zone.parse("2026-10-24")
+      )
+
+      expect(result.title).to start_with("AI-assisted learning from practice |")
+    end
   end
 end

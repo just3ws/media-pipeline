@@ -12,7 +12,7 @@
 
        In flight:
        - ON-DEVICE TITLE CURATION AND TRANSCRIPT FRESHNESS (2026-10-29):
-         Title curation now tries the installed Apfel Apple Foundation Model service first, validates candidate format, length, and database uniqueness, and falls back to the configured local model if Apfel is unavailable. Existing transcripts below the 40-word evidence threshold are re-transcribed from an available master before metadata curation; assets without a source remain held for review.
+         Title curation now tries the installed Apfel Apple Foundation Model service first, normalizes sentence case, validates candidate format, length, and database uniqueness, and falls back to the configured local model if Apfel is unavailable. Existing transcripts below the 40-word evidence threshold are re-transcribed from an available master before metadata curation; assets without a source remain held for review.
          Site sync preserves the published asset's stable transcript ID when titles change, so title-derived paths cannot orphan or mispoint transcript dossiers.
 
        - COORDINATED ON-DEMAND GOOGLE DRIVE HYDRATION (2026-10-29):
