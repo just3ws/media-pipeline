@@ -11,6 +11,9 @@
      handoff, never here.
 
        In flight:
+       - STATUS, INTAKE, AND TELEMETRY READ OPTIMIZATION (2026-10-30):
+         Reused staged-file cards within each API/SSE status snapshot and the initial dashboard render, queried only latest lifecycle events for active cards, and narrowed failed-card event reads to badge-relevant events. Intake scanning now lists each pending directory once, quarantines corrupt local files during that pass, and batches asset lookups before FIFO candidate selection. YouTube telemetry reads now seek backward for recent entries and requested time windows; log timestamps are assigned while holding the append lock so new records remain ordered for bounded reads. Verification: 291 RSpec examples, lint and security gates passed; service doctor passed with one warning for the existing editorial hold.
+
        - YOUTUBE TITLE RECONCILIATION AND POST-UPLOAD CONSISTENCY (2026-10-30):
          Added title-only synchronization after upload and on publication retries, so the persisted approved title is checked before captions, playlist, archive, and site finalization. Human-review holds stop finalization without discarding the uploaded video ID. `bin/mp titles reconcile --target <slug>` compares approved titles read-only by default and can preflight all required write quota before applying repairs. The publish reserve is 2,101 units to cover a possible 50-unit correction. Live Ramblin' & Amblin' reconciliation checked 22 eligible linked videos with zero title drift; eight review-held assets were skipped. Verification: 291 RSpec examples, lint and security gates passed; service restarted and `/up` returned 200.
 
@@ -333,3 +336,5 @@ Before every commit, run:
 1. `bin/mp-lint`: Runs RuboCop, ERB Lint, Prettier, mdl, YAML validation, JSON validation, Mandoc lint, Brakeman (0 warnings), and zero em dashes check.
 2. `bundle exec rspec`: 197 examples, 0 failures.
 3. `bin/mp service doctor`: All 10 preflight categories passing.
+
+@RTK.md

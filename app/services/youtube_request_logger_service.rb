@@ -52,19 +52,23 @@ class YoutubeRequestLoggerService
     end
 
     def read_entries(limit: 50, days: nil, operation: nil, error_only: false)
+      limit = limit.to_i
+      return [] unless limit.positive?
+
       target_file = log_file
       return [] unless File.exist?(target_file)
 
       cutoff = days ? (Time.now.utc - days.to_i.days).iso8601 : nil
       entries = []
 
-      File.foreach(target_file) do |line|
+      each_line_reverse(target_file) do |line|
         next if line.strip.empty?
 
         parsed = JSON.parse(line) rescue nil
         next unless parsed.is_a?(Hash)
 
-        next if cutoff && parsed["timestamp"] && parsed["timestamp"] < cutoff
+        timestamp = parsed["timestamp"]
+        next if cutoff && timestamp && timestamp < cutoff
         next if operation.present? && parsed["operation"] != operation.to_s
         if error_only
           status = parsed["status_code"].to_i
@@ -73,9 +77,10 @@ class YoutubeRequestLoggerService
         end
 
         entries << parsed
+        break if entries.length >= limit
       end
 
-      entries.reverse.first(limit.to_i)
+      entries
     rescue StandardError => e
       Rails.logger.warn("[YoutubeRequestLoggerService] Failed to read entries: #{e.message}") if defined?(Rails)
       []
@@ -112,14 +117,14 @@ class YoutubeRequestLoggerService
       daily = Hash.new { |h, k| h[k] = { "requests" => 0, "quota" => 0, "errors" => 0 } }
       video_queries = Hash.new { |h, k| h[k] = [] }
 
-      File.foreach(target_file) do |line|
+      each_line_reverse(target_file) do |line|
         next if line.strip.empty?
 
         entry = JSON.parse(line) rescue nil
         next unless entry.is_a?(Hash)
 
         ts = entry["timestamp"]
-        next if cutoff && ts && ts < cutoff
+        break if cutoff && ts && ts < cutoff
 
         total_requests += 1
         quota = entry["quota_cost"].to_i
@@ -211,9 +216,29 @@ class YoutubeRequestLoggerService
 
       File.open(target_file, "a") do |f|
         f.flock(File::LOCK_EX)
+        entry["timestamp"] = Time.now.utc.iso8601
         f.puts(JSON.generate(entry))
       ensure
         f.flock(File::LOCK_UN) rescue nil
+      end
+    end
+
+    def each_line_reverse(path, chunk_size: 64 * 1024)
+      File.open(path, "rb") do |file|
+        position = file.size
+        buffer = +""
+
+        while position.positive?
+          length = [chunk_size, position].min
+          position -= length
+          file.seek(position)
+          buffer = file.read(length) + buffer
+          lines = buffer.split("\n")
+          buffer = lines.shift || ""
+          lines.reverse_each { |line| yield line }
+        end
+
+        yield buffer unless buffer.empty?
       end
     end
 

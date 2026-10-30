@@ -4,6 +4,7 @@ class PipelineStatusService
   def self.payload
     counts = MediaAsset.group(:status).count
     target_counts = MediaAsset.group(:media_target_id).count
+    staged_cards = staged_card_payloads
 
     targets = MediaTarget.all.map do |t|
       {
@@ -38,7 +39,7 @@ class PipelineStatusService
       swimlanes: PipelineConfigService.swimlanes,
       queue_paused: (defined?(SolidQueue::Queue) ? PipelineConfigService.lane_queues.any? { |name| SolidQueue::Queue.find_by_name(name)&.paused? } : false),
       queues: {
-        staged: staged_count,
+        staged: staged_cards.size,
         hydrating: counts["hydrating"] || 0,
         pending: counts["pending"] || 0,
         processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
@@ -50,7 +51,7 @@ class PipelineStatusService
         processed: counts["processed"] || 0
       },
       queue_items: {
-        staged: staged_card_payloads,
+        staged: staged_cards,
         hydrating: hydrating_card_payloads,
         pending: pending_card_payloads,
         processing: processing_card_payloads,
@@ -180,9 +181,12 @@ class PipelineStatusService
   end
 
   def self.hydrating_card_payloads
-    MediaAsset.includes(:media_target, :media_asset_events).where(status: :hydrating).order(updated_at: :asc).map do |asset|
-      latest_event = asset.media_asset_events.max_by(&:created_at)
-      progress_event = asset.media_asset_events.select { |event| event.event_type == "hydration_progress" }.max_by(&:created_at)
+    assets = MediaAsset.includes(:media_target).where(status: :hydrating).order(updated_at: :asc).to_a
+    events_by_asset = latest_event_by_asset(assets)
+    progress_by_asset = latest_event_by_asset(assets, event_type: "hydration_progress")
+    assets.map do |asset|
+      latest_event = events_by_asset[asset.id]
+      progress_event = progress_by_asset[asset.id]
       progress_details = progress_event&.details || {}
       {
         id: asset.id,
@@ -205,9 +209,10 @@ class PipelineStatusService
   end
 
   def self.processing_card_payloads
-    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: [:processing, :enriching])
+    assets = MediaAsset.includes(:media_target).where(status: [:processing, :enriching]).to_a
+    events_by_asset = latest_event_by_asset(assets)
     assets.map do |a|
-      latest_event = a.media_asset_events.max_by(&:created_at)
+      latest_event = events_by_asset[a.id]
       elapsed = (Time.current - a.updated_at).to_i
       {
         id: a.id,
@@ -247,9 +252,10 @@ class PipelineStatusService
   end
 
   def self.publishing_card_payloads
-    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: [:publishing, :uploaded])
+    assets = MediaAsset.includes(:media_target).where(status: [:publishing, :uploaded]).to_a
+    events_by_asset = latest_event_by_asset(assets)
     assets.map do |a|
-      latest_event = a.media_asset_events.max_by(&:created_at)
+      latest_event = events_by_asset[a.id]
       elapsed = (Time.current - a.updated_at).to_i
       {
         id: a.id,
@@ -312,7 +318,8 @@ class PipelineStatusService
   end
 
   def self.failed_card_payloads
-    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :failed).order(updated_at: :desc)
+    assets = MediaAsset.includes(:media_target).where(status: :failed).order(updated_at: :desc).to_a
+    events_by_asset = relevant_badge_events_by_asset(assets)
     assets.map do |a|
       {
         id: a.id,
@@ -323,21 +330,22 @@ class PipelineStatusService
         target_series_name: a.media_target&.series_name,
         error_message: a.error_message,
         updated_at: a.updated_at.iso8601,
-        summary_badges: build_substate_badges(a)
+        summary_badges: build_substate_badges(a, events: events_by_asset[a.id] || [])
       }
     end
   end
 
-  def self.build_substate_badges(asset)
+  def self.build_substate_badges(asset, events: nil)
     is_proc = asset.status == "processing"
     is_done = asset.status == "processed"
-    failed_stage = failed_stage_for(asset)
+    failed_stage = failed_stage_for(asset, events: events)
 
     has_wav = is_done || asset.duration_seconds.present?
     has_trans = is_done || asset.transcript_text.present?
     has_meta = is_done || (asset.title.present? && asset.description.present?)
     has_yt = is_done || asset.video_id.present?
-    has_caps = is_done || (asset.video_id.present? && asset.media_asset_events.exists?(event_type: "captions_uploaded"))
+    has_caps = is_done || (asset.video_id.present? &&
+      (events ? events.any? { |event| event.event_type == "captions_uploaded" } : asset.media_asset_events.exists?(event_type: "captions_uploaded")))
 
     [
       {
@@ -378,11 +386,11 @@ class PipelineStatusService
     ]
   end
 
-  def self.failed_stage_for(asset)
+  def self.failed_stage_for(asset, events: nil)
     return unless asset.failed?
 
-    events = asset.media_asset_events.to_a
-    failure_event = events.select { |event| event.event_type == "failed" }.max_by(&:created_at)
+    events ||= asset.media_asset_events.to_a
+    failure_event = events.find { |event| event.event_type == "failed" }
     case failure_event&.details&.dig("lane")
     when "publish"
       return "youtube" if asset.video_id.blank?
@@ -396,6 +404,24 @@ class PipelineStatusService
 
       "metadata"
     end
+  end
+
+  def self.latest_event_by_asset(assets, event_type: nil)
+    ids = assets.map(&:id)
+    return {} if ids.empty?
+
+    events = MediaAssetEvent.where(media_asset_id: ids)
+    events = events.where(event_type: event_type) if event_type
+    events.select("DISTINCT ON (media_asset_id) media_asset_events.*")
+          .order("media_asset_id, created_at DESC, id DESC").index_by(&:media_asset_id)
+  end
+
+  def self.relevant_badge_events_by_asset(assets)
+    ids = assets.map(&:id)
+    return {} if ids.empty?
+
+    MediaAssetEvent.where(media_asset_id: ids, event_type: %w[failed captions_uploaded])
+                   .order(created_at: :desc, id: :desc).to_a.group_by(&:media_asset_id)
   end
 
   def self.format_duration(seconds)

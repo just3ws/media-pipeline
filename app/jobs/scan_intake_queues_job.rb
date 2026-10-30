@@ -22,7 +22,8 @@ class ScanIntakeQueuesJob < ApplicationJob
 
       # 2b. Corrupt File Sweeper: Quarantines settled zero-byte or corrupt files before WIP check
       intake_roots = find_intake_roots
-      quarantined = sweep_corrupt_files!(intake_roots)
+      intake_scan = scan_pending_files!(intake_roots)
+      quarantined = intake_scan[:quarantined]
       span.set_attribute("queues.corrupt_quarantined_count", quarantined) if quarantined.positive?
       recover_orphaned_hydrations!
 
@@ -40,8 +41,7 @@ class ScanIntakeQueuesJob < ApplicationJob
         return 0
       end
 
-      intake_roots = find_intake_roots
-      candidate = find_first_eligible_candidate(intake_roots)
+      candidate = find_first_eligible_candidate(intake_scan[:files])
 
       if candidate
         target, video_path = candidate
@@ -105,8 +105,9 @@ class ScanIntakeQueuesJob < ApplicationJob
     10.gigabytes
   end
 
-  def sweep_corrupt_files!(intake_roots)
+  def scan_pending_files!(intake_roots)
     quarantined = 0
+    files = []
     MediaTarget.find_each do |target|
       intake_roots.each do |base_dir|
         pending_dir = File.join(base_dir, target.slug, "pending")
@@ -114,46 +115,37 @@ class ScanIntakeQueuesJob < ApplicationJob
 
         begin
           Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
-            next if cloud_backed_path?(video_path)
-            next unless (reason = IntakeQuarantineService.corrupt_reason(video_path))
+            unless cloud_backed_path?(video_path)
+              reason = IntakeQuarantineService.corrupt_reason(video_path)
+              if reason
+                IntakeQuarantineService.quarantine!(video_path, reason)
+                quarantined += 1
+                next
+              end
+            end
 
-            IntakeQuarantineService.quarantine!(video_path, reason)
-            quarantined += 1
+            files << [target, video_path]
           end
         rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
           Rails.logger.debug("[ScanIntakeQueuesJob] Skipping restricted directory #{pending_dir}: #{e.class}")
         end
       end
     end
-    quarantined
+    { files: files, quarantined: quarantined }
   end
 
-  def find_first_eligible_candidate(intake_roots)
-    candidates = []
+  def find_first_eligible_candidate(files)
+    filenames = files.map { |_target, path| File.basename(path) }.uniq
+    target_ids = files.map { |target, _path| target.id }.uniq
+    known_assets = MediaAsset.where(media_target_id: target_ids, filename: filenames)
+                             .index_by { |asset| [asset.media_target_id, asset.filename] }
+    candidates = files.filter_map do |target, video_path|
+      fname = File.basename(video_path)
+      asset = known_assets[[target.id, fname]]
+      # Skip if already processed, enriched, publishing, enriching, blocked, or failed
+      next if asset && (asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
 
-    MediaTarget.find_each do |target|
-      intake_roots.each do |base_dir|
-        pending_dir = File.join(base_dir, target.slug, "pending")
-        next unless Dir.exist?(pending_dir) rescue false
-
-        begin
-          Dir.glob(File.join(pending_dir, "*.{mp4,mov,m4v,mkv}")).each do |video_path|
-            if !cloud_backed_path?(video_path) && (reason = IntakeQuarantineService.corrupt_reason(video_path))
-              IntakeQuarantineService.quarantine!(video_path, reason)
-              next
-            end
-
-            fname = File.basename(video_path)
-            asset = MediaAsset.find_by(media_target: target, filename: fname)
-            # Skip if already processed, enriched, publishing, enriching, blocked, or failed
-            next if asset && (asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
-
-            candidates << [target, video_path, file_age_timestamp(video_path)]
-          end
-        rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT => e
-          Rails.logger.debug("[ScanIntakeQueuesJob] Skipping restricted directory #{pending_dir}: #{e.class}")
-        end
-      end
+      [target, video_path, file_age_timestamp(video_path)]
     end
 
     # Prioritize local NVMe intake candidates before virtual cloud storage files, then FIFO by age
