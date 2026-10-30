@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "app/controllers/dashboard_controller.rb": {
-    "mtime": 1793294275.0211957,
-    "seen": 1793301176.587602,
-    "ast_hash": "b18f9b2861533de68b5292d127031e52",
+    "mtime": 1793352691.35043,
+    "seen": 1793352954.0643961,
+    "ast_hash": "4de582019c271533b9a35bd0ded28a23",
     "semantic_hash": ""
   },
   "app/controllers/graphql_controller.rb": {
@@ -270,9 +270,9 @@
     "semantic_hash": ""
   },
   "app/jobs/scan_intake_queues_job.rb": {
-    "mtime": 1793294661.6071582,
-    "seen": 1793301176.587626,
-    "ast_hash": "c8b7788c7970ba437f22e3e91f3fed3f",
+    "mtime": 1793352674.9213114,
+    "seen": 1793352954.0644212,
+    "ast_hash": "c3cb658c7e5ecd041474ba99b3e96b10",
     "semantic_hash": ""
   },
   "app/jobs/validate_sync_state_job.rb": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "app/services/pipeline_status_service.rb": {
-    "mtime": 1793317263.3635745,
-    "seen": 1793317676.537738,
-    "ast_hash": "1ba42897f5caa12be72a1c86072bdaf7",
+    "mtime": 1793352661.2780468,
+    "seen": 1793352954.064436,
+    "ast_hash": "7277a24338f784fcae1fcc36f351b1cc",
     "semantic_hash": ""
   },
   "app/services/retroactive_enrichment_service.rb": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793352081.8156822,
-    "seen": 1793352118.560699,
-    "ast_hash": "55c8b0dea4f2a52ca02566ec19e30fb8",
+    "mtime": 1793352889.5476694,
+    "seen": 1793352954.064524,
+    "ast_hash": "20e5d25bd5375d404aa9e5f6f4e4b807",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -1800,9 +1800,9 @@
     "semantic_hash": ""
   },
   "app/services/youtube_request_logger_service.rb": {
-    "mtime": 1793138292.9264266,
-    "seen": 1793138887.233415,
-    "ast_hash": "ebc384bf85591a65105414b48e8ef1e0",
+    "mtime": 1793352793.1606212,
+    "seen": 1793352954.064445,
+    "ast_hash": "de92f9c4365cf81f30a47c398330652a",
     "semantic_hash": ""
   },
   "bin/mp-youtube": {
@@ -1983,6 +1983,18 @@
     "mtime": 1793351918.4783974,
     "seen": 1793352014.292635,
     "ast_hash": "9e53256e21a1cbde5d5439cb0cde30af",
+    "semantic_hash": ""
+  },
+  ".codex/hooks.json": {
+    "mtime": 1793352477.5547447,
+    "seen": 1793352954.064388,
+    "ast_hash": "08901c7423609b017a3c0fff563465a4",
+    "semantic_hash": ""
+  },
+  "RTK.md": {
+    "mtime": 1793352472.58106,
+    "seen": 1793352954.064526,
+    "ast_hash": "3ac0a1e07fc3c397535acb51d228fd19",
     "semantic_hash": ""
   }
 }
