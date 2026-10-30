@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "tempfile"
 
 RSpec.describe RetroactiveEnrichmentService do
   let(:target) do
@@ -71,5 +72,34 @@ RSpec.describe RetroactiveEnrichmentService do
 
     expect(asset.reload.title).to eq("Existing Human Title")
     expect(asset.sidecar_data.dig("title_review", "status")).to eq("approved")
+  end
+
+  it "re-transcribes an existing short transcript before title curation" do
+    Tempfile.create(["retroactive", ".mp4"]) do |media|
+      asset.update!(
+        file_path: media.path,
+        title: "Ramblin' & Amblin' (2026-10-22): Looking at something",
+        transcript_text: "A few unclear words here.",
+        transcript_vtt: "WEBVTT\n"
+      )
+      transcript = Array.new(50, "evidence").join(" ")
+      job = instance_double(ProcessMediaAssetJob)
+      allow(ProcessMediaAssetJob).to receive(:new).and_return(job)
+      allow(job).to receive(:send).with(:extract_audio, media.path).and_return("/tmp/audio.wav")
+      allow(job).to receive(:send).with(:transcribe_audio, "/tmp/audio.wav", target).and_return(
+        text: transcript, vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nEvidence\n"
+      )
+      expect(VideoTitleCurationService).to receive(:curate).with(
+        hash_including(transcript: transcript)
+      ).and_return(VideoTitleCurationService::Result.new(
+        title: "Reliable Testing Practices | Ramblin' & Amblin' | Oct 22, 2026",
+        topic: "Reliable Testing Practices",
+        status: "generated"
+      ))
+
+      described_class.enrich_asset!(asset, client: client)
+
+      expect(asset.reload.transcript_text).to eq(transcript)
+    end
   end
 end

@@ -86,7 +86,8 @@ class EnrichMediaAssetJob < ApplicationJob
 
       # 3. Audio Extraction & 4. Transcription Resumption Guard
       transcript =
-        if asset.transcript_text.present? && asset.transcript_vtt.present?
+        if asset.transcript_text.present? && asset.transcript_vtt.present? &&
+           asset.transcript_text.split.size >= VideoTitleCurationService::MINIMUM_TRANSCRIPT_WORDS
           Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} already has completed transcription. Reusing.")
           asset.record_event!("transcription_reused", details: { "chars" => asset.transcript_text.length })
           { text: asset.transcript_text, vtt: asset.transcript_vtt }

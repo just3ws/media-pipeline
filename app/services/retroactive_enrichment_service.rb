@@ -31,7 +31,7 @@ class RetroactiveEnrichmentService
       job = ProcessMediaAssetJob.new
       stt = { text: asset.transcript_text, vtt: asset.transcript_vtt }
 
-      if stt[:text].blank?
+      if file_path && (stt[:text].blank? || stt[:text].split.size < VideoTitleCurationService::MINIMUM_TRANSCRIPT_WORDS)
         wav = job.send(:extract_audio, file_path)
         stt = job.send(:transcribe_audio, wav, target)
         FileUtils.rm_f(wav)
@@ -56,7 +56,7 @@ class RetroactiveEnrichmentService
           context: asset.sidecar_data.to_h.values_at("notes", "prompt", :notes, :prompt).compact.join("\n"),
           asset_id: asset.id
         )
-        { "status" => result.status, "source" => "local_llm", "reason" => result.reason }.compact.tap do |review|
+        { "status" => result.status, "source" => result.source, "reason" => result.reason }.compact.tap do |review|
           review["candidate"] = result.title if result.title
         end
       end

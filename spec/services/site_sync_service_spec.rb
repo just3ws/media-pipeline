@@ -66,6 +66,29 @@ RSpec.describe SiteSyncService do
     expect(updated_entry["evergreen"]).to be(true)
   end
 
+  it "keeps the existing transcript identity when a published title changes" do
+    stable_slug = "ramblin-amblin-2026-10-22-original-topic"
+    File.write(video_assets_path, {
+      "items" => [{
+        "id" => stable_slug,
+        "transcript_id" => stable_slug,
+        "platforms" => [{ "platform" => "youtube", "asset_id" => asset.video_id }]
+      }]
+    }.to_yaml)
+    asset.update!(title: "A Completely Different Curated Topic")
+
+    expect(described_class.sync_asset!(asset)).to be(true)
+
+    expect(File).to exist(File.join(transcripts_dir, "#{stable_slug}.yml"))
+    expect(Dir.glob(File.join(transcripts_dir, "*.yml"))).to contain_exactly(
+      File.join(transcripts_dir, "#{stable_slug}.yml")
+    )
+    entry = YAML.safe_load_file(video_assets_path).fetch("items").first
+    expect(entry["id"]).to eq(stable_slug)
+    expect(entry["transcript_id"]).to eq(stable_slug)
+    expect(entry["title"]).to eq("A Completely Different Curated Topic")
+  end
+
   it "fails when the site root is unavailable instead of reporting a silent sync" do
     stub_const("SiteSyncService::SITE_ROOT", File.join(tmp_dir, "missing-site"))
 

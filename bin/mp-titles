@@ -97,7 +97,7 @@ assets.find_each do |asset|
     sidecar = asset.sidecar_data.to_h.deep_dup
     sidecar["title_review"] = {
       "status" => result.status,
-      "source" => "local_llm",
+      "source" => result.source,
       "reason" => result.reason,
       "updated_at" => Time.current.iso8601
     }.compact
@@ -116,7 +116,7 @@ assets.find_each do |asset|
       asset.update!(title: result.title, sidecar_data: sidecar,
                     status: (review_blocked ? :enriched : asset.status), error_message: (review_blocked ? nil : asset.error_message))
       asset.record_event!("title_generated", from_status: previous_status, to_status: asset.status,
-                          details: { "source" => "local_llm", "title" => result.title })
+                          details: { "source" => result.source, "title" => result.title })
       asset.export_sidecar_yaml! if asset.file_path.present?
       SiteSyncService.sync_asset!(asset)
       item[:applied] = "local"

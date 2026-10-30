@@ -22,7 +22,10 @@ class SiteSyncService
         raw = load_video_manifest!(video_assets_path)
 
         target = asset.media_target
-        slug = generate_slug(target.slug, asset.title)
+        items = raw.is_a?(Hash) ? raw["items"] : raw
+        existing = items.find { |entry| (entry["platforms"] || []).any? { |platform| platform["asset_id"] == asset.video_id } }
+        slug = existing&.fetch("transcript_id", nil).presence || existing&.fetch("id", nil).presence ||
+               generate_slug(target.slug, asset.title)
 
         # 1. Save transcript dossier if transcript is present
         save_transcript_dossier(slug, asset, target) if asset.transcript_text.present?

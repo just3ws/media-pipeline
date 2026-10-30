@@ -103,6 +103,38 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       expect(asset.media_asset_events.where(event_type: "title_review_required")).to exist
     end
 
+    it "re-transcribes an incomplete saved transcript before title review" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: temp_video.path,
+        status: :pending,
+        transcript_text: "A fragment without context.",
+        transcript_vtt: "WEBVTT\n"
+      )
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
+      refreshed = Array.new(50, "context").join(" ")
+      allow(job).to receive(:transcribe_audio).and_return({ text: refreshed, vtt: "WEBVTT\n" })
+      allow(VideoTitleCurationService).to receive(:curate).and_return(
+        VideoTitleCurationService::Result.new(
+          title: "Reliable Software Practices | Ramblin' & Amblin' | Oct 26, 2026",
+          topic: "Reliable Software Practices",
+          status: "generated"
+        )
+      )
+      allow(job).to receive(:release_working_file)
+      allow(AssetVectorIndexService).to receive(:index_asset!)
+
+      expect(job).to receive(:extract_audio).with(temp_video.path).and_return("/tmp/test.wav")
+      expect(job).to receive(:transcribe_audio).with("/tmp/test.wav", target)
+        .and_return({ text: refreshed, vtt: "WEBVTT\n" })
+      expect { job.perform(asset.id) }.to have_enqueued_job(PublishDispatchJob)
+      expect(asset.reload.transcript_text).to eq(refreshed)
+    end
+
     it "fails enrichment instead of publishing when transcription fails" do
       asset = MediaAsset.create!(
         media_target: target,

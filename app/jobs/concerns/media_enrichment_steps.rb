@@ -108,7 +108,7 @@ module MediaEnrichmentSteps
         asset_id: asset.id
       )
       title = title_result.title || VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: recorded_at)
-      title_review = { status: title_result.status, reason: title_result.reason, source: "local_llm" }.compact
+      title_review = { status: title_result.status, reason: title_result.reason, source: title_result.source }.compact
     end
 
     # 2. Description Resolution

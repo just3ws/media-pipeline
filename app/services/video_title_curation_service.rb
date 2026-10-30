@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require "net/http"
+require "uri"
+
 class VideoTitleCurationService
-  Result = Struct.new(:title, :topic, :status, :reason, keyword_init: true) do
+  Result = Struct.new(:title, :topic, :status, :reason, :source, keyword_init: true) do
     def review_required?
       status == "review_required"
     end
@@ -11,6 +14,17 @@ class VideoTitleCurationService
   MAX_TRANSCRIPT_CHARACTERS = 12_000
   MAX_TOPIC_WORDS = 10
   MODEL_REQUEST_TIMEOUT_SECONDS = 45
+  APFEL_CHAT_COMPLETIONS_URL = "http://127.0.0.1:11434/v1/chat/completions"
+  APFEL_MODEL = "apple-foundationmodel"
+  TITLE_WRITER_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
+    You are an editorial title writer for a personal media publishing system.
+    Use only details supported by the transcript or producer notes. Write in clear, natural language for a human viewer.
+    Prefer a concrete idea, question, decision, or named subject that the recording actually discusses.
+    Avoid vague abstractions, malformed phrases, jargon, keyword lists, clickbait, and first-person opening chatter.
+    Do not infer a topic from isolated words. If no clear topic is supported, return exactly REVIEW_REQUIRED.
+    Return one concise topic phrase of four to nine words, in sentence case, with no series name or date.
+    Never use an em dash.
+  INSTRUCTIONS
 
   def self.curate(**args)
     new.curate(**args)
@@ -20,15 +34,17 @@ class VideoTitleCurationService
     words = transcript.to_s.split
     return review_result("Transcript has #{words.length} words; at least #{MINIMUM_TRANSCRIPT_WORDS} are required to identify a reliable topic.") if words.length < MINIMUM_TRANSCRIPT_WORDS
 
-    response = chat.ask(prompt(transcript, context))
-    topic = clean_topic(response.content)
+    response = apfel_topic(transcript, context)
+    source = "apfel_apple_foundationmodel" if response
+    response ||= chat.ask(prompt(transcript, context)).content.tap { source = "local_llm" }
+    topic = clean_topic(response)
     return review_result("Local title model did not return a usable topic.") unless valid_topic?(topic)
 
     title = VideoTitleGenerator.generate(series_name: series_name, recorded_at: recorded_at, topic: topic)
     return review_result("Curated title exceeds YouTube's 100-character limit.") if title.length > VideoTitleGenerator::MAX_TITLE_LENGTH
     return review_result("Curated title matches another asset title.") if title_collision?(title, asset_id)
 
-    Result.new(title: title, topic: topic, status: "generated", reason: nil)
+    Result.new(title: title, topic: topic, status: "generated", reason: nil, source: source)
   rescue StandardError => e
     Rails.logger.warn("VideoTitleCurationService: local title curation unavailable (#{e.class}).")
     review_result("Local title curation failed; add a human-written title before publishing.")
@@ -45,15 +61,33 @@ class VideoTitleCurationService
       provider: :openai,
       model: PipelineConfigService.llm_model,
       assume_model_exists: true
-    ).with_instructions(<<~INSTRUCTIONS)
-      You are an editorial title writer for a personal media publishing system.
-      Follow the supplied series context. Use only details supported by the transcript or notes.
-      Write plainly, respectfully, and specifically.
-      Do not invent context, use clickbait, quote an incomplete opening sentence, or title the video with first-person chatter.
-      Return one concise topic phrase of three to ten words, in sentence case, with no series name or date.
-      If the material has no clear topic, return exactly REVIEW_REQUIRED.
-      Never use an em dash.
-    INSTRUCTIONS
+    ).with_instructions(TITLE_WRITER_INSTRUCTIONS)
+  end
+
+  def apfel_topic(transcript, context)
+    uri = URI(APFEL_CHAT_COMPLETIONS_URL)
+    http = Net::HTTP.new(uri.host, uri.port)
+    http.open_timeout = 2
+    http.read_timeout = MODEL_REQUEST_TIMEOUT_SECONDS
+    request = Net::HTTP::Post.new(uri)
+    request["Content-Type"] = "application/json"
+    request.body = JSON.generate(
+      model: APFEL_MODEL,
+      messages: [
+        { role: "system", content: TITLE_WRITER_INSTRUCTIONS },
+        { role: "user", content: prompt(transcript, context) }
+      ],
+      temperature: 0,
+      max_tokens: 100
+    )
+
+    response = http.request(request)
+    return unless response.is_a?(Net::HTTPSuccess)
+
+    JSON.parse(response.body).dig("choices", 0, "message", "content")
+  rescue IOError, SystemCallError, Timeout::Error, JSON::ParserError, URI::InvalidURIError => e
+    Rails.logger.info("VideoTitleCurationService: Apfel unavailable (#{e.class}); using configured local model.")
+    nil
   end
 
   def prompt(transcript, context)

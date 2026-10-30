@@ -26,6 +26,7 @@ RSpec.describe VideoTitleCurationService do
       where_chain = double("where chain", not: relation)
       allow(chat).to receive(:with_instructions).and_return(chat)
       allow(chat).to receive(:ask).and_return(response)
+      allow_any_instance_of(described_class).to receive(:apfel_topic).and_return(nil)
       allow(RubyLLM).to receive(:context).and_yield(configuration).and_return(context)
       allow(PipelineConfigService).to receive(:llm_model).and_return("local-test-model")
       allow(MediaAsset).to receive(:where).and_return(relation)
@@ -41,6 +42,21 @@ RSpec.describe VideoTitleCurationService do
       expect(configuration.request_timeout).to eq(described_class::MODEL_REQUEST_TIMEOUT_SECONDS)
       expect(configuration.max_retries).to eq(0)
       expect(result.status).to eq("generated")
+    end
+
+    it "prefers the on-device Apfel candidate when it is available" do
+      curator = described_class.new
+      allow(curator).to receive(:apfel_topic).and_return("Recoverable Failures in Software")
+      expect(RubyLLM).not_to receive(:context)
+
+      result = curator.curate(
+        transcript: Array.new(45, "word").join(" "),
+        series_name: "Ramblin' & Amblin'",
+        recorded_at: Time.zone.parse("2026-10-24")
+      )
+
+      expect(result.status).to eq("generated")
+      expect(result.title).to start_with("Recoverable Failures in Software |")
     end
   end
 end

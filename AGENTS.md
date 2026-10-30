@@ -11,6 +11,10 @@
      handoff, never here.
 
        In flight:
+       - ON-DEVICE TITLE CURATION AND TRANSCRIPT FRESHNESS (2026-10-29):
+         Title curation now tries the installed Apfel Apple Foundation Model service first, validates candidate format, length, and database uniqueness, and falls back to the configured local model if Apfel is unavailable. Existing transcripts below the 40-word evidence threshold are re-transcribed from an available master before metadata curation; assets without a source remain held for review.
+         Site sync preserves the published asset's stable transcript ID when titles change, so title-derived paths cannot orphan or mispoint transcript dossiers.
+
        - COORDINATED ON-DEMAND GOOGLE DRIVE HYDRATION (2026-10-29):
          Routed cloud-backed staging through an NSFileCoordinator read so File Provider materializes online-only sources when work starts. The local copy is installed atomically; hydration wait heartbeats keep a long external download distinct from inactive work. Regression checks cover coordinated copy, size mismatch preservation, and hydration telemetry.
 
