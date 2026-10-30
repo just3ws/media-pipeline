@@ -11,6 +11,9 @@
      handoff, never here.
 
        In flight:
+       - APFEL TITLE CURATION AND RESUMED QUEUE STATUS (2026-10-29):
+         Confirmed the Homebrew `apfel` launch agent is started and the local Foundation Model endpoint responds. Apfel is a candidate generator followed by deterministic title normalization and validation, not an unreviewed publisher. Retitled asset 290 and synced its stable transcript identity; refreshed assets 285 and 286 and completed their enrichment. Asset 287 is still recovering through its persisted YouTube resumable session, with no video ID returned yet; do not create another session unless the upload outcome is reconciled. Assets 288 and 289 are enriched and awaiting publish dispatch. The web app, media worker, doctor, and status CLI report healthy/active; 27 staged files remain intentionally held.
+
        - ON-DEVICE TITLE CURATION AND TRANSCRIPT FRESHNESS (2026-10-29):
          Title curation now tries the installed Apfel Apple Foundation Model service first, normalizes sentence case, validates candidate format, length, and database uniqueness, and falls back to the configured local model if Apfel is unavailable. Existing transcripts below the 40-word evidence threshold are re-transcribed from an available master before metadata curation; assets without a source remain held for review.
          Site sync preserves the published asset's stable transcript ID when titles change, so title-derived paths cannot orphan or mispoint transcript dossiers.
