@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-10-30)
 
 ## Corpus Check
-- 263 files · ~119,485 words
+- 263 files · ~119,570 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d91dfdff`
+- Built from commit: `4c09e37d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - properties
 - YoutubeClient
 - Subcommands
-- PipelineConfigService
+- ScanIntakeQueuesJob
 - MediaTarget
 - properties
 - properties
@@ -82,7 +82,7 @@
 - mp-corrupt
 - mp-fmt
 - mp-lint
-- ScanIntakeQueuesJob
+- PipelineConfigService
 - updated_at
 - mp-verify
 - post-commit
@@ -175,9 +175,9 @@ Nodes (10): PublishMediaAssetJob, EphemeralityService, StandardError, YoutubeCli
 Cohesion: 0.18
 Nodes (11): 10. `mp-verify`, 1. `mp-status`, 2. `mp-reconcile`, 3. `mp-recover`, 4. `mp-titles`, 5. `mp-scan`, 6. `mp-sync`, 7. `mp-backup` (+3 more)
 
-### Community 4 - "PipelineConfigService"
-Cohesion: 0.20
-Nodes (13): PipelineConfigService, can_afford?(), clear_cooldown!(), daily_budget(), in_cooldown?(), ledger_file(), next_reset_time(), notify_cooldown!() (+5 more)
+### Community 4 - "ScanIntakeQueuesJob"
+Cohesion: 0.18
+Nodes (3): ScanIntakeQueuesJob, CloudStagingService, IntakeQuarantineService
 
 ### Community 5 - "MediaTarget"
 Cohesion: 0.06
@@ -331,9 +331,9 @@ Nodes (3): Application, MediaPipeline, MediaPipeline::Application
 Cohesion: 0.50
 Nodes (3): Description, Panoramic View Impact, Quality and Verification Checklist
 
-### Community 70 - "ScanIntakeQueuesJob"
-Cohesion: 0.18
-Nodes (3): ScanIntakeQueuesJob, CloudStagingService, IntakeQuarantineService
+### Community 70 - "PipelineConfigService"
+Cohesion: 0.20
+Nodes (13): PipelineConfigService, can_afford?(), clear_cooldown!(), daily_budget(), in_cooldown?(), ledger_file(), next_reset_time(), notify_cooldown!() (+5 more)
 
 ### Community 71 - "updated_at"
 Cohesion: 0.67
@@ -471,9 +471,9 @@ Nodes (8): type, recent_events, targets, items, type, items, items, type
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MediaAsset` connect `MediaAsset` to `transcript_chunker_service.rb`, `YoutubeClient`, `PipelineConfigService`, `MediaTarget`, `.index`, `ApplicationController`, `PipelineInventoryService`, `.perform`, `YoutubeUploadReconciliationService`, `VideoReconciliationService`, `.payload`, `ephemerality_service.rb`, `VideoTitleCurationService`, `MediaAssetsController`, `.toggle_evergreen!`, `PublishDispatchJob`, `GeolocationBackfillService`, `.handle_tool_call`, `ScanIntakeQueuesJob`, `MediaRecoveryService`, `Mutations::UpdateMediaAsset`, `DashboardController`?**
+- **Why does `MediaAsset` connect `MediaAsset` to `transcript_chunker_service.rb`, `YoutubeClient`, `ScanIntakeQueuesJob`, `MediaTarget`, `.index`, `ApplicationController`, `PipelineInventoryService`, `.perform`, `YoutubeUploadReconciliationService`, `VideoReconciliationService`, `.payload`, `ephemerality_service.rb`, `VideoTitleCurationService`, `MediaAssetsController`, `.toggle_evergreen!`, `PublishDispatchJob`, `GeolocationBackfillService`, `.handle_tool_call`, `PipelineConfigService`, `MediaRecoveryService`, `Mutations::UpdateMediaAsset`, `DashboardController`?**
   _High betweenness centrality (0.107) - this node is a cross-community bridge._
-- **Why does `PipelineConfigService` connect `PipelineConfigService` to `YoutubeClient`, `MediaTarget`, `ScanIntakeQueuesJob`, `.payload`, `.index`, `GoogleDriveClient`, `operations_health_service.rb`, `VideoTitleCurationService`, `pipeline_config_service.rb`, `PublishDispatchJob`, `PipelineInventoryService`, `MediaStaging`, `.perform`, `Admin::OperationsController`, `youtube_request_logger_service.rb`, `.handle_tool_call`?**
+- **Why does `PipelineConfigService` connect `PipelineConfigService` to `YoutubeClient`, `ScanIntakeQueuesJob`, `MediaTarget`, `.payload`, `.index`, `GoogleDriveClient`, `operations_health_service.rb`, `VideoTitleCurationService`, `pipeline_config_service.rb`, `PublishDispatchJob`, `PipelineInventoryService`, `MediaStaging`, `.perform`, `Admin::OperationsController`, `youtube_request_logger_service.rb`, `.handle_tool_call`?**
   _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Why does `MediaTarget` connect `MediaTarget` to `YoutubeClient`, `VideoReconciliationService`, `ScanIntakeQueuesJob`, `.payload`, `ApplicationController`, `MediaAssetsController`, `PipelineInventoryService`, `.handle_tool_call`?**
   _High betweenness centrality (0.029) - this node is a cross-community bridge._
