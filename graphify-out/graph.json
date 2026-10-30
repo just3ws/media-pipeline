@@ -18094,18 +18094,6 @@
       "weight": 1.0
     },
     {
-      "source": "app_services_video_title_curation_service_videotitlecurationservice_chat",
-      "target": "app_services_pipeline_config_service_pipelineconfigservice",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_title_curation_service.rb",
-      "source_location": "L62",
-      "weight": 1.0
-    },
-    {
       "source": "app_services_video_title_curation_service_videotitlecurationservice_curate",
       "target": "app_services_video_title_curation_service_videotitlecurationservice_review_result",
       "relation": "calls",
@@ -18211,18 +18199,6 @@
       "context": "call",
       "source_file": "app/services/video_title_curation_service.rb",
       "source_location": "L129",
-      "weight": 1.0
-    },
-    {
-      "source": "app_services_video_title_curation_service_videotitlecurationservice_title_collision_pred",
-      "target": "app_models_media_asset_mediaasset",
-      "relation": "calls",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_title_curation_service.rb",
-      "source_location": "L123",
       "weight": 1.0
     },
     {
@@ -21367,6 +21343,30 @@
       "context": "call",
       "source_file": "app/services/video_reconciliation_service.rb",
       "source_location": "L41",
+      "weight": 1.0
+    },
+    {
+      "source": "app_services_video_title_curation_service_videotitlecurationservice_chat",
+      "target": "app_services_pipeline_config_service_pipelineconfigservice",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_title_curation_service.rb",
+      "source_location": "L62",
+      "weight": 1.0
+    },
+    {
+      "source": "app_services_video_title_curation_service_videotitlecurationservice_title_collision_pred",
+      "target": "app_models_media_asset_mediaasset",
+      "relation": "references",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_title_curation_service.rb",
+      "source_location": "L123",
       "weight": 1.0
     },
     {
@@ -34137,5 +34137,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "2a6f23cbfba16e54be316c1946c9a4da7d3e521e"
+  "built_at_commit": "17bb8d092d66dbfb04b44dbff1b9c1529356e471"
 }

@@ -127,6 +127,8 @@ staged = queues["staged"] || 0
 pending = queues["pending"] || 0
 hydrating = queues["hydrating"] || 0
 processing = queues["processing"] || 0
+enriched = queues["enriched"] || 0
+publishing = queues["publishing"] || 0
 blocked = queues["blocked"] || 0
 failed = queues["failed"] || 0
 processed = queues["processed"] || 0
@@ -143,7 +145,7 @@ elsif blocked.positive?
                    "BLOCKED"
 elsif failed.positive?
                    "REVIEW"
-elsif processing.positive? || hydrating.positive?
+elsif processing.positive? || hydrating.positive? || pending.positive? || enriched.positive? || publishing.positive?
                    "ACTIVE"
 else
                    "READY"
@@ -175,6 +177,8 @@ if options[:format] == :tsv
   puts ["queue", "hydrating", hydrating, "Materializing and verifying sources"].join("\t") if hydrating.positive?
   puts ["queue", "pending", pending, "Awaiting worker pickup"].join("\t")
   puts ["queue", "processing", processing, "In-flight DSP/Whisper"].join("\t")
+  puts ["queue", "enriched", enriched, "Awaiting publish dispatch"].join("\t") if enriched.positive?
+  puts ["queue", "publishing", publishing, "YouTube upload and finalization"].join("\t") if publishing.positive?
   puts ["queue", "blocked", blocked, "YouTube quota cooldown"].join("\t")
   puts ["queue", "failed", failed, "Needs redress"].join("\t")
   puts ["queue", "processed", processed, "Live on YouTube and Drive"].join("\t")
@@ -193,7 +197,7 @@ if options[:format] == :compact
   hydration_txt = hydrating.positive? ? "#{hydrating} hydrating, " : ""
   web_state = http_status == 200 ? "WEB UP" : "WEB DOWN (HTTP #{http_status})"
   stalled_state = stalled_items.any? ? ", #{stalled_items.size} stalled" : ""
-  puts "[#{web_state} | PIPELINE #{pipeline_state}] Queues: #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} proc#{stalled_state}, #{blocked} blocked, #{failed} failed assets, #{processed} done | Host: #{PipelineConfigService.public_url}"
+  puts "[#{web_state} | PIPELINE #{pipeline_state}] Queues: #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} proc, #{enriched} enriched, #{publishing} publishing#{stalled_state}, #{blocked} blocked, #{failed} failed assets, #{processed} done | Host: #{PipelineConfigService.public_url}"
   exit(options[:check] && check_failed ? 1 : 0)
 end
 
@@ -205,7 +209,7 @@ puts "Web Health:        #{http_status == 200 ? 'UP (HTTP 200)' : "DOWN (HTTP #{
 puts "Pipeline Health:   #{pipeline_state} (stale threshold: #{options[:stale_after]}s)"
 staged_txt = staged.positive? ? "#{staged} staged, " : ""
 hydration_txt = hydrating.positive? ? "#{hydrating} hydrating, " : ""
-puts "Queue Summary:     #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} processing, #{blocked} blocked, #{failed} failed, #{processed} processed"
+puts "Queue Summary:     #{staged_txt}#{hydration_txt}#{pending} pending, #{processing} processing, #{enriched} enriched, #{publishing} publishing, #{blocked} blocked, #{failed} failed, #{processed} processed"
 
 if stalled_items.any?
   puts "\nSTALLED OR REPEATEDLY DEFERRED ASSETS"

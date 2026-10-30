@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-10-29)
 
 ## Corpus Check
-- 259 files · ~117,443 words
+- 259 files · ~117,495 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2a6f23cb`
+- Built from commit: `17bb8d09`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -137,19 +137,19 @@
 7. `SentimentInsightClassifierService` - 18 edges
 8. `MediaAssetsController` - 17 edges
 9. `PipelineStatusService` - 16 edges
-10. `YoutubeQuotaService` - 15 edges
+10. `MediaStaging` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `quota_metrics()` --references--> `YoutubeQuotaService`  [EXTRACTED]
-  app/services/operations_health_service.rb → app/services/youtube_quota_service.rb
 - `queue_metrics()` --references--> `PipelineConfigService`  [EXTRACTED]
   app/services/operations_health_service.rb → app/services/pipeline_config_service.rb
+- `quota_metrics()` --references--> `YoutubeQuotaService`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/services/youtube_quota_service.rb
 - `log_file()` --references--> `PipelineConfigService`  [EXTRACTED]
   app/services/youtube_request_logger_service.rb → app/services/pipeline_config_service.rb
-- `IndexMediaAssetsJob` --inherits--> `ApplicationJob`  [EXTRACTED]
-  app/jobs/index_media_assets_job.rb → app/jobs/application_job.rb
-- `EnrichMediaAssetJob` --mixes_in--> `MediaLaneFailure`  [EXTRACTED]
-  app/jobs/enrich_media_asset_job.rb → app/jobs/concerns/media_lane_failure.rb
+- `Admin::OperationsController` --inherits--> `ApplicationController`  [EXTRACTED]
+  app/controllers/admin/operations_controller.rb → app/controllers/application_controller.rb
+- `AhoyDashboardController` --inherits--> `ApplicationController`  [EXTRACTED]
+  app/controllers/ahoy_dashboard_controller.rb → app/controllers/application_controller.rb
 
 ## Import Cycles
 - None detected.
@@ -449,7 +449,7 @@ Cohesion: 0.20
 Nodes (10): type, recent_events, stalled_assets, targets, items, type, items, type (+2 more)
 
 ## Knowledge Gaps
-- **221 isolated node(s):** `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)`, `CareerOS Datalake & Historical Content (Transcripts & Dossiers)`, `Centralized Pipeline Configuration (`PipelineConfigService`)` (+216 more)
+- **221 isolated node(s):** `ApplicationHelper`, `application`, `CadenceAnalyzerService`, `RetroactiveEnrichmentService`, `Darwin` (+216 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 612 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -457,12 +457,12 @@ Nodes (10): type, recent_events, stalled_assets, targets, items, type, items, ty
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MediaAsset` connect `MediaAsset` to `transcript_chunker_service.rb`, `YoutubeClient`, `PublishMediaAssetJob`, `MediaTarget`, `.index`, `PipelineInventoryService`, `HydrateMediaAssetJob`, `.perform`, `.payload`, `ApplicationRecord`, `.curate`, `MediaAssetsController`, `GeolocationBackfillService`, `PipelineConfigService`, `MediaRecoveryService`, `Mutations::RetryAsset`, `YoutubeUploadReconciliationService`, `Mutations::UpdateMediaAsset`, `.toggle_evergreen!`, `DashboardController`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `MediaEnrichmentSteps`, `YoutubeClient`, `PublishMediaAssetJob`, `MediaTarget`, `.payload`, `.index`, `GoogleDriveClient`, `ApplicationRecord`, `.curate`, `pipeline_config_service.rb`, `PipelineInventoryService`, `youtube_request_logger_service.rb`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
-- **Why does `MediaTarget` connect `MediaTarget` to `YoutubeClient`, `PipelineConfigService`, `.payload`, `ApplicationRecord`, `MediaAssetsController`, `PipelineInventoryService`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
-- **What connects `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)` to the rest of the system?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+- **Why does `MediaAssetsController` connect `MediaAssetsController` to `ApplicationController`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **What connects `ApplicationHelper`, `application`, `CadenceAnalyzerService` to the rest of the system?**
   _221 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `properties` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
