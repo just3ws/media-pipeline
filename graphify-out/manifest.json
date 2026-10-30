@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "app/services/pipeline_config_service.rb": {
-    "mtime": 1793294409.4897027,
-    "seen": 1793301176.58764,
-    "ast_hash": "6cfeb97389965c9e45a0f690f8093150",
+    "mtime": 1793351852.1794941,
+    "seen": 1793352014.292555,
+    "ast_hash": "68520272c5fece02baf7bc3997c099d9",
     "semantic_hash": ""
   },
   "app/services/pipeline_status_service.rb": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "spec/services/youtube_quota_service_spec.rb": {
-    "mtime": 1793294006.4307325,
-    "seen": 1793301176.587713,
-    "ast_hash": "89f2f64da74575375c4f6b0b19ac76b9",
+    "mtime": 1793351857.0663586,
+    "seen": 1793352014.292633,
+    "ast_hash": "11a375551d79f090bb184263a777a778",
     "semantic_hash": ""
   },
   "spec/spec_helper.rb": {
@@ -1476,9 +1476,9 @@
     "semantic_hash": ""
   },
   "docs/cli.md": {
-    "mtime": 1793326647.420888,
-    "seen": 1793326666.761163,
-    "ast_hash": "de958e48959062375f93e3b6ed8c4c3c",
+    "mtime": 1793351938.3944438,
+    "seen": 1793352014.2926688,
+    "ast_hash": "e56165a5a39209c50e00cd6406494c31",
     "semantic_hash": ""
   },
   "docs/erd.md": {
@@ -1500,9 +1500,9 @@
     "semantic_hash": ""
   },
   "docs/operations.md": {
-    "mtime": 1793326647.4210856,
-    "seen": 1793326666.7611651,
-    "ast_hash": "db84f2452e4d5d867293fe50859d99ea",
+    "mtime": 1793351938.3938239,
+    "seen": 1793352014.292671,
+    "ast_hash": "f4611ae26c91ec71d9f914f8b70eb624",
     "semantic_hash": ""
   },
   "docs/original-pipeline-specification.md": {
@@ -1692,9 +1692,9 @@
     "semantic_hash": ""
   },
   "app/jobs/publish_media_asset_job.rb": {
-    "mtime": 1793307117.9904196,
-    "seen": 1793307301.28707,
-    "ast_hash": "6770c6be2195278097892513fba806c5",
+    "mtime": 1793351852.1783838,
+    "seen": 1793352014.2925398,
+    "ast_hash": "98c1c238a50026289ab0b8482d82c9a2",
     "semantic_hash": ""
   },
   "lib/tasks/partition_backfill.rake": {
@@ -1716,9 +1716,9 @@
     "semantic_hash": ""
   },
   "spec/jobs/publish_media_asset_job_spec.rb": {
-    "mtime": 1793307035.183126,
-    "seen": 1793307301.287183,
-    "ast_hash": "b398942672608896599074109d66aa42",
+    "mtime": 1793351886.0421827,
+    "seen": 1793352014.292614,
+    "ast_hash": "51dacce5a07f5b1a29dec579698d6d9e",
     "semantic_hash": ""
   },
   "docs/enrich-publish-partition-specification.md": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1793326751.5483282,
-    "seen": 1793326794.534967,
-    "ast_hash": "708eb9c8f1ec079efc055d284e9b7876",
+    "mtime": 1793351886.043299,
+    "seen": 1793352014.292642,
+    "ast_hash": "0d2398363b195e9b8d6de3cffe6be493",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -1884,9 +1884,9 @@
     "semantic_hash": ""
   },
   "bin/mp-titles": {
-    "mtime": 1793326616.8232346,
-    "seen": 1793326666.761079,
-    "ast_hash": "08e3f85ed03aa480d977d7df7ee8f3bd",
+    "mtime": 1793351969.1571789,
+    "seen": 1793352014.292583,
+    "ast_hash": "7a7dc2a88bec1f4143881f33ca846dfd",
     "semantic_hash": ""
   },
   "spec/jobs/hydrate_media_asset_job_spec.rb": {
@@ -1959,6 +1959,30 @@
     "mtime": 1793317348.4540694,
     "seen": 1793317676.5377889,
     "ast_hash": "21d50779c7fc729b5e49cc276b32e4d6",
+    "semantic_hash": ""
+  },
+  "app/services/youtube_title_reconciliation_service.rb": {
+    "mtime": 1793351988.5485094,
+    "seen": 1793352014.292566,
+    "ast_hash": "7fe3cda7d4c88f507dc22562a974f8ca",
+    "semantic_hash": ""
+  },
+  "app/services/youtube_title_sync_service.rb": {
+    "mtime": 1793351965.9273186,
+    "seen": 1793352014.292567,
+    "ast_hash": "9d6d0e2108e397835335c856f34c48fd",
+    "semantic_hash": ""
+  },
+  "spec/services/youtube_title_reconciliation_service_spec.rb": {
+    "mtime": 1793351945.180962,
+    "seen": 1793352014.292634,
+    "ast_hash": "e06cee46558988875ddfdc8f1ff4d633",
+    "semantic_hash": ""
+  },
+  "spec/services/youtube_title_sync_service_spec.rb": {
+    "mtime": 1793351918.4783974,
+    "seen": 1793352014.292635,
+    "ast_hash": "9e53256e21a1cbde5d5439cb0cde30af",
     "semantic_hash": ""
   }
 }

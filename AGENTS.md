@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-10-29
+     CURRENT FOCUS - last updated 2026-10-30
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,8 +11,11 @@
      handoff, never here.
 
        In flight:
+       - YOUTUBE TITLE RECONCILIATION AND POST-UPLOAD CONSISTENCY (2026-10-30):
+         Added title-only synchronization after upload and on publication retries, so the persisted approved title is checked before captions, playlist, archive, and site finalization. Human-review holds stop finalization without discarding the uploaded video ID. `bin/mp titles reconcile --target <slug>` compares approved titles read-only by default and can preflight all required write quota before applying repairs. The publish reserve is 2,101 units to cover a possible 50-unit correction. Live Ramblin' & Amblin' reconciliation checked 22 eligible linked videos with zero title drift; eight review-held assets were skipped. Verification: 291 RSpec examples, lint and security gates passed; service restarted and `/up` returned 200.
+
        - APFEL TITLE CURATION AND RESUMED QUEUE STATUS (2026-10-29):
-         Confirmed the Homebrew `apfel` launch agent is started and the local Foundation Model endpoint responds. Apfel is a candidate generator followed by deterministic title normalization and validation, not an unreviewed publisher. Retitled asset 290 and synced its stable transcript identity. Assets 285 and 287 completed publication through their existing resumable sessions; asset 286 is publishing through its persisted session. Asset 288 is held for human title review after on-device alternatives identified different central subjects; asset 289 remains enriched. The web app and media worker are healthy, with 27 staged files intentionally held. Camera filenames provide the recording date when older assets lack `recorded_at`.
+         Confirmed the Homebrew `apfel` launch agent is started and the local Foundation Model endpoint responds. Apfel is a candidate generator followed by deterministic title normalization and validation, not an unreviewed publisher. Retitled asset 290 and synced its stable transcript identity. Asset 288 remains held for human title review after on-device alternatives identified different central subjects. The web app and media worker are healthy, with 28 staged files intentionally held. Camera filenames provide the recording date when older assets lack `recorded_at`.
 
        - ON-DEVICE TITLE CURATION AND TRANSCRIPT FRESHNESS (2026-10-29):
          Title curation now tries the installed Apfel Apple Foundation Model service first, normalizes sentence case, validates candidate format, length, and database uniqueness, and falls back to the configured local model if Apfel is unavailable. Existing transcripts below the 40-word evidence threshold are re-transcribed from an available master before metadata curation; assets without a source remain held for review.
@@ -33,7 +36,7 @@
          - The pipeline plugin owns queue, quota, publishing, and lifecycle controls; it also reports just3ws site-context availability.
          - `bin/media-pipeline-swiftbar` and `bin/mp-swiftbar` remain compatibility entrypoints to the canonical plugin.
          - The companion `just3ws.github.io/bin/just3ws-site-swiftbar` reports site, The Sound Above, and pipeline dependency health.
-         - Publication retries check playlist membership before insertion, so an ambiguous prior response does not create a duplicate. The 1-unit lookup is included in the 2,051-unit preflight floor.
+         - Publication retries check playlist membership before insertion, so an ambiguous prior response does not create a duplicate. The 1-unit lookup and possible 50-unit title correction are included in the 2,101-unit preflight reserve.
          - Verification: 232/232 RSpec examples, `bin/mp-lint`, and service doctor passed; both live plugins report the site and pipeline READY.
 
        - TRANSCRIPTION, RESUMABLE PUBLISH RECOVERY & LOCAL SERVICE HEALTH (2026-10-28):
@@ -315,7 +318,7 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
    - Vector chunking and pgvector embeddings.
    - Promotes master video to cloud `enriched/` buffer with 0 bytes left on host SSD.
 2. **Quota-Gated Publishing Lane (`PublishMediaAssetJob`)**:
-   - Supervised by `PublishDispatchJob` which checks `YoutubeQuotaService.can_afford?(:publish)` (2,051 units floor, including retry-safe playlist lookup).
+   - Supervised by `PublishDispatchJob` which checks `YoutubeQuotaService.can_afford?(:publish)` (2,101 units reserved for retry-safe playlist lookup and a possible title correction).
    - Resumable video upload (1,600 units) and WebVTT captions upload (400 units).
    - Series playlist insertion (50 units).
    - Scheduled ephemerality sweep and duplicate playlist item removal (`EphemeralityService`).

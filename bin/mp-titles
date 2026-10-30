@@ -9,6 +9,7 @@ require_relative "../app/services/video_title_curation_service"
 options = { apply: false, push: false, json: false }
 if ARGV.first == "--help" || ARGV.first == "-h"
   puts "Usage: mp titles review --target SERIES_SLUG [--apply] [--push] [--json]"
+  puts "       mp titles reconcile --target SERIES_SLUG [--apply] [--json]"
   puts "Review is read-only. --apply saves local results. --push updates YouTube titles and consumes quota."
   exit 0
 end
@@ -33,6 +34,10 @@ if options[:push] && !options[:apply]
   warn "Error: --push requires --apply."
   exit 2
 end
+if subcommand == "reconcile" && options[:push]
+  warn "Error: reconcile uses --apply to repair title drift; --push is only for review."
+  exit 2
+end
 unless options[:target]
   warn "Error: specify --target SERIES_SLUG."
   exit 2
@@ -42,6 +47,26 @@ target = MediaTarget.find_by(slug: options[:target])
 unless target
   warn "Error: unknown media target #{options[:target].inspect}."
   exit 2
+end
+
+if subcommand == "reconcile"
+  require_relative "../app/services/youtube_title_sync_service"
+  require_relative "../app/services/youtube_title_reconciliation_service"
+  result = YoutubeTitleReconciliationService.new.call(target: target, apply: options[:apply])
+  if options[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "TITLE RECONCILIATION: #{target.series_name}"
+    puts options[:apply] ? "Mode: apply title-only repairs" : "Mode: read only"
+    result[:assets].each do |item|
+      puts "##{item[:asset_id]} [#{item[:status]}] #{item[:video_id]}"
+      puts "  Local:  #{item[:local_title]}"
+      puts "  YouTube: #{item[:remote_title]}" if item[:remote_title]
+      puts "  Error: #{item[:error]}" if item[:error]
+    end
+    puts "Checked: #{result[:checked]}, initial title drift: #{result[:title_drift]}"
+  end
+  exit(result[:assets].any? { |item| %w[remote_missing update_error].include?(item[:status]) } ? 1 : 0)
 end
 
 assets = MediaAsset.where(media_target_id: target.id).order(:recorded_at, :created_at, :id)

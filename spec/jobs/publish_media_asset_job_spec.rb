@@ -86,6 +86,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       client_double = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client_double)
       allow(client_double).to receive(:upload_video).and_return({ "id" => "yt_published_456" })
+      allow(client_double).to receive(:get_video).and_return({ "snippet" => { "title" => "Ready For YouTube" } })
       allow(client_double).to receive(:upload_caption)
       allow(client_double).to receive(:playlist_contains_video?).and_return(false)
       allow(client_double).to receive(:add_playlist_item)
@@ -116,6 +117,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       client = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client)
       allow(client).to receive(:upload_video).and_return({ "id" => "yt_published_456" })
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => "Ready For YouTube" } })
       allow(client).to receive(:upload_caption)
       allow(client).to receive(:playlist_contains_video?).and_return(false)
       playlist_attempts = 0
@@ -159,6 +161,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(asset).to receive(:transition_queue_dir!).and_return(temp_video.path)
       client = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => "Ready For YouTube" } })
       allow(client).to receive(:playlist_contains_video?).and_return(true)
       sync_attempts = 0
       allow(SiteSyncService).to receive(:sync_asset!) do
@@ -198,6 +201,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(asset).to receive(:transition_queue_dir!).and_return(temp_video.path)
       client = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => "Ready For YouTube" } })
       allow(client).to receive(:playlist_contains_video?).and_return(true)
       expect(SiteSyncService).not_to receive(:sync_asset!)
 
@@ -252,6 +256,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(job).to receive(:release_working_file)
       client = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => "Already Uploaded" } })
       allow(client).to receive(:playlist_contains_video?).with("PLTest123", "yt_existing_789").and_return(true)
       allow(client).to receive(:add_playlist_item)
       allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
@@ -262,6 +267,35 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.youtube_playlist_id).to eq("PLTest123")
       expect(client).to have_received(:playlist_contains_video?).once
       expect(client).not_to have_received(:add_playlist_item)
+    end
+
+    it "synchronizes a title edited during upload before completing publication" do
+      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path),
+        file_path: asset_source_path, status: :enriched, title: "Old title",
+        description: "Local description", tags: ["local"])
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:mirror_and_release)
+      allow(job).to receive(:release_working_file)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:upload_video) do
+        asset.update!(title: "Libraries must remain public spaces")
+        { "id" => "yt_published_456", "snippet" => { "title" => "Old title", "description" => "Upload description", "categoryId" => "28" } }
+      end
+      allow(client).to receive(:update_video).and_return({})
+      allow(client).to receive(:playlist_contains_video?).and_return(true)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
+
+      job.perform(asset.id)
+
+      expect(client).to have_received(:update_video).with("yt_published_456", {
+        "snippet" => { "title" => "Libraries must remain public spaces", "description" => "Upload description", "categoryId" => "28" }
+      }).once
+      expect(client).to have_received(:upload_video).once
+      expect(asset.reload).to be_processed
+      expect(asset.media_asset_events.where(event_type: "youtube_title_synced")).to exist
+      expect(SiteSyncService).to have_received(:sync_asset!).with(have_attributes(title: "Libraries must remain public spaces"))
     end
   end
 end

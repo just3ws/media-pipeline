@@ -40,6 +40,7 @@ mp reconcile upload <ID> --video-id <YOUTUBE_ID>
 mp reconcile upload <ID> --confirm-no-video
 mp recover source 290 --verify
 mp titles review --target ramblin-amblin
+mp titles reconcile --target ramblin-amblin
 mp scan
 mp backup --list
 mp verify
@@ -83,6 +84,8 @@ Inspects a media asset's source file and gives a safe recovery next step.
 Curates concise YouTube title candidates from transcript evidence using the on-device Apple Foundation Model through Apfel, with the configured local language model as a fallback. Candidate review is read-only by default; already curated titles are preserved, and prior human-review holds are not overwritten.
 
 - `mp titles review --target <slug>`: Read-only title proposals and review flags.
+- `mp titles reconcile --target <slug>`: Compare approved local titles with YouTube, skipping in-flight assets and review holds. Read-only unless `--apply` is supplied.
+- `mp titles reconcile --target <slug> --apply`: Preflights quota for all confirmed mismatches, then updates title only while preserving the remaining remote snippet fields.
 - `--apply`: Saves supported candidates locally. Sparse or weak transcripts are marked for human review and held from publication.
 - `--push`: With `--apply`, compares the current YouTube snippet and updates only the title while preserving the rest of the remote snippet. This consumes YouTube quota.
 

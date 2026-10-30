@@ -28,6 +28,7 @@ mp status --check --stale-after 300
 mp reconcile videos
 mp recover source 290 --verify
 mp titles review --target ramblin-amblin
+mp titles reconcile --target ramblin-amblin
 ```
 
 `mp service status` reports launchd, port binding, and the local `/up` endpoint. It bypasses configured HTTP proxies for loopback requests. `mp service doctor` checks host dependencies, intake roots, and live web/queue health. `mp status` reports web health separately from queue state and flags stale or repeatedly deferred in-flight assets. Failed assets are review work, not evidence that Puma is down.
@@ -55,6 +56,8 @@ The command itself makes no YouTube API call. The first form queues only post-up
 For a streamed Google Drive source, `mp recover source <ID> --verify` reports provider state and integrity without downloading it. An `online_only` result is normal for an on-demand Drive source. For a failed or blocked asset, `mp inventory retry <ID>` queues the hydration lane, which copies the source to local staging, checks size and container integrity, and resumes processing. Use Finder's **Available offline** only as a fallback when on-demand reads keep deferring. Active, uploaded, and processed assets must not be requeued.
 
 Review generated Ramblin' & Amblin' title candidates with the on-device Apple Foundation Model through Apfel, falling back to the configured local language model, using `mp titles review --target ramblin-amblin`. Titles use `Topic | Series | Mon D, YYYY`; camera timestamps supply the recording date when `recorded_at` is missing. Review mode is read-only. `--apply` saves supported local titles and holds weak or sparse candidates for human review. Already curated titles and existing review holds are preserved. Add `--push` to propagate title-only updates to existing YouTube videos while retaining other remote snippet fields; this consumes quota. Sparse or ambiguous speech requires human context before publication.
+
+Use `mp titles reconcile --target ramblin-amblin` to compare approved local titles with YouTube. It reads titles in batches, skips in-flight assets and human-review holds, and is read-only by default. Add `--apply` to repair only confirmed title drift; it checks quota for every required write before making the first update and preserves remote description, tags, category, and language fields.
 
 ### Launchd Daemon
 

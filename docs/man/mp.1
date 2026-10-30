@@ -76,7 +76,9 @@ optionally media container integrity. Source inspection is read-only. Online-onl
 Drive files are hydrated automatically when a retry is queued.
 .It Cm titles
 Reviews transcript-grounded YouTube title candidates using the local language model.
-Applying a title is local by default; pushing title updates to YouTube consumes quota.
+The titles reconcile command compares local and remote titles read-only by default.
+With --apply, it repairs confirmed title drift after preflighting YouTube quota.
+Human-review holds and in-flight assets are skipped; remote metadata other than title is preserved.
 .It Cm scan
 Scans incoming Maildir ingress queues across local storage and cloud archives,
 enqueueing discovered media for processing.

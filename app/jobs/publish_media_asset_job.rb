@@ -98,6 +98,19 @@ class PublishMediaAssetJob < ApplicationJob
         end
       end
 
+      unless is_dry_run
+        asset.reload
+        title_sync = YoutubeTitleSyncService.new.sync!(asset, client: (client ||= YoutubeClient.new),
+          remote_video: (defined?(upload_result) ? upload_result : nil), source: "publish_job")
+        if title_sync == :review_required
+          asset.update!(status: :blocked, error_message: "Title review required before publication can continue.")
+          asset.record_event!("title_review_required", from_status: "publishing", to_status: "blocked",
+                              details: { "reason" => "Title changed to a review-required candidate during upload." })
+          return
+        end
+        raise "Cannot reconcile YouTube title (#{title_sync}) for asset ##{asset.id}" if %i[missing_title remote_missing].include?(title_sync)
+      end
+
       # 2. Captions Upload
       captions_uploaded = asset.media_asset_events.exists?(event_type: "captions_uploaded")
       if !is_dry_run && asset.transcript_vtt.present? && !captions_uploaded

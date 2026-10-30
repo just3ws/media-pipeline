@@ -909,7 +909,7 @@
     step12: {
       title: 'Step 12: Quota Units Ledger & Boundary Preflight',
       badge: 'Proactive Budget',
-      col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> PT daily spend tracking in JSON<br><strong>Threshold:</strong> 2,051 units (1600 upload + 400 captions + 50 insert + 1 lookup)',
+      col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> PT daily spend tracking in JSON<br><strong>Reserve:</strong> 2,101 units (1600 upload + 400 captions + 50 insert + 1 lookup + 50 possible title update)',
       col2: '<strong>Daily Budget:</strong> 10,000 units / day<br><strong>Reset Window:</strong> 00:00 PT (02:00 CT)<br><strong>Proactive Halt:</strong> Stops BEFORE HTTP 403 quota exhaustion',
       col3: '<strong>Runbook:</strong> Quota reset unblocks automatically at 00:00 PT or inspect /admin/operations.'
     },
