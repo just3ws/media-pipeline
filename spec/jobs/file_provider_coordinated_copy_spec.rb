@@ -4,6 +4,10 @@ require "rails_helper"
 require "open3"
 
 RSpec.describe "File Provider coordinated copy" do
+  before do
+    skip "NSFileCoordinator integration requires macOS" unless RUBY_PLATFORM.include?("darwin")
+  end
+
   it "copies a local source through NSFileCoordinator into the requested destination" do
     Dir.mktmpdir("file_provider_copy") do |directory|
       source = File.join(directory, "source.mp4")

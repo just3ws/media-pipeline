@@ -5,6 +5,8 @@ require "rails_helper"
 RSpec.describe MediaStaging do
   describe "#stage_working_file" do
     it "copies the coordinated source and reports copied byte progress" do
+      skip "NSFileCoordinator integration requires macOS" unless RUBY_PLATFORM.include?("darwin")
+
       Dir.mktmpdir("media_staging_deadlock") do |root|
         source_path = File.join(root, "recording.mp4")
         dest_path = File.join(root, "staging", "recording.mp4")
@@ -51,6 +53,8 @@ RSpec.describe MediaStaging do
     end
 
     it "copies files reached through the cloud-backed local ingress symlink into lane staging" do
+      skip "NSFileCoordinator integration requires macOS" unless RUBY_PLATFORM.include?("darwin")
+
       Dir.mktmpdir("media_staging_symlink") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")
         local_root = File.join(root, "ai", "media-pipeline")
