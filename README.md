@@ -6,7 +6,7 @@ last_updated: "2026-10-24T15:40:00-05:00"
 commit_sha: c0242e98d085de45632cf1d507be1a8a7451b02c
 architecture_phase: production_ready
 framework: Rails 8.1.4
-ruby_version: 4.0.6
+ruby_version: 4.0.9
 license: "AGPL-3.0-or-later AND CC-BY-NC-SA-4.0"
 service_endpoints:
   public_proxy: "https://media-pipeline.localhost"

@@ -6,7 +6,7 @@ last_updated: "2026-10-24T19:30:00-05:00"
 commit_sha: 151858f62590fa63b2f8a42e51921312389d4948
 architecture_phase: production_ready
 framework: Rails 8.1.4
-ruby_version: 4.0.6
+ruby_version: 4.0.9
 initiative: "Panoramic View Labs (PVL)"
 system_platform: zdots
 ---

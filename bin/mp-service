@@ -233,7 +233,10 @@ run_doctor() {
   fi
 
   # 3. Ruby / mise shim
-  local ruby_shim="$HOME/.local/share/mise/installs/ruby/4.0.6/bin/ruby"
+  local ruby_version
+  ruby_version="$(tr -d '[:space:]' < "$REPO_DIR/.ruby-version")"
+  ruby_version="${ruby_version#ruby-}"
+  local ruby_shim="$HOME/.local/share/mise/installs/ruby/$ruby_version/bin/ruby"
   if [[ -x "$ruby_shim" ]]; then
     echo "[PASS] Mise bundle shim executable at $ruby_shim"
   else
@@ -251,7 +254,7 @@ run_doctor() {
   fi
 
   # 3b. Full Disk Access (TCC grant is bound to the exact ruby binary; breaks on ruby upgrade)
-  local granted_ruby="$HOME/.local/share/mise/installs/ruby/4.0.6/bin/ruby"
+  local granted_ruby="$ruby_shim"
   local active_ruby
   active_ruby="$(cd "$REPO_DIR" 2>/dev/null && mise which ruby 2>/dev/null || true)"
   if [[ -n "$active_ruby" && "$active_ruby" != "$granted_ruby" ]]; then
