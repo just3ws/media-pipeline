@@ -57,6 +57,12 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Install media validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+
       - name: Prepare Database and Run Specs
         env:
           RAILS_ENV: test
