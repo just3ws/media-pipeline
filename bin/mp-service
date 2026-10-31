@@ -343,10 +343,13 @@ run_doctor() {
   ' 2>/dev/null || true)"
   if [[ "$media_worker_check" == "READY" ]]; then
     echo "[PASS] Solid Queue media worker is alive for hydration, enrichment, and publishing"
-  else
+  elif [[ "$media_worker_check" == "MISSING" ]]; then
     echo "[FAIL] Solid Queue media worker is missing or stale"
     echo "       Remedy: run 'mp service restart' and inspect Solid Queue job failures"
     errors=$((errors + 1))
+  else
+    echo "[WARN] Solid Queue worker health could not be verified from the configured database role"
+    warnings=$((warnings + 1))
   fi
 
   # 9. Launchd LastExitStatus interpretation
