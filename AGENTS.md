@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-10-30
+     CURRENT FOCUS - last updated 2026-10-31
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,17 @@
      handoff, never here.
 
        In flight:
+       - RUBY 4.0.9 BASELINE AND CI PARITY (2026-10-31):
+         `.ruby-version` is the single Ruby pin; the active media-pipeline
+         process is confirmed running Ruby 4.0.9, and the installed LaunchAgent
+         matches repository source. CI follows the same pin, provisions pgvector
+         and ffprobe, and skips only NSFileCoordinator integration examples on
+         Linux. Local macOS RSpec: 291 examples, 0 failures. Remote run
+         41254070566: lint and RSpec checks passed. Service doctor now reports
+         worker health as unverifiable when its configured DB role cannot read
+         Solid Queue process rows; it only recommends restart after a successful
+         query confirms no fresh worker.
+
        - STATUS, INTAKE, AND TELEMETRY READ OPTIMIZATION (2026-10-30):
          Reused staged-file cards within each API/SSE status snapshot and the initial dashboard render, queried only latest lifecycle events for active cards, and narrowed failed-card event reads to badge-relevant events. Intake scanning now lists each pending directory once, quarantines corrupt local files during that pass, and batches asset lookups before FIFO candidate selection. YouTube telemetry reads now seek backward for recent entries and requested time windows; log timestamps are assigned while holding the append lock so new records remain ordered for bounded reads. Verification: 291 RSpec examples, lint and security gates passed; service doctor passed with one warning for the existing editorial hold.
 
