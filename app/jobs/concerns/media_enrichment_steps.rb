@@ -42,7 +42,10 @@ module MediaEnrichmentSteps
 
     out_dir = File.dirname(wav_path)
     stem = File.basename(wav_path, ".*")
-    prompt = "UGtastic, Software Craftsmanship, Chicago Alt.NET, NUnit, NHibernate, StructureMap, Ruby, Rails, RSpec, Obtiva"
+    prompt = [
+      "UGtastic, Software Craftsmanship, Chicago Alt.NET, NUnit, NHibernate, StructureMap, Ruby, Rails, RSpec, Obtiva",
+      target.transcription_prompt
+    ].compact.map(&:strip).reject(&:blank?).join(", ")
 
     cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
     _out, err, status = Open3.capture3(*cmd)
@@ -103,7 +106,7 @@ module MediaEnrichmentSteps
         transcript: transcript[:text],
         series_name: target.series_name,
         recorded_at: recorded_at,
-        context: sidecar[:notes] || sidecar[:prompt],
+        context: [target.publication_context, sidecar[:notes] || sidecar[:prompt]].compact_blank.join("\n\n"),
         asset_id: asset.id
       )
       title = title_result.title || VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: recorded_at)

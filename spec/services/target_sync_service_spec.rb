@@ -15,6 +15,8 @@ RSpec.describe TargetSyncService do
               category_id: "28"
               default_privacy: "unlisted"
               tags: ["test", "engineering"]
+              publication_context: "The host is Mike; attribute claims only when clear."
+              transcribe_prompt: "Mike Hall, Test Series"
     YAML
   end
 
@@ -39,6 +41,8 @@ RSpec.describe TargetSyncService do
       expect(target.series_name).to eq("Test Series")
       expect(target.playlist_id).to eq("PLTest123")
       expect(target.tags).to eq(["test", "engineering"])
+      expect(target.publication_context).to eq("The host is Mike; attribute claims only when clear.")
+      expect(target.transcription_prompt).to eq("Mike Hall, Test Series")
     end
 
     it "updates attributes of existing target on subsequent syncs" do

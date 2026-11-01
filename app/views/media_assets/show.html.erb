@@ -2,7 +2,10 @@
 <% sync_field_labels = { "title_drift" => "Title", "description_drift" => "Description", "privacy_drift" => "Privacy" } %>
 <% sync_fields = Array(sync_details["diffs"]).filter_map { |diff| sync_field_labels[diff] }.uniq %>
 <% title_review = @media_asset.sidecar_data.to_h.dig("title_review").to_h %>
-<% ztranscribe_url = "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
+<% ztranscribe_url = if @media_asset.video_id.present?
+   query = { primer_text: @media_asset.media_target.publication_context, tags: Array(@media_asset.media_target.tags).join(", ") }.compact_blank
+   "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}?#{query.to_query}"
+   end %>
 <% intelligence_url = "https://my.localhost/intelligence?source_id=#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
 
 <div style="margin-bottom: 2rem;">

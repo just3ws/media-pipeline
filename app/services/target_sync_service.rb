@@ -32,6 +32,8 @@ class TargetSyncService
           vault_playlist_id: cfg.dig(:ephemerality, :vault_playlist_id),
           tags: cfg[:tags] || [],
           description_template: cfg[:description_template],
+          publication_context: cfg[:publication_context] || cfg[:purpose],
+          transcription_prompt: cfg[:transcribe_prompt],
           intro_structure: cfg[:intro_structure],
           outro_structure: cfg[:outro_structure]
         )

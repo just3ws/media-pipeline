@@ -16,6 +16,7 @@
 #  series_name          :string
 #  slug                 :string
 #  tags                 :json
+#  transcription_prompt :text
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #  category_id          :string
