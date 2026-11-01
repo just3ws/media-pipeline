@@ -31,10 +31,12 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
   it "submits canonical video URL with playlist primer and scoped tags" do
     primer = "Mike hosts the series; use first person for solo reflections.\n\nTranscription vocabulary: Mike Hall, Ramblin' & Amblin'"
     expect(Open3).to receive(:capture3).with(
+      { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil },
       "nice", "-n", "15", enqueue_binary,
       "https://www.youtube.com/watch?v=abcdefghijk",
       "--primer-text", primer,
-      "--tags", "ramblin-amblin,field-notes"
+      "--tags", "ramblin-amblin,field-notes",
+      chdir: directory
     ).and_return(["zdots-ingest-media: ingested test\n", "", double(success?: true)])
     expect(described_class.enqueue(asset)).to eq(:submitted)
   end
@@ -42,6 +44,11 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
   it "skips simulated publication IDs" do
     allow(asset).to receive(:video_id).and_return("sim_preview")
     expect(described_class.enqueue(asset)).to eq(:missing_video_id)
+  end
+
+  it "rejects IDs outside the YouTube video ID format" do
+    allow(asset).to receive(:video_id).and_return("invalid id")
+    expect(described_class.enqueue(asset)).to eq(:invalid_video_id)
   end
 
   it "does not enqueue dry runs" do
