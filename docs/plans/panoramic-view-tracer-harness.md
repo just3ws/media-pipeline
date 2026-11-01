@@ -39,6 +39,30 @@ time. Error points make failed paths first-class trails. A point that should
 have occurred but is absent is reported as an evidence gap; the harness must
 not infer success from a later state alone.
 
+## Model the trail from intention to resolution
+
+Start the trail before the first application component acts. Record the
+initiating actor class and declared intention, then the concrete trigger (for
+example, a fixture being uploaded to a watched location). The declared
+intention belongs to the scenario manifest; runtime evidence begins at the
+trigger. This keeps the human purpose and the machine-observed process
+correlated without putting a person's identity or free-form sensitive text in
+telemetry.
+
+As the trail proceeds, mark the actual state transitions, decisions, and
+thresholds that change what happens next. For each transition, record the
+component that made it, the state before and after, the triggering event, the
+decision or threshold result, and the linked entry/exit/error point. Compare
+these observed transitions with the declared process contract. When the code
+changes state without emitting a transition marker, report an instrumentation
+gap; do not reconstruct the missing event as if it had been observed.
+
+The trail has an explicit terminal destination. A successful tracer reaches
+the expected published test-playlist item and captures its canonical
+references. A failed tracer ends at a classified terminal failure or
+operator-held gate, with the last confirmed checkpoint and outstanding work
+visible. An absent destination is an incomplete run, not a successful one.
+
 Every point should carry a small, stable envelope:
 
 ```text
@@ -48,6 +72,11 @@ pv.point_id           stable checkpoint name
 pv.outcome            entered | exited | failed | absent
 pv.attempt            retry number
 pv.contract_version   evidence envelope version
+pv.actor_kind         operator | scheduled_process | service
+pv.intent_id          scenario-declared purpose identifier
+pv.trigger            safe trigger category
+pv.state_from / to    observed lifecycle transition, when applicable
+pv.threshold          named gate or threshold decision, when applicable
 service.name          emitting component
 trace_id / span_id    OTel operation identity
 ```
@@ -62,21 +91,26 @@ where work resumes in a separate trace.
 ## Tracer round
 
 The operator starts a named scenario from Media Pipeline using one pre-created,
-known-good video fixture. The run manifest records the fixture reference,
-expected playlist, process version, enabled gates, latency budgets, and
-assertions. A run ID is created before intake and propagated to each component.
+known-good video fixture. The run manifest records the actor kind, declared
+intention, fixture reference, triggering upload location, expected playlist,
+process version, enabled gates, latency budgets, and assertions. A run ID is
+created before the trigger and propagated to each component.
 
 The first end-to-end scenario covers:
 
-1. Intake accepts the fixture and creates or finds its canonical media record.
-2. Hydration and validation produce the expected media metadata.
-3. ztranscribe receives the source and retains its canonical source/run
+1. The operator's declared intention is recorded; the fixture upload triggers
+   the process at the expected intake location.
+2. Intake accepts the fixture and creates or finds its canonical media record.
+3. Hydration and validation produce the expected media metadata.
+4. ztranscribe receives the source and retains its canonical source/run
    reference, transcript, and terminal status.
-4. Intelligence creates the expected summary and contextual artifacts from
+5. Intelligence creates the expected summary and contextual artifacts from
    that source.
-5. Review findings and the configured quality gate are recorded.
-6. The gate releases the asset; publication uses the dedicated test playlist.
-7. The final YouTube reference and all canonical source/run links are visible.
+6. Review findings, implicit state transitions, and the configured quality
+   gate decision are recorded.
+7. The gate releases the asset; publication uses the dedicated test playlist.
+8. The trail closes at its destination with the final YouTube reference and
+   all canonical source/run links visible.
 
 The test playlist must be isolated from normal publication. The manifest must
 state its privacy mode and expected playlist ID, and the harness must fail
