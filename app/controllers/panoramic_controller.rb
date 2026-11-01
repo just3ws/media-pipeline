@@ -11,6 +11,13 @@ class PanoramicController < ApplicationController
       .limit(100)
   end
 
+  def flow_bpmn
+    send_data PanoramicBpmnExporter.new.to_xml,
+      type: "application/xml; charset=utf-8",
+      disposition: "attachment",
+      filename: "#{PanoramicTrailService::FLOW_ID}.bpmn"
+  end
+
   def show
     @run_id = params[:run_id].to_s
     return head :not_found unless @run_id.match?(RUN_ID_FORMAT)
@@ -31,6 +38,7 @@ class PanoramicController < ApplicationController
       pv.present? ? pv.merge("event_id" => event.id, "created_at" => event.created_at, "duration_ms" => event.duration_ms) : nil
     end
     derive_checkpoint_durations!(@points)
+    @conformance = checkpoint_conformance(@points)
     @lanes = PanoramicTrailService::STAGES.map do |stage, label|
       [stage, label, @points.select { |point| point["stage"] == stage }]
     end
@@ -40,6 +48,29 @@ class PanoramicController < ApplicationController
   end
 
   private
+
+  def checkpoint_conformance(points)
+    evidence = points.group_by { |point| point["point_id"] }
+    not_reached = []
+    outcomes = ->(point_id) { Array(evidence[point_id]).map { |point| point["outcome"] } }
+
+    if (outcomes.call("enrichment.process") & %w[error deferred]).any?
+      not_reached.concat(%w[enrichment.title_review_gate publication.quota_gate publication.execute publication.complete transcription.canonical_enqueue])
+    elsif outcomes.call("enrichment.title_review_gate").include?("review_required")
+      not_reached.concat(%w[publication.quota_gate publication.execute publication.complete transcription.canonical_enqueue])
+    elsif outcomes.call("publication.quota_gate").include?("deferred")
+      not_reached.concat(%w[publication.execute publication.complete transcription.canonical_enqueue])
+    elsif (outcomes.call("publication.execute") & %w[error deferred]).any?
+      not_reached.concat(%w[publication.complete transcription.canonical_enqueue])
+    end
+
+    PanoramicTrailService::FLOW_DEFINITION.expected_checkpoints.map do |point_id|
+      status = "observed" if evidence.key?(point_id)
+      status ||= "not_reached" if not_reached.include?(point_id)
+      status ||= "missing"
+      { "point_id" => point_id, "status" => status }
+    end
+  end
 
   def run_status
     return "Attention required" if @canonical_point && @canonical_point["outcome"] == "error"

@@ -11,6 +11,7 @@
     </div>
     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
       <span style="border-radius: 999px; background: <%= @status.start_with?("Published") ? "#dcfce7" : (@status.include?("Attention") || @status == "Failed" ? "#fee2e2" : "#fef3c7") %>; padding: 0.45rem 0.75rem; color: #1e293b; font-size: 0.82rem; font-weight: 800;"><%= @status %></span>
+      <%= link_to "Ideal BPMN ↗", panoramic_flow_bpmn_path, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <% if @asset.video_id.present? && !@asset.video_id.start_with?("sim_") %>
         <%= link_to "Open canonical ztranscribe entry ↗", "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@asset.video_id)}", target: "_blank", rel: "noopener", style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
@@ -34,6 +35,25 @@
     <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
       <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Started</span>
       <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @start_event.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></strong>
+    </div>
+  </section>
+
+  <section aria-labelledby="flow-conformance-heading" style="margin-bottom: 1rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #ffffff; padding: 1rem 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;">
+      <div>
+        <h2 id="flow-conformance-heading" style="margin: 0; color: #0f172a; font-size: 1.05rem;">Observed evidence against the ideal flow</h2>
+        <p style="margin: 0.3rem 0 0; color: #64748b; font-size: 0.82rem;">The versioned flow definition is the expected path. Tracker events show what this run actually reached; the AASM statechart is exported alongside it as implementation evidence.</p>
+      </div>
+      <% observed_count = @conformance.count { |item| item["status"] == "observed" } %>
+      <% missing_count = @conformance.count { |item| item["status"] == "missing" } %>
+      <% not_reached_count = @conformance.count { |item| item["status"] == "not_reached" } %>
+      <strong style="color: <%= missing_count.positive? ? "#b91c1c" : "#0f766e" %>; font-size: 0.86rem;"><%= observed_count %> observed · <%= missing_count %> missing · <%= not_reached_count %> not reached</strong>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem;">
+      <% @conformance.each do |item| %>
+        <% marker_color = item["status"] == "observed" ? "#0f766e" : (item["status"] == "missing" ? "#b91c1c" : "#64748b") %>
+        <span style="border: 1px solid <%= marker_color %>; border-radius: 999px; padding: 0.3rem 0.55rem; color: <%= marker_color %>; font-size: 0.7rem; font-weight: 700;"><%= item["status"].humanize %>: <%= item["point_id"] %></span>
+      <% end %>
     </div>
   </section>
 

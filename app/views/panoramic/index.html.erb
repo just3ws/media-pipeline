@@ -3,9 +3,12 @@
     <div>
       <p style="margin: 0 0 0.4rem; color: #0f766e; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Runtime cartography</p>
       <h1 style="margin: 0; color: #0f172a; font-size: 2rem;">Panoramic View</h1>
-      <p style="margin: 0.5rem 0 0; color: #475569;">Follow each media trail from intake through local transcription, publication, and canonical ztranscribe submission.</p>
+      <p style="margin: 0.5rem 0 0; color: #475569;">Follow observed trails against the ideal flow and MediaAsset lifecycle statechart. The BPMN export is derived from the versioned flow contract and live AASM transitions.</p>
     </div>
-    <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+      <%= link_to "Download ideal BPMN", panoramic_flow_bpmn_path, style: "display: inline-block; border: 1px solid #99f6e4; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
+      <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
+    </div>
   </header>
 
   <section aria-labelledby="runs-heading" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">

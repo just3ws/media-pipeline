@@ -65,6 +65,32 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "exports BPMN derived from the ideal flow and MediaAsset state machine" do
+    get panoramic_flow_bpmn_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.media_type).to eq("application/xml")
+    expect(response.headers["Content-Disposition"]).to include("media-publication.v1.bpmn")
+    expect(response.body).to include("MediaAsset AASM lifecycle statechart", "Title review required?", "transcription.local.ztranscribe")
+    expect(response.body).to include("statechart_transition_", "finish_hydration")
+  end
+
+  it "maps observed branch evidence against expected checkpoints" do
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "enrichment.title_review_gate",
+      stage: "enrichment",
+      component: "media-pipeline",
+      outcome: "review_required"
+    )
+
+    get panoramic_run_path(run_id: run_id)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Observed evidence against the ideal flow", "Not reached: publication.quota_gate")
+  end
+
   it "shows canonical transcription progress separately from enqueue evidence" do
     allow(CanonicalTranscriptionStatusService).to receive(:fetch).and_return({
       "state" => "available",

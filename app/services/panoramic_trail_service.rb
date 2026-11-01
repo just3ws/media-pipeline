@@ -1,20 +1,14 @@
 # frozen_string_literal: true
 
 class PanoramicTrailService
-  FLOW_ID = "media-publication.v1"
+  FLOW_DEFINITION = PanoramicFlowDefinition.load
+  FLOW_ID = FLOW_DEFINITION.flow_id
   CONTRACT_VERSION = 1
   SAFE_DETAIL_KEYS = %w[
     characters component_status engine error_type profile result source_id
     vtt_present words
   ].freeze
-  STAGES = [
-    ["intake", "Intake"],
-    ["hydration", "Hydration"],
-    ["local_transcription", "Local transcription"],
-    ["enrichment", "Media enrichment"],
-    ["publication", "Publication"],
-    ["canonical_transcription", "Canonical transcription"]
-  ].freeze
+  STAGES = FLOW_DEFINITION.stages.freeze
 
   class << self
     def start!(asset:, actor_kind:, intent_id:, trigger:)

@@ -1,0 +1,93 @@
+flow_id: media-publication.v1
+name: Media intake to publication and canonical transcription
+stages:
+  - id: intake
+    label: Intake
+  - id: hydration
+    label: Hydration
+  - id: local_transcription
+    label: Local transcription
+  - id: enrichment
+    label: Media enrichment
+  - id: publication
+    label: Publication
+  - id: canonical_transcription
+    label: Canonical transcription
+nodes:
+  - id: start
+    kind: startEvent
+    name: User intention and intake trigger
+  - id: intake
+    kind: task
+    name: Detect media and create asset
+    checkpoint_ids: [intake.detected, intake.handoff_to_hydration]
+  - id: hydration
+    kind: task
+    name: Materialize and validate media
+    checkpoint_ids: [hydration.materialize_and_validate]
+  - id: audio_extract
+    kind: task
+    name: Extract audio
+    checkpoint_ids: [transcription.audio.extract]
+  - id: local_transcription
+    kind: task
+    name: Transcribe locally with ztranscribe
+    checkpoint_ids: [transcription.local.ztranscribe]
+  - id: enrichment
+    kind: task
+    name: Enrich metadata and insights
+    checkpoint_ids: [enrichment.process]
+  - id: title_review
+    kind: gateway
+    name: Title review required?
+    checkpoint_ids: [enrichment.title_review_gate]
+  - id: review_hold
+    kind: endEvent
+    name: Held for operator review
+  - id: quota_gate
+    kind: gateway
+    name: Publication quota available?
+    checkpoint_ids: [publication.quota_gate]
+  - id: quota_hold
+    kind: endEvent
+    name: Deferred at quota gate
+  - id: publication
+    kind: task
+    name: Publish to YouTube and sync site
+    checkpoint_ids: [publication.execute, publication.complete]
+  - id: canonical_transcription
+    kind: task
+    name: Enqueue canonical transcription and distillation
+    checkpoint_ids: [transcription.canonical_enqueue]
+  - id: end
+    kind: endEvent
+    name: Published and transcription submitted
+flows:
+  - from: start
+    to: intake
+  - from: intake
+    to: hydration
+  - from: hydration
+    to: audio_extract
+  - from: audio_extract
+    to: local_transcription
+  - from: local_transcription
+    to: enrichment
+  - from: enrichment
+    to: title_review
+  - from: title_review
+    to: review_hold
+    condition: review required
+  - from: title_review
+    to: quota_gate
+    condition: review not required
+  - from: quota_gate
+    to: quota_hold
+    condition: quota unavailable
+  - from: quota_gate
+    to: publication
+    condition: quota available
+  - from: publication
+    to: canonical_transcription
+  - from: canonical_transcription
+    to: end

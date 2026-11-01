@@ -43,6 +43,15 @@ class PublishMediaAssetJob < ApplicationJob
       PanoramicTrailService.checkpoint!(
         asset: asset,
         run_id: run_id,
+        point_id: "publication.quota_gate",
+        stage: "publication",
+        component: "youtube_quota",
+        outcome: "deferred",
+        details: { "component_status" => "quota_gate" }
+      )
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
         point_id: "publication.execute",
         stage: "publication",
         component: "media-pipeline",
@@ -52,6 +61,15 @@ class PublishMediaAssetJob < ApplicationJob
       defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
       return
     end
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "publication.quota_gate",
+      stage: "publication",
+      component: "youtube_quota",
+      outcome: "released",
+      details: { "component_status" => "quota_available" }
+    )
 
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("media.publish_asset", attributes: {

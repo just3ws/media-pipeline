@@ -186,6 +186,15 @@ class EnrichMediaAssetJob < ApplicationJob
         "title_review_status" => metadata.dig(:title_review, :status),
         "title_review_reason" => metadata.dig(:title_review, :reason)
       })
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "enrichment.title_review_gate",
+        stage: "enrichment",
+        component: "media-pipeline",
+        outcome: metadata.dig(:title_review, :status) == "review_required" ? "review_required" : "released",
+        details: { "component_status" => metadata.dig(:title_review, :status) }
+      )
 
       # 5. Cognitive Analysis: Affective Tone & Pinnable Insights (Classy Classifier)
       sentiment_analysis = SentimentInsightClassifierService.analyze(
