@@ -146,6 +146,19 @@ class PublishMediaAssetJob < ApplicationJob
       sync_result = SiteSyncService.sync_asset!(asset)
       raise SiteSyncService::SyncError, "Site sync did not confirm completion for asset ##{asset.id}" unless sync_result
 
+      transcription_state = CanonicalTranscriptionEnqueueService.enqueue(asset)
+      if %i[submitted already_registered].include?(transcription_state)
+        asset.record_event!("canonical_transcription_submitted", details: {
+          "source_id" => asset.video_id,
+          "result" => transcription_state.to_s
+        })
+      elsif transcription_state != :dry_run
+        asset.record_event!("canonical_transcription_enqueue_failed", details: {
+          "source_id" => asset.video_id,
+          "result" => transcription_state.to_s
+        })
+      end
+
       asset.update!(status: :processed)
       asset.export_sidecar_yaml!
       asset.record_event!("completed", from_status: "publishing", to_status: "processed")
