@@ -27,10 +27,20 @@ class EnrichMediaAssetJob < ApplicationJob
     if asset.pending? && !asset.hydration_verified?
       asset.with_lock do
         if asset.pending? && !asset.hydration_verified?
+          run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "enrichment_waiting_for_hydration")
           asset.transition_queue_dir!("hydrating")
           asset.begin_hydration!
           asset.record_event!("hydration_required", from_status: "pending", to_status: "hydrating")
           HydrateMediaAssetJob.perform_later(asset.id)
+          PanoramicTrailService.checkpoint!(
+            asset: asset,
+            run_id: run_id,
+            point_id: "enrichment.wait_for_hydration",
+            stage: "enrichment",
+            component: "media-pipeline",
+            outcome: "deferred",
+            details: { "component_status" => "hydration_queued" }
+          )
         end
       end
       return
@@ -43,15 +53,26 @@ class EnrichMediaAssetJob < ApplicationJob
       return
     end
 
+    run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "enrichment_job_received")
     tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
     tracer.in_span("media.enrich_asset", attributes: {
       "asset.id" => asset.id,
       "asset.filename" => asset.filename,
-      "target.slug" => target.slug
+      "target.slug" => target.slug,
+      "pv.run_id" => run_id,
+      "pv.flow_id" => PanoramicTrailService::FLOW_ID
     }) do |_span|
       asset.update!(status: :processing, error_message: nil, error_context: nil)
       asset.transition_queue_dir!("processing")
       asset.record_event!("enrichment_started", from_status: "pending", to_status: "processing")
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "enrichment.process",
+        stage: "enrichment",
+        component: "media-pipeline",
+        outcome: "entry"
+      )
 
       # Stage cloud storage files locally in enrich lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :enrich, asset_id: asset.id)
@@ -90,12 +111,51 @@ class EnrichMediaAssetJob < ApplicationJob
            asset.transcript_text.split.size >= VideoTitleCurationService::MINIMUM_TRANSCRIPT_WORDS
           Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} already has completed transcription. Reusing.")
           asset.record_event!("transcription_reused", details: { "chars" => asset.transcript_text.length })
+          PanoramicTrailService.checkpoint!(
+            asset: asset,
+            run_id: run_id,
+            point_id: "transcription.local.ztranscribe",
+            stage: "local_transcription",
+            component: "ztranscribe",
+            outcome: "reused",
+            details: {
+              "characters" => asset.transcript_text.length,
+              "words" => asset.transcript_text.split.size,
+              "vtt_present" => true
+            }
+          )
           { text: asset.transcript_text, vtt: asset.transcript_vtt }
         else
-          wav_path = extract_audio(working_file)
+          wav_path = PanoramicTrailService.measure(
+            asset: asset,
+            run_id: run_id,
+            point_id: "transcription.audio.extract",
+            stage: "local_transcription",
+            component: "ffmpeg",
+            details: { "component_status" => "extracting_audio" },
+            result_details: ->(_path) { { "component_status" => "audio_extracted" } }
+          ) do
+            extract_audio(working_file)
+          end
           asset.record_event!("audio_extracted", details: { "wav_path" => wav_path })
 
-          t_data = transcribe_audio(wav_path, target)
+          t_data = PanoramicTrailService.measure(
+            asset: asset,
+            run_id: run_id,
+            point_id: "transcription.local.ztranscribe",
+            stage: "local_transcription",
+            component: "ztranscribe",
+            details: { "engine" => "ztranscribe", "profile" => "standard" },
+            result_details: lambda { |result|
+              {
+                "characters" => result[:text].to_s.length,
+                "words" => result[:text].to_s.split.size,
+                "vtt_present" => result[:vtt].present?
+              }
+            }
+          ) do
+            transcribe_audio(wav_path, target)
+          end
           asset.update!(
             transcript_text: t_data[:text],
             transcript_vtt: t_data[:vtt]
@@ -171,10 +231,28 @@ class EnrichMediaAssetJob < ApplicationJob
         reason = metadata.dig(:title_review, :reason)
         asset.update!(status: :blocked, error_message: "Title review required: #{reason}", error_context: nil)
         asset.record_event!("title_review_required", from_status: "processing", to_status: "blocked", details: metadata[:title_review].stringify_keys)
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "enrichment.process",
+          stage: "enrichment",
+          component: "media-pipeline",
+          outcome: "exit",
+          details: { "component_status" => "title_review_required" }
+        )
         Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for title review (#{reason}).")
       else
         asset.update!(status: :enriched, error_message: nil, error_context: nil)
         asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "enrichment.process",
+          stage: "enrichment",
+          component: "media-pipeline",
+          outcome: "exit",
+          details: { "component_status" => "enriched" }
+        )
         Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")
       end
 
@@ -187,12 +265,29 @@ class EnrichMediaAssetJob < ApplicationJob
       ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
     end
   rescue StagingDeferred => e
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "enrichment.process",
+      stage: "enrichment",
+      component: "media-pipeline",
+      outcome: "deferred"
+    ) if asset && run_id
     asset.update(status: :pending, error_message: nil, error_context: nil)
     asset.restore_to_pending!
     asset.record_event!("staging_deferred", from_status: "processing", to_status: "pending", details: { "reason" => e.message })
     Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} deferred (#{e.message}). Rescheduling.")
     self.class.set(wait: STAGING_DEFER_WAIT).perform_later(asset.id)
   rescue StandardError => e
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "enrichment.process",
+      stage: "enrichment",
+      component: "media-pipeline",
+      outcome: "error",
+      details: { "error_type" => e.class.name }
+    ) if asset && run_id
     mark_lane_failed!(asset, e, from_status: "processing", lane: :enrich)
     raise
   ensure

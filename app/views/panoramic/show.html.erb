@@ -1,0 +1,127 @@
+<main style="max-width: 1600px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <% started = @start_event.details.to_h.fetch("pv", {}) %>
+  <nav aria-label="Breadcrumb" style="margin-bottom: 1rem; font-size: 0.85rem;"><%= link_to "Panoramic View", panoramic_path, style: "color: #0f766e; font-weight: 700; text-decoration: none;" %> <span style="color: #94a3b8;">/ Trail</span></nav>
+
+  <header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+    <div>
+      <p style="margin: 0 0 0.4rem; color: #0f766e; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Intention to resolution</p>
+      <h1 style="margin: 0; color: #0f172a; font-size: 1.8rem;"><%= @asset.title.presence || "Media asset ##{@asset.id}" %></h1>
+      <p style="margin: 0.5rem 0 0; color: #475569;"><%= @asset.media_target&.series_name || "Unknown target" %> · <%= started["intent_id"].to_s.humanize %> · Triggered by <%= started["trigger"].to_s.humanize %></p>
+      <code style="display: inline-block; margin-top: 0.6rem; color: #64748b; font-size: 0.78rem;">pv.run_id: <%= @run_id %></code>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+      <span style="border-radius: 999px; background: <%= @status.start_with?("Published") ? "#dcfce7" : (@status.include?("Attention") || @status == "Failed" ? "#fee2e2" : "#fef3c7") %>; padding: 0.45rem 0.75rem; color: #1e293b; font-size: 0.82rem; font-weight: 800;"><%= @status %></span>
+      <%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
+      <% if @asset.video_id.present? && !@asset.video_id.start_with?("sim_") %>
+        <%= link_to "Open canonical ztranscribe entry ↗", "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@asset.video_id)}", target: "_blank", rel: "noopener", style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
+      <% end %>
+    </div>
+  </header>
+
+  <section aria-labelledby="trail-overview" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+      <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Actor</span>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= started["actor_kind"].to_s.humanize %></strong>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+      <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Observed checkpoints</span>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @points.length %></strong>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+      <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Current asset state</span>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @asset.status.humanize %></strong>
+    </div>
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+      <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Started</span>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @start_event.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></strong>
+    </div>
+  </section>
+
+  <section aria-labelledby="trail-overview" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
+      <h2 id="trail-overview" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Observed system trail</h2>
+      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">Stages run left to right. Each lane keeps its own entry, exit, error, or deferral evidence. Empty lanes mean no checkpoint was observed.</p>
+    </div>
+
+    <div class="panoramic-scroll" role="region" aria-label="Horizontally scrollable Panoramic View system trail" tabindex="0">
+      <div class="panoramic-lanes">
+        <% @lanes.each do |stage, label, points| %>
+          <section class="panoramic-lane" aria-label="<%= label %> lane">
+            <header class="panoramic-lane-header">
+              <span style="display: block; color: #0f766e; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;">Stage <%= PanoramicTrailService::STAGES.index([stage, label]) + 1 %></span>
+              <h3 style="margin: 0.25rem 0 0; color: #0f172a; font-size: 0.95rem;"><%= label %></h3>
+            </header>
+            <div style="padding: 0.75rem;">
+              <% if points.any? %>
+                <% points.each do |point| %>
+                  <% outcome = point["outcome"].to_s %>
+                  <% color = outcome == "error" ? "#b91c1c" : (outcome == "deferred" ? "#a16207" : (outcome == "entry" ? "#2563eb" : "#0f766e")) %>
+                  <article style="position: relative; margin: 0 0 0.7rem; border-left: 3px solid <%= color %>; border-radius: 5px; background: #f8fafc; padding: 0.7rem 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
+                      <strong style="color: #0f172a; font-size: 0.82rem;"><%= point["point_id"].to_s.tr(".", "_").humanize %></strong>
+                      <span style="color: <%= color %>; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;"><%= outcome %></span>
+                    </div>
+                    <div style="margin-top: 0.35rem; color: #475569; font-size: 0.76rem;"><%= point["component"].to_s.humanize %></div>
+                    <time datetime="<%= point["created_at"].iso8601 %>" style="display: block; margin-top: 0.35rem; color: #64748b; font-size: 0.72rem;"><%= point["created_at"].strftime("%H:%M:%S.%L UTC") %></time>
+                    <% if point["duration_ms"].present? %>
+                      <div style="margin-top: 0.3rem; color: #334155; font-size: 0.75rem;">Elapsed: <%= number_with_precision(point["duration_ms"], precision: 2, strip_insignificant_zeros: true) %> ms</div>
+                    <% end %>
+                    <% safe_details = point.slice("engine", "profile", "characters", "words", "vtt_present", "component_status", "error_type") %>
+                    <% safe_details.each do |key, value| %>
+                      <div style="margin-top: 0.25rem; color: #64748b; font-size: 0.72rem;"><%= key.humanize %>: <%= value %></div>
+                    <% end %>
+                    <% if point["trace_id"].present? %>
+                      <div style="margin-top: 0.4rem; color: #64748b; font-size: 0.68rem; overflow-wrap: anywhere;">Trace <code><%= point["trace_id"] %></code><% if point["span_id"].present? %><br>Span <code><%= point["span_id"] %></code><% end %></div>
+                    <% end %>
+                  </article>
+                <% end %>
+              <% else %>
+                <div style="border: 1px dashed #cbd5e1; border-radius: 5px; padding: 0.8rem; color: #94a3b8; font-size: 0.78rem;">No checkpoint observed</div>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="canonical-status-heading" style="margin-top: 1rem; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; padding: 1rem; color: #075985;">
+    <h2 id="canonical-status-heading" style="margin: 0; font-size: 1rem;">Canonical ztranscribe process</h2>
+    <% if @canonical_point.present? %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Media Pipeline enqueue: <strong><%= @canonical_point["component_status"].to_s.humanize.presence || @canonical_point["outcome"].to_s.humanize %></strong>.</p>
+    <% end %>
+    <% case @canonical_status["state"] %>
+    <% when "available" %>
+      <% canonical_source = @canonical_status["source"].to_h %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Latest source-ID match: <strong><%= canonical_source["ingest_status"].to_s.humanize %></strong> · furthest completed stage: <strong><%= canonical_source["current_stage"].presence || "None" %></strong><% if canonical_source["in_flight"] %> · work is active<% end %>.</p>
+      <% if @canonical_status["stages"].any? %>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem;">
+          <% @canonical_status["stages"].each do |stage_run| %>
+            <div style="border: 1px solid #bae6fd; border-radius: 6px; background: #ffffff; padding: 0.45rem 0.6rem; color: #0f172a; font-size: 0.76rem;">
+              <strong><%= stage_run["stage"].to_s.humanize %></strong>: <%= stage_run["status"].to_s.humanize %>
+              <% if stage_run["duration_ms"].present? %> · <%= number_with_precision(stage_run["duration_ms"], precision: 0) %> ms<% end %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p style="margin: 0.45rem 0 0; font-size: 0.82rem;">The canonical source exists, but no stage execution is recorded yet.</p>
+      <% end %>
+      <p style="margin: 0.55rem 0 0; color: #64748b; font-size: 0.73rem;">Matched by canonical source ID. Context Engine owns these stage records; transcript text and artifact paths are not copied into this trail.</p>
+    <% when "not_found" %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">No canonical source currently matches this video's source ID.</p>
+    <% when "unauthorized" %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">The Context Engine status endpoint rejected the configured service credential.</p>
+    <% when "not_applicable" %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">This asset has no canonical YouTube source ID to look up.</p>
+    <% else %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Canonical stage status is currently unavailable. Use the source link to inspect Context Engine directly.</p>
+    <% end %>
+  </section>
+</main>
+
+<style>
+  .panoramic-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .panoramic-lanes { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0.75rem; width: max-content; min-width: 100%; padding: 0.85rem; }
+  .panoramic-lane { flex: 0 0 285px; width: 285px; min-width: 285px; border: 1px solid #dbe3ec; border-radius: 8px; background: #fff; }
+  .panoramic-lane-header { position: sticky; left: 0; min-height: 3.5rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc; padding: 0.75rem; }
+</style>

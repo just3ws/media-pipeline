@@ -79,6 +79,13 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       expect(asset.status).to eq("enriched")
       expect(asset.transcript_text).to include("craftsmanship")
       expect(asset.media_asset_events.where(event_type: "enrichment_completed")).to exist
+
+      run_id = PanoramicTrailService.latest_run_id(asset)
+      points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").map { |event| event.details.dig("pv") }
+      local_transcription = points.select { |point| point["run_id"] == run_id && point["point_id"] == "transcription.local.ztranscribe" }
+      expect(local_transcription.map { |point| point["outcome"] }).to eq(%w[entry exit])
+      expect(local_transcription.last).to include("engine" => "ztranscribe", "words" => be > 0, "vtt_present" => true)
+      expect(local_transcription.to_json).not_to include(asset.transcript_text)
     end
 
     it "holds sparse transcripts for title review without dispatching publication" do

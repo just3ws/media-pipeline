@@ -14,46 +14,58 @@ class HydrateMediaAssetJob < ApplicationJob
     asset = MediaAsset.find(asset_id)
     return unless asset.hydrating?
 
-    asset.record_event!("hydration_started", from_status: "hydrating", to_status: "hydrating") if asset.hydrating?
+    run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "hydration_job_received")
+    asset.record_event!("hydration_started", from_status: "hydrating", to_status: "hydrating")
     last_progress_bucket = -1
-    working_file = stage_working_file(
-      asset.file_path,
-      lane: :hydrate,
-      asset_id: asset.id,
-      on_progress: lambda { |bytes, total|
-        bucket = total.to_i.positive? ? (bytes * 100 / total).floor / 10 : 0
-        if bucket > last_progress_bucket && bucket < 10
-          last_progress_bucket = bucket
-          asset.record_event!("hydration_progress", from_status: "hydrating", to_status: "hydrating", details: {
-            "bytes_received" => bytes,
-            "total_bytes" => total,
-            "progress_percent" => bucket * 10
+    working_file = PanoramicTrailService.measure(
+      asset: asset,
+      run_id: run_id,
+      point_id: "hydration.materialize_and_validate",
+      stage: "hydration",
+      component: "media-pipeline",
+      details: { "component_status" => "file_provider_materialization" },
+      exception_outcome: "deferred"
+    ) do
+      working_file = stage_working_file(
+        asset.file_path,
+        lane: :hydrate,
+        asset_id: asset.id,
+        on_progress: lambda { |bytes, total|
+          bucket = total.to_i.positive? ? (bytes * 100 / total).floor / 10 : 0
+          if bucket > last_progress_bucket && bucket < 10
+            last_progress_bucket = bucket
+            asset.record_event!("hydration_progress", from_status: "hydrating", to_status: "hydrating", details: {
+              "bytes_received" => bytes,
+              "total_bytes" => total,
+              "progress_percent" => bucket * 10
+            })
+          end
+        },
+        on_wait: lambda { |elapsed_seconds|
+          asset.record_event!("hydration_waiting", from_status: "hydrating", to_status: "hydrating", details: {
+            "phase" => "file_provider_materialization",
+            "elapsed_seconds" => elapsed_seconds
           })
-        end
-      },
-      on_wait: lambda { |elapsed_seconds|
-        asset.record_event!("hydration_waiting", from_status: "hydrating", to_status: "hydrating", details: {
-          "phase" => "file_provider_materialization",
-          "elapsed_seconds" => elapsed_seconds
-        })
-      }
-    )
-    verify_hydrated_file!(asset, working_file)
+        }
+      )
+      verify_hydrated_file!(asset, working_file)
 
-    expected_size = File.size(working_file)
-    asset.update!(file_size_bytes: expected_size)
-    pending_path = asset.transition_queue_dir!("pending")
-    unless pending_path.present? && File.dirname(pending_path).end_with?("/pending")
-      raise "Could not move verified media into pending/"
+      expected_size = File.size(working_file)
+      asset.update!(file_size_bytes: expected_size)
+      pending_path = asset.transition_queue_dir!("pending")
+      unless pending_path.present? && File.dirname(pending_path).end_with?("/pending")
+        raise "Could not move verified media into pending/"
+      end
+      asset.finish_hydration!
+      asset.update!(error_message: nil, error_context: nil)
+      asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending", details: {
+        "verified_size_bytes" => expected_size,
+        "container" => @verified_container
+      })
+
+      EnrichMediaAssetJob.perform_later(asset.id)
+      working_file
     end
-    asset.finish_hydration!
-    asset.update!(error_message: nil, error_context: nil)
-    asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending", details: {
-      "verified_size_bytes" => expected_size,
-      "container" => @verified_container
-    })
-
-    EnrichMediaAssetJob.perform_later(asset.id)
   rescue StagingDeferred => e
     asset&.reload
     return unless asset&.hydrating?

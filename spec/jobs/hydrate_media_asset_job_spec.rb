@@ -42,6 +42,9 @@ RSpec.describe HydrateMediaAssetJob, type: :job do
     expect(asset.status).to eq("pending")
     expect(File.dirname(asset.file_path)).to end_with("/pending")
     expect(asset.media_asset_events.where(event_type: "hydration_completed", to_status: "pending")).to exist
+    hydration_points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").map { |event| event.details.dig("pv") }
+    expect(hydration_points.select { |point| point["point_id"] == "hydration.materialize_and_validate" }.map { |point| point["outcome"] })
+      .to eq(%w[entry exit])
     expect(asset.media_asset_events.where(event_type: "hydration_waiting").last.details).to include(
       "phase" => "file_provider_materialization",
       "elapsed_seconds" => 60

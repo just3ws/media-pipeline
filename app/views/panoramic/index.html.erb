@@ -1,0 +1,54 @@
+<main style="max-width: 1500px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+    <div>
+      <p style="margin: 0 0 0.4rem; color: #0f766e; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Runtime cartography</p>
+      <h1 style="margin: 0; color: #0f172a; font-size: 2rem;">Panoramic View</h1>
+      <p style="margin: 0.5rem 0 0; color: #475569;">Follow each media trail from intake through local transcription, publication, and canonical ztranscribe submission.</p>
+    </div>
+    <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
+  </header>
+
+  <section aria-labelledby="runs-heading" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
+      <h2 id="runs-heading" style="margin: 0; font-size: 1.1rem; color: #0f172a;">Recent trails</h2>
+      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">New tracker evidence begins when intake detects a media asset. Older assets without tracker events are not reconstructed as if they had been observed.</p>
+    </div>
+
+    <% if @runs.any? %>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; min-width: 760px; border-collapse: collapse; text-align: left;">
+          <thead style="background: #f8fafc; color: #64748b; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;">
+            <tr>
+              <th style="padding: 0.75rem 1.25rem;">Intention and asset</th>
+              <th style="padding: 0.75rem;">Target</th>
+              <th style="padding: 0.75rem;">Current state</th>
+              <th style="padding: 0.75rem;">Started</th>
+              <th style="padding: 0.75rem 1.25rem;">Trail</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @runs.each do |run| %>
+              <% pv = run.details.to_h["pv"].to_h %>
+              <% asset = run.media_asset %>
+              <tr style="border-top: 1px solid #e2e8f0;">
+                <td style="padding: 0.85rem 1.25rem;">
+                  <strong style="display: block; color: #0f172a;"><%= asset.title.presence || "Media asset ##{asset.id}" %></strong>
+                  <span style="display: block; margin-top: 0.2rem; color: #64748b; font-size: 0.8rem;"><%= pv["intent_id"].to_s.humanize %> · <%= pv["trigger"].to_s.humanize %></span>
+                </td>
+                <td style="padding: 0.85rem; color: #475569;"><%= asset.media_target&.series_name || "Unknown target" %></td>
+                <td style="padding: 0.85rem;"><span style="display: inline-block; border-radius: 999px; background: #f1f5f9; padding: 0.25rem 0.55rem; color: #334155; font-size: 0.78rem; font-weight: 700;"><%= asset.status.humanize %></span></td>
+                <td style="padding: 0.85rem; color: #64748b; white-space: nowrap;"><%= run.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
+                <td style="padding: 0.85rem 1.25rem;"><%= link_to "Open trail ↗", panoramic_run_path(run_id: pv["run_id"]), style: "color: #0f766e; font-weight: 800; text-decoration: none; white-space: nowrap;" %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <div style="padding: 2.5rem 1.25rem; text-align: center; color: #64748b;">
+        <p style="margin: 0; font-weight: 700; color: #334155;">No Panoramic trails recorded yet.</p>
+        <p style="margin: 0.4rem 0 0; font-size: 0.9rem;">Newly detected media will appear here as it crosses instrumented checkpoints.</p>
+      </div>
+    <% end %>
+  </section>
+</main>

@@ -23,6 +23,7 @@ class PublishMediaAssetJob < ApplicationJob
     asset = MediaAsset.find(asset_id)
     target = asset.media_target
     working_file = nil
+    run_id = nil
 
     # Idempotency Guard: if asset has already completed processing
     if asset.processed?
@@ -35,8 +36,19 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
+    run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "publication_job_received")
+
     # Quota Pre-flight Check: Proactive check via ledger & cooldown
     if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.execute",
+        stage: "publication",
+        component: "media-pipeline",
+        outcome: "deferred",
+        details: { "component_status" => "quota_gate" }
+      )
       defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
       return
     end
@@ -45,7 +57,9 @@ class PublishMediaAssetJob < ApplicationJob
     tracer.in_span("media.publish_asset", attributes: {
       "asset.id" => asset.id,
       "asset.filename" => asset.filename,
-      "target.slug" => target.slug
+      "target.slug" => target.slug,
+      "pv.run_id" => run_id,
+      "pv.flow_id" => PanoramicTrailService::FLOW_ID
     }) do |span|
       # Stage working file locally for upload in publish lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
@@ -54,6 +68,14 @@ class PublishMediaAssetJob < ApplicationJob
       # A duplicate job that loses the lane lock must not overwrite the active job's state.
       asset.update!(status: :publishing, error_message: nil, error_context: nil)
       asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.execute",
+        stage: "publication",
+        component: "media-pipeline",
+        outcome: "entry"
+      )
 
       # 1. Video Upload (or simulation if dry run or already uploaded)
       video_id = asset.video_id
@@ -146,7 +168,28 @@ class PublishMediaAssetJob < ApplicationJob
       sync_result = SiteSyncService.sync_asset!(asset)
       raise SiteSyncService::SyncError, "Site sync did not confirm completion for asset ##{asset.id}" unless sync_result
 
-      transcription_state = CanonicalTranscriptionEnqueueService.enqueue(asset)
+      transcription_state = PanoramicTrailService.measure(
+        asset: asset,
+        run_id: run_id,
+        point_id: "transcription.canonical_enqueue",
+        stage: "canonical_transcription",
+        component: "ztranscribe",
+        details: { "source_id" => asset.video_id },
+        result_outcome: lambda { |result|
+          if %i[submitted already_registered].include?(result)
+            "exit"
+          elsif result == :dry_run
+            "skipped"
+          else
+            "error"
+          end
+        },
+        result_details: lambda { |result|
+          { "component_status" => result.to_s, "source_id" => asset.video_id }
+        }
+      ) do
+        CanonicalTranscriptionEnqueueService.enqueue(asset)
+      end
       if %i[submitted already_registered].include?(transcription_state)
         asset.record_event!("canonical_transcription_submitted", details: {
           "source_id" => asset.video_id,
@@ -162,14 +205,25 @@ class PublishMediaAssetJob < ApplicationJob
       asset.update!(status: :processed)
       asset.export_sidecar_yaml!
       asset.record_event!("completed", from_status: "publishing", to_status: "processed")
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.complete",
+        stage: "publication",
+        component: "media-pipeline",
+        outcome: "exit",
+        details: { "component_status" => "processed" }
+      )
 
       # Trigger next publish if more enriched assets are available
       PublishDispatchJob.set(wait: 2.seconds).perform_later
     end
   rescue YoutubeClient::QuotaExceededError => e
+    record_panoramic_outcome(asset, run_id, "deferred", "quota")
     YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
     defer_due_to_quota!(asset, "YouTube Data API quota exceeded: #{e.message}")
   rescue YoutubeClient::UploadSessionExpiredError => e
+    record_panoramic_outcome(asset, run_id, "error", e.class.name) if asset
     mark_lane_failed!(asset, e, from_status: "publishing", lane: :publish) if asset
     asset&.record_event!("upload_outcome_ambiguous", from_status: "publishing", to_status: "failed", details: {
       "upload_session_retained" => asset.youtube_upload_session_url.present?,
@@ -177,6 +231,7 @@ class PublishMediaAssetJob < ApplicationJob
     })
     Rails.logger.error("PublishMediaAssetJob: Asset #{asset&.id} requires remote upload reconciliation: #{e.message}")
   rescue StagingDeferred => e
+    record_panoramic_outcome(asset, run_id, "deferred", "staging") if asset
     asset.reload
     if asset.publishing? || asset.uploaded? || asset.processed?
       Rails.logger.info("PublishMediaAssetJob: Asset #{asset.id} staging deferred while another publish owns the asset (#{e.message}). Preserving its state.")
@@ -190,11 +245,13 @@ class PublishMediaAssetJob < ApplicationJob
   rescue StandardError => e
     triage = PipelineClassifierService.classify_error_triage(e.message, backtrace: e.backtrace)
     if triage[:decision] == "upstream_quota_blocked" || e.message.include?("quotaExceeded") || e.message.include?("exceeded your")
+      record_panoramic_outcome(asset, run_id, "deferred", "quota") if asset
       YoutubeQuotaService.record_cooldown!("upstream_quota_blocked", e.message)
       defer_due_to_quota!(asset, e.message)
       return
     end
 
+    record_panoramic_outcome(asset, run_id, "error", e.class.name) if asset
     mark_lane_failed!(asset, e, from_status: "publishing", lane: :publish)
     raise
   ensure
@@ -203,6 +260,21 @@ class PublishMediaAssetJob < ApplicationJob
   end
 
   private
+
+  def record_panoramic_outcome(asset, run_id, outcome, error_type = nil)
+    return unless run_id
+
+    details = error_type.present? ? { "error_type" => error_type } : {}
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "publication.execute",
+      stage: "publication",
+      component: "media-pipeline",
+      outcome: outcome,
+      details: details
+    )
+  end
 
   def defer_due_to_quota!(asset, reason)
     asset.update!(status: :enriched, error_message: reason)

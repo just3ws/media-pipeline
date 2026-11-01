@@ -23,6 +23,9 @@ Rails.application.routes.draw do
   mount MissionControl::Jobs::Engine, at: "/jobs"
 
   # Media Assets & Central Publication Surface
+  get "panoramic" => "panoramic#index", as: :panoramic
+  get "panoramic/:run_id" => "panoramic#show", as: :panoramic_run
+
   resources :media_assets, only: [:index, :show, :edit, :update] do
     member do
       post :propagate

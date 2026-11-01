@@ -91,6 +91,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       allow(client_double).to receive(:playlist_contains_video?).and_return(false)
       allow(client_double).to receive(:add_playlist_item)
       allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
+      allow(CanonicalTranscriptionEnqueueService).to receive(:enqueue).and_return(:submitted)
 
       job.perform(asset.id)
 
@@ -98,6 +99,12 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.status).to eq("processed")
       expect(asset.video_id).to eq("yt_published_456")
       expect(asset.media_asset_events.where(event_type: "uploaded_to_youtube")).to exist
+
+      run_id = PanoramicTrailService.latest_run_id(asset)
+      points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").map { |event| event.details.dig("pv") }
+      canonical_enqueue = points.reverse.find { |point| point["run_id"] == run_id && point["point_id"] == "transcription.canonical_enqueue" }
+      expect(canonical_enqueue).to include("outcome" => "exit", "component_status" => "submitted")
+      expect(points).to include(include("run_id" => run_id, "point_id" => "publication.complete", "outcome" => "exit"))
     end
 
     it "keeps an uploaded asset retryable when playlist insertion fails" do

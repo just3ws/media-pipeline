@@ -61,9 +61,24 @@ class ScanIntakeQueuesJob < ApplicationJob
         asset.transition_queue_dir!("hydrating")
         asset.begin_hydration! if asset.may_begin_hydration?
         asset.record_event!("detected", from_status: nil, to_status: "hydrating", details: { "path" => asset.file_path, "bytes" => asset.file_size_bytes })
+        run_id = PanoramicTrailService.start!(
+          asset: asset,
+          actor_kind: "filesystem_intake",
+          intent_id: "process_media_for_publication",
+          trigger: "pending_directory_detected"
+        )
 
         # Materialize and validate one source before handing it to enrichment.
         HydrateMediaAssetJob.perform_later(asset.id)
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "intake.handoff_to_hydration",
+          stage: "intake",
+          component: "media-pipeline",
+          outcome: "exit",
+          details: { "component_status" => "hydration_queued" }
+        )
         span.set_attribute("queues.discovered_count", 1)
         Rails.logger.info("ScanIntakeQueuesJob: Enqueued single asset #{asset.id} (#{filename}) under WIP limit.")
         1

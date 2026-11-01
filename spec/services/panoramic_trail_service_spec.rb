@@ -1,0 +1,87 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe PanoramicTrailService do
+  let(:target) do
+    MediaTarget.create!(slug: "ramblin-amblin", series_name: "Ramblin' & Amblin'", playlist_id: "PLTest123")
+  end
+  let(:asset) do
+    MediaAsset.create!(
+      media_target: target,
+      filename: "private-recording-name.mp4",
+      file_path: "/private/recordings/private-recording-name.mp4",
+      status: :pending
+    )
+  end
+
+  describe ".start!" do
+    it "records a stable run identity without file paths or transcript content" do
+      run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "filesystem_intake",
+        intent_id: "process_media_for_publication",
+        trigger: "pending_directory_detected"
+      )
+
+      event = asset.media_asset_events.find_by!(event_type: "panoramic_trail_started")
+      expect(run_id).to match(/\A[0-9a-f-]{36}\z/)
+      expect(event.details.dig("pv", "run_id")).to eq(run_id)
+      expect(event.details.dig("pv", "point_id")).to eq("intake.detected")
+      expect(event.details.to_json).not_to include("private-recording-name", "/private/recordings")
+    end
+  end
+
+  describe ".measure" do
+    it "records entry and exit with bounded output metadata and latency" do
+      run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "test_fixture"
+      )
+
+      result = described_class.measure(
+        asset: asset,
+        run_id: run_id,
+        point_id: "transcription.local.ztranscribe",
+        stage: "local_transcription",
+        component: "ztranscribe",
+        details: { "engine" => "ztranscribe", "profile" => "standard" },
+        result_details: ->(value) { { "words" => value.fetch(:text).split.size, "characters" => value.fetch(:text).length } }
+      ) do
+        { text: "a test transcript that stays outside trail evidence", vtt: "WEBVTT" }
+      end
+
+      points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").order(:created_at).map { |event| event.details.fetch("pv") }
+      expect(result[:vtt]).to eq("WEBVTT")
+      expect(points.map { |point| point["outcome"] }).to eq(%w[entry exit])
+      expect(points.last).to include("words" => 8, "engine" => "ztranscribe")
+      expect(points.last).to have_key("duration_ms")
+      expect(points.to_json).not_to include("test transcript")
+    end
+
+    it "records only the exception class when a checkpoint fails" do
+      run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "test_fixture"
+      )
+
+      expect do
+        described_class.measure(
+          asset: asset,
+          run_id: run_id,
+          point_id: "transcription.local.ztranscribe",
+          stage: "local_transcription",
+          component: "ztranscribe"
+        ) { raise ArgumentError, "private transcript and source path" }
+      end.to raise_error(ArgumentError)
+
+      error_point = asset.media_asset_events.where(event_type: "panoramic_checkpoint").order(:created_at).last.details.fetch("pv")
+      expect(error_point).to include("outcome" => "error", "error_type" => "ArgumentError")
+      expect(error_point.to_json).not_to include("private transcript", "source path")
+    end
+  end
+end
