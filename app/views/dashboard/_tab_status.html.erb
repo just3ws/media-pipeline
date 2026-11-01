@@ -44,6 +44,10 @@
   <!-- Cards Grid -->
   <div id="catalog-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.25rem;">
     <% @catalog_assets.each do |asset| %>
+      <% sync_details = asset.sync_details.to_h %>
+      <% sync_field_labels = { "title_drift" => "Title", "description_drift" => "Description", "privacy_drift" => "Privacy" } %>
+      <% sync_fields = Array(sync_details["diffs"]).filter_map { |diff| sync_field_labels[diff] }.uniq %>
+      <% title_review = asset.sidecar_data.to_h.dig("title_review").to_h %>
       <div class="catalog-card" data-title="<%= (asset.title.presence || asset.filename).downcase %>" data-target="<%= asset.media_target&.slug %>" data-sync="<%= asset.sync_state %>" data-status="<%= asset.status %>" data-videoid="<%= asset.video_id&.downcase %>" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div>
           <!-- Header Badges -->
@@ -56,7 +60,7 @@
                 <%= asset.status %>
               </span>
               <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; background: <%= asset.sync_state == "in_sync" ? "#dcfce7; color: #166534;" : (asset.sync_state == "drift_detected" ? "#fee2e2; color: #991b1b;" : "#fef3c7; color: #92400e;") %>">
-                <%= asset.sync_state %>
+                <%= asset.sync_state == "drift_detected" && sync_fields.any? ? "Drift: #{sync_fields.join(', ')}" : asset.sync_state.titleize %>
               </span>
             </div>
           </div>
@@ -65,6 +69,32 @@
           <h3 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem 0; line-height: 1.35;">
             <%= link_to (asset.title.presence || asset.filename), media_asset_path(asset), style: "color: #0f172a; text-decoration: none;" %>
           </h3>
+
+          <% if asset.sync_state == "drift_detected" %>
+            <div style="font-size: 0.74rem; color: #991b1b; margin-bottom: 0.65rem;">
+              <% if sync_fields.any? %>
+                YouTube metadata differs in <%= sync_fields.join(", ") %>.
+              <% else %>
+                YouTube metadata differs; field details were not recorded.
+              <% end %>
+              <% if sync_details["verified_at"].present? %>
+                Checked <%= sync_details["verified_at"] %>.
+              <% end %>
+            </div>
+          <% end %>
+
+          <% if title_review["status"] == "review_required" %>
+            <div style="font-size: 0.74rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 5px; padding: 0.5rem; margin-bottom: 0.65rem;">
+              <strong>Title needs review:</strong> <%= title_review["reason"].presence || asset.error_message.presence || "The generated title was held for operator review." %>
+              <% if Array(title_review["candidate_options"]).any? %>
+                <ul style="margin: 0.35rem 0 0 1rem; padding: 0;">
+                  <% Array(title_review["candidate_options"]).each do |candidate| %>
+                    <li><%= candidate %></li>
+                  <% end %>
+                </ul>
+              <% end %>
+            </div>
+          <% end %>
 
           <!-- Metadata List -->
           <div style="font-size: 0.78rem; color: #64748b; display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem;">

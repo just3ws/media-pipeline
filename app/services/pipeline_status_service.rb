@@ -340,12 +340,12 @@ class PipelineStatusService
     is_done = asset.status == "processed"
     failed_stage = failed_stage_for(asset, events: events)
 
-    has_wav = is_done || asset.duration_seconds.present?
-    has_trans = is_done || asset.transcript_text.present?
-    has_meta = is_done || (asset.title.present? && asset.description.present?)
-    has_yt = is_done || asset.video_id.present?
-    has_caps = is_done || (asset.video_id.present? &&
-      (events ? events.any? { |event| event.event_type == "captions_uploaded" } : asset.media_asset_events.exists?(event_type: "captions_uploaded")))
+    events ||= asset.media_asset_events.to_a
+    has_wav = events.any? { |event| event.event_type == "audio_extracted" }
+    has_trans = events.any? { |event| event.event_type == "transcription_completed" }
+    has_meta = asset.title.present? && asset.description.present?
+    has_yt = asset.video_id.present?
+    has_caps = asset.video_id.present? && events.any? { |event| event.event_type == "captions_uploaded" }
 
     [
       {
@@ -360,7 +360,7 @@ class PipelineStatusService
       },
       {
         key: "whisper",
-        label: "Whisper STT",
+        label: has_trans ? "Whisper STT" : (asset.transcript_text.present? ? "Whisper STT · run reference missing" : "Whisper STT"),
         status: failed_stage == "whisper" ? "failed" : (has_trans ? "completed" : (is_proc && has_wav ? "in_progress" : "pending"))
       },
       {
@@ -420,7 +420,7 @@ class PipelineStatusService
     ids = assets.map(&:id)
     return {} if ids.empty?
 
-    MediaAssetEvent.where(media_asset_id: ids, event_type: %w[failed captions_uploaded])
+    MediaAssetEvent.where(media_asset_id: ids, event_type: %w[failed audio_extracted captions_uploaded transcription_completed transcription_reused])
                    .order(created_at: :desc, id: :desc).to_a.group_by(&:media_asset_id)
   end
 

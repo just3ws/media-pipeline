@@ -63,7 +63,6 @@ module MediaEnrichmentSteps
     vtt = File.read(vtt_file).strip
     raise "ztranscribe produced empty transcript text or WebVTT" if text.blank? || vtt.blank?
 
-    # Cleanup nested dir
     FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir
 
     { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt) }

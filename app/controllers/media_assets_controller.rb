@@ -14,11 +14,26 @@ class MediaAssetsController < ApplicationController
 
     if params[:search].present?
       pattern = "%#{params[:search]}%"
-      @scope = @scope.where("title LIKE ? OR filename LIKE ?", pattern, pattern)
+      @scope = @scope.where("title LIKE ? OR filename LIKE ? OR video_id LIKE ?", pattern, pattern, pattern)
+    end
+
+    @scope = @scope.where.not(transcript_text: [nil, ""]) if params[:transcript] == "present"
+    @scope = @scope.where(transcript_text: [nil, ""]) if params[:transcript] == "missing"
+    if params[:transcript] == "unverified"
+      @scope = @scope.where.not(id: MediaAssetEvent.where(event_type: "transcription_completed").select(:media_asset_id))
     end
 
     @assets = @scope.limit(100)
-
+    @transcript_counts = {
+      total: MediaAsset.count,
+      present: MediaAsset.where.not(transcript_text: [nil, ""]).count,
+      missing: MediaAsset.where(transcript_text: [nil, ""]).count,
+      vtt_present: MediaAsset.where.not(transcript_vtt: [nil, ""]).count,
+      ztranscribe_runs: MediaAssetEvent.where(event_type: "transcription_completed").distinct.count(:media_asset_id)
+    }
+    @transcription_events_by_asset = MediaAssetEvent
+      .where(media_asset_id: @assets.map(&:id), event_type: "transcription_completed")
+      .order(:created_at).group_by(&:media_asset_id).transform_values(&:last)
     respond_to do |format|
       format.html
       format.tsv do
@@ -29,6 +44,10 @@ class MediaAssetsController < ApplicationController
   end
 
   def show
+    @transcription_event = @media_asset.media_asset_events
+      .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first
+    @transcription_event ||= @media_asset.media_asset_events
+      .where(event_type: "transcription_reused").order(created_at: :desc, id: :desc).first
   end
 
   def edit
@@ -215,6 +234,7 @@ class MediaAssetsController < ApplicationController
       :social_copy,
       :publication_notes,
       :lessons_learned,
+      :transcript_text,
       :published_at,
       :tags_list,
       tags: []

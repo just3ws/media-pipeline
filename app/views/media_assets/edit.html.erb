@@ -153,6 +153,13 @@
     </div>
 
     <!-- Lessons Learned for Knowledge Base -->
+    <div style="margin-bottom: 1.25rem;">
+      <%= f.label :transcript_text, "Transcript (local review copy)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+      <%= f.text_area :transcript_text, rows: 14, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem; font-family: ui-monospace, monospace; line-height: 1.45;" %>
+      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Saved to this media record for review. This does not edit the transcription pipeline transcript or queue reprocessing.</div>
+    </div>
+
+    <!-- Lessons Learned for Knowledge Base -->
     <div style="margin-bottom: 1.25rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem;">
       <%= f.label :lessons_learned, "Lessons Learned (Knowledge Base & Datalake)", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #1e40af; margin-bottom: 0.35rem;" %>
       <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem;">

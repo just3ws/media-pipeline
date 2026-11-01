@@ -100,7 +100,12 @@ class EnrichMediaAssetJob < ApplicationJob
             transcript_text: t_data[:text],
             transcript_vtt: t_data[:vtt]
           )
-          asset.record_event!("transcription_completed", details: { "chars" => t_data[:text]&.length })
+          asset.record_event!("transcription_completed", details: {
+            "engine" => "ztranscribe",
+            "profile" => "standard",
+            "chars" => t_data[:text]&.length,
+            "words" => t_data[:text].to_s.split.size
+          })
           t_data
         end
 

@@ -3,11 +3,11 @@
     <div>
       <h1 style="font-size: 1.75rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;">Media Assets & Publications</h1>
       <p style="color: #334155; margin: 0; font-size: 0.95rem;">
-        Central management deck for video metadata, YouTube descriptions, social media copy, and knowledgebase lessons learned.
+        <%= @transcript_counts[:total] %> videos · <%= @transcript_counts[:ztranscribe_runs] %> with a recorded media-pipeline transcription event · <%= @transcript_counts[:present] %> with transcript text · <%= @transcript_counts[:vtt_present] %> with WebVTT · <%= @transcript_counts[:missing] %> missing transcript text.
       </p>
     </div>
     <div style="display: flex; gap: 0.75rem;">
-      <%= link_to "Download TSV", media_assets_path(format: :tsv, status: params[:status], target: params[:target], search: params[:search]), class: "btn", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
+      <%= link_to "Download TSV", media_assets_path(format: :tsv, status: params[:status], target: params[:target], search: params[:search], transcript: params[:transcript]), class: "btn", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
       <%= link_to "Dashboard", root_path, class: "btn", style: "background: #0f172a; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.85rem;" %>
     </div>
   </div>
@@ -22,8 +22,13 @@
   <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
     <%= form_with url: media_assets_path, method: :get, local: true, style: "display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;" do |f| %>
       <div style="flex: 1; min-width: 220px;">
-        <label for="search-input" style="display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">Search Title or Filename</label>
-        <%= f.text_field :search, id: "search-input", value: params[:search], placeholder: "Search videos...", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;" %>
+        <label for="search-input" style="display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">Search Title, Filename, or YouTube ID</label>
+        <%= f.text_field :search, id: "search-input", value: params[:search], placeholder: "Search by file name...", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;" %>
+      </div>
+
+      <div style="min-width: 180px;">
+        <label for="transcript-filter" style="display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">Transcript</label>
+        <%= f.select :transcript, options_for_select([["All videos", ""], ["Transcript present", "present"], ["Transcript missing", "missing"], ["ztranscribe run reference missing", "unverified"]], params[:transcript]), {}, id: "transcript-filter", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
       </div>
 
       <div style="min-width: 160px;">
@@ -38,7 +43,7 @@
 
       <div>
         <%= f.submit "Filter", style: "background: #2563eb; color: #ffffff; border: none; padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.9rem;" %>
-        <% if params[:search].present? || params[:status].present? || params[:target].present? %>
+        <% if params[:search].present? || params[:status].present? || params[:target].present? || params[:transcript].present? %>
           <%= link_to "Reset", media_assets_path, style: "margin-left: 0.5rem; color: #64748b; text-decoration: none; font-size: 0.85rem;" %>
         <% end %>
       </div>
@@ -56,6 +61,7 @@
           <th scope="col" style="padding: 0.75rem 1rem; width: 110px;">Status</th>
           <th scope="col" style="padding: 0.75rem 1rem; width: 130px;">YouTube ID</th>
           <th scope="col" style="padding: 0.75rem 1rem; width: 140px;">Lessons Learned</th>
+          <th scope="col" style="padding: 0.75rem 1rem; width: 250px;">Transcript / Pipeline References</th>
           <th scope="col" style="padding: 0.75rem 1rem; width: 110px; text-align: right;">Actions</th>
         </tr>
       </thead>
@@ -100,6 +106,23 @@
                 </span>
               <% else %>
                 <span style="color: #94a3b8; font-size: 0.75rem;">None</span>
+              <% end %>
+            </td>
+            <td style="padding: 0.85rem 1rem; font-size: 0.75rem;">
+              <% transcript_event = @transcription_events_by_asset[asset.id] %>
+              <% if asset.transcript_text.present? %>
+                <div style="font-weight: 700; color: #166534;">Text · <%= asset.transcript_text.length %> chars · <%= asset.transcript_text.split.size %> words</div>
+                <div style="color: <%= asset.transcript_vtt.present? ? "#166534" : "#92400e" %>;">WebVTT · <%= asset.transcript_vtt.present? ? "#{asset.transcript_vtt.length} chars" : "missing" %></div>
+                <% if transcript_event %>
+                  <%= link_to("media-pipeline event ##{transcript_event.id}", media_asset_path(asset, anchor: "media-asset-event-#{transcript_event.id}"), style: "color: #2563eb; font-weight: 600;") %>
+                <% else %>
+                  <span style="color: #92400e;">No media-pipeline event recorded</span>
+                <% end %>
+                <% if asset.video_id.present? %><%= link_to "ztranscribe source", "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(asset.video_id)}", style: "display: block; color: #2563eb;" %><% end %>
+              <% else %>
+                <span style="font-weight: 700; color: #b91c1c;">Missing</span>
+                <span style="display: block; color: #64748b;">No transcript text stored</span>
+                <% if asset.video_id.present? %><%= link_to "Check ztranscribe", "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(asset.video_id)}", style: "display: block; color: #2563eb;" %><% end %>
               <% end %>
             </td>
             <td style="padding: 0.85rem 1rem; text-align: right; white-space: nowrap;">

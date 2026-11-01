@@ -1,3 +1,10 @@
+<% sync_details = @media_asset.sync_details.to_h %>
+<% sync_field_labels = { "title_drift" => "Title", "description_drift" => "Description", "privacy_drift" => "Privacy" } %>
+<% sync_fields = Array(sync_details["diffs"]).filter_map { |diff| sync_field_labels[diff] }.uniq %>
+<% title_review = @media_asset.sidecar_data.to_h.dig("title_review").to_h %>
+<% ztranscribe_url = "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
+<% intelligence_url = "https://my.localhost/intelligence?source_id=#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
+
 <div style="margin-bottom: 2rem;">
   <!-- Breadcrumb Navigation -->
   <div style="margin-bottom: 1.25rem; font-size: 0.85rem; color: #64748b; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
@@ -30,6 +37,10 @@
 
     <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
       <%= link_to "Edit Metadata", edit_media_asset_path(@media_asset), class: "btn", style: "background: #2563eb; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.85rem;" %>
+      <% if ztranscribe_url %>
+        <%= link_to "ztranscribe Entry ↗", ztranscribe_url, target: "_blank", rel: "noopener", class: "btn", style: "background: #eef2ff; color: #3730a3; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.85rem;" %>
+        <%= link_to "Intelligence ↗", intelligence_url, target: "_blank", rel: "noopener", class: "btn", style: "background: #f0fdf4; color: #166534; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.85rem;" %>
+      <% end %>
       <% if @media_asset.video_id.present? %>
         <%= button_to "Validate Sync", verify_sync_media_asset_path(@media_asset), method: :post, style: "background: #0f172a; color: #ffffff; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.85rem;" %>
         <%= button_to "Propagate to YouTube", propagate_media_asset_path(@media_asset), method: :post, style: "background: #dc2626; color: #ffffff; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.85rem;" %>
@@ -60,6 +71,28 @@
     <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 0.9rem;" role="alert">
       <%= alert %>
     </div>
+  <% end %>
+
+  <% if title_review["status"] == "review_required" %>
+    <section aria-labelledby="title-review-heading" style="background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
+        <div>
+          <h2 id="title-review-heading" style="font-size: 1rem; font-weight: 800; margin: 0 0 0.35rem;">Title review required</h2>
+          <p style="font-size: 0.85rem; margin: 0 0 0.5rem;">
+            <%= title_review["reason"].presence || @media_asset.error_message.presence || "The generated title was held for operator review." %>
+          </p>
+          <% if Array(title_review["candidate_options"]).any? %>
+            <div style="font-size: 0.8rem; font-weight: 700; margin-bottom: 0.2rem;">Model suggestions disagree on the central subject:</div>
+            <ul style="font-size: 0.8rem; margin: 0; padding-left: 1.25rem;">
+              <% Array(title_review["candidate_options"]).each do |candidate| %>
+                <li><%= candidate %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
+        <%= link_to "Review title", edit_media_asset_path(@media_asset), style: "background: #ffffff; border: 1px solid #d97706; color: #92400e; padding: 0.4rem 0.7rem; border-radius: 5px; font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;" %>
+      </div>
+    </section>
   <% end %>
 
   <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
@@ -240,8 +273,40 @@
             <td style="padding: 0.4rem 0; color: #64748b; font-weight: 600;">Sync State</td>
             <td style="padding: 0.4rem 0; text-align: right;">
               <span style="font-weight: 700; color: <%= @media_asset.sync_state == "in_sync" ? "#166534" : (@media_asset.sync_state == "drift_detected" ? "#b45309" : "#475569") %>;">
-                <%= @media_asset.sync_state.titleize %>
+                <%= @media_asset.sync_state == "drift_detected" && sync_fields.any? ? "Drift: #{sync_fields.join(', ')}" : @media_asset.sync_state.titleize %>
               </span>
+            </td>
+          </tr>
+          <tr>
+            <td colspan="2" style="padding: 0.45rem 0; color: #475569; font-size: 0.76rem; line-height: 1.45;">
+              <% case @media_asset.sync_state %>
+              <% when "drift_detected" %>
+                <div><strong>Meaning:</strong> The YouTube video was found, but these catalog fields do not exactly match it.</div>
+                <% if sync_fields.include?("Title") %>
+                  <div style="margin-top: 0.35rem;"><strong>Catalog title:</strong> <%= @media_asset.title.presence || "None" %></div>
+                  <div><strong>YouTube title:</strong> <%= sync_details["youtube_title"].presence || "Not recorded" %></div>
+                <% end %>
+                <% if sync_fields.include?("Description") %>
+                  <div style="margin-top: 0.35rem;"><strong>Description:</strong> differs. Compare the catalog description with the linked YouTube video above.</div>
+                <% end %>
+                <% if sync_fields.include?("Privacy") %>
+                  <div style="margin-top: 0.35rem;"><strong>Catalog privacy:</strong> <%= @media_asset.privacy.presence || "Not set" %>; <strong>YouTube privacy:</strong> <%= sync_details["youtube_privacy"].presence || "Not recorded" %>.</div>
+                <% end %>
+                <% if sync_details["verified_at"].present? %>
+                  <div style="margin-top: 0.35rem; color: #64748b;">Last checked: <%= sync_details["verified_at"] %></div>
+                <% end %>
+              <% when "in_sync" %>
+                <div>The linked YouTube video matched the catalog title, description, and privacy the last time it was checked.</div>
+                <% if sync_details["verified_at"].present? %><div style="margin-top: 0.35rem; color: #64748b;">Last checked: <%= sync_details["verified_at"] %></div><% end %>
+              <% when "local_only" %>
+                <div>No YouTube video is linked to this catalog record.</div>
+              <% when "remote_missing" %>
+                <div>The catalog has a YouTube video ID, but YouTube did not return that video on the last check.</div>
+              <% when "check_failed" %>
+                <div>The YouTube comparison failed. <%= sync_details["error"].presence || "Run Validate Sync to try again." %></div>
+              <% else %>
+                <div>No completed YouTube comparison is recorded for this asset.</div>
+              <% end %>
             </td>
           </tr>
         </table>
@@ -387,6 +452,34 @@
     </div>
   </div>
 
+  <section aria-labelledby="transcript-heading" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <h2 id="transcript-heading" style="font-size: 1.2rem; font-weight: 700; color: #0f172a; margin: 0;">Transcript for review</h2>
+      <%= link_to "Edit transcript", edit_media_asset_path(@media_asset), style: "color: #2563eb; font-size: 0.9rem; font-weight: 700;" %>
+    </div>
+    <% if @media_asset.transcript_text.present? %>
+      <details style="margin-top: 0.75rem;">
+        <summary style="cursor: pointer; color: #334155; font-size: 0.9rem; font-weight: 600;">Show full transcript (<%= @media_asset.transcript_text.split.size %> words)</summary>
+        <pre style="max-height: 42rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 1.25rem; font: 1rem/1.75 ui-monospace, monospace; color: #1e293b;"><%= @media_asset.transcript_text %></pre>
+      </details>
+    <% else %>
+      <p style="color: #64748b; font-size: 0.9rem;">No transcript is stored on this media record yet.</p>
+    <% end %>
+    <% if @transcription_event %>
+      <% event_details = @transcription_event.details.to_h %>
+      <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid #e2e8f0; font-size: 0.85rem;">
+        <strong>Media-pipeline transcription event:</strong>
+        <%= link_to "#{@transcription_event.event_type == 'transcription_completed' ? 'local run' : 'transcript reuse'} ##{@transcription_event.id}", "#media-asset-event-#{@transcription_event.id}", style: "color: #2563eb; font-weight: 700;" %>
+        <span style="color: #64748b;">· <%= @transcription_event.created_at.strftime("%Y-%m-%d %H:%M UTC") %></span>
+        <div style="margin-top: 0.35rem; color: #64748b;">This records a media-pipeline transcription action. The linked ztranscribe entry above is the canonical pipeline record.</div>
+      </div>
+    <% elsif @media_asset.transcript_text.present? %>
+      <p style="font-size: 0.85rem; color: #92400e; margin: 1rem 0 0;">A transcript is stored on this media asset, but no media-pipeline transcription event is recorded. Check the canonical ztranscribe entry above for its source and pipeline history.</p>
+    <% else %>
+      <p style="font-size: 0.85rem; color: #b91c1c; margin: 1rem 0 0;">No transcript is stored on this media asset. Use the ztranscribe entry link above to inspect or add the canonical pipeline source.</p>
+    <% end %>
+  </section>
+
   <!-- Lifecycle Timeline & Event History -->
   <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem;">
     <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-top: 0; margin-bottom: 0.5rem;">Lifecycle Timeline &amp; State Progression</h2>
@@ -401,7 +494,7 @@
           <% if event.event_type == "failed" && event_details.is_a?(Hash) && event_details.key?("confidence") %>
             <% event_details = event_details.except("confidence").merge("legacy_triage_score_not_calibrated" => event_details["confidence"]) %>
           <% end %>
-          <div style="position: relative; margin-bottom: 1rem;">
+          <div id="media-asset-event-<%= event.id %>" style="position: relative; margin-bottom: 1rem; scroll-margin-top: 1rem;">
             <div style="position: absolute; left: -1.85rem; top: 0.25rem; width: 10px; height: 10px; border-radius: 50%; background: #2563eb; border: 2px solid #ffffff;"></div>
             <div style="font-size: 0.8rem; font-weight: 700; color: #0f172a;">
               <%= event.event_type.titleize %>
