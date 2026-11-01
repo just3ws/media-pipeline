@@ -19,6 +19,11 @@ The gate is a friction point in the conveyor: it lets upstream work finish and
 collects completed assets until the operator releases the queue. It does not
 cancel in-flight work or turn the entire pipeline off.
 
+For end-to-end runtime evidence across these gates and component seams, see
+[Panoramic View Tracer Harness](panoramic-view-tracer-harness.md). That plan
+defines explicit entry, exit, and error tracker points and a repeatable,
+test-playlist tracer round.
+
 ## Current behavior
 
 The current workflow has a pre-processing `staged` hold, followed by automatic
