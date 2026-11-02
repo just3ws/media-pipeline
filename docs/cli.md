@@ -2,7 +2,7 @@
 title: Media Pipeline CLI Reference (mp-*)
 slug: cli-reference
 version: 1.0.0
-last_updated: "2026-10-29T15:51:00-05:00"
+last_updated: "2026-11-02T15:15:00Z"
 namespace: "mp-*"
 subcommands:
   - mp-status
@@ -15,6 +15,7 @@ subcommands:
   - mp-mcp
   - mp-swiftbar
   - mp-verify
+  - mp-panoramic
 ---
 
 # Media Pipeline CLI Reference (`mp-*`)
@@ -42,6 +43,8 @@ mp recover source 290 --verify
 mp titles review --target ramblin-amblin
 mp titles reconcile --target ramblin-amblin
 mp scan
+mp panoramic runs 20
+mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
 mp backup --list
 mp verify
 ```
@@ -128,3 +131,15 @@ Comprehensive local verification gate:
 4. Verifies MCP server stdio contract.
 5. Verifies zero em dashes across code, docs, and configurations.
 6. Executes full RSpec test suite.
+
+### 11. `mp-panoramic`
+
+Reads durable Panoramic journey and checkpoint evidence. These inspection commands do not enqueue work or start workers.
+
+- `mp panoramic runs [limit]`: Lists recent workflow executions with journey, run, correlation, flow version, and cohort identity.
+- `mp panoramic journey <journey-uuid>`: Reconstructs one work-item history across executions and ordered checkpoints, including route decisions and observed latency.
+- `mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>`: Diffs aligned checkpoints and downstream stage evidence for two runs.
+- `mp panoramic calibrate <workflow-id> [--flow <flow-id>] [--class operational|control] [--since <ISO8601>]`: Reports sample counts, route outcomes, and latency distributions. Operational is the default cohort; inspect control samples separately.
+- `mp panoramic evaluate-slos`: Persists the current policy-window evaluation. This command writes evaluation records. The default policy is calibration-only and has no numeric targets or Alert rules.
+
+Journey, run, and correlation IDs answer different questions: a journey follows the work item, a run identifies one execution, and a correlation ID follows asynchronous messages. Flow IDs are immutable contract versions. Do not use these high-cardinality identifiers as metric or Alert labels.

@@ -7,11 +7,23 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 Usage: mp panoramic <command> [options]
 
 Commands:
-  runs [limit]                 List recent Panoramic executions
-  journey <journey-uuid>       Show execution history and measurements
-  compare <baseline> <candidate> Compare two compatible workflow runs
-  calibrate <workflow-id>       Report operational or control distributions
-  evaluate-slos                 Persist configured policy-window evaluations
+  runs [limit]                    List recent Panoramic executions
+  journey <journey-uuid>          Show execution history and measurements
+  compare <baseline> <candidate>  Compare two compatible workflow runs
+  calibrate <workflow-id>         Report operational or control distributions
+  evaluate-slos                   Persist configured policy-window evaluations
+
+Calibration options:
+  --flow <flow-id>                Restrict to an immutable flow contract version
+  --class operational|control     Select a cohort (default: operational)
+  --since <ISO8601>               Restrict the observation window
+
+Examples:
+  mp panoramic runs 20
+  mp panoramic journey <journey-uuid>
+  mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>
+  mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
+  mp panoramic evaluate-slos
 
 Read commands do not start workers. SLO evaluation writes results; the default
 policy file is calibration-only and sends no Alerts.

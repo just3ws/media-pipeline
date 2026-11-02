@@ -2,7 +2,7 @@
 title: Media Pipeline Operations & Runbooks
 slug: operations
 version: 1.0.0
-last_updated: "2026-11-01T17:54:00-06:00"
+last_updated: "2026-11-02T15:15:00Z"
 services:
   launchd_label: com.just3ws.media-pipeline
   nginx_vhost: /opt/homebrew/etc/nginx/servers/media-pipeline.conf
@@ -189,3 +189,28 @@ mp backup --list
 
 Backups are stored at `storage/backups/<environment>_<timestamp>.sqlite3.gz`.
 The system retains the 10 most recent backups and automatically prunes older files.
+## Panoramic View operations
+
+Panoramic View is permanent process instrumentation. Ordinary eligible runs
+emit the same versioned evidence envelope as synthetic control runs. Keep the
+cohorts separate when reviewing operating ranges.
+
+Read run and journey evidence without starting processing work:
+
+```bash
+mp panoramic runs 20
+mp panoramic journey <journey-uuid>
+mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>
+mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
+```
+
+Calibration reports sample counts alongside checkpoint and path distributions.
+Wait for representative operating samples before setting numeric SLO targets.
+`mp panoramic evaluate-slos` persists policy-window results; review the policy
+file before enabling Alert rules. External Alert delivery is not configured.
+
+The Context Engine aggregate endpoint is versioned at
+`GET /api/v1/panoramic/observations`; it returns bounded aggregate checkpoint
+statistics, not source content. After deploying route changes, reload the app
+through its authorized lifecycle and confirm the endpoint is reachable before
+relying on cross-system stage measurements.

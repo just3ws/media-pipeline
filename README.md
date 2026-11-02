@@ -2,7 +2,7 @@
 title: Media Publication Pipeline
 slug: media-pipeline
 version: 1.1.0
-last_updated: "2026-10-24T15:40:00-05:00"
+last_updated: "2026-11-02T15:15:00Z"
 commit_sha: c0242e98d085de45632cf1d507be1a8a7451b02c
 architecture_phase: production_ready
 framework: Rails 8.1.4
@@ -80,6 +80,7 @@ Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, 
 All command-line operations use the `mp` dispatcher or standalone `mp-*` utilities:
 
 - `mp status` (`mp-status`): Real-time queue metrics, worker status, and quota.
+- `mp panoramic` (`mp-panoramic`): Inspect durable journey evidence, compare executions, calibrate operational/control cohorts, and evaluate versioned SLO policies. Read commands do not start workers.
 - `mp scan` (`mp-scan`): Trigger immediate scan of Maildir ingress queues.
 - `mp sync` (`mp-sync`): Synchronize target series from canonical definitions.
 - `mp backup` (`mp-backup`): Create or list timestamped, gzip SQLite snapshots.
@@ -136,6 +137,9 @@ bundle exec overcommit --sign
 
 ## Documentation
 
+- [Panoramic View observability plan and operating model](docs/plans/panoramic-observability.md)
+- [Panoramic View public synthetic tracer](docs/panoramic-view-tracer.md)
+- [Panoramic CLI](docs/cli.md#11-mp-panoramic)
 - [Architecture and Design](docs/architecture.md)
 - [Entity-Relationship Diagram](docs/erd.md)
 - [CLI Reference](docs/cli.md)

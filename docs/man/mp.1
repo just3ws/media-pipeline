@@ -1,4 +1,4 @@
-.Dd October 26, 2026
+.Dd November 2, 2026
 .Dt MP 1
 .Os
 .Sh NAME
@@ -68,17 +68,29 @@ source folders against pipeline status (unseen, queued, processed, collision),
 exports clean TSV, CSV, or JSON manifests, and queues failed or blocked sources
 through on-demand hydration before retrying processing.
 .It Cm reconcile
-Compares local video identifiers and titles, and optionally reads YouTube metadata
-and configured playlists. Reconciliation reports are read-only.
+Compares local video identifiers and titles, and optionally reads YouTube
+metadata and configured playlists.
+Reconciliation reports are read-only.
 .It Cm recover
 Inspects local source availability, File Provider hydration, recorded size, and
-optionally media container integrity. Source inspection is read-only. Online-only
-Drive files are hydrated automatically when a retry is queued.
+optionally media container integrity.
+Source inspection is read-only.
+Online-only Drive files are hydrated automatically when a retry is queued.
 .It Cm titles
-Reviews transcript-grounded YouTube title candidates using the local language model.
-The titles reconcile command compares local and remote titles read-only by default.
-With --apply, it repairs confirmed title drift after preflighting YouTube quota.
-Human-review holds and in-flight assets are skipped; remote metadata other than title is preserved.
+Reviews transcript-grounded YouTube title candidates using the local language
+model.
+The titles reconcile command compares local and remote titles read-only by
+default.
+With --apply, it repairs confirmed title drift after preflighting YouTube
+quota.
+Human-review holds and in-flight assets are skipped.
+Remote metadata other than title is preserved.
+.It Cm panoramic
+Inspects durable journey and checkpoint measurements, compares executions,
+calibrates operational or control cohorts, and evaluates versioned SLO policies.
+Read commands do not enqueue work or start workers.
+The evaluate-slos command persists evaluation records.
+Its default policy is calibration-only, with no numeric targets or Alerts.
 .It Cm scan
 Scans incoming Maildir ingress queues across local storage and cloud archives,
 enqueueing discovered media for processing.
@@ -110,6 +122,27 @@ Endpoint for OTLP telemetry exporter (default: http://127.0.0.1:4318).
 .It Ev RAILS_ENV
 Rails environment (default: development).
 .El
+.Sh PANORAMIC VIEW
+.Bl -tag -width "evaluate-slos"
+.It Cm runs Op Ar limit
+Lists recent executions with journey, run, correlation, workflow, flow version,
+and cohort identity.
+.It Cm journey Ar journey-uuid
+Reconstructs a work item's ordered route and checkpoint history across runs.
+.It Cm compare Ar baseline-run-uuid candidate-run-uuid
+Compares aligned checkpoints and downstream stage evidence for two executions.
+.It Cm calibrate Ar workflow-id Op Fl -flow Ar flow-id Op Fl -class Ar operational|control Op Fl -since Ar ISO8601
+Reports sample counts, outcome counts, route reasons, and latency distributions.
+The default cohort is operational; control samples are inspected separately.
+.It Cm evaluate-slos
+Persists current policy-window evaluations.
+The default policy has no objectives and cannot raise Alerts.
+.El
+.Pp
+Journey identity follows one work item, run identity distinguishes executions,
+and correlation identity follows asynchronous handoffs.
+Flow IDs identify immutable contract versions.
+Do not put these high-cardinality values in metric or Alert labels.
 .Sh FILES
 .Bl -tag -width "storage/backups/"
 .It Pa storage/backups/
@@ -138,7 +171,8 @@ Use a nonzero exit status if the web endpoint or pipeline needs attention:
 .Pp
 .Dl $ mp status --check
 .Pp
-Reconcile local videos and YouTube playlists (read-only; YouTube API quota applies):
+Reconcile local videos and YouTube playlists (read-only; YouTube API quota
+applies):
 .Pp
 .Dl $ mp reconcile videos --youtube
 .Pp
@@ -153,6 +187,22 @@ List all existing compressed database backups:
 Trigger an immediate ingress queue scan:
 .Pp
 .Dl $ mp scan
+.Pp
+Inspect recent Panoramic executions and calibrate the operational cohort:
+.Pp
+.Dl $ mp panoramic runs 20
+.Pp
+.Dl $ mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
+.Pp
+Compare two executions or reconstruct one journey:
+.Pp
+.Dl $ mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>
+.Pp
+.Dl $ mp panoramic journey <journey-uuid>
+.Pp
+Evaluate configured SLO windows (persists evaluation records):
+.Pp
+.Dl $ mp panoramic evaluate-slos
 .Pp
 Run Chrome DevTools remote verification:
 .Pp

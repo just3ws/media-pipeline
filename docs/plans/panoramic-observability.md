@@ -1,9 +1,10 @@
 ---
 title: Panoramic Workflow Comparison, SLI Collection, and SLOs
 slug: panoramic-observability
-status: calibration-ready
+status: implementation-complete-calibration-pending
 last_updated: "2026-11-02"
 classification: internal_platform_documentation
+backlog: Z-357
 ---
 
 # Panoramic Workflow Comparison, SLI Collection, and SLOs
@@ -66,6 +67,13 @@ next data-bearing step is to observe ordinary runs through the new envelope,
 then review representative samples before approving objective values or Alert
 conditions. External Alert delivery is still unconfigured; active Alert state
 currently appears in the Panoramic dashboard.
+
+The live Context Engine process returned HTTP 404 for the aggregate observations
+route during the 2026-11-02 verification pass, while the new route and its request
+contract tests passed in the checked-out code. Reload the app through its
+authorized lifecycle, then verify the authenticated endpoint before treating
+cross-system stage aggregates as live. Track activation and data-bearing
+calibration under Backlog task Z-357 in the zdots Backlog.
 
 ## Panoramic map
 
