@@ -71,11 +71,10 @@ body.operations-dashboard > header button:focus-visible,
 
 .queue-swimlanes {
   display: grid !important;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 18rem), 1fr)
-  ) !important;
-  overflow: visible !important;
+  grid-template-columns: repeat(9, minmax(250px, 1fr)) !important;
+  overflow-x: auto !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 }
 
 .queue-swimlanes > * {
@@ -141,10 +140,6 @@ dialog:focus-visible {
 
   body.operations-dashboard > header > div:last-child {
     margin-top: 0.75rem;
-  }
-
-  .queue-swimlanes {
-    grid-template-columns: 1fr !important;
   }
 
   .queue-swimlanes [id^="col-cards-"] {
