@@ -135,3 +135,24 @@ OpenTelemetry trace.
   as confirmed and the field's readback as an API evidence limitation.
 - The initial child-process failure did not retain a safe exit code. Future
   failures now record only the child exit status, never child stderr.
+
+## Separate control execution: November 2, 2026
+
+A later synthetic execution is a separate run from the completed tracer round
+above. Its durable Panoramic record is:
+
+- Run: `64e3927d-70c0-4737-9afd-413806ffc87c`
+- Journey: `af67e72e-7920-40d0-bc32-6db4ed4b34a3`
+- Correlation: `4e5c2dda-546c-4bc0-aa91-e0015ae866b9`
+- Intent: `public_synthetic_panoramic_tracer`
+- Run state: `failed`
+- `enrichment.title_review_gate` recorded `review_required` with reason
+  `title_review_required`.
+- `transcription.canonical_enqueue` recorded an error. This run does not prove
+  a later manual approval or successful canonical-stage completion.
+- A `publication.complete` exit marker is present, but it does not erase the
+  canonical-enqueue error or change the failed run status.
+
+This record is useful because the title hold and enqueue failure remain
+visible in one synthetic journey. Do not merge it with the earlier completed
+round when comparing outcomes or counting successful runs.
