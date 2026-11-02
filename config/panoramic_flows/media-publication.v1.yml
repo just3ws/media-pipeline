@@ -1,4 +1,6 @@
 flow_id: media-publication.v1
+workflow_id: media-publication
+contract_version: 1
 name: Media intake to publication and canonical transcription
 stages:
   - id: intake

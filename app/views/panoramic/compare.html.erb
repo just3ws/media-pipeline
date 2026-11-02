@@ -1,0 +1,30 @@
+<main style="max-width: 1400px; margin: 2rem auto; padding: 0 1.5rem; color: #0f172a;">
+  <p><%= link_to "← Panoramic View", panoramic_path %></p>
+  <h1>Compare Panoramic runs</h1>
+  <p>Choose two executions of the same workflow. Cross-version comparisons align stable checkpoint IDs and show missing or new evidence.</p>
+  <%= form_with url: panoramic_compare_path, method: :get do |form| %>
+    <label>Baseline run <%= form.select :baseline_run_id, @runs.map { |event| pv = event.details.to_h["pv"].to_h; ["#{pv['run_class'] || 'legacy'} · #{pv['flow_id']} · #{pv['run_id']} · #{event.created_at.utc.iso8601}", pv["run_id"]] }, { include_blank: true, selected: params[:baseline_run_id] }, required: true %></label>
+    <label>Candidate run <%= form.select :candidate_run_id, @runs.map { |event| pv = event.details.to_h["pv"].to_h; ["#{pv['run_class'] || 'legacy'} · #{pv['flow_id']} · #{pv['run_id']} · #{event.created_at.utc.iso8601}", pv["run_id"]] }, { include_blank: true, selected: params[:candidate_run_id] }, required: true %></label>
+    <%= form.submit "Compare" %>
+  <% end %>
+
+  <% if @comparison_error.present? %><p role="alert"><%= @comparison_error %></p><% end %>
+  <% if @comparison %>
+    <h2><%= @comparison[:workflow_id] %> <%= "· cross-version" if @comparison[:cross_version] %></h2>
+    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+      <thead><tr><th>Checkpoint</th><th>Baseline outcome / execution / queue / handoff ms</th><th>Candidate outcome / execution / queue / handoff ms</th><th>Δ execution / queue / handoff ms</th><th>Evidence</th></tr></thead>
+      <tbody>
+      <% @comparison[:checkpoints].each do |point| %>
+        <tr style="border-top: 1px solid #cbd5e1;">
+          <th><%= point[:checkpoint_id] %></th>
+          <td><%= point.dig(:baseline, :outcome) || "n/a" %> / <%= point.dig(:baseline, :duration_ms) || "n/a" %> / <%= point.dig(:baseline, :queue_wait_ms) || "n/a" %> / <%= point.dig(:baseline, :handoff_latency_ms) || "n/a" %></td>
+          <td><%= point.dig(:candidate, :outcome) || "n/a" %> / <%= point.dig(:candidate, :duration_ms) || "n/a" %> / <%= point.dig(:candidate, :queue_wait_ms) || "n/a" %> / <%= point.dig(:candidate, :handoff_latency_ms) || "n/a" %></td>
+          <td><%= [point[:duration_delta_ms], point[:queue_wait_delta_ms], point[:handoff_latency_delta_ms]].map { |value| value || "n/a" }.join(" / ") %></td>
+          <td><%= point[:state].humanize %></td>
+        </tr>
+      <% end %>
+      </tbody>
+    </table>
+    <p>Baseline <%= link_to @comparison.dig(:baseline, :run_id), panoramic_run_path(run_id: @comparison.dig(:baseline, :run_id)) %> · Candidate <%= link_to @comparison.dig(:candidate, :run_id), panoramic_run_path(run_id: @comparison.dig(:candidate, :run_id)) %></p>
+  <% end %>
+</main>

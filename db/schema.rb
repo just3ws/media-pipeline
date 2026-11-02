@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_01_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_02_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -132,10 +132,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_01_000000) do
     t.vector "embedding", limit: 768
     t.boolean "evergreen", default: false, null: false
     t.text "youtube_upload_session_url"
+    t.uuid "panoramic_journey_id", null: false
     t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["evergreen"], name: "index_media_assets_on_evergreen"
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
+    t.index ["panoramic_journey_id"], name: "index_media_assets_on_panoramic_journey_id", unique: true
     t.index ["sync_state"], name: "index_media_assets_on_sync_state"
   end
 
@@ -158,11 +160,92 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_01_000000) do
     t.text "publication_context"
     t.integer "media_assets_count", default: 0, null: false
     t.text "transcription_prompt"
+    t.boolean "test_only", default: false, null: false
+    t.string "panoramic_flow_id", default: "media-publication.v1", null: false
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
+  end
+
+  create_table "panoramic_observations", force: :cascade do |t|
+    t.uuid "panoramic_run_id", null: false
+    t.bigint "media_asset_event_id", null: false
+    t.uuid "journey_id", null: false
+    t.uuid "correlation_id", null: false
+    t.string "checkpoint_id", null: false
+    t.string "stage", null: false
+    t.string "component", null: false
+    t.string "route_id"
+    t.string "decision"
+    t.string "reason_code"
+    t.string "disposition"
+    t.integer "eligible_count"
+    t.integer "continued_count"
+    t.integer "offramp_count"
+    t.string "outcome", null: false
+    t.integer "attempt", default: 1, null: false
+    t.decimal "duration_ms", precision: 14, scale: 2
+    t.decimal "queue_wait_ms", precision: 14, scale: 2
+    t.decimal "time_since_previous_ms", precision: 14, scale: 2
+    t.decimal "handoff_latency_ms", precision: 14, scale: 2
+    t.datetime "observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["checkpoint_id", "observed_at"], name: "index_panoramic_observations_on_checkpoint_and_time"
+    t.index ["journey_id", "observed_at"], name: "index_panoramic_observations_on_journey_and_time"
+    t.index ["media_asset_event_id"], name: "index_panoramic_observations_on_media_asset_event_id", unique: true
+    t.index ["panoramic_run_id"], name: "index_panoramic_observations_on_panoramic_run_id"
+  end
+
+  create_table "panoramic_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "media_asset_id", null: false
+    t.uuid "journey_id", null: false
+    t.uuid "correlation_id", null: false
+    t.string "workflow_id", null: false
+    t.string "flow_id", null: false
+    t.integer "contract_version", null: false
+    t.string "run_class", default: "operational", null: false
+    t.string "intent_id", null: false
+    t.string "actor_kind", null: false
+    t.string "trigger", null: false
+    t.string "fixture_key"
+    t.string "code_revision"
+    t.uuid "baseline_run_id"
+    t.string "status", default: "running", null: false
+    t.datetime "started_at", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.decimal "path_duration_ms", precision: 14, scale: 2
+    t.index ["journey_id", "started_at"], name: "index_panoramic_runs_on_journey_and_start"
+    t.index ["media_asset_id"], name: "index_panoramic_runs_on_media_asset_id"
+    t.index ["run_class", "started_at"], name: "index_panoramic_runs_on_class_and_start"
+    t.index ["workflow_id", "flow_id", "started_at"], name: "index_panoramic_runs_on_workflow_and_start"
+  end
+
+  create_table "panoramic_slo_evaluations", force: :cascade do |t|
+    t.string "policy_id", null: false
+    t.integer "policy_version", null: false
+    t.string "workflow_id", null: false
+    t.string "flow_id", null: false
+    t.string "checkpoint_id"
+    t.datetime "window_started_at", null: false
+    t.datetime "window_ended_at", null: false
+    t.string "state", null: false
+    t.integer "sample_count", default: 0, null: false
+    t.decimal "observed_value", precision: 14, scale: 4
+    t.decimal "target_value", precision: 14, scale: 4
+    t.json "details", default: {}, null: false
+    t.datetime "alerted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["policy_id", "policy_version", "window_started_at", "window_ended_at"], name: "index_panoramic_slo_evaluations_on_policy_window", unique: true
   end
 
   add_foreign_key "media_asset_chunks", "media_assets"
   add_foreign_key "media_asset_events", "media_assets"
   add_foreign_key "media_asset_versions", "media_assets"
   add_foreign_key "media_assets", "media_targets"
+  add_foreign_key "panoramic_observations", "media_asset_events"
+  add_foreign_key "panoramic_observations", "panoramic_runs"
+  add_foreign_key "panoramic_runs", "media_assets"
+  add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
 end

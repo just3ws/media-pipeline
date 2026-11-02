@@ -39,7 +39,35 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include(panoramic_run_path(run_id: run_id))
   end
 
-  it "shows component checkpoints in fixed horizontally scrollable lanes" do
+  it "compares two executions within the same journey" do
+    baseline = run_id
+    candidate = PanoramicTrailService.start!(
+      asset: asset,
+      actor_kind: "filesystem_intake",
+      intent_id: "process_media_for_publication",
+      trigger: "repeat_execution"
+    )
+    [baseline, candidate].each_with_index do |id, index|
+      PanoramicTrailService.checkpoint!(
+        asset: asset, run_id: id, point_id: "transcription.local.ztranscribe",
+        stage: "local_transcription", component: "ztranscribe", outcome: "exit",
+        duration_ms: 120.0 + index * 10
+      )
+    end
+    allow(CanonicalTranscriptionStatusService).to receive(:fetch).and_return({
+      "state" => "available",
+      "stages" => [{ "id" => "stage-evidence-1", "stage" => "cleaned", "status" => "done",
+        "duration_ms" => 275, "panoramic_run_id" => baseline }]
+    })
+
+    get panoramic_compare_path, params: { baseline_run_id: baseline, candidate_run_id: candidate }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Compare Panoramic runs", "transcription.local.ztranscribe", "canonical_transcription.cleaned", baseline, candidate)
+    expect(PanoramicRun.find(baseline).journey_id).to eq(PanoramicRun.find(candidate).journey_id)
+  end
+
+  it "maps checkpoints left to right and emitting components top to bottom" do
     PanoramicTrailService.checkpoint!(
       asset: asset,
       run_id: run_id,
@@ -53,8 +81,9 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_run_path(run_id: run_id)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Observed system trail", "Transcription local ztranscribe", "No checkpoint observed")
-    expect(response.body).to include("flex-wrap: nowrap", "overflow-x: auto", "Canonical transcription")
+    expect(response.body).to include("Observed system trail", "Transcription local ztranscribe", "No evidence")
+    expect(response.body).to include("Emitting component", "horizontally through checkpoints", "Canonical ztranscribe process")
+    expect(response.body).to include("panoramic-matrix", "panoramic-event-")
     expect(response.body).to include("Open canonical ztranscribe entry", "Canonical ztranscribe process", "No canonical source currently matches")
     expect(response.body).not_to include("private transcript")
   end
@@ -104,5 +133,32 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("Canonical ztranscribe process", "Running", "Raw")
     expect(response.body).to include("Latest source-ID match")
     expect(response.body).not_to include("artifact_path", "private transcript")
+  end
+
+  it "keeps an earlier failed checkpoint visible in the run status after recovery" do
+    asset.update!(status: :processed)
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "transcription.canonical_enqueue",
+      stage: "canonical_transcription",
+      component: "ztranscribe",
+      outcome: "error",
+      details: { "component_status" => "failed" }
+    )
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "transcription.canonical_enqueue",
+      stage: "canonical_transcription",
+      component: "zdots-ingest-media",
+      outcome: "exit",
+      details: { "component_status" => "operator_retry_submitted" }
+    )
+
+    get panoramic_run_path(run_id: run_id)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Published after operator recovery", "failed", "operator_retry_submitted")
   end
 end

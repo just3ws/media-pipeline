@@ -20,6 +20,15 @@ class CanonicalTranscriptionEnqueueService
       query: URI.encode_www_form("v" => asset.video_id)
     ).to_s
     command = ["nice", "-n", "15", binary, video_url]
+    run = if asset.respond_to?(:media_asset_events)
+      PanoramicRun.find_by(id: PanoramicTrailService.latest_run_id(asset))
+    end
+    if run
+      command.concat(["--journey-id", run.journey_id, "--run-id", run.id.to_s,
+        "--correlation-id", run.correlation_id, "--workflow-id", run.workflow_id,
+        "--flow-id", run.flow_id, "--run-class", run.run_class,
+        "--panoramic-started-at", run.started_at.iso8601(3)])
+    end
     command.concat(["--primer-text", primer]) if primer.present?
     command.concat(["--tags", Array(target.tags).join(",")]) if Array(target.tags).any?
 
@@ -28,7 +37,10 @@ class CanonicalTranscriptionEnqueueService
     # so it may fail before its own pinned-Ruby launcher can take over.
     child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
     output, _error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
-    return :failed unless status.success?
+    unless status.success?
+      exit_status = status.exitstatus
+      return exit_status ? "failed_exit_#{exit_status}".to_sym : :failed_abnormally
+    end
     return :already_registered if output.include?("[skip]") || output.include?("already queued")
 
     :submitted

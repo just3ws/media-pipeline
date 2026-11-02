@@ -91,8 +91,8 @@ class SiteSyncService
       payload = {
         "speaker_map" => {
           "M1" => {
-            "name" => "Mike Hall",
-            "role" => "Host, #{target.series_name}"
+            "name" => target.test_only? ? "Synthetic voiceover" : "Mike Hall",
+            "role" => target.test_only? ? "Synthetic narration for Panoramic View process verification" : "Host, #{target.series_name}"
           }
         },
         "turns" => turns
@@ -135,8 +135,8 @@ class SiteSyncService
           "id" => slug,
           "source_filename" => asset.filename,
           "title" => clean_title,
-          "speaker" => "Mike Hall",
-          "role" => "Host, UGtastic",
+          "speaker" => target.test_only? ? "Synthetic voiceover" : "Mike Hall",
+          "role" => target.test_only? ? "Synthetic narration for Panoramic View process verification" : "Host, UGtastic",
           "transcript_id" => slug,
           "description" => clean_desc,
           "platforms" => [

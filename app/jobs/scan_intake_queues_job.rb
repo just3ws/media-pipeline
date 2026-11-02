@@ -63,9 +63,9 @@ class ScanIntakeQueuesJob < ApplicationJob
         asset.record_event!("detected", from_status: nil, to_status: "hydrating", details: { "path" => asset.file_path, "bytes" => asset.file_size_bytes })
         run_id = PanoramicTrailService.start!(
           asset: asset,
-          actor_kind: "filesystem_intake",
-          intent_id: "process_media_for_publication",
-          trigger: "pending_directory_detected"
+          actor_kind: target.test_only? ? "operator" : "filesystem_intake",
+          intent_id: target.test_only? ? PanoramicTrailService::TEST_TRACER_INTENT_ID : "process_media_for_publication",
+          trigger: target.test_only? ? "synthetic_tracer_fixture_detected" : "pending_directory_detected"
         )
 
         # Materialize and validate one source before handing it to enrichment.

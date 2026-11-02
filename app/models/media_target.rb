@@ -16,12 +16,14 @@
 #  series_name          :string
 #  slug                 :string
 #  tags                 :json
+#  test_only            :boolean          default(FALSE), not null
 #  transcription_prompt :text
 #  created_at           :datetime         not null
 #  updated_at           :datetime         not null
 #  category_id          :string
 #  playlist_id          :string
 #  vault_playlist_id    :string
+#  panoramic_flow_id    :string           default("media-publication.v1"), not null
 #
 # Indexes
 #
@@ -33,4 +35,8 @@ class MediaTarget < ApplicationRecord
   validates :slug, presence: true, uniqueness: true
   validates :playlist_id, presence: true
   validates :series_name, presence: true
+
+  def test_only?
+    self[:test_only]
+  end
 end

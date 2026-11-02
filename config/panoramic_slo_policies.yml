@@ -1,0 +1,10 @@
+version: 1
+mode: calibration
+minimum_samples: 30
+# Change mode to active only after review, then add versioned entries. Supported metrics are
+# checkpoint_duration_ms, path_duration_ms, handoff_latency_ms, queue_wait_ms,
+# checkpoint_success_rate, and path_completion_rate. Omit target to remain in
+# calibration state. Optional alert: enabled, severity, sustain_windows, and
+# action: dashboard_badge. Alerts only appear after the objective has adequate
+# samples and a sustained breach; external delivery is not configured.
+policies: []

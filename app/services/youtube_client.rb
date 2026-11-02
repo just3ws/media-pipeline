@@ -203,6 +203,46 @@ class YoutubeClient
     items
   end
 
+  def get_playlists
+    fetch_access_token! if @access_token.nil?
+
+    items = []
+    page_token = nil
+    loop do
+      params = { part: "snippet,status", mine: true, maxResults: 50 }
+      params[:pageToken] = page_token if page_token
+      query = URI.encode_www_form(params)
+      uri = URI("#{API_BASE}/playlists?#{query}")
+      response = make_request(uri, operation: "get_playlists", quota_cost: 1, request_summary: { mine: true, page_token: page_token })
+      raise "YouTube API Error listing playlists (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+      data = JSON.parse(response.body)
+      YoutubeQuotaService.record_spend!(1, operation: "get_playlists")
+      items.concat(data["items"] || [])
+      page_token = data["nextPageToken"]
+      break unless page_token
+    end
+    items
+  end
+
+  def create_public_playlist(title:, description:)
+    fetch_access_token! if @access_token.nil?
+    cost = PipelineConfigService.quota_costs["playlist_insert"] || 50
+    uri = URI("#{API_BASE}/playlists?part=snippet,status")
+    response = make_request(
+      uri,
+      method: :post,
+      body: { snippet: { title: title, description: description }, status: { privacyStatus: "public" } },
+      operation: "create_playlist",
+      quota_cost: cost,
+      request_summary: { title: title, privacy_status: "public" }
+    )
+    raise "YouTube API Error creating playlist (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+    YoutubeQuotaService.record_spend!(cost, operation: "create_playlist")
+    JSON.parse(response.body)
+  end
+
   def playlist_contains_video?(playlist_id, video_id)
     fetch_access_token! if @access_token.nil?
 

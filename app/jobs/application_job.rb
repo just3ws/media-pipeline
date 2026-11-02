@@ -6,7 +6,7 @@ class ApplicationJob < ActiveJob::Base
     status = "completed"
     error = nil
     begin
-      block.call
+      PanoramicTrailService.with_job_context(job, &block)
     rescue StandardError => e
       status = "failed"
       error = "#{e.class}: #{e.message.to_s.gsub(/\s+/, ' ').slice(0, 120)}"

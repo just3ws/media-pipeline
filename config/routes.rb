@@ -25,6 +25,7 @@ Rails.application.routes.draw do
   # Media Assets & Central Publication Surface
   get "panoramic" => "panoramic#index", as: :panoramic
   get "panoramic/flow.bpmn" => "panoramic#flow_bpmn", as: :panoramic_flow_bpmn
+  get "panoramic/compare" => "panoramic#compare", as: :panoramic_compare
   get "panoramic/:run_id" => "panoramic#show", as: :panoramic_run
 
   resources :media_assets, only: [:index, :show, :edit, :update] do

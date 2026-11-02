@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  cat <<'EOF'
+Usage: mp panoramic <command> [options]
+
+Commands:
+  runs [limit]                 List recent Panoramic executions
+  journey <journey-uuid>       Show execution history and measurements
+  compare <baseline> <candidate> Compare two compatible workflow runs
+  calibrate <workflow-id>       Report operational or control distributions
+  evaluate-slos                 Persist configured policy-window evaluations
+
+Read commands do not start workers. SLO evaluation writes results; the default
+policy file is calibration-only and sends no Alerts.
+EOF
+  exit 0
+fi
+exec bundle exec rails runner "$ROOT/script/panoramic_cli.rb" -- "$@"

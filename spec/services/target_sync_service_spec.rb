@@ -14,6 +14,7 @@ RSpec.describe TargetSyncService do
               archetype: "solo_reading"
               category_id: "28"
               default_privacy: "unlisted"
+              test_only: true
               tags: ["test", "engineering"]
               publication_context: "The host is Mike; attribute claims only when clear."
               transcribe_prompt: "Mike Hall, Test Series"
@@ -43,6 +44,7 @@ RSpec.describe TargetSyncService do
       expect(target.tags).to eq(["test", "engineering"])
       expect(target.publication_context).to eq("The host is Mike; attribute claims only when clear.")
       expect(target.transcription_prompt).to eq("Mike Hall, Test Series")
+      expect(target).to be_test_only
     end
 
     it "updates attributes of existing target on subsequent syncs" do

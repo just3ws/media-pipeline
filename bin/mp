@@ -21,6 +21,7 @@ Commands:
   reconcile    Compare records or resolve an ambiguous upload outcome
   recover      Inspect cloud-backed source hydration and media integrity (read-only)
   titles       Curate, review, and reconcile YouTube titles from transcripts
+  panoramic    Inspect journeys, compare runs, calibrate SLIs, and evaluate versioned SLO policies
   scan         Trigger an immediate scan of Maildir ingress queues
   sync-drive   Sync candidate videos from Google Drive cloud to local NVMe ingress
   corrupt      List zero-byte or unreadable intake files moved to corrupt/

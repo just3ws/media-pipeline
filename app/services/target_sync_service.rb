@@ -33,6 +33,8 @@ class TargetSyncService
           tags: cfg[:tags] || [],
           description_template: cfg[:description_template],
           publication_context: cfg[:publication_context] || cfg[:purpose],
+          test_only: cfg[:test_only] || false,
+          panoramic_flow_id: cfg[:panoramic_flow_id] || PanoramicFlowRegistry::DEFAULT_FLOW_ID,
           transcription_prompt: cfg[:transcribe_prompt],
           intro_structure: cfg[:intro_structure],
           outro_structure: cfg[:outro_structure]

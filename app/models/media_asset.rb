@@ -28,6 +28,7 @@
 #  video_id            :string
 #  youtube_playlist_id :string
 #  youtube_upload_session_url :text
+#  panoramic_journey_id :uuid             not null
 #
 # Indexes
 #
@@ -49,6 +50,8 @@ class MediaAsset < ApplicationRecord
   validates :filename, presence: true
   validates :title, length: { maximum: 100 }, allow_blank: true
   validates :description, length: { maximum: 5000 }, allow_blank: true
+
+  before_validation :assign_panoramic_journey_id, on: :create
 
   after_update :record_version_snapshot, if: :saved_change_to_content?
 
@@ -388,6 +391,10 @@ class MediaAsset < ApplicationRecord
   end
 
   private
+
+  def assign_panoramic_journey_id
+    self.panoramic_journey_id ||= SecureRandom.uuid
+  end
 
   def saved_change_to_content?
     saved_change_to_title? ||

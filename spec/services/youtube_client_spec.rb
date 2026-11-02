@@ -105,6 +105,31 @@ RSpec.describe YoutubeClient do
       expect(client.playlist_contains_video?("playlist-123", "video-123")).to be(true)
     end
 
+    it "creates a public playlist and records its quota cost" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      response = instance_double(Net::HTTPSuccess, is_a?: true, code: "200", body: { id: "PLnew" }.to_json)
+      expect(client).to receive(:make_request).with(
+        satisfy { |uri| URI.decode_www_form(uri.query).to_h["part"] == "snippet,status" },
+        method: :post,
+        body: { snippet: { title: "Tracer", description: "Synthetic" }, status: { privacyStatus: "public" } },
+        operation: "create_playlist",
+        quota_cost: 50,
+        request_summary: { title: "Tracer", privacy_status: "public" }
+      ).and_return(response)
+      expect(YoutubeQuotaService).to receive(:record_spend!).with(50, operation: "create_playlist")
+
+      expect(client.create_public_playlist(title: "Tracer", description: "Synthetic")["id"]).to eq("PLnew")
+    end
+
+    it "lists authenticated channel playlists and records read quota" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      response = instance_double(Net::HTTPSuccess, is_a?: true, code: "200", body: { items: [{ id: "PLexisting" }] }.to_json)
+      allow(client).to receive(:make_request).and_return(response)
+      expect(YoutubeQuotaService).to receive(:record_spend!).with(1, operation: "get_playlists")
+
+      expect(client.get_playlists.map { |item| item["id"] }).to eq(["PLexisting"])
+    end
+
     it "logs outbound HTTP requests in make_request" do
       client.instance_variable_set(:@access_token, "cached-token")
 

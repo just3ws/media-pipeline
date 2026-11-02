@@ -4,11 +4,29 @@ class PanoramicController < ApplicationController
   RUN_ID_FORMAT = /\A[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i
 
   def index
-    @runs = MediaAssetEvent
-      .where(event_type: "panoramic_trail_started")
-      .includes(media_asset: :media_target)
-      .order(created_at: :desc, id: :desc)
-      .limit(100)
+    @runs = PanoramicRunQueryService.recent(limit: 100)
+    definition = PanoramicFlowRegistry.default
+    @calibration = PanoramicCalibrationService.report(
+      workflow_id: definition.workflow_id,
+      flow_id: definition.flow_id,
+      run_class: "operational",
+      include_downstream: true
+    )
+    @slo_evaluations = PanoramicSloEvaluation.order(window_ended_at: :desc).limit(20)
+  end
+
+  def compare
+    @runs = PanoramicRunQueryService.recent(limit: 100)
+    return unless params[:baseline_run_id].present? && params[:candidate_run_id].present?
+
+    @comparison = PanoramicComparisonService.compare(
+      baseline_run_id: params[:baseline_run_id],
+      candidate_run_id: params[:candidate_run_id]
+    )
+  rescue PanoramicComparisonService::IncompatibleRuns => error
+    @comparison_error = error.message
+  rescue ActiveRecord::RecordNotFound, ArgumentError
+    @comparison_error = "Select two valid Panoramic runs to compare."
   end
 
   def flow_bpmn
@@ -38,9 +56,17 @@ class PanoramicController < ApplicationController
       pv.present? ? pv.merge("event_id" => event.id, "created_at" => event.created_at, "duration_ms" => event.duration_ms) : nil
     end
     derive_checkpoint_durations!(@points)
-    @conformance = checkpoint_conformance(@points)
-    @lanes = PanoramicTrailService::STAGES.map do |stage, label|
-      [stage, label, @points.select { |point| point["stage"] == stage }]
+    @flow_definition = PanoramicFlowRegistry.fetch(started_flow_id)
+    @conformance = checkpoint_conformance(@points, @flow_definition)
+    @flow_columns = @flow_definition.expected_checkpoints
+    @flow_columns.unshift("intake.detected") if @points.any? { |point| point["point_id"] == "intake.detected" }
+    observed_columns = @points.map { |point| point["point_id"] }.compact.uniq
+    @unmapped_checkpoint_ids = observed_columns - @flow_columns
+    @flow_columns.concat(@unmapped_checkpoint_ids)
+    @component_lanes = @points.group_by { |point| point["component"].presence || "unknown" }
+      .sort_by { |component, _points| component }
+    @points_by_component_and_checkpoint = @component_lanes.to_h do |component, points|
+      [component, points.group_by { |point| point["point_id"] }]
     end
     @canonical_point = @points.reverse.find { |point| point["stage"] == "canonical_transcription" }
     @canonical_status = CanonicalTranscriptionStatusService.fetch(@asset.video_id)
@@ -49,7 +75,11 @@ class PanoramicController < ApplicationController
 
   private
 
-  def checkpoint_conformance(points)
+  def started_flow_id
+    @start_event.details.to_h.dig("pv", "flow_id").presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+  end
+
+  def checkpoint_conformance(points, definition)
     evidence = points.group_by { |point| point["point_id"] }
     not_reached = []
     outcomes = ->(point_id) { Array(evidence[point_id]).map { |point| point["outcome"] } }
@@ -64,7 +94,7 @@ class PanoramicController < ApplicationController
       not_reached.concat(%w[publication.complete transcription.canonical_enqueue])
     end
 
-    PanoramicTrailService::FLOW_DEFINITION.expected_checkpoints.map do |point_id|
+    definition.expected_checkpoints.map do |point_id|
       status = "observed" if evidence.key?(point_id)
       status ||= "not_reached" if not_reached.include?(point_id)
       status ||= "missing"
@@ -73,6 +103,7 @@ class PanoramicController < ApplicationController
   end
 
   def run_status
+    return "Published after operator recovery" if @asset.processed? && @points.any? { |point| point["outcome"] == "error" }
     return "Attention required" if @canonical_point && @canonical_point["outcome"] == "error"
     return "Failed" if @asset.failed?
     return "Held for review" if @asset.blocked?

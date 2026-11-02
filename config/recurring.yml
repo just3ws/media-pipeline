@@ -17,6 +17,9 @@ development:
   maintenance_vacuum:
     class: MaintenanceVacuumJob
     schedule: every sunday at 3am
+  panoramic_slo_evaluation:
+    class: PanoramicSloEvaluationJob
+    schedule: every 5 minutes
 
 production:
   clear_solid_queue_finished_jobs:
@@ -37,3 +40,6 @@ production:
   maintenance_vacuum:
     class: MaintenanceVacuumJob
     schedule: every sunday at 3am
+  panoramic_slo_evaluation:
+    class: PanoramicSloEvaluationJob
+    schedule: every 5 minutes

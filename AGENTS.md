@@ -293,6 +293,9 @@ bin/mp service logs
   3. `ramblin-amblin` (Ramblin' & Amblin')
   4. `phalanx-duel` (Phalanx Duel)
   5. `marginalia` (UGtastic Marginalia)
+  - `panoramic-view-tracer` is an isolated public synthetic test target, not a
+    production series. It must remain `test_only: true`, public, and bound to
+    its dedicated tracer playlist. Only generated fixtures may enter its queues.
 - **Lifecycle Queues**:
   `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
 - **Zero Permanent Local Disk Footprint**: Raw video resides in Google Drive and local NVMe staging during active processing. Master videos are archived into `processed/YYYY-MM/` in the cloud and evicted from local NVMe upon publication verification.
@@ -349,3 +352,14 @@ Before every commit, run:
 3. `bin/mp service doctor`: All 10 preflight categories passing.
 
 @RTK.md
+
+## Panoramic View instrumentation
+
+Read `.agents/skills/panoramic-view/SKILL.md` before inspecting or changing
+Panoramic evidence. Panoramic View is permanent instrumentation for normal
+runs; the synthetic tracer is its control test. Preserve separate operational
+and control cohorts. Compare by workflow and stable checkpoint ID, and retain
+version, journey, run, and correlation identities. Calibrate representative
+operational samples before proposing numeric SLO targets. `mp panoramic runs`,
+`journey`, `compare`, and `calibrate` are read-only. `evaluate-slos` writes
+window results; the default calibration policy has no targets or Alerts.

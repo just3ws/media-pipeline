@@ -55,4 +55,11 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
     allow(asset).to receive(:sidecar_data).and_return({ "dry_run" => true })
     expect(described_class.enqueue(asset)).to eq(:dry_run)
   end
+
+  it "reports the child exit status without exposing its output" do
+    failed_status = instance_double(Process::Status, success?: false, exitstatus: 23)
+    allow(Open3).to receive(:capture3).and_return(["", "private child output", failed_status])
+
+    expect(described_class.enqueue(asset)).to eq(:failed_exit_23)
+  end
 end

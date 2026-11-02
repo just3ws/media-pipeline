@@ -8,6 +8,7 @@
       <h1 style="margin: 0; color: #0f172a; font-size: 1.8rem;"><%= @asset.title.presence || "Media asset ##{@asset.id}" %></h1>
       <p style="margin: 0.5rem 0 0; color: #475569;"><%= @asset.media_target&.series_name || "Unknown target" %> · <%= started["intent_id"].to_s.humanize %> · Triggered by <%= started["trigger"].to_s.humanize %></p>
       <code style="display: inline-block; margin-top: 0.6rem; color: #64748b; font-size: 0.78rem;">pv.run_id: <%= @run_id %></code>
+      <code style="display: inline-block; margin: 0.6rem 0 0 0.5rem; color: #64748b; font-size: 0.78rem;">journey: <%= started["journey_id"] || @asset.panoramic_journey_id %> · flow: <%= started["flow_id"] || "legacy" %></code>
     </div>
     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
       <span style="border-radius: 999px; background: <%= @status.start_with?("Published") ? "#dcfce7" : (@status.include?("Attention") || @status == "Failed" ? "#fee2e2" : "#fef3c7") %>; padding: 0.45rem 0.75rem; color: #1e293b; font-size: 0.82rem; font-weight: 800;"><%= @status %></span>
@@ -60,49 +61,73 @@
   <section aria-labelledby="trail-overview" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
     <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
       <h2 id="trail-overview" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Observed system trail</h2>
-      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">Stages run left to right. Each lane keeps its own entry, exit, error, or deferral evidence. Empty lanes mean no checkpoint was observed.</p>
+      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">Read left to right for the expected process order and top to bottom for the component that emitted each marker. Repeated markers show retries or separate entry and exit evidence. Empty cells preserve an explicit evidence gap.</p>
     </div>
 
-    <div class="panoramic-scroll" role="region" aria-label="Horizontally scrollable Panoramic View system trail" tabindex="0">
-      <div class="panoramic-lanes">
-        <% @lanes.each do |stage, label, points| %>
-          <section class="panoramic-lane" aria-label="<%= label %> lane">
-            <header class="panoramic-lane-header">
-              <span style="display: block; color: #0f766e; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;">Stage <%= PanoramicTrailService::STAGES.index([stage, label]) + 1 %></span>
-              <h3 style="margin: 0.25rem 0 0; color: #0f172a; font-size: 0.95rem;"><%= label %></h3>
-            </header>
-            <div style="padding: 0.75rem;">
-              <% if points.any? %>
-                <% points.each do |point| %>
-                  <% outcome = point["outcome"].to_s %>
-                  <% color = outcome == "error" ? "#b91c1c" : (outcome == "deferred" ? "#a16207" : (outcome == "entry" ? "#2563eb" : "#0f766e")) %>
-                  <article style="position: relative; margin: 0 0 0.7rem; border-left: 3px solid <%= color %>; border-radius: 5px; background: #f8fafc; padding: 0.7rem 0.75rem;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
-                      <strong style="color: #0f172a; font-size: 0.82rem;"><%= point["point_id"].to_s.tr(".", "_").humanize %></strong>
-                      <span style="color: <%= color %>; font-size: 0.7rem; font-weight: 800; text-transform: uppercase;"><%= outcome %></span>
-                    </div>
-                    <div style="margin-top: 0.35rem; color: #475569; font-size: 0.76rem;"><%= point["component"].to_s.humanize %></div>
-                    <time datetime="<%= point["created_at"].iso8601 %>" style="display: block; margin-top: 0.35rem; color: #64748b; font-size: 0.72rem;"><%= point["created_at"].strftime("%H:%M:%S.%L UTC") %></time>
-                    <% if point["duration_ms"].present? %>
-                      <div style="margin-top: 0.3rem; color: #334155; font-size: 0.75rem;">Elapsed: <%= number_with_precision(point["duration_ms"], precision: 2, strip_insignificant_zeros: true) %> ms</div>
+    <div class="panoramic-scroll" role="region" aria-label="Panoramic View evidence matrix. Scroll horizontally through checkpoints and vertically through components." tabindex="0">
+      <table class="panoramic-matrix">
+        <thead>
+          <tr>
+            <th class="panoramic-component-heading" scope="col">Emitting component ↓</th>
+            <% @flow_columns.each_with_index do |point_id, index| %>
+              <th scope="col" class="panoramic-checkpoint-heading">
+                <span><%= @unmapped_checkpoint_ids.include?(point_id) ? "Observed outside contract" : "Step #{index + 1}" %></span>
+                <strong><%= point_id.tr(".", "_").humanize %></strong>
+                <code><%= point_id %></code>
+              </th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% @component_lanes.each do |component, _points| %>
+            <tr>
+              <th class="panoramic-component-heading" scope="row"><%= component.humanize %><code><%= component %></code></th>
+              <% @flow_columns.each do |point_id| %>
+                <% markers = @points_by_component_and_checkpoint.dig(component, point_id).to_a %>
+                <td class="panoramic-evidence-cell">
+                  <% if markers.any? %>
+                    <% markers.each do |point| %>
+                      <% outcome = point["outcome"].to_s %>
+                      <% color = outcome == "error" ? "#b91c1c" : (%w[deferred review_required].include?(outcome) ? "#a16207" : (outcome == "entry" ? "#2563eb" : "#0f766e")) %>
+                      <article id="panoramic-event-<%= point["event_id"] %>" class="panoramic-marker" style="border-left-color: <%= color %>;">
+                        <strong style="color: <%= color %>;"><%= outcome.humanize %></strong>
+                        <time datetime="<%= point["created_at"].iso8601 %>"><%= point["created_at"].strftime("%H:%M:%S.%L UTC") %></time>
+                        <% if point["duration_ms"].present? %><span>Elapsed <%= number_with_precision(point["duration_ms"], precision: 2, strip_insignificant_zeros: true) %> ms</span><% end %>
+                        <% safe_details = point.slice("engine", "profile", "characters", "words", "vtt_present", "component_status", "error_type") %>
+                        <% safe_details.each do |key, value| %><span><%= key.humanize %>: <%= value %></span><% end %>
+                        <span class="panoramic-identifiers">event <code><%= point["event_id"] %></code></span>
+                        <% if point["trace_id"].present? %><span class="panoramic-identifiers">trace <code><%= point["trace_id"] %></code><% if point["span_id"].present? %> · span <code><%= point["span_id"] %></code><% end %></span><% end %>
+                      </article>
                     <% end %>
-                    <% safe_details = point.slice("engine", "profile", "characters", "words", "vtt_present", "component_status", "error_type") %>
-                    <% safe_details.each do |key, value| %>
-                      <div style="margin-top: 0.25rem; color: #64748b; font-size: 0.72rem;"><%= key.humanize %>: <%= value %></div>
-                    <% end %>
-                    <% if point["trace_id"].present? %>
-                      <div style="margin-top: 0.4rem; color: #64748b; font-size: 0.68rem; overflow-wrap: anywhere;">Trace <code><%= point["trace_id"] %></code><% if point["span_id"].present? %><br>Span <code><%= point["span_id"] %></code><% end %></div>
-                    <% end %>
-                  </article>
-                <% end %>
-              <% else %>
-                <div style="border: 1px dashed #cbd5e1; border-radius: 5px; padding: 0.8rem; color: #94a3b8; font-size: 0.78rem;">No checkpoint observed</div>
+                  <% else %>
+                    <% conformance = @conformance.find { |item| item["point_id"] == point_id } %>
+                    <span class="panoramic-gap"><%= conformance&.fetch("status", "missing") == "not_reached" ? "Not reached" : "No evidence" %></span>
+                  <% end %>
+                </td>
               <% end %>
-            </div>
-          </section>
-        <% end %>
-      </div>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
     </div>
+  </section>
+
+  <section aria-labelledby="journey-history-heading" style="margin-top: 1rem; border: 1px solid #dbe3ec; border-radius: 10px; background: #fff; padding: 1rem 1.25rem;">
+    <h2 id="journey-history-heading" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Journey history and route decisions</h2>
+    <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.82rem;">Walk backward from a hold, error, or exit using the preceding markers and linked source events. Inter-marker time includes queue and operator wait; handoff latency is shown separately from checkpoint execution.</p>
+    <ol style="padding-left: 1.4rem;">
+      <% @points.each do |point| %>
+        <li id="journey-event-<%= point["event_id"] %>" style="margin: 0.7rem 0;">
+          <strong><%= point["point_id"] %></strong> · <%= point["outcome"].to_s.humanize %> · <%= point["component"] %>
+          <% if point["decision"].present? %> · <strong><%= point["decision"].humanize %></strong> at <%= point["route_id"] %> (<%= point["reason_code"] %>; eligible <%= point["eligible_count"] || "n/a" %>, continued <%= point["continued_count"] || "n/a" %>, offramped <%= point["offramp_count"] || "n/a" %>)<% end %>
+          <% if point["duration_ms"].present? %> · execution <%= number_with_precision(point["duration_ms"], precision: 2, strip_insignificant_zeros: true) %> ms<% end %>
+          <% if point["queue_wait_ms"].present? %> · queue <%= number_with_precision(point["queue_wait_ms"], precision: 2, strip_insignificant_zeros: true) %> ms<% end %>
+          <% if point["handoff_latency_ms"].present? %> · handoff <%= number_with_precision(point["handoff_latency_ms"], precision: 2, strip_insignificant_zeros: true) %> ms<% end %>
+          <% if point["time_since_previous_ms"].present? %> · since prior <%= number_with_precision(point["time_since_previous_ms"], precision: 2, strip_insignificant_zeros: true) %> ms<% end %>
+          · <%= link_to "event #{point['event_id']}", "#panoramic-event-#{point['event_id']}" %> · <time><%= point["created_at"].utc.iso8601(3) %></time>
+        </li>
+      <% end %>
+    </ol>
   </section>
 
   <section aria-labelledby="canonical-status-heading" style="margin-top: 1rem; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; padding: 1rem; color: #075985;">
@@ -113,13 +138,16 @@
     <% case @canonical_status["state"] %>
     <% when "available" %>
       <% canonical_source = @canonical_status["source"].to_h %>
+      <% correlation = Array(@canonical_status["panoramic_correlations"]).find { |item| item["run_id"].to_s == @run_id } %>
       <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Latest source-ID match: <strong><%= canonical_source["ingest_status"].to_s.humanize %></strong> · furthest completed stage: <strong><%= canonical_source["current_stage"].presence || "None" %></strong><% if canonical_source["in_flight"] %> · work is active<% end %>.</p>
+      <% if correlation.present? %><p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Verified cross-system correlation: Context Engine source row records this <code>journey_id</code>, <code>run_id</code>, and <code>correlation_id</code> for <code><%= correlation["flow_id"] %></code>.</p><% else %><p style="margin: 0.4rem 0 0; font-size: 0.82rem;">No shared Panoramic run correlation is recorded for this Context Engine source match; source-ID matching is a fallback link only.</p><% end %>
       <% if @canonical_status["stages"].any? %>
         <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem;">
           <% @canonical_status["stages"].each do |stage_run| %>
             <div style="border: 1px solid #bae6fd; border-radius: 6px; background: #ffffff; padding: 0.45rem 0.6rem; color: #0f172a; font-size: 0.76rem;">
               <strong><%= stage_run["stage"].to_s.humanize %></strong>: <%= stage_run["status"].to_s.humanize %>
               <% if stage_run["duration_ms"].present? %> · <%= number_with_precision(stage_run["duration_ms"], precision: 0) %> ms<% end %>
+              <% if stage_run["panoramic_run_id"].present? %><span style="display: block; color: <%= stage_run["panoramic_run_id"] == @run_id ? "#0f766e" : "#64748b" %>;">Panoramic <%= stage_run["panoramic_run_id"] == @run_id ? "run matched" : "different run" %></span><% else %><span style="display: block; color: #64748b;">Stage run has no Panoramic correlation</span><% end %>
             </div>
           <% end %>
         </div>
@@ -140,8 +168,17 @@
 </main>
 
 <style>
-  .panoramic-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
-  .panoramic-lanes { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0.75rem; width: max-content; min-width: 100%; padding: 0.85rem; }
-  .panoramic-lane { flex: 0 0 285px; width: 285px; min-width: 285px; border: 1px solid #dbe3ec; border-radius: 8px; background: #fff; }
-  .panoramic-lane-header { position: sticky; left: 0; min-height: 3.5rem; border-bottom: 1px solid #e2e8f0; background: #f8fafc; padding: 0.75rem; }
+  .panoramic-scroll { max-height: 72vh; overflow: auto; overscroll-behavior: contain; }
+  .panoramic-matrix { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+  .panoramic-matrix th, .panoramic-matrix td { border-right: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .panoramic-checkpoint-heading { position: sticky; top: 0; z-index: 2; width: 240px; min-width: 240px; background: #f8fafc; padding: 0.75rem; text-align: left; }
+  .panoramic-checkpoint-heading span { display: block; color: #0f766e; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; }
+  .panoramic-checkpoint-heading strong, .panoramic-checkpoint-heading code, .panoramic-component-heading code { display: block; margin-top: 0.3rem; }
+  .panoramic-checkpoint-heading code, .panoramic-component-heading code { color: #64748b; font-size: 0.68rem; font-weight: 400; }
+  .panoramic-component-heading { position: sticky; left: 0; z-index: 3; width: 180px; min-width: 180px; background: #f8fafc; padding: 0.75rem; text-align: left; }
+  .panoramic-matrix thead .panoramic-component-heading { top: 0; z-index: 4; }
+  .panoramic-evidence-cell { width: 240px; min-width: 240px; padding: 0.5rem; background: #fff; }
+  .panoramic-marker { display: grid; gap: 0.25rem; margin-bottom: 0.4rem; border-left: 3px solid; border-radius: 4px; background: #f8fafc; padding: 0.55rem; color: #475569; font-size: 0.7rem; overflow-wrap: anywhere; }
+  .panoramic-marker time, .panoramic-identifiers { color: #64748b; font-size: 0.65rem; }
+  .panoramic-gap { display: inline-block; border: 1px dashed #cbd5e1; border-radius: 4px; padding: 0.4rem; color: #64748b; font-size: 0.68rem; }
 </style>

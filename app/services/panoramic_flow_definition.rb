@@ -5,8 +5,8 @@ require "yaml"
 class PanoramicFlowDefinition
   FLOW_PATH = Rails.root.join("config/panoramic_flows/media-publication.v1.yml")
 
-  def self.load
-    data = YAML.safe_load_file(FLOW_PATH, aliases: false)
+  def self.load(path: FLOW_PATH)
+    data = YAML.safe_load_file(path, aliases: false)
     new(data)
   end
 
@@ -19,6 +19,14 @@ class PanoramicFlowDefinition
 
   def flow_id
     data.fetch("flow_id")
+  end
+
+  def workflow_id
+    data.fetch("workflow_id")
+  end
+
+  def contract_version
+    Integer(data.fetch("contract_version", 1))
   end
 
   def name

@@ -8,8 +8,51 @@
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
       <%= link_to "Download ideal BPMN", panoramic_flow_bpmn_path, style: "display: inline-block; border: 1px solid #99f6e4; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
       <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
+      <%= link_to "Compare runs", panoramic_compare_path, style: "display: inline-block; border: 1px solid #99f6e4; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
     </div>
   </header>
+
+  <section aria-labelledby="calibration-heading" style="margin-bottom: 1rem; background: #fff; border: 1px solid #dbe3ec; border-radius: 10px; padding: 1rem 1.25rem;">
+    <div style="display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline;">
+      <div>
+        <h2 id="calibration-heading" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Operational calibration · <%= @calibration[:workflow_id] %> · <%= @calibration[:flow_id] %></h2>
+        <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;"><%= @calibration[:run_count] %> Media Pipeline runs across <%= @calibration[:journey_count] %> journeys · statuses: <%= @calibration[:run_outcomes].presence || "no samples" %> · whole-path p95: <%= @calibration.dig(:path_duration, :percentiles, :p95) || "no completed samples" %> ms. Context Engine: <%= @calibration[:canonical_state] %>, <%= @calibration[:canonical_run_count] %> correlated runs across <%= @calibration[:canonical_journey_count] %> journeys. Control runs are excluded.</p>
+      </div>
+      <%= link_to "Compare runs", panoramic_compare_path, style: "color: #0f766e; font-weight: 700;" %>
+    </div>
+    <% if @calibration[:checkpoints].any? %>
+      <div style="overflow-x: auto; margin-top: 0.75rem;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.82rem;">
+          <thead><tr><th>Checkpoint</th><th>Observations</th><th>Outcomes</th><th>Duration p50 / p95 / p99 ms</th><th>Queue p95 ms</th><th>Inter-marker p95 ms</th><th>Handoff p95 ms</th><th>Gate counts</th></tr></thead>
+          <tbody>
+          <% @calibration[:checkpoints].each do |checkpoint| %>
+            <% duration = checkpoint[:duration] %>
+            <% queue = checkpoint[:queue_wait] %>
+            <% handoff = checkpoint[:handoff_latency] %>
+            <% inter_marker = checkpoint[:inter_marker_latency] %>
+            <tr style="border-top: 1px solid #e2e8f0;">
+              <th><%= checkpoint[:checkpoint_id] %></th>
+              <td><%= checkpoint[:observation_count] %></td>
+              <td><%= checkpoint[:outcomes] %></td>
+              <td><%= [duration.dig(:percentiles, :p50), duration.dig(:percentiles, :p95), duration.dig(:percentiles, :p99)].compact.join(" / ").presence || "no duration samples" %></td>
+              <td><%= queue.dig(:percentiles, :p95) || "n/a" %></td>
+              <td><%= inter_marker.dig(:percentiles, :p95) || "n/a" %></td>
+              <td><%= handoff.dig(:percentiles, :p95) || "n/a" %></td>
+              <td><%= checkpoint[:routes].presence || "n/a" %></td>
+            </tr>
+          <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p style="margin: 0.75rem 0 0; color: #a16207; font-size: 0.85rem;">No versioned operational observations are available yet. Legacy trails remain browseable; collect representative runs before setting SLO targets.</p>
+    <% end %>
+    <% if @slo_evaluations.any? %>
+      <p style="margin: 0.75rem 0 0; color: #475569; font-size: 0.82rem;">Recent SLO evaluations: <% @slo_evaluations.each do |evaluation| %><% alert = evaluation.details.to_h["alert"].to_h %><span title="<%= evaluation.policy_id %> v<%= evaluation.policy_version %>"><%= evaluation.checkpoint_id || "whole path" %>: <%= evaluation.state.humanize %> (<%= evaluation.sample_count %>)<% if alert["state"] == "active" %> · <strong role="alert">Active <%= alert["severity"].to_s.humanize %> Alert</strong><% end %></span> · <% end %></p>
+    <% else %>
+      <p style="margin: 0.75rem 0 0; color: #64748b; font-size: 0.82rem;">SLO policy is calibration-only. No targets or Alerts are configured.</p>
+    <% end %>
+  </section>
 
   <section aria-labelledby="runs-heading" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
     <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
@@ -24,6 +67,7 @@
             <tr>
               <th style="padding: 0.75rem 1.25rem;">Intention and asset</th>
               <th style="padding: 0.75rem;">Target</th>
+              <th style="padding: 0.75rem;">Class / flow</th>
               <th style="padding: 0.75rem;">Current state</th>
               <th style="padding: 0.75rem;">Started</th>
               <th style="padding: 0.75rem 1.25rem;">Trail</th>
@@ -39,6 +83,7 @@
                   <span style="display: block; margin-top: 0.2rem; color: #64748b; font-size: 0.8rem;"><%= pv["intent_id"].to_s.humanize %> · <%= pv["trigger"].to_s.humanize %></span>
                 </td>
                 <td style="padding: 0.85rem; color: #475569;"><%= asset.media_target&.series_name || "Unknown target" %></td>
+                <td style="padding: 0.85rem; color: #475569;"><%= pv["run_class"].presence || "legacy" %><br><code><%= pv["flow_id"] %></code></td>
                 <td style="padding: 0.85rem;"><span style="display: inline-block; border-radius: 999px; background: #f1f5f9; padding: 0.25rem 0.55rem; color: #334155; font-size: 0.78rem; font-weight: 700;"><%= asset.status.humanize %></span></td>
                 <td style="padding: 0.85rem; color: #64748b; white-space: nowrap;"><%= run.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
                 <td style="padding: 0.85rem 1.25rem;"><%= link_to "Open trail ↗", panoramic_run_path(run_id: pv["run_id"]), style: "color: #0f766e; font-weight: 800; text-decoration: none; white-space: nowrap;" %></td>

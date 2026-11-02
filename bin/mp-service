@@ -358,8 +358,15 @@ run_doctor() {
   if [[ -n "$launch_info" ]]; then
     local last_exit
     last_exit="$(echo "$launch_info" | sed -n 's/^[[:space:]]*last exit code = //p' | head -1)"
+    local launch_pid
+    launch_pid="$(echo "$launch_info" | sed -n 's/^[[:space:]]*pid = //p' | head -1)"
     if [[ "$last_exit" == "0" || -z "$last_exit" ]]; then
       echo "[PASS] Last launchd exit status: 0 (Clean)"
+    elif [[ "$last_exit" == "(never exited)" && "$launch_pid" =~ ^[0-9]+$ ]] && kill -0 "$launch_pid" 2>/dev/null; then
+      echo "[PASS] Launchd process is running (PID $launch_pid; no prior exit to report)"
+    elif [[ "$last_exit" == "(never exited)" ]]; then
+      echo "[WARN] Launchd has no prior exit status and no live process PID"
+      warnings=$((warnings + 1))
     elif [[ "$last_exit" == "9" ]]; then
       echo "[PASS] Last launchd exit status: 9 (SIGKILL: expected after launchctl kickstart -k)"
     elif [[ "$last_exit" == "78" ]]; then
@@ -437,7 +444,14 @@ run_doctor() {
   if [[ "$pipeline_pulse" == *"[WEB UP | PIPELINE READY]"* || "$pipeline_pulse" == *"[WEB UP | PIPELINE ACTIVE]"* ]]; then
     echo "[PASS] Live web and pipeline health: $pipeline_pulse"
   else
-    echo "[WARN] Live web or pipeline needs attention: ${pipeline_pulse:-status unavailable}"
+    local queue_attention
+    queue_attention="$(ruby -r "$REPO_DIR/config/environment" -e '
+      blocked = MediaAsset.where(status: :blocked).count
+      title_review = MediaAsset.where(status: :blocked).where("error_message LIKE ?", "Title review required:%").count
+      failed = MediaAsset.where(status: :failed).count
+      puts "#{title_review} editorial title holds; #{blocked - title_review} other blocked; #{failed} failed assets requiring reconciliation"
+    ' 2>/dev/null || true)"
+    echo "[WARN] Live web is up; pipeline queue needs operator review: ${queue_attention:-queue detail unavailable}. ${pipeline_pulse:-status unavailable}"
     warnings=$((warnings + 1))
   fi
 

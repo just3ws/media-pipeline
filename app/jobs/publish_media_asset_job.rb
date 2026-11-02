@@ -38,6 +38,12 @@ class PublishMediaAssetJob < ApplicationJob
 
     run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "publication_job_received")
 
+    if target.test_only? && (!PanoramicTrailService.tracer_run?(asset) || target.slug != "panoramic-view-tracer" || target.default_privacy != "public")
+      raise "Test-only target requires a public Panoramic View tracer run and public privacy"
+    elsif PanoramicTrailService.tracer_run?(asset) && !target.test_only?
+      raise "Panoramic View tracer runs may only publish through a test-only target"
+    end
+
     # Quota Pre-flight Check: Proactive check via ledger & cooldown
     if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
       PanoramicTrailService.checkpoint!(
@@ -118,7 +124,8 @@ class PublishMediaAssetJob < ApplicationJob
             },
             status: {
               privacyStatus: asset.privacy.presence || "unlisted",
-              selfDeclaredMadeForKids: false
+              selfDeclaredMadeForKids: false,
+              containsSyntheticMedia: target.test_only?
             }
           }
 

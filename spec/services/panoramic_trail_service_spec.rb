@@ -27,8 +27,34 @@ RSpec.describe PanoramicTrailService do
       event = asset.media_asset_events.find_by!(event_type: "panoramic_trail_started")
       expect(run_id).to match(/\A[0-9a-f-]{36}\z/)
       expect(event.details.dig("pv", "run_id")).to eq(run_id)
+      run = PanoramicRun.find(run_id)
+      expect(run).to have_attributes(
+        journey_id: asset.panoramic_journey_id,
+        workflow_id: "media-publication",
+        flow_id: "media-publication.v1",
+        run_class: "operational",
+        status: "running"
+      )
+      expect(run.correlation_id).to match(/\A[0-9a-f-]{36}\z/)
+      expect(run.correlation_id).not_to eq(run.id)
+      expect(run.panoramic_observations.first.media_asset_event_id).to eq(event.id)
       expect(event.details.dig("pv", "point_id")).to eq("intake.detected")
       expect(event.details.to_json).not_to include("private-recording-name", "/private/recordings")
+    end
+
+    it "keeps the journey stable while assigning a new run after completion" do
+      first_run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "first_execution"
+      )
+      PanoramicRun.find(first_run_id).update!(status: "completed", completed_at: Time.current)
+
+      second_run_id = described_class.ensure_run!(asset: asset)
+
+      expect(second_run_id).not_to eq(first_run_id)
+      expect(PanoramicRun.find(second_run_id).journey_id).to eq(PanoramicRun.find(first_run_id).journey_id)
     end
   end
 
@@ -83,5 +109,34 @@ RSpec.describe PanoramicTrailService do
       expect(error_point).to include("outcome" => "error", "error_type" => "ArgumentError")
       expect(error_point.to_json).not_to include("private transcript", "source path")
     end
+  end
+
+  it "records branch counts only on a gate decision marker" do
+    run_id = described_class.start!(
+      asset: asset,
+      actor_kind: "operator",
+      intent_id: "process_media_for_publication",
+      trigger: "test_fixture"
+    )
+    described_class.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: "enrichment.title_review_gate",
+      stage: "enrichment",
+      component: "media-pipeline",
+      outcome: "review_required"
+    )
+
+    decision = asset.media_asset_events.where(event_type: "panoramic_checkpoint").last.details.dig("pv")
+    entry = asset.media_asset_events.find_by!(event_type: "panoramic_trail_started").details.dig("pv")
+    expect(decision).to include(
+      "route_id" => "enrichment.title_review_gate",
+      "decision" => "offramp",
+      "disposition" => "review_required",
+      "eligible_count" => 1,
+      "continued_count" => 0,
+      "offramp_count" => 1
+    )
+    expect(entry).not_to have_key("eligible_count")
   end
 end
