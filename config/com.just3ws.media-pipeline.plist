@@ -8,12 +8,9 @@
   <string>/Users/mike/github.com/just3ws/media-pipeline</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/mike/.local/share/mise/shims/bundle</string>
-    <string>exec</string>
-    <string>bin/rails</string>
-    <string>server</string>
-    <string>-p</string>
-    <string>32000</string>
+    <string>/bin/zsh</string>
+    <string>-lc</string>
+    <string>TOKEN="$(/Users/mike/.config/zsh/bin/zdots-keychain get CONTEXT_ENGINE_BEARER_TOKEN)" || exit 78; [[ -n "$TOKEN" ]] || exit 78; export CONTEXT_ENGINE_BEARER_TOKEN="$TOKEN"; unset TOKEN; exec /Users/mike/.local/share/mise/shims/bundle exec bin/rails server -p 32000</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
