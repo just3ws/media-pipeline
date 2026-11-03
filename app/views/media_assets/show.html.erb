@@ -1,3 +1,6 @@
+<% if @media_asset.cancel_requested_at %>
+  <p role="status">Cancellation requested. Work stops at the next safe checkpoint; uncertain remote uploads require reconciliation.</p>
+<% end %>
 <% if %w[staged pending enriched blocked failed processed].include?(@media_asset.status) %>
   <%= button_to "Reprocess metadata", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "metadata" } %>
   <%= button_to "Retranscribe and reprocess", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "transcription" } %>
@@ -9,7 +12,7 @@
 <p>Source: <%= storage[:residency] %>; logical bytes: <%= storage[:logical_bytes] %>; local allocated bytes: <%= storage[:allocated_bytes] %>. File identity: <%= storage[:identity] %></p>
 <% if @media_asset.canceled? %>
   <%= button_to "Restore canceled asset", restore_media_asset_path(@media_asset), method: :post %>
-<% elsif %w[staged pending enriched blocked failed].include?(@media_asset.status) && @media_asset.video_id.blank? %>
+<% elsif %w[staged hydrating pending processing enriching enriched publishing uploaded blocked failed].include?(@media_asset.status) && (@media_asset.video_id.blank? || %w[hydrating processing enriching publishing uploaded].include?(@media_asset.status)) %>
   <%= button_to "Cancel publication", cancel_media_asset_path(@media_asset), method: :post %>
 <% end %>
 <% sync_details = @media_asset.sync_details.to_h %>

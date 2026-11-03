@@ -154,15 +154,22 @@ class MediaAsset < ApplicationRecord
     { identity: nil, path: file_path, residency: "unavailable" }
   end
 
-  def cancel_by_operator!(source: "dashboard", reason: "operator_invalid_recording")
+  def cancel_by_operator!(source: "dashboard", reason: "operator_invalid_recording", checkpoint: false)
     with_lock do
       return if canceled?
-      raise ArgumentError, "Pause and finish active work before canceling this asset." if %w[hydrating enriching processing publishing uploaded processed].include?(status) || video_id.present?
+      active = %w[hydrating enriching processing publishing uploaded].include?(status)
+      if active && !checkpoint
+        update!(cancel_requested_at: Time.current, cancel_requested_by: source, cancel_reason: reason)
+        record_event!("asset_cancel_requested", from_status: status, to_status: status, details: { "source" => source, "reason_code" => reason })
+        return
+      end
+      raise ArgumentError, "Remote publication requires reconciliation before cancellation." if processed? || video_id.present?
 
       previous_status = status
       data = sidecar_data.to_h.deep_dup
-      data["cancellation"] = { "previous_status" => previous_status, "source" => source, "reason_code" => reason }
-      update!(status: :canceled, sidecar_data: data, error_message: nil, error_context: nil)
+      restore_status = { "hydrating" => "pending", "processing" => "pending", "enriching" => "pending", "publishing" => "enriched" }.fetch(previous_status, previous_status)
+      data["cancellation"] = { "previous_status" => restore_status, "source" => source, "reason_code" => reason }
+      update!(status: :canceled, sidecar_data: data, error_message: nil, error_context: nil, cancel_requested_at: nil, cancel_requested_by: nil, cancel_reason: nil)
       PanoramicRun.where(media_asset: self, status: %w[running held]).find_each do |previous_run|
         PanoramicTrailService.checkpoint!(asset: self, run_id: previous_run.id,
           point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator",
@@ -175,6 +182,22 @@ class MediaAsset < ApplicationRecord
       end
       record_event!("asset_canceled", from_status: previous_status, to_status: "canceled", details: data["cancellation"])
     end
+  end
+
+  def honor_cancellation!
+    reload
+    return true if canceled?
+    return false unless cancel_requested_at
+
+    if video_id.present? || youtube_upload_session_url.present?
+      with_lock do
+        update!(status: :blocked, error_message: "Cancellation requested: reconcile the remote upload before continuing.")
+        record_event!("cancel_reconciliation_required", to_status: "blocked", details: { "reason_code" => "upload_outcome_requires_review" })
+      end
+    else
+      cancel_by_operator!(source: cancel_requested_by, reason: cancel_reason, checkpoint: true)
+    end
+    true
   end
 
   def restore_by_operator!(source: "dashboard")

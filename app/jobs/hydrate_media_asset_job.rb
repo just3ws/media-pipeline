@@ -13,6 +13,7 @@ class HydrateMediaAssetJob < ApplicationJob
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
     return if asset.canceled? || asset.duplicate?
+    return if asset.honor_cancellation!
     return unless asset.hydrating?
 
     run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "hydration_job_received")
@@ -49,6 +50,7 @@ class HydrateMediaAssetJob < ApplicationJob
           })
         }
       )
+      return if asset.honor_cancellation!
       verify_hydrated_file!(asset, working_file)
 
       return unless MediaContentIdentityService.register!(asset, working_file)

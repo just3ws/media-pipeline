@@ -23,3 +23,13 @@ Execute and commit each goal separately after validation.
 6. Final delivery: update purpose spec, workflow/BPMN, operator docs and runbook;
    run full checks, activate with no claimed media work, verify live readback,
    commit remaining verified changes, and write a local handoff.
+
+## Active cancellation implementation
+
+Requests are stored in dedicated columns rather than metadata sidecars, which
+workers may replace. Hydration and enrichment honor requests at boundaries and
+publication checks both before starting upload and after a response is persisted.
+Job claims reload under the asset lock so an idle cancellation cannot be
+overwritten by a stale worker claim. If a remote ID or upload session exists,
+the asset is held for reconciliation, preserving both. No remote deletion or
+automatic replacement upload is authorized by cancellation.

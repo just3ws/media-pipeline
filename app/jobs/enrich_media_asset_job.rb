@@ -22,6 +22,7 @@ class EnrichMediaAssetJob < ApplicationJob
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
     return if asset.canceled? || asset.duplicate?
+    return if asset.honor_cancellation!
     target = asset.media_target
     working_file = nil
 
@@ -63,7 +64,11 @@ class EnrichMediaAssetJob < ApplicationJob
       "pv.run_id" => run_id,
       "pv.flow_id" => PanoramicTrailService::FLOW_ID
     }) do |_span|
-      asset.update!(status: :processing, error_message: nil, error_context: nil)
+      asset.with_lock do
+        return if asset.honor_cancellation!
+
+        asset.update!(status: :processing, error_message: nil, error_context: nil)
+      end
       asset.transition_queue_dir!("processing")
       asset.record_event!("enrichment_started", from_status: "pending", to_status: "processing")
       PanoramicTrailService.checkpoint!(
@@ -79,6 +84,8 @@ class EnrichMediaAssetJob < ApplicationJob
       working_file = stage_working_file(asset.file_path, lane: :enrich, asset_id: asset.id)
 
       return unless MediaContentIdentityService.register!(asset, working_file)
+
+      return if asset.honor_cancellation!
 
       # 1. Inspect companion sidecars
       sidecar_data = load_sidecar(working_file)
@@ -236,6 +243,8 @@ class EnrichMediaAssetJob < ApplicationJob
       rescue StandardError => e
         Rails.logger.warn("EnrichMediaAssetJob: AssetVectorIndexService error: #{e.message}")
       end
+
+      return if asset.honor_cancellation!
 
       # 7. Move master from pending/processing to enriched/ buffer
       asset.transition_queue_dir!("enriched")

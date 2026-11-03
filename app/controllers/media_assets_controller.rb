@@ -12,7 +12,7 @@ class MediaAssetsController < ApplicationController
 
   def cancel
     @media_asset.cancel_by_operator!
-    redirect_to @media_asset, notice: "Asset canceled. Source and history retained."
+    redirect_to @media_asset, notice: (@media_asset.cancel_requested_at ? "Cancellation requested; active work will stop at its next safe checkpoint." : "Asset canceled. Source and history retained.")
   rescue ArgumentError => error
     redirect_to @media_asset, alert: error.message
   end

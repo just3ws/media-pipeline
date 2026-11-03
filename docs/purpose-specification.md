@@ -151,10 +151,10 @@ graph TD
 
 ## Lifecycle administration contract
 
-An operator may explicitly cancel an unpublished idle asset. Cancellation preserves
+An operator may explicitly cancel an unpublished idle asset or request cancellation of active work. Cancellation preserves
 the source and audit history and excludes the asset from intake and dispatch.
 Restoration returns to its recorded prior state; it never silently publishes.
-Active work must settle before cancellation. Process interruption is a separate
+Active work honors requests at safe checkpoints. A saved remote ID or upload session requires reconciliation before cancellation completes. Process interruption is a separate
 operational outcome and must never infer an editorial cancellation.
 
 Local residency is independent of lifecycle status: online-only Drive masters

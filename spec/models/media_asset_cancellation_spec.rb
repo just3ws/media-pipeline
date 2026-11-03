@@ -18,10 +18,26 @@ RSpec.describe MediaAsset, "operator cancellation" do
     expect(asset.media_asset_events.where(event_type: "asset_restored")).to exist
   end
 
-  it "refuses to overwrite active upload state" do
+  it "requests cancellation and honors it before any upload session exists" do
     target = MediaTarget.create!(slug: "cancel-active", series_name: "Active fixture", playlist_id: "PLActive")
     asset = MediaAsset.create!(media_target: target, filename: "active.mp4", status: :publishing)
-    expect { asset.cancel_by_operator! }.to raise_error(ArgumentError)
+    asset.cancel_by_operator!
     expect(asset.reload).to be_publishing
+    expect(asset.cancel_requested_at).to be_present
+    expect(asset.honor_cancellation!).to be(true)
+    expect(asset.reload).to be_canceled
+    asset.restore_by_operator!
+    expect(asset.reload).to be_enriched
+  end
+  it "holds a cancellation after upload without deleting its remote identity" do
+    target = MediaTarget.create!(slug: "cancel-remote", series_name: "Remote fixture", playlist_id: "PLRemote")
+    asset = MediaAsset.create!(media_target: target, filename: "remote.mp4", status: :publishing)
+    asset.cancel_by_operator!
+    asset.update!(video_id: "existing-video", status: :uploaded)
+    expect(asset.honor_cancellation!).to be(true)
+    expect(asset.reload).to be_blocked
+    expect(asset.video_id).to eq("existing-video")
+    expect(asset.cancel_requested_at).to be_present
+    expect(asset.media_asset_events.where(event_type: "cancel_reconciliation_required")).to exist
   end
 end

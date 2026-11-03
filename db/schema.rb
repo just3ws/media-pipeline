@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_03_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_03_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -135,6 +135,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_130000) do
     t.uuid "panoramic_journey_id", null: false
     t.string "content_sha256"
     t.bigint "duplicate_of_id"
+    t.datetime "cancel_requested_at"
+    t.string "cancel_requested_by"
+    t.string "cancel_reason"
     t.index ["content_sha256"], name: "index_media_assets_on_content_sha256", unique: true
     t.index ["duplicate_of_id"], name: "index_media_assets_on_duplicate_of_id"
     t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw

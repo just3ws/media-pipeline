@@ -22,6 +22,7 @@ class PublishMediaAssetJob < ApplicationJob
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
     return if asset.canceled? || asset.duplicate?
+    return if asset.honor_cancellation!
     target = asset.media_target
     working_file = nil
     run_id = nil
@@ -91,9 +92,15 @@ class PublishMediaAssetJob < ApplicationJob
 
       return if asset.video_id.blank? && !MediaContentIdentityService.register!(asset, working_file)
 
+      return if asset.honor_cancellation!
+
       # Claim the persisted publishing state only after this job owns the staging slot.
       # A duplicate job that loses the lane lock must not overwrite the active job's state.
-      asset.update!(status: :publishing, error_message: nil, error_context: nil)
+      asset.with_lock do
+        return if asset.honor_cancellation!
+
+        asset.update!(status: :publishing, error_message: nil, error_context: nil)
+      end
       asset.record_event!("publishing_started", from_status: "enriched", to_status: "publishing")
       PanoramicTrailService.checkpoint!(
         asset: asset,
@@ -147,6 +154,8 @@ class PublishMediaAssetJob < ApplicationJob
           span.set_attribute("youtube.video_id", video_id)
         end
       end
+
+      return if asset.honor_cancellation!
 
       unless is_dry_run
         asset.reload

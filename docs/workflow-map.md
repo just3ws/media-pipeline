@@ -319,3 +319,11 @@ flowchart LR
   hash -->|new identity| enrich[Enrich and publish]
   original[Canonical asset] -->|explicit metadata or transcription action| reprocess[New run; preserve YouTube ID]
 ```
+
+### Active cancellation
+
+Cancel during hydration, enrichment or publication records a durable request.
+It does not send a process signal. Jobs stop at their next safe boundary;
+existing working-copy and lock cleanup still runs. A remote ID or resumable
+session routes to an explicit reconciliation hold rather than guessing that
+no upload happened. Quota recovery cannot release that hold.
