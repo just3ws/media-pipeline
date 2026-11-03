@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_02_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_03_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -133,6 +133,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_230000) do
     t.boolean "evergreen", default: false, null: false
     t.text "youtube_upload_session_url"
     t.uuid "panoramic_journey_id", null: false
+    t.string "content_sha256"
+    t.bigint "duplicate_of_id"
+    t.index ["content_sha256"], name: "index_media_assets_on_content_sha256", unique: true
+    t.index ["duplicate_of_id"], name: "index_media_assets_on_duplicate_of_id"
     t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["evergreen"], name: "index_media_assets_on_evergreen"
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
@@ -243,6 +247,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_02_230000) do
   add_foreign_key "media_asset_chunks", "media_assets"
   add_foreign_key "media_asset_events", "media_assets"
   add_foreign_key "media_asset_versions", "media_assets"
+  add_foreign_key "media_assets", "media_assets", column: "duplicate_of_id"
   add_foreign_key "media_assets", "media_targets"
   add_foreign_key "panoramic_observations", "media_asset_events"
   add_foreign_key "panoramic_observations", "panoramic_runs"

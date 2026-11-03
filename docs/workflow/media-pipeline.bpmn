@@ -5,6 +5,9 @@
                   targetNamespace="https://media-pipeline.localhost/workflow">
   <bpmn:process id="MediaAssetLifecycle" name="Media asset lifecycle" isExecutable="false">
     <bpmn:documentation>As-is reference model for the Rails implementation. See docs/workflow-map.md for persistence rules, explicit upload reconciliation, and code locations.</bpmn:documentation>
+    <bpmn:endEvent id="OperatorCanceled" name="Explicit operator cancellation; source retained" />
+    <bpmn:intermediateCatchEvent id="WorkerInterrupted" name="Worker interrupted; preserve resumable state" />
+    <bpmn:sequenceFlow id="CancelHeld" sourceRef="HumanTitleReview" targetRef="OperatorCanceled" name="operator cancels" />
     <bpmn:startEvent id="AssetReady" name="Asset discovered or explicitly promoted" />
     <bpmn:task id="RegisterAndHydrate" name="Persist hydrating state and enqueue hydration" />
     <bpmn:task id="MaterializeSource" name="Copy Drive source to local staging" />
@@ -15,6 +18,11 @@
     <bpmn:task id="VerifySource" name="Verify bytes and ffprobe container" />
     <bpmn:exclusiveGateway id="SourceValid" name="Source valid?" />
     <bpmn:endEvent id="HydrationFailed" name="Failed, source requires recovery" />
+    <bpmn:exclusiveGateway id="ContentIdentity" name="Verified SHA-256 new, duplicate, or unknown legacy identity?" />
+    <bpmn:endEvent id="DuplicateContent" name="Duplicate linked to canonical asset; source retained" />
+    <bpmn:sequenceFlow id="IdentityCheck" sourceRef="SourceValid" targetRef="ContentIdentity" name="verified source" />
+    <bpmn:sequenceFlow id="DuplicateExit" sourceRef="ContentIdentity" targetRef="DuplicateContent" name="known identical bytes" />
+    <bpmn:sequenceFlow id="NewContent" sourceRef="ContentIdentity" targetRef="QueueEnrichment" name="new identity" />
     <bpmn:task id="QueueEnrichment" name="Move to pending and enqueue enrichment" />
     <bpmn:task id="EnrichAsset" name="Extract metadata, audio, transcript, and analysis" />
     <bpmn:exclusiveGateway id="TitleEvidence" name="Title evidence sufficient?" />
@@ -32,7 +40,7 @@
     <bpmn:task id="ConfirmNoRemoteVideo" name="Clear session after explicit no-video confirmation" />
     <bpmn:task id="UploadCaptions" name="Upload captions when absent" />
     <bpmn:task id="ReconcilePlaylist" name="Check playlist membership, insert if absent" />
-    <bpmn:task id="ArchiveMaster" name="Require archive root and verify copied master" />
+    <bpmn:task id="ArchiveMaster" name="Move original Drive master and verify destination" />
     <bpmn:exclusiveGateway id="ArchiveVerified" name="Archive verified?" />
     <bpmn:task id="SyncSite" name="Attempt canonical site metadata sync" />
     <bpmn:exclusiveGateway id="SiteSyncSucceeded" name="Site sync succeeded?" />
@@ -48,7 +56,6 @@
     <bpmn:sequenceFlow id="Flow05b" sourceRef="SourceReadable" targetRef="HydrationFailed" name="permanent read or filesystem error" />
     <bpmn:sequenceFlow id="Flow06" sourceRef="WaitForProvider" targetRef="MaterializeSource" />
     <bpmn:sequenceFlow id="Flow07" sourceRef="VerifySource" targetRef="SourceValid" />
-    <bpmn:sequenceFlow id="Flow08" sourceRef="SourceValid" targetRef="QueueEnrichment" name="valid" />
     <bpmn:sequenceFlow id="Flow09" sourceRef="SourceValid" targetRef="HydrationFailed" name="invalid or unrecoverable" />
     <bpmn:sequenceFlow id="Flow10" sourceRef="QueueEnrichment" targetRef="EnrichAsset" />
     <bpmn:sequenceFlow id="Flow11" sourceRef="EnrichAsset" targetRef="TitleEvidence" />
@@ -73,7 +80,7 @@
     <bpmn:sequenceFlow id="Flow24" sourceRef="UploadCaptions" targetRef="ReconcilePlaylist" />
     <bpmn:sequenceFlow id="Flow25" sourceRef="ReconcilePlaylist" targetRef="ArchiveMaster" />
     <bpmn:sequenceFlow id="Flow26" sourceRef="ArchiveMaster" targetRef="ArchiveVerified" />
-    <bpmn:sequenceFlow id="Flow26a" sourceRef="ArchiveVerified" targetRef="SyncSite" name="copy verified" />
+    <bpmn:sequenceFlow id="Flow26a" sourceRef="ArchiveVerified" targetRef="SyncSite" name="move verified" />
     <bpmn:sequenceFlow id="Flow26b" sourceRef="ArchiveVerified" targetRef="PublishRecovery" name="archive unavailable or invalid" />
     <bpmn:sequenceFlow id="Flow27" sourceRef="SyncSite" targetRef="SiteSyncSucceeded" />
     <bpmn:sequenceFlow id="Flow27a" sourceRef="SiteSyncSucceeded" targetRef="PersistProcessed" name="success" />

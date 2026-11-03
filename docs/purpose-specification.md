@@ -16,19 +16,19 @@ The pipeline serves Mike Hall's public and historical media corpus across three 
 
 ## 2. Core Operational Tenets
 
-The entire media pipeline is engineered around six non-negotiable architectural tenets:
+The entire media pipeline is engineered around the following non-negotiable architectural tenets:
 
 ### Tenet 1: Zero Permanent Local Disk Footprint (Zero Disk Waste)
 
 - High-definition video files consume 1 GB to 4 GB per recording. On a 256 GB internal Apple Silicon SSD, retaining raw footage locally would quickly exhaust host disk space.
 - Raw video resides strictly in Google Drive cloud storage (`CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline/`) and local NVMe staging (`~/ai/media-pipeline/`).
 - Local scratch audio generated during processing (`/tmp/intake_scratch_*` or `~/.local/state/just3ws/scratch/`) is temporary and strictly evicted immediately after transcription completes.
-- Master video files are mirrored into year-month cloud archives (`processed/YYYY-MM/`) and evicted from local SSD staging upon verification.
+- The same Drive master is moved into year-month cloud archives (`processed/YYYY-MM/`) and evicted from local SSD staging upon verification.
 
 ### Tenet 2: Strict Single-Worker Serial Concurrency (1-Item WIP Limit)
 
 - Media processing requires intensive Apple Silicon hardware resources (FFmpeg audio extraction, Metal GPU neural inference via `whisper-cpp`, and multi-gigabyte HTTPS network chunk streaming).
-- Concurrency is strictly clamped to `1` across the entire machine. Exactly one video is processed at any given moment.
+- Each hydration, enrichment, and publication lane has a one-item WIP limit. Separate lanes may overlap; downloaded Drive residency is not bounded by active WIP.
 - Prevents thermal throttling, memory exhaustion, and fan noise during live work or audio recording sessions.
 
 ### Tenet 3: Strict FIFO Queue Discipline by File Age
@@ -148,3 +148,26 @@ graph TD
 1. **Zero Em Dashes**: All titles, descriptions, documentation, commit messages, and logs must be 100% free of Unicode em dashes (`\u2014`) or double hyphens with surrounding spaces (`--`).
 2. **Apple Silicon Hardware Safety**: Ingress copy operations must use user-space chunk streaming with retry backoff to survive macOS APFS FileProvider cloud download latency without deadlocking.
 3. **Canonical Naming**: SCMC is strictly **Software Craftsmanship McHenry County**. Never Chicago, Midwest, or Movement.
+
+## Lifecycle administration contract
+
+An operator may explicitly cancel an unpublished idle asset. Cancellation preserves
+the source and audit history and excludes the asset from intake and dispatch.
+Restoration returns to its recorded prior state; it never silently publishes.
+Active work must settle before cancellation. Process interruption is a separate
+operational outcome and must never infer an editorial cancellation.
+
+Local residency is independent of lifecycle status: online-only Drive masters
+remain valid inputs. Reading them can materialize a local File Provider copy;
+removing that download preserves the cloud master. Lane staging is a separate
+temporary working copy. No cleanup may delete a master to evict its local bytes.
+
+### Content identity and explicit reprocessing
+
+Content SHA-256 identifies a canonical byte sequence independently of paths,
+local inode residency and publication identity. Byte-identical restaging stops
+as a duplicate linked to the original asset. Historical unverified identities
+remain visible as review holds. Reprocessing is an explicit operator action
+on the canonical asset and retains existing YouTube identity. Cancellation,
+duplicates and process interruptions are distinct outcomes in Panoramic View;
+they are excluded from ordinary failure-rate denominators.

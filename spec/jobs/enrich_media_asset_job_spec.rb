@@ -54,7 +54,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
 
       job = described_class.new
-      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:stage_working_file) { asset.reload.file_path }
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       allow(job).to receive(:transcribe_audio).and_return({
         text: "These spoken field notes explore software craftsmanship, practical automation, careful system design, reliable testing, community experience, and the decisions that help teams build maintainable software over time.",
@@ -97,7 +97,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       )
       asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
       job = described_class.new
-      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:stage_working_file) { asset.reload.file_path }
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       allow(job).to receive(:transcribe_audio).and_return({ text: "A fragment without a clear subject.", vtt: "WEBVTT" })
       allow(job).to receive(:release_working_file)
@@ -121,7 +121,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       )
       asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
       job = described_class.new
-      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:stage_working_file) { asset.reload.file_path }
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       refreshed = Array.new(50, "context").join(" ")
       allow(job).to receive(:transcribe_audio).and_return({ text: refreshed, vtt: "WEBVTT\n" })
@@ -135,7 +135,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       allow(job).to receive(:release_working_file)
       allow(AssetVectorIndexService).to receive(:index_asset!)
 
-      expect(job).to receive(:extract_audio).with(temp_video.path).and_return("/tmp/test.wav")
+      expect(job).to receive(:extract_audio).with(a_string_ending_with(File.basename(temp_video.path))).and_return("/tmp/test.wav")
       expect(job).to receive(:transcribe_audio).with("/tmp/test.wav", target)
         .and_return({ text: refreshed, vtt: "WEBVTT\n" })
       expect { job.perform(asset.id) }.to have_enqueued_job(PublishDispatchJob)
@@ -151,7 +151,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       )
       asset.record_event!("hydration_completed", from_status: "hydrating", to_status: "pending")
       job = described_class.new
-      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:stage_working_file) { asset.reload.file_path }
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       allow(job).to receive(:transcribe_audio).and_raise("ztranscribe executable is unavailable")
       allow(job).to receive(:release_working_file)

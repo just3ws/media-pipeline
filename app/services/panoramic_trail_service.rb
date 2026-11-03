@@ -117,7 +117,9 @@ class PanoramicTrailService
       end
 
       event = persist_event(asset, "panoramic_checkpoint", { "pv" => pv }, duration_ms: duration_ms)
-      if outcome.to_s == "entry"
+      if %w[canceled interrupted duplicate].include?(outcome.to_s)
+        finish_run!(run_id, outcome.to_s)
+      elsif outcome.to_s == "entry"
         PanoramicRun.where(id: run_id, status: "held").update_all(status: "running", updated_at: Time.current)
       elsif point_id.to_s == "publication.complete" && outcome.to_s == "exit"
         canonical_outcome = PanoramicObservation.where(panoramic_run_id: run_id, checkpoint_id: "transcription.canonical_enqueue")

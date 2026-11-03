@@ -21,6 +21,7 @@ class PublishMediaAssetJob < ApplicationJob
 
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
+    return if asset.canceled? || asset.duplicate?
     target = asset.media_target
     working_file = nil
     run_id = nil
@@ -87,6 +88,8 @@ class PublishMediaAssetJob < ApplicationJob
     }) do |span|
       # Stage working file locally for upload in publish lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
+
+      return if asset.video_id.blank? && !MediaContentIdentityService.register!(asset, working_file)
 
       # Claim the persisted publishing state only after this job owns the staging slot.
       # A duplicate job that loses the lane lock must not overwrite the active job's state.
@@ -319,34 +322,26 @@ class PublishMediaAssetJob < ApplicationJob
     target_archive_dir = File.join(archive_base, target.slug, "processed", Time.now.strftime("%Y-%m"))
     FileUtils.mkdir_p(target_archive_dir)
 
-    source_for_mirror = (working_file.present? && File.exist?(working_file)) ? working_file : asset.file_path
+    source_for_mirror = asset.file_path
     archive_dest = File.join(target_archive_dir, asset.filename)
-    raise IOError, "Publish source is missing; cannot archive #{asset.filename}" unless source_for_mirror.present? && File.file?(source_for_mirror)
+    raise IOError, "Publish master is missing; cannot archive #{asset.filename}" unless source_for_mirror.present? && File.file?(source_for_mirror)
 
-    FileUtils.cp(source_for_mirror, archive_dest) unless source_for_mirror == archive_dest
-    unless File.file?(archive_dest) && File.size(archive_dest) == File.size(source_for_mirror)
-      raise IOError, "Archive verification failed for #{asset.filename}: destination size does not match source"
+    unless source_for_mirror == archive_dest
+      raise IOError, "Archive destination already exists for #{asset.filename}" if File.exist?(archive_dest)
+
+      expected_size = File.size(source_for_mirror)
+      # Rename preserves the File Provider item; copying staging back creates a new upload.
+      # Fail across filesystems rather than silently falling back to copy-and-delete.
+      File.rename(source_for_mirror, archive_dest)
+      asset.update_column(:file_path, archive_dest)
+      unless File.file?(archive_dest) && File.size(archive_dest) == expected_size
+        raise IOError, "Archive verification failed for #{asset.filename}: destination size does not match source"
+      end
     end
 
     archive_sidecar = File.join(target_archive_dir, "#{File.basename(asset.filename, '.*')}.yml")
     asset.export_sidecar_yaml!(archive_sidecar)
 
-    original_asset_path = asset.file_path
     asset.update_column(:file_path, archive_dest)
-
-    # Move/delete source files only after the archive copy is verified.
-    if File.exist?(original_asset_path) && original_asset_path != archive_dest
-      FileUtils.rm_f(original_asset_path)
-      FileUtils.rm_f("#{original_asset_path}.state.json")
-      FileUtils.rm_f("#{original_asset_path}.yml")
-    end
-
-    # Clean cloud enriched/pending file if different.
-    if (cloud_base = PipelineConfigService.cloud_base)
-      %w[enriched pending processing].each do |stage|
-        cloud_file = File.join(cloud_base, target.slug, stage, asset.filename)
-        FileUtils.rm_f(cloud_file) if File.exist?(cloud_file)
-      end
-    end
   end
 end

@@ -1,7 +1,28 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:reprocess, :cancel, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+
+  def reprocess
+    @media_asset.reprocess_by_operator!(stage: params.fetch(:stage, "metadata"))
+    redirect_to @media_asset, notice: "Explicit reprocessing queued; existing YouTube identity retained."
+  rescue ArgumentError => error
+    redirect_to @media_asset, alert: error.message
+  end
+
+  def cancel
+    @media_asset.cancel_by_operator!
+    redirect_to @media_asset, notice: "Asset canceled. Source and history retained."
+  rescue ArgumentError => error
+    redirect_to @media_asset, alert: error.message
+  end
+
+  def restore
+    @media_asset.restore_by_operator!
+    redirect_to @media_asset, notice: "Asset restored to its previous queue state."
+  rescue ArgumentError => error
+    redirect_to @media_asset, alert: error.message
+  end
 
   def index
     @scope = MediaAsset.includes(:media_target).order(updated_at: :desc)

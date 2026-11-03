@@ -11,6 +11,7 @@ class ProcessMediaAssetJob < ApplicationJob
 
   def perform(asset_id)
     asset = MediaAsset.find_by(id: asset_id)
+    return if asset && (asset.canceled? || asset.duplicate?)
     return unless asset
 
     if asset.processed?

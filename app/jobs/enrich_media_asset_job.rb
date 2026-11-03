@@ -21,6 +21,7 @@ class EnrichMediaAssetJob < ApplicationJob
 
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
+    return if asset.canceled? || asset.duplicate?
     target = asset.media_target
     working_file = nil
 
@@ -76,6 +77,8 @@ class EnrichMediaAssetJob < ApplicationJob
 
       # Stage cloud storage files locally in enrich lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :enrich, asset_id: asset.id)
+
+      return unless MediaContentIdentityService.register!(asset, working_file)
 
       # 1. Inspect companion sidecars
       sidecar_data = load_sidecar(working_file)

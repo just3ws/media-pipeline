@@ -7,6 +7,27 @@ class ApplicationJob < ActiveJob::Base
     error = nil
     begin
       PanoramicTrailService.with_job_context(job, &block)
+    rescue SignalException => e
+      status = "interrupted"
+      error = "signal:#{e.signo}"
+      begin
+      if PipelineConfigService.lane_queues.include?(job.queue_name)
+        asset = MediaAsset.find_by(id: job.arguments.first)
+        if asset
+          asset.record_event!("worker_interrupted", details: { "signal" => e.signo, "reason_code" => "worker_interrupted" })
+          run_id = PanoramicTrailService.latest_run_id(asset)
+          if run_id
+            PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+              point_id: "lifecycle.worker_interrupt", stage: "intake", component: "worker",
+              outcome: "interrupted", details: { "reason_code" => "worker_interrupted" })
+          end
+        end
+      end
+      rescue StandardError => evidence_error
+        Rails.logger.error("Interrupted job evidence unavailable: #{evidence_error.class}")
+      end
+      # Preserve the supervisor shutdown contract and the durable upload session.
+      raise
     rescue StandardError => e
       status = "failed"
       error = "#{e.class}: #{e.message.to_s.gsub(/\s+/, ' ').slice(0, 120)}"

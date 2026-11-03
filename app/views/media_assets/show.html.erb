@@ -1,3 +1,17 @@
+<% if %w[staged pending enriched blocked failed processed].include?(@media_asset.status) %>
+  <%= button_to "Reprocess metadata", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "metadata" } %>
+  <%= button_to "Retranscribe and reprocess", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "transcription" } %>
+<% end %>
+<% if @media_asset.duplicate_of_id %>
+  <p>Duplicate of <%= link_to "asset ##{@media_asset.duplicate_of_id}", media_asset_path(@media_asset.duplicate_of_id) %>. Processing and publication skipped.</p>
+<% end %>
+<% storage = @media_asset.source_storage %>
+<p>Source: <%= storage[:residency] %>; logical bytes: <%= storage[:logical_bytes] %>; local allocated bytes: <%= storage[:allocated_bytes] %>. File identity: <%= storage[:identity] %></p>
+<% if @media_asset.canceled? %>
+  <%= button_to "Restore canceled asset", restore_media_asset_path(@media_asset), method: :post %>
+<% elsif %w[staged pending enriched blocked failed].include?(@media_asset.status) && @media_asset.video_id.blank? %>
+  <%= button_to "Cancel publication", cancel_media_asset_path(@media_asset), method: :post %>
+<% end %>
 <% sync_details = @media_asset.sync_details.to_h %>
 <% sync_field_labels = { "title_drift" => "Title", "description_drift" => "Description", "privacy_drift" => "Privacy" } %>
 <% sync_fields = Array(sync_details["diffs"]).filter_map { |diff| sync_field_labels[diff] }.uniq %>

@@ -30,6 +30,9 @@ Rails.application.routes.draw do
 
   resources :media_assets, only: [:index, :show, :edit, :update] do
     member do
+      post :reprocess
+      post :cancel
+      post :restore
       post :propagate
       post :verify_sync
       post :set_privacy

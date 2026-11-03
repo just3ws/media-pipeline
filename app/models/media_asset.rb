@@ -41,6 +41,7 @@
 class MediaAsset < ApplicationRecord
   include AASM
 
+  belongs_to :duplicate_of, class_name: "MediaAsset", optional: true
   belongs_to :media_target, counter_cache: true
   has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
   has_many :media_asset_versions, -> { order(created_at: :desc) }, dependent: :destroy
@@ -67,6 +68,8 @@ class MediaAsset < ApplicationRecord
     state :processed
     state :failed
     state :blocked
+    state :duplicate
+    state :canceled
 
     event :queue_for_ingest do
       transitions from: [:staged, :failed, :blocked], to: :pending
@@ -126,6 +129,66 @@ class MediaAsset < ApplicationRecord
   scope :errored, -> { where(status: :failed) }
   scope :evergreen, -> { where(evergreen: true) }
 
+  def reprocess_by_operator!(stage: "metadata", source: "dashboard")
+    raise ArgumentError, "Choose metadata or transcription." unless %w[metadata transcription].include?(stage)
+
+    with_lock do
+      raise ArgumentError, "Restore canceled assets first; reprocess the canonical asset for duplicates." if canceled? || duplicate?
+      raise ArgumentError, "Wait for active work to finish." if %w[hydrating processing enriching publishing uploaded].include?(status)
+      attributes = { status: :hydrating, error_message: nil, error_context: nil }
+      attributes.merge!(transcript_text: nil, transcript_vtt: nil) if stage == "transcription"
+      previous_status = status
+      update!(attributes)
+      record_event!("operator_reprocess", from_status: previous_status, to_status: "hydrating", details: { "stage" => stage, "source" => source, "video_id_preserved" => video_id.present? })
+      PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "reprocess_media", trigger: "operator_reprocess", flow_id: "media-publication.v2")
+      HydrateMediaAssetJob.perform_later(id)
+    end
+  end
+
+  def source_storage
+    stat = File.stat(file_path.to_s)
+    { content_sha256: content_sha256, duplicate_of_id: duplicate_of_id, identity: { device: stat.dev, inode: stat.ino }, path: file_path,
+      residency: stat.blocks.zero? && stat.size.positive? ? "online_only" : "local",
+      logical_bytes: stat.size, allocated_bytes: stat.blocks * 512 }
+  rescue Errno::ENOENT, Errno::EACCES
+    { identity: nil, path: file_path, residency: "unavailable" }
+  end
+
+  def cancel_by_operator!(source: "dashboard", reason: "operator_invalid_recording")
+    with_lock do
+      return if canceled?
+      raise ArgumentError, "Pause and finish active work before canceling this asset." if %w[hydrating enriching processing publishing uploaded processed].include?(status) || video_id.present?
+
+      previous_status = status
+      data = sidecar_data.to_h.deep_dup
+      data["cancellation"] = { "previous_status" => previous_status, "source" => source, "reason_code" => reason }
+      update!(status: :canceled, sidecar_data: data, error_message: nil, error_context: nil)
+      PanoramicRun.where(media_asset: self, status: %w[running held]).find_each do |previous_run|
+        PanoramicTrailService.checkpoint!(asset: self, run_id: previous_run.id,
+          point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator",
+          outcome: "canceled", details: { "reason_code" => reason, "disposition" => "canceled" })
+      end
+      run_id = PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "cancel_media_publication", trigger: "operator_cancel", flow_id: "media-publication.v2")
+      if run_id
+        PanoramicTrailService.checkpoint!(asset: self, run_id: run_id, point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator", outcome: "canceled", details: { "reason_code" => reason, "disposition" => "canceled" })
+        PanoramicRun.find(run_id).update!(status: "canceled", completed_at: Time.current)
+      end
+      record_event!("asset_canceled", from_status: previous_status, to_status: "canceled", details: data["cancellation"])
+    end
+  end
+
+  def restore_by_operator!(source: "dashboard")
+    with_lock do
+      raise ArgumentError, "Only canceled assets can be restored." unless canceled?
+
+      previous_status = sidecar_data.to_h.dig("cancellation", "previous_status")
+      raise ArgumentError, "Cancellation history is missing." unless %w[staged pending enriched blocked failed].include?(previous_status)
+
+      update!(status: previous_status)
+      record_event!("asset_restored", from_status: "canceled", to_status: previous_status, details: { "source" => source })
+    end
+  end
+
   def sync_to_youtube!(client: YoutubeClient.new)
     return false unless video_id.present?
 
@@ -144,6 +207,8 @@ class MediaAsset < ApplicationRecord
   end
 
   def approve_title_review!(source: "human")
+    return false if canceled? || duplicate?
+
     review = sidecar_data.to_h.deep_dup
     title_review = review["title_review"] || review[:title_review]
     return false unless title_review.to_h["status"] == "review_required" || title_review.to_h[:status] == "review_required"
@@ -312,6 +377,8 @@ class MediaAsset < ApplicationRecord
   end
 
   def restore_to_pending!
+    raise ArgumentError, "Restore canceled assets explicitly first." if canceled? || duplicate?
+
     transition_queue_dir!("pending")
     if file_path.present?
       base_target_dir = File.dirname(File.dirname(file_path))
@@ -320,6 +387,8 @@ class MediaAsset < ApplicationRecord
       FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{filename}.blocked.json"))
       FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{filename}.state.json"))
     end
+  rescue ArgumentError
+    raise
   rescue StandardError => e
     Rails.logger.warn("restore_to_pending! error for asset #{id}: #{e.message}")
   end

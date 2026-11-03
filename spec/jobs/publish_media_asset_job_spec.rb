@@ -32,7 +32,32 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     FileUtils.rm_rf(tmp_dir)
   end
 
+  describe "archive identity" do
+    it "moves the canonical master without copying the staged payload" do
+      allow(PipelineConfigService).to receive(:archive_base).and_return(tmp_dir)
+      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
+      inode = File.stat(asset_source_path).ino
+      described_class.new.send(:mirror_and_release, asset, target, temp_video.path)
+      expect(File.read(asset.reload.file_path)).to eq("simulated source media")
+      expect(File.stat(asset.file_path).ino).to eq(inode)
+      expect(File).not_to exist(asset_source_path)
+    end
+
+    it "preserves both masters when the archive destination already exists" do
+      allow(PipelineConfigService).to receive(:archive_base).and_return(tmp_dir)
+      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
+      destination = File.join(tmp_dir, target.slug, "processed", Time.now.strftime("%Y-%m"), asset.filename)
+      FileUtils.mkdir_p(File.dirname(destination))
+      File.write(destination, "different master")
+      expect { described_class.new.send(:mirror_and_release, asset, target, temp_video.path) }.to raise_error(IOError, /already exists/)
+      expect(File.read(destination)).to eq("different master")
+      expect(File).to exist(asset_source_path)
+    end
+  end
+
   describe "#perform" do
+    before { allow(YoutubeQuotaService).to receive(:can_afford?).and_return(true) }
+
     it "defers asset back to :enriched when quota cooldown is active" do
       asset = MediaAsset.create!(
         media_target: target,

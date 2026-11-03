@@ -24,6 +24,7 @@ class PipelineStatusService
         target: a.media_target&.slug,
         video_id: a.video_id,
         evergreen: a.evergreen?,
+        source_storage: a.source_storage,
         error: a.error_message,
         updated_at: a.updated_at.iso8601
       }
@@ -35,6 +36,11 @@ class PipelineStatusService
       port: PipelineConfigService.port,
       host: PipelineConfigService.host,
       pipeline_config: PipelineConfigService.pipeline,
+      identity_coverage: {
+        fingerprinted: MediaAsset.where.not(content_sha256: nil).count,
+        linked_duplicates: MediaAsset.where.not(duplicate_of_id: nil).count,
+        unverified: MediaAsset.where(content_sha256: nil, duplicate_of_id: nil).count
+      },
       stages: PipelineConfigService.stages,
       swimlanes: PipelineConfigService.swimlanes,
       queue_paused: (defined?(SolidQueue::Queue) ? PipelineConfigService.lane_queues.any? { |name| SolidQueue::Queue.find_by_name(name)&.paused? } : false),
@@ -48,6 +54,8 @@ class PipelineStatusService
         publishing: (counts["publishing"] || 0) + (counts["uploaded"] || 0),
         blocked: counts["blocked"] || 0,
         failed: counts["failed"] || 0,
+        duplicate: counts["duplicate"] || 0,
+        canceled: counts["canceled"] || 0,
         processed: counts["processed"] || 0
       },
       queue_items: {
@@ -287,6 +295,7 @@ class PipelineStatusService
         youtube_url: a.video_id.present? ? "https://www.youtube.com/watch?v=#{a.video_id}" : nil,
         playlist_id: a.youtube_playlist_id || a.media_target&.playlist_id,
         evergreen: a.evergreen?,
+        source_storage: a.source_storage,
         duration_seconds: a.duration_seconds,
         duration_formatted: format_duration(a.duration_seconds),
         has_captions: a.transcript_vtt.present?,

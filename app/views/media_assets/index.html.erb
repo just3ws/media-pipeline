@@ -33,7 +33,7 @@
 
       <div style="min-width: 160px;">
         <label for="status-filter" style="display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">Status</label>
-        <%= f.select :status, options_for_select([["All Statuses", ""], ["Processed", "processed"], ["Pending", "pending"], ["Enriching", "processing"], ["Enriched (Buffer)", "enriched"], ["Publishing", "publishing"], ["Blocked", "blocked"], ["Failed", "failed"]], params[:status]), {}, id: "status-filter", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+        <%= f.select :status, options_for_select([["All Statuses", ""], ["Processed", "processed"], ["Pending", "pending"], ["Enriching", "processing"], ["Enriched (Buffer)", "enriched"], ["Publishing", "publishing"], ["Blocked", "blocked"], ["Failed", "failed"], ["Canceled", "canceled"], ["Duplicate", "duplicate"]], params[:status]), {}, id: "status-filter", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
       </div>
 
       <div style="min-width: 180px;">

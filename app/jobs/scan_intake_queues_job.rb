@@ -158,7 +158,7 @@ class ScanIntakeQueuesJob < ApplicationJob
       fname = File.basename(video_path)
       asset = known_assets[[target.id, fname]]
       # Skip if already processed, enriched, publishing, enriching, blocked, or failed
-      next if asset && (asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
+      next if asset && (asset.canceled? || asset.duplicate? || asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
 
       [target, video_path, file_age_timestamp(video_path)]
     end

@@ -17,6 +17,7 @@ module Mutations
       if asset.may_queue_for_ingest?
         asset.queue_for_ingest!
       else
+        raise GraphQL::ExecutionError, "Restore canceled assets or reprocess the canonical asset explicitly." if asset.canceled? || asset.duplicate?
         asset.update!(status: "pending")
       end
 

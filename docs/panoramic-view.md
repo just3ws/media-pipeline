@@ -81,7 +81,7 @@ sequenceDiagram
     DSP-->>Worker: Emits .txt, .vtt, .srt, .json sidecars
     Worker->>YouTube: Uploads video with title, description, tags
     YouTube-->>Worker: Returns YouTube video ID
-    Worker->>Drive: Bit-for-bit mirrors master to cloud archive
+    Worker->>Drive: Moves existing Drive master to archive
     Drive-->>Worker: Verifies byte parity
     Worker->>Ingress: Releases local NVMe video bytes (zero disk waste)
     Worker->>Datalake: Propagates lessons learned and transcript
@@ -106,3 +106,26 @@ sequenceDiagram
 3. **Idempotent Central Editing**:
    - Edits made via `/media_assets/:id/edit` save immediately to SQLite and update disk sidecars.
    - If a YouTube video ID exists, changes propagate live to YouTube with rollback safeguards if the API rejects the payload.
+
+## Cancellation contract rollout
+
+`media-publication.v2` adds explicit cancellation and interruption branches.
+Operator cancellation records a dedicated operator run in the same journey,
+with checkpoint `lifecycle.operator_cancel` and terminal outcome `canceled`.
+Existing operational runs retain their contract and evidence. The canceled
+run is not a failed publication or completed end-to-end sample. Worker interruption observations preserve the existing run identity; a supplemental
+checkpoint on older contracts remains explicitly outside that version. New v2
+contracts declare the interruption branch. Production target adoption is explicit.
+
+## Content identity and duplication
+
+Hydration records `intake.content_identity` when duplicate content is detected.
+The duplicate outcome is distinct from cancellation and failed processing;
+completion-rate denominators exclude duplicates, canceled runs and interrupted
+runs. Version 2 declares this branch. Existing runs retain their version and
+may show supplemental checkpoints outside their original contract.
+
+SHA-256 is persistent content identity. Device/inode values are local File
+Provider identity evidence only; local residency can change without content
+identity or lifecycle changes. The source status surface reports logical and
+allocated bytes without opening online-only media.

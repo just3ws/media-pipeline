@@ -29,7 +29,7 @@ class PanoramicRun < ApplicationRecord
   has_many :baseline_dependents, class_name: "PanoramicRun", foreign_key: :baseline_run_id, dependent: :nullify
   has_many :panoramic_observations, dependent: :delete_all
 
-  enum :status, { running: "running", held: "held", completed: "completed", failed: "failed" }
+  enum :status, { running: "running", held: "held", completed: "completed", failed: "failed", canceled: "canceled", interrupted: "interrupted", duplicate: "duplicate" }
 
   validates :workflow_id, :flow_id, :run_class, :intent_id, :actor_kind, :trigger, :started_at, presence: true
   validates :run_class, inclusion: { in: %w[operational control] }

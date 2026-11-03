@@ -12,6 +12,7 @@ class HydrateMediaAssetJob < ApplicationJob
 
   def perform(asset_id)
     asset = MediaAsset.find(asset_id)
+    return if asset.canceled? || asset.duplicate?
     return unless asset.hydrating?
 
     run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "hydration_job_received")
@@ -49,6 +50,8 @@ class HydrateMediaAssetJob < ApplicationJob
         }
       )
       verify_hydrated_file!(asset, working_file)
+
+      return unless MediaContentIdentityService.register!(asset, working_file)
 
       expected_size = File.size(working_file)
       asset.update!(file_size_bytes: expected_size)

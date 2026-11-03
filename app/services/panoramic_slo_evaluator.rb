@@ -50,6 +50,7 @@ class PanoramicSloEvaluator
     elsif metric == "path_completion_rate"
       eligible_runs = PanoramicRun.where(workflow_id: workflow_id, flow_id: flow_id, run_class: "operational",
         started_at: window_start...window_end)
+      eligible_runs = eligible_runs.where.not(status: %w[canceled interrupted duplicate])
       sample_count = eligible_runs.count
       completed = eligible_runs.where(status: "completed", completed_at: window_start...window_end).count
       values = sample_count.zero? ? [] : [100.0 * completed / sample_count]
@@ -63,7 +64,7 @@ class PanoramicSloEvaluator
         .where(panoramic_runs: { workflow_id: workflow_id, flow_id: flow_id, run_class: "operational" })
         .where(observed_at: window_start...window_end)
       observations = observations.where(checkpoint_id: checkpoint_id) if checkpoint_id.present?
-      observations = observations.where.not(outcome: "entry") if metric == "checkpoint_success_rate"
+      observations = observations.where.not(outcome: %w[entry canceled interrupted duplicate]) if metric == "checkpoint_success_rate"
       values = metric_values(observations, metric)
       sample_count = observations.count
     end

@@ -163,6 +163,7 @@ class YoutubeQuotaService
             # Move media and companion files from blocked/ to pending/
             Dir.glob(File.join(blocked_dir, "*")).each do |f|
               next if f.end_with?(".blocked.json")
+              next if MediaAsset.where(status: :canceled, filename: File.basename(f)).exists?
               dest = File.join(pending_dir, File.basename(f))
               FileUtils.mv(f, dest) unless File.exist?(dest)
               count += 1 if f =~ /\.(mp4|mov|m4v|mkv)\z/i

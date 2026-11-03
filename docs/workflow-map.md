@@ -20,7 +20,7 @@ The Mermaid diagrams below are the quick review view.
 flowchart LR
   Operator["Operator"] -->|promote, retry, metadata review| Cockpit["Rails cockpit and CLI"]
   Drive["Google Drive My Drive<br/>File Provider on-demand source"] -->|File Provider reads| Hydrate["HydrateMediaAssetJob"]
-  Drive -->|verified archive mirror| Archive["processed/YYYY-MM"]
+  Drive -->|identity-preserving archive move| Archive["processed/YYYY-MM"]
   Cockpit --> Rails["Rails application"]
   Scanner["ScanIntakeQueuesJob"] --> Rails
   Rails --> DB[("PostgreSQL<br/>MediaAsset status and events")]
@@ -78,9 +78,9 @@ flowchart TD
   publishing -->|upload response has video ID| uploaded["uploaded"]
   uploaded --> captions["upload captions if needed"]
   captions --> playlist["check playlist, insert if absent"]
-  playlist --> archive["verify and mirror archive master"]
+  playlist --> archive["move and verify original archive master"]
   archive -->|verified| sync["sync canonical site data"]
-  archive -->|root missing or copy invalid| failed
+  archive -->|root missing or move invalid| failed
   sync -->|success| processed["processed"]
   sync -->|failure| failed
 ```
@@ -263,3 +263,59 @@ bundle exec rspec spec/jobs/hydrate_media_asset_job_spec.rb
 Both checks are local and do not enqueue jobs, access YouTube, or modify an
 asset. Exercise queue transitions with the test database and job specs. Never
 put the fixture in a watched production intake directory.
+
+## Operator cancellation and interruption
+
+The cancel/restore implementation is being delivered under
+[the lifecycle recovery plan](plans/operator-cancel-and-signal-recovery.md).
+The following diagram specifies the intended control path; active worker
+interruption and Panoramic contract activation remain pending verification.
+
+```mermaid
+flowchart LR
+  idle[Unpublished idle asset] -->|explicit operator cancel| canceled[Canceled: source and history retained]
+  canceled -->|explicit restore| prior[Recorded previous state]
+  active[Active worker] -->|SIGTERM or SIGINT| shutdown[Worker shutdown contract]
+  shutdown --> recovery[Recoverable interrupted execution]
+  recovery -->|explicit recovery and upload reconciliation when needed| idle
+```
+
+POSIX SIGTERM and SIGINT belong to the worker supervisor. Do not equate
+shutdown with operator intent to discard a recording. SIGKILL cannot run
+cleanup handlers, so restart recovery must inspect durable state and retained
+YouTube upload sessions before retrying.
+
+### Verified supervisor signal ownership
+
+Solid Queue's standalone supervisor registers TERM, INT, and QUIT handlers.
+TERM/INT stop claims and terminate gracefully; QUIT terminates immediately.
+ApplicationJob re-raises SignalException after labeling its job log interrupted,
+so an interrupted execution is not logged as completed by its ensure block.
+SIGKILL cannot be handled. Upload sessions and source records must be retained
+for reconciliation after forced shutdown. Signal-delivery subprocess validation
+and Panoramic interruption observations remain pending implementation.
+
+## Duplicate intake and deliberate reprocessing
+
+Hydration computes SHA-256 from its verified working copy before enrichment.
+The unique canonical digest identifies byte-identical copies even when a phone
+changes the filename. A duplicate row retains its source and links to its
+canonical asset; queued work and upload stop. A same-size legacy asset without
+a digest causes an identity-review hold, never an automatic duplicate claim.
+Do not bulk-download online-only archives to populate fingerprints.
+
+Use the asset detail actions to reprocess metadata or retranscribe explicitly.
+They retain any YouTube ID and session; ordinary publication completion reuses
+that ID. These actions do not authorize creation of another remote video.
+Canceled assets must be restored first; duplicate assets link to the original
+for reprocessing. Existing edited or re-encoded copies require operator review
+because SHA-256 recognizes identical bytes, not perceptual similarity.
+
+```mermaid
+flowchart LR
+  hydrated[Verified working copy] --> hash[Content SHA-256]
+  hash -->|known digest| duplicate[Duplicate: original link retained]
+  hash -->|same-size unverified legacy source| review[Identity review hold]
+  hash -->|new identity| enrich[Enrich and publish]
+  original[Canonical asset] -->|explicit metadata or transcription action| reprocess[New run; preserve YouTube ID]
+```
