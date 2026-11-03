@@ -1,7 +1,14 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:reprocess, :cancel, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+
+  def recover_interruption
+    MediaInterruptionRecoveryService.call(@media_asset)
+    redirect_to @media_asset, notice: "Interrupted work recovered; uncertain uploads require reconciliation."
+  rescue ArgumentError => error
+    redirect_to @media_asset, alert: error.message
+  end
 
   def reprocess
     @media_asset.reprocess_by_operator!(stage: params.fetch(:stage, "metadata"))

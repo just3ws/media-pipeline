@@ -64,7 +64,8 @@ class YoutubeUploadReconciliationService
   def ensure_ambiguous_upload!(asset)
     asset.reload
     ambiguous_event = asset.media_asset_events.exists?(event_type: "upload_outcome_ambiguous")
-    unless asset.failed? && asset.video_id.blank? && asset.youtube_upload_session_url.present? && ambiguous_event
+    interrupted = asset.blocked? && asset.media_asset_events.exists?(event_type: "interrupted_upload_requires_reconciliation")
+    unless asset.video_id.blank? && (interrupted || (asset.failed? && asset.youtube_upload_session_url.present? && ambiguous_event))
       raise ArgumentError, "Asset ##{asset.id} is not a failed upload with a saved ambiguous session."
     end
   end

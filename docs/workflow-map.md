@@ -266,10 +266,9 @@ put the fixture in a watched production intake directory.
 
 ## Operator cancellation and interruption
 
-The cancel/restore implementation is being delivered under
-[the lifecycle recovery plan](plans/operator-cancel-and-signal-recovery.md).
-The following diagram specifies the intended control path; active worker
-interruption and Panoramic contract activation remain pending verification.
+The cancel/restore, active cancellation checkpoint, worker signal, and recovery
+paths are implemented. The v2 Panoramic contract records cancellation,
+interruption, and duplicate intake as separate outcomes.
 
 ```mermaid
 flowchart LR
@@ -291,9 +290,9 @@ Solid Queue's standalone supervisor registers TERM, INT, and QUIT handlers.
 TERM/INT stop claims and terminate gracefully; QUIT terminates immediately.
 ApplicationJob re-raises SignalException after labeling its job log interrupted,
 so an interrupted execution is not logged as completed by its ensure block.
-SIGKILL cannot be handled. Upload sessions and source records must be retained
-for reconciliation after forced shutdown. Signal-delivery subprocess validation
-and Panoramic interruption observations remain pending implementation.
+Dedicated test supervisors passed TERM/INT shutdown and launchd restart with an
+in-flight job completing its cleanup. SIGKILL cannot be handled, so recovery
+uses durable job failure evidence and saved upload sessions before retrying.
 
 ## Duplicate intake and deliberate reprocessing
 

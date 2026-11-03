@@ -1,3 +1,6 @@
+<% if %w[hydrating processing enriching publishing uploaded].include?(@media_asset.status) %>
+  <%= button_to "Recover interrupted work", recover_interruption_media_asset_path(@media_asset), method: :post %>
+<% end %>
 <% if @media_asset.cancel_requested_at %>
   <p role="status">Cancellation requested. Work stops at the next safe checkpoint; uncertain remote uploads require reconciliation.</p>
 <% end %>

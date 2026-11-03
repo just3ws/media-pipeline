@@ -55,59 +55,23 @@ The command itself makes no YouTube API call. The first form queues only post-up
 
 ### Worker exit during a YouTube upload
 
-A worker process can exit while transferring a resumable upload. Solid Queue may
-record `SolidQueue::Processes::ProcessExitError` with no job backtrace. Because
-the job did not reach its own exception handler, the asset can remain
-`publishing`, its video ID can remain blank, and the resumable session URL can
-remain saved. This differs from the normal expired-session path: the asset may
-not yet have an `upload_outcome_ambiguous` event, so `mp reconcile upload` will
-reject it until a resumed job records that event.
+A worker process can exit during any lane. TERM and INT let Solid Queue finish
+in-flight work and run cleanup. Forced termination can leave the asset in its
+last active state. The asset page offers **Recover interrupted work** only as
+a request; it verifies that no lane job still owns the asset and that durable
+interruption or failed-execution evidence exists. It preserves the source and
+enqueues the appropriate lane. Interrupted publication without a saved video
+ID is held for remote reconciliation instead of being uploaded again.
 
-1. Open the asset page and Mission Control Jobs (`/jobs`). Confirm the asset
-   has no video ID, the last asset event is `publishing_started` (with no later
-   `uploaded_to_youtube` event), and the associated publish job failed because
-   its worker exited. Check that no other publish job for this asset is active.
-   A failed web health check is a separate issue; `mp service status` checks
-   whether the app is reachable.
-2. Inspect the channel's uploads in YouTube Studio. Do not print, copy, clear,
-   or replace the saved session URL. Do not use `mp inventory retry`, the
-   dashboard's generic requeue action, or `mp reconcile upload` yet. Those
-   actions either target a different lane or require a recorded ambiguous
-   outcome.
-3. If the asset is still `publishing` and there is no active publish job,
-   enqueue the same publication job for the asset. It will query the saved
-   session's acknowledged offset and continue that session instead of
-   initiating a new upload:
-
-   ```bash
-   bin/rails runner 'asset = MediaAsset.find(ASSET_ID); abort "Asset is not a resumable in-flight upload" unless asset.publishing? && asset.video_id.blank? && asset.youtube_upload_session_url.present?; PublishMediaAssetJob.perform_later(asset.id) or abort "Job was not enqueued"'
-   ```
-
-   Replace `ASSET_ID` with the numeric asset ID. Run this from the
-   media-pipeline repository, after checking Mission Control for an active
-   job. This command only enqueues work; the publication worker makes the
-   YouTube request.
-4. A connection error may be caught by the job and move the asset to `failed`
-   while retaining the session. The configured automatic retry can then skip
-   the asset because failed assets without a video ID are normally ineligible.
-   If the asset has no video ID, still has its session, has no
-   `uploaded_to_youtube` event, and has no active publish job, restore the
-   in-flight status and enqueue that same session with this guarded command:
-
-   ```bash
-   bin/rails runner 'asset = MediaAsset.find(ASSET_ID); abort "Asset is not a failed resumable upload" unless asset.failed? && asset.video_id.blank? && asset.youtube_upload_session_url.present? && !asset.media_asset_events.exists?(event_type: "uploaded_to_youtube"); active = SolidQueue::ClaimedExecution.includes(:job).any? { |execution| job = execution.job; job.class_name == "PublishMediaAssetJob" && job.arguments["arguments"] == [asset.id] }; abort "An active publish job already exists" if active; asset.update!(status: :publishing, error_message: nil, error_context: nil); asset.record_event!("resumable_upload_retry_queued", from_status: "failed", to_status: "publishing", details: { "session_retained" => true }); job = PublishMediaAssetJob.perform_later(asset.id); abort "Job was not enqueued" unless job; puts "Enqueued resumable publication job #{job.job_id}."'
-   ```
-
-   Replace `ASSET_ID` with the numeric asset ID. This repair does not clear or
-   replace the session URL; the next job checks YouTube's acknowledged offset.
-5. Watch the asset and job. If the session is still valid, the worker resumes
-   it and saves the returned video ID before continuing captions, playlist,
-   archive, and site work. If YouTube reports that the session expired, the
-   worker fails closed, retains the session, and records
-   `upload_outcome_ambiguous`. Then use YouTube Studio to verify the outcome
-   and follow the `mp reconcile upload` procedure above: attach a verified
-   existing video, or use `--confirm-no-video` only after confirming no video
-   exists.
+1. Open the asset page and Mission Control Jobs (`/jobs`). Confirm there is no
+   active job for the asset. Use **Recover interrupted work**. For a saved
+   resumable session, recovery retains that session and resumes its acknowledged
+   offset. For uncertain publication without a video ID, it creates a blocked
+   reconciliation hold.
+2. For a blocked interruption hold, inspect YouTube Studio. Use
+   `mp reconcile upload <ID> --video-id <YOUTUBE_VIDEO_ID>` after finding the
+   uploaded video, or `--confirm-no-video` only after verifying no video exists.
+   This is the same explicit duplicate-prevention gate used for expired sessions.
 
    A long transfer can outlast the OAuth access token. If the upload
    returns a video ID but a later caption or publication call fails with 401,
