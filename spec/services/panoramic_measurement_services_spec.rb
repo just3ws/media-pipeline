@@ -37,7 +37,7 @@ RSpec.describe "Panoramic measurement services" do
     evaluation = PanoramicSloEvaluator.send(
       :evaluate_policy,
       { "id" => "publication-latency", "version" => 1, "workflow_id" => "media-publication",
-        "flow_id" => "media-publication.v2", "checkpoint_id" => "intake.detected",
+        "flow_id" => "media-publication.v3", "checkpoint_id" => "intake.detected",
         "metric" => "checkpoint_duration_ms", "window_minutes" => 60 },
       minimum_samples: 30,
       now: 2.minutes.from_now.change(sec: 0)
@@ -57,7 +57,7 @@ RSpec.describe "Panoramic measurement services" do
       "id" => "path-completion",
       "version" => 1,
       "workflow_id" => "media-publication",
-      "flow_id" => "media-publication.v2",
+      "flow_id" => "media-publication.v3",
       "metric" => "path_completion_rate",
       "target" => 101,
       "window_minutes" => 5,
@@ -82,7 +82,7 @@ RSpec.describe "Panoramic measurement services" do
       PanoramicRun.find(id).update!(status: status, completed_at: Time.current)
     end
     policy = { "id" => "terminal-denominator", "workflow_id" => "media-publication",
-      "flow_id" => "media-publication.v2", "metric" => "path_completion_rate", "window_minutes" => 60 }
+      "flow_id" => "media-publication.v3", "metric" => "path_completion_rate", "window_minutes" => 60 }
 
     evaluation = PanoramicSloEvaluator.send(:evaluate_policy, policy, minimum_samples: 1,
       now: 2.minutes.from_now.change(sec: 0))
