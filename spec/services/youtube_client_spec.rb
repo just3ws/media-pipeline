@@ -184,6 +184,7 @@ RSpec.describe YoutubeClient do
         response
       end
       allow(YoutubeQuotaService).to receive(:record_spend!)
+      allow(YoutubeQuotaService).to receive(:record_video_upload_call!)
       allow(YoutubeRequestLoggerService).to receive(:log_request)
 
       result = client.upload_video(
@@ -194,7 +195,8 @@ RSpec.describe YoutubeClient do
 
       expect(result["id"]).to eq("recovered_video_id")
       expect(http).to have_received(:request).once
-      expect(YoutubeQuotaService).to have_received(:record_spend!).once
+      expect(YoutubeQuotaService).not_to have_received(:record_spend!)
+      expect(YoutubeQuotaService).not_to have_received(:record_video_upload_call!)
     ensure
       file&.close!
     end

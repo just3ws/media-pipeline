@@ -144,7 +144,7 @@ RSpec.describe YoutubeRequestLoggerService do
         operation: "upload_video_chunk",
         status_code: 200,
         duration_ms: 2200.0,
-        quota_cost: 1600
+        quota_cost: 7000
       )
 
       # 403 error
@@ -161,12 +161,12 @@ RSpec.describe YoutubeRequestLoggerService do
       summary = described_class.summary(days: 7)
 
       expect(summary["total_requests"]).to eq(5)
-      expect(summary["total_quota_spent"]).to eq(1603)
+      expect(summary["total_quota_spent"]).to eq(7003)
       expect(summary["success_count"]).to eq(4)
       expect(summary["error_count"]).to eq(1)
       expect(summary["success_rate_percent"]).to eq(80.0)
       expect(summary["by_operation"]["get_video"]["count"]).to eq(3)
-      expect(summary["by_operation"]["upload_video_chunk"]["quota"]).to eq(1600)
+      expect(summary["by_operation"]["upload_video_chunk"]["quota"]).to eq(7000)
       expect(summary["by_status_code"]["200"]).to eq(4)
       expect(summary["by_status_code"]["403"]).to eq(1)
 
