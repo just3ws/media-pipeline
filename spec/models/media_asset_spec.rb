@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "tempfile"
 
 # == Schema Information
 #
@@ -274,6 +275,26 @@ RSpec.describe MediaAsset, type: :model do
         expect(File.exist?(File.join(target_dir, "pending", "video1.mp4"))).to be true
         expect(File.exist?(err_log)).to be false
       end
+    end
+  end
+
+  describe "source_storage" do
+    it "separates persistent content identity from local file residency" do
+      file = Tempfile.new("media-source")
+      file.write("source bytes")
+      file.flush
+      asset = described_class.create!(media_target: target, filename: "source.mp4", file_path: file.path,
+        content_sha256: Digest::SHA256.hexdigest("source bytes"))
+
+      storage = asset.source_storage
+
+      expect(storage.dig(:content_identity, :sha256)).to eq(Digest::SHA256.hexdigest("source bytes"))
+      expect(storage.dig(:local_residency, :state)).to eq("local")
+      expect(storage.dig(:local_residency, :device)).to eq(File.stat(file.path).dev)
+      expect(storage.dig(:local_residency, :inode)).to eq(File.stat(file.path).ino)
+      expect(storage).not_to have_key(:identity)
+    ensure
+      file&.close!
     end
   end
 end

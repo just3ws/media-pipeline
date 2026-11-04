@@ -53,6 +53,12 @@ mp reconcile upload <ID> --confirm-no-video
 
 The command itself makes no YouTube API call. The first form queues only post-upload completion. The second form clears the saved session and queues publication, which can upload a new video. The explicit confirmation is the duplicate-prevention gate.
 
+When an operator cancellation is waiting on an ambiguous upload, the same
+commands resolve the remote outcome without releasing the asset back to work:
+attaching a verified video completes cancellation while retaining its YouTube
+ID; confirming no video clears the session and completes cancellation without
+dispatching publication. The Drive source remains in place in both cases.
+
 ### Worker exit during a YouTube upload
 
 A worker process can exit during any lane. TERM and INT let Solid Queue finish
@@ -86,6 +92,15 @@ resume point; clearing it before the remote outcome is resolved can start a
 second upload.
 
 For a streamed Google Drive source, `mp recover source <ID> --verify` reports provider state and integrity without downloading it. An `online_only` result is normal for an on-demand Drive source. For a failed or blocked asset, `mp inventory retry <ID>` queues the hydration lane, which copies the source to local staging, checks size and container integrity, and resumes processing. Use Finder's **Available offline** only as a fallback when on-demand reads keep deferring. Active, uploaded, and processed assets must not be requeued.
+
+The asset detail and status output distinguish content SHA-256 identity from
+local residency and the local device/inode pair. The local pair may change when
+File Provider materializes or replaces a placeholder; it is not the Drive
+identity. A disposable file was moved between the actual Drive-backed source
+and archive folders, and Apple's File Provider API returned the same
+domain-scoped item identifier before and after. This confirms identity for that
+same-volume move. It does not claim a Google Drive API object ID or guarantee
+cross-volume moves; unsupported filesystem renames still fail closed.
 
 Review generated Ramblin' & Amblin' title candidates with the on-device Apple Foundation Model through Apfel, falling back to the configured local language model, using `mp titles review --target ramblin-amblin`. Titles use `Topic | Series | Mon D, YYYY`; camera timestamps supply the recording date when `recorded_at` is missing. Review mode is read-only. `--apply` saves supported local titles and holds weak or sparse candidates for human review. Already curated titles and existing review holds are preserved. Add `--push` to propagate title-only updates to existing YouTube videos while retaining other remote snippet fields; this consumes quota. Sparse or ambiguous speech requires human context before publication.
 

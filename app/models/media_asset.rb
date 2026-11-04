@@ -134,6 +134,7 @@ class MediaAsset < ApplicationRecord
 
     with_lock do
       raise ArgumentError, "Restore canceled assets first; reprocess the canonical asset for duplicates." if canceled? || duplicate?
+      raise ArgumentError, "Resolve the requested cancellation before reprocessing." if cancel_requested_at
       raise ArgumentError, "Wait for active work to finish." if %w[hydrating processing enriching publishing uploaded].include?(status)
       attributes = { status: :hydrating, error_message: nil, error_context: nil }
       attributes.merge!(transcript_text: nil, transcript_vtt: nil) if stage == "transcription"
@@ -147,11 +148,14 @@ class MediaAsset < ApplicationRecord
 
   def source_storage
     stat = File.stat(file_path.to_s)
-    { content_sha256: content_sha256, duplicate_of_id: duplicate_of_id, identity: { device: stat.dev, inode: stat.ino }, path: file_path,
-      residency: stat.blocks.zero? && stat.size.positive? ? "online_only" : "local",
-      logical_bytes: stat.size, allocated_bytes: stat.blocks * 512 }
+    { content_identity: { sha256: content_sha256, duplicate_of_id: duplicate_of_id },
+      local_residency: { state: stat.blocks.zero? && stat.size.positive? ? "online_only" : "local",
+        device: stat.dev, inode: stat.ino, logical_bytes: stat.size, allocated_bytes: stat.blocks * 512 },
+      path: file_path }
   rescue Errno::ENOENT, Errno::EACCES
-    { identity: nil, path: file_path, residency: "unavailable" }
+    { content_identity: { sha256: content_sha256, duplicate_of_id: duplicate_of_id },
+      local_residency: { state: "unavailable", device: nil, inode: nil, logical_bytes: nil, allocated_bytes: nil },
+      path: file_path }
   end
 
   def cancel_by_operator!(source: "dashboard", reason: "operator_invalid_recording", checkpoint: false)
@@ -163,7 +167,7 @@ class MediaAsset < ApplicationRecord
         record_event!("asset_cancel_requested", from_status: status, to_status: status, details: { "source" => source, "reason_code" => reason })
         return
       end
-      raise ArgumentError, "Remote publication requires reconciliation before cancellation." if processed? || video_id.present?
+      raise ArgumentError, "Remote publication requires reconciliation before cancellation." if processed? || video_id.present? || youtube_upload_session_url.present?
 
       previous_status = status
       data = sidecar_data.to_h.deep_dup
@@ -212,6 +216,35 @@ class MediaAsset < ApplicationRecord
     end
   end
 
+  def complete_cancel_after_remote_upload!(source: "dashboard")
+    with_lock do
+      unless blocked? && cancel_requested_at && video_id.present? && youtube_upload_session_url.blank?
+        raise ArgumentError, "A blocked cancellation with a verified remote video and no active upload session is required."
+      end
+
+      data = sidecar_data.to_h.deep_dup
+      data["cancellation"] = { "previous_status" => "enriched", "source" => source,
+        "reason_code" => cancel_reason || "operator_canceled", "remote_video_retained" => true }
+      update!(status: :canceled, sidecar_data: data, error_message: nil, error_context: nil,
+        cancel_requested_at: nil, cancel_requested_by: nil, cancel_reason: nil)
+      PanoramicRun.where(media_asset: self, status: %w[running held]).find_each do |previous_run|
+        PanoramicTrailService.checkpoint!(asset: self, run_id: previous_run.id,
+          point_id: "lifecycle.operator_cancel", stage: "publication", component: "operator",
+          outcome: "canceled", details: { "reason_code" => data["cancellation"]["reason_code"], "disposition" => "remote_video_retained" })
+      end
+      run_id = PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "cancel_media_publication",
+        trigger: "operator_cancel_after_upload", flow_id: "media-publication.v2")
+      if run_id
+        PanoramicTrailService.checkpoint!(asset: self, run_id: run_id, point_id: "lifecycle.operator_cancel",
+          stage: "publication", component: "operator", outcome: "canceled",
+          details: { "reason_code" => data["cancellation"]["reason_code"], "disposition" => "remote_video_retained" })
+        PanoramicRun.find(run_id).update!(status: "canceled", completed_at: Time.current)
+      end
+      record_event!("asset_canceled_after_upload", from_status: "blocked", to_status: "canceled",
+        details: data["cancellation"].merge("video_id" => video_id))
+    end
+  end
+
   def sync_to_youtube!(client: YoutubeClient.new)
     return false unless video_id.present?
 
@@ -230,7 +263,7 @@ class MediaAsset < ApplicationRecord
   end
 
   def approve_title_review!(source: "human")
-    return false if canceled? || duplicate?
+    return false if canceled? || duplicate? || cancel_requested_at
 
     review = sidecar_data.to_h.deep_dup
     title_review = review["title_review"] || review[:title_review]

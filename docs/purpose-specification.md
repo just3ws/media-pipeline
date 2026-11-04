@@ -162,6 +162,18 @@ remain valid inputs. Reading them can materialize a local File Provider copy;
 removing that download preserves the cloud master. Lane staging is a separate
 temporary working copy. No cleanup may delete a master to evict its local bytes.
 
+Lifecycle invariants:
+
+- Publishing moves the original master from pending to archive while preserving
+  its Drive identity. It must not delete and recopy the master.
+- Cancellation is a terminal operator decision. It excludes the asset from
+  scans, dispatch, quota recovery and publishing; it never removes the Drive
+  file. File removal is a separate operator action.
+- A POSIX interruption is an operational outcome, not cancellation or failure.
+  Durable source paths and upload sessions remain available for recovery.
+- File identity and local residency are reported separately. A folder move
+  does not imply a new file, and queue state does not establish local disk use.
+
 ### Content identity and explicit reprocessing
 
 Content SHA-256 identifies a canonical byte sequence independently of paths,

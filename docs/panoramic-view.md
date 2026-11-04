@@ -83,7 +83,7 @@ sequenceDiagram
     YouTube-->>Worker: Returns YouTube video ID
     Worker->>Drive: Moves existing Drive master to archive
     Drive-->>Worker: Verifies byte parity
-    Worker->>Ingress: Releases local NVMe video bytes (zero disk waste)
+    Worker->>Ingress: Removes temporary lane staging after archive verification
     Worker->>Datalake: Propagates lessons learned and transcript
     Worker->>Worker: Transitions status to processed
 ```
@@ -112,10 +112,12 @@ sequenceDiagram
 `media-publication.v2` adds explicit cancellation and interruption branches.
 Operator cancellation records a dedicated operator run in the same journey,
 with checkpoint `lifecycle.operator_cancel` and terminal outcome `canceled`.
-Existing operational runs retain their contract and evidence. The canceled
-run is not a failed publication or completed end-to-end sample. Worker interruption observations preserve the existing run identity; a supplemental
-checkpoint on older contracts remains explicitly outside that version. New v2
-contracts declare the interruption branch. Production target adoption is explicit.
+New runs use `media-publication.v2`; existing target contracts are migrated
+while historical run rows retain their stored version. The canceled run is not
+a failed publication or completed end-to-end sample. Worker interruption
+observations preserve the existing run identity; older runs may show
+supplemental checkpoints outside their original contract. New v2 contracts
+declare the interruption branch.
 
 ## Content identity and duplication
 
@@ -125,7 +127,28 @@ completion-rate denominators exclude duplicates, canceled runs and interrupted
 runs. Version 2 declares this branch. Existing runs retain their version and
 may show supplemental checkpoints outside their original contract.
 
-SHA-256 is persistent content identity. Device/inode values are local File
-Provider identity evidence only; local residency can change without content
+SHA-256 is persistent content identity. Device/inode values describe only the
+current local filesystem instance; local residency can change without content
 identity or lifecycle changes. The source status surface reports logical and
 allocated bytes without opening online-only media.
+
+An identity-preservation check used a disposable file placed in the actual
+Drive-backed source and archive folders. The macOS File Provider API returned
+the same domain-scoped item identifier before and after the move. This verifies
+provider identity across that supported same-volume move; it is not a Google
+Drive API object-ID assertion or a guarantee for cross-volume moves.
+
+## Operational invariants
+
+- Publishing moves the original master from pending to archive; it does not
+  delete and recopy the Drive file.
+- Cancellation excludes an asset from scans, dispatch, quota recovery and
+  publishing while retaining its Drive file.
+- POSIX interruption is a distinct recoverable outcome. It does not count as a
+  failed run and preserves source and resumable upload state.
+- File identity and local residency are separate evidence. Queue state alone
+  does not describe local disk use.
+
+Run detail labels canceled, duplicate and interrupted terminals directly.
+Cross-version comparison retains both flow IDs and represents an absent
+checkpoint as `not_observed_in_baseline` or `not_observed_in_candidate`.

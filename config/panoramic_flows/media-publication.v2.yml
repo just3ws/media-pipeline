@@ -85,18 +85,16 @@ flows:
   - from: content_identity
     to: duplicate
     condition: duplicate content
-  - from: intake
+  - from: start
     to: operator_cancel
-    condition: operator explicitly cancels idle asset
-  - from: publication
+    condition: operator explicitly cancels an asset at any stage
+  - from: start
     to: worker_interrupt
-    condition: worker interrupted
+    condition: POSIX signal interrupts a worker at any stage
   - from: start
     to: intake
   - from: intake
     to: hydration
-  - from: hydration
-    to: audio_extract
   - from: audio_extract
     to: local_transcription
   - from: local_transcription

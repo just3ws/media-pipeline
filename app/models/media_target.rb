@@ -23,7 +23,7 @@
 #  category_id          :string
 #  playlist_id          :string
 #  vault_playlist_id    :string
-#  panoramic_flow_id    :string           default("media-publication.v1"), not null
+#  panoramic_flow_id    :string           default("media-publication.v2"), not null
 #
 # Indexes
 #

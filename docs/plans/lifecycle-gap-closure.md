@@ -1,6 +1,7 @@
 # Lifecycle Gap Closure
 
-Execute and commit each goal separately after validation.
+Execute and commit each goal separately after validation. Progress and
+verification results are recorded below.
 
 1. Durable baseline: review and commit the active source-preservation,
    cancellation, duplicate detection, residency and backfill implementation.
@@ -23,6 +24,29 @@ Execute and commit each goal separately after validation.
 6. Final delivery: update purpose spec, workflow/BPMN, operator docs and runbook;
    run full checks, activate with no claimed media work, verify live readback,
    commit remaining verified changes, and write a local handoff.
+
+## Delivered work
+
+1. Durable baseline is committed as `ab29cac` and active checkpoint cancellation
+   as `7e7c6eb`.
+2. Interrupted work recovery is committed as `c89dbe4`. A retained upload
+   session resumes through the same session; uncertain remote outcomes without
+   a session are held for operator reconciliation. A real Solid Queue test
+   supervisor passed TERM and INT shutdown, and a disposable launchd job passed
+   stop, cleanup and restart checks for both signals.
+3. Active cancellation uses dedicated request fields and safe checkpoints.
+   Remote upload outcomes resolve to a terminal canceled state without
+   publishing again or deleting the Drive source. Recovery, scans, dispatch,
+   quota unblocking and generic retries honor cancellation holds.
+4. A disposable fixture in the actual Drive-backed source/archive siblings
+   retained the same File Provider domain-scoped item identifier across a move.
+   Asset reporting now separates SHA-256 content identity from local residency
+   and local device/inode. Cross-volume renames still fail closed.
+5. Panoramic v2 is the default for new runs and existing target contracts were
+   migrated; historical runs retain their stored contract. The v2 graph,
+   comparison labels, terminal status display and denominators are covered by
+   specs. Workflow map, BPMN, purpose spec and operator docs state the lifecycle
+   invariants.
 
 ## Active cancellation implementation
 

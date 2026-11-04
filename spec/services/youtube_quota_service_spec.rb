@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "tmpdir"
 
 RSpec.describe YoutubeQuotaService do
   let(:test_cooldown_file) { Rails.root.join("tmp/test_quota_cooldown.json").to_s }
@@ -113,6 +114,25 @@ RSpec.describe YoutubeQuotaService do
       expect(asset.reload.status).to eq("pending")
       expect(asset.error_message).to be_nil
       expect(File.exist?(test_cooldown_file)).to be false
+    end
+  end
+
+  describe "filesystem quota recovery" do
+    it "leaves cancellation-requested blocked files in their lifecycle folder" do
+      Dir.mktmpdir("quota-recovery") do |root|
+        target = MediaTarget.create!(series_name: "Quota fixture", slug: "quota-fixture", playlist_id: "PLQuota")
+        blocked = File.join(root, target.slug, "blocked")
+        FileUtils.mkdir_p(blocked)
+        source = File.join(blocked, "held.mp4")
+        File.write(source, "fixture")
+        MediaAsset.create!(media_target: target, filename: "held.mp4", status: :blocked,
+          cancel_requested_at: Time.current, cancel_requested_by: "spec")
+        allow(PipelineConfigService).to receive(:intake_roots).and_return([root])
+
+        expect(described_class.send(:unblock_maildir_queues!)).to eq(0)
+        expect(File.exist?(source)).to be(true)
+        expect(File.exist?(File.join(root, target.slug, "pending", "held.mp4"))).to be(false)
+      end
     end
   end
 end

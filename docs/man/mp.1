@@ -70,7 +70,15 @@ through on-demand hydration before retrying processing.
 .It Cm reconcile
 Compares local video identifiers and titles, and optionally reads YouTube
 metadata and configured playlists.
-Reconciliation reports are read-only.
+Video comparison reports are read-only.
+The upload subcommand resolves an
+ambiguous or interrupted resumable upload after an operator checks YouTube
+Studio. Attaching an existing video queues completion only.
+Confirming no
+remote video permits a new upload only for an asset without a cancellation
+request.
+A requested cancellation is completed without publication and keeps
+the Drive source; a verified existing YouTube video ID is retained.
 .It Cm recover
 Inspects local source availability, File Provider hydration, recorded size, and
 optionally media container integrity.

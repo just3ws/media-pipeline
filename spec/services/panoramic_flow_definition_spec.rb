@@ -3,6 +3,21 @@
 require "rails_helper"
 
 RSpec.describe PanoramicFlowDefinition do
+  it "uses the latest versioned contract for new runs" do
+    expect(PanoramicFlowRegistry.default.flow_id).to eq("media-publication.v2")
+    expect(PanoramicFlowRegistry.default.contract_version).to eq(2)
+  end
+
+  it "declares cancellation, interruption and duplicate terminal branches in v2" do
+    definition = PanoramicFlowRegistry.fetch("media-publication.v2")
+    end_nodes = definition.nodes.select { |node| node["kind"] == "endEvent" }.map { |node| node["id"] }
+
+    expect(definition.expected_checkpoints).to include(
+      "lifecycle.operator_cancel", "lifecycle.worker_interrupt", "intake.content_identity"
+    )
+    expect(end_nodes).to include("operator_cancel", "worker_interrupt", "duplicate")
+  end
+
   it "defines the ideal flow stages and tracker checkpoints from one versioned contract" do
     definition = described_class.load
 

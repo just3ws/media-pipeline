@@ -9,6 +9,7 @@ class MediaRecoveryService
     asset = find_asset(identifier)
     source_path = path.presence || asset.file_path.to_s
     raise ArgumentError, "Source file is missing for #{asset.filename}." unless source_path.present? && File.exist?(source_path)
+    raise ArgumentError, "Resolve the requested cancellation before retrying." if asset.cancel_requested_at
     raise ArgumentError, "Asset ##{asset.id} already has a YouTube video ID; reconcile it instead of retrying upload." if asset.video_id.present?
 
     source_size = begin
@@ -20,6 +21,7 @@ class MediaRecoveryService
 
     asset.with_lock do
       asset.reload
+      raise ArgumentError, "Resolve the requested cancellation before retrying." if asset.cancel_requested_at
       raise ArgumentError, "Asset ##{asset.id} is already #{asset.status}." unless asset.failed? || asset.blocked?
       raise ArgumentError, "Asset ##{asset.id} already has a YouTube video ID; reconcile it instead of retrying upload." if asset.video_id.present?
 

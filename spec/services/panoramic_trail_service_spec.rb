@@ -31,7 +31,7 @@ RSpec.describe PanoramicTrailService do
       expect(run).to have_attributes(
         journey_id: asset.panoramic_journey_id,
         workflow_id: "media-publication",
-        flow_id: "media-publication.v1",
+        flow_id: "media-publication.v2",
         run_class: "operational",
         status: "running"
       )

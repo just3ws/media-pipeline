@@ -101,6 +101,7 @@ class PanoramicComparisonService
     {
       run_id: run_data[:run_id],
       flow_id: flow_id,
+      contract_version: run&.contract_version || (PanoramicFlowRegistry.fetch(flow_id).contract_version if flow_id.present?),
       run_class: metadata["run_class"] || run&.run_class || "legacy",
       target: run_data[:asset].media_target&.slug,
       status: run&.status || run_data[:asset].status,

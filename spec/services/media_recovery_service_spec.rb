@@ -43,5 +43,13 @@ RSpec.describe MediaRecoveryService do
       end.to raise_error(ArgumentError, /already hydrating/)
       expect(HydrateMediaAssetJob).not_to have_been_enqueued.with(asset.id)
     end
+
+    it "does not let generic recovery retry a requested cancellation" do
+      asset.update!(status: :blocked, cancel_requested_at: Time.current, cancel_requested_by: "dashboard")
+
+      expect { described_class.new.queue_hydration!(asset.id) }
+        .to raise_error(ArgumentError, /Resolve the requested cancellation/)
+      expect(HydrateMediaAssetJob).not_to have_been_enqueued.with(asset.id)
+    end
   end
 end

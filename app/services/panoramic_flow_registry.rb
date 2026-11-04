@@ -2,7 +2,7 @@
 
 class PanoramicFlowRegistry
   FLOW_DIRECTORY = Rails.root.join("config/panoramic_flows")
-  DEFAULT_FLOW_ID = "media-publication.v1"
+  DEFAULT_FLOW_ID = "media-publication.v2"
 
   class UnknownFlow < StandardError; end
 

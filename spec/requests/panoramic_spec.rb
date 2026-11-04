@@ -35,7 +35,7 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Panoramic View", "A known test recording", "Open trail")
+    expect(response.body).to include("Panoramic View", "A known test recording", "Open trail", "Lifecycle invariants", "Publishing moves the original Drive master")
     expect(response.body).to include(panoramic_run_path(run_id: run_id))
   end
 
@@ -99,7 +99,7 @@ RSpec.describe "Panoramic View", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("application/xml")
-    expect(response.headers["Content-Disposition"]).to include("media-publication.v1.bpmn")
+    expect(response.headers["Content-Disposition"]).to include("media-publication.v2.bpmn")
     expect(response.body).to include("MediaAsset AASM lifecycle statechart", "Title review required?", "transcription.local.ztranscribe")
     expect(response.body).to include("statechart_transition_", "finish_hydration")
   end
@@ -118,6 +118,37 @@ RSpec.describe "Panoramic View", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Observed evidence against the ideal flow", "Not reached: publication.quota_gate")
+  end
+
+  it "shows cancellation and interruption as their own terminal run outcomes" do
+    canceled = MediaAsset.create!(media_target: target, filename: "canceled.mp4", status: :pending)
+    canceled.cancel_by_operator!
+    canceled_run = PanoramicRun.where(media_asset: canceled, status: "canceled").order(:started_at).last
+
+    get panoramic_run_path(run_id: canceled_run.id)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Canceled by operator")
+
+    interrupted = MediaAsset.create!(media_target: target, filename: "interrupted.mp4", status: :processing)
+    interrupted_run_id = PanoramicTrailService.start!(asset: interrupted, actor_kind: "worker", intent_id: "process_media_for_publication", trigger: "worker_interrupted")
+    PanoramicTrailService.checkpoint!(asset: interrupted, run_id: interrupted_run_id,
+      point_id: "lifecycle.worker_interrupt", stage: "intake", component: "worker", outcome: "interrupted")
+
+    get panoramic_run_path(run_id: interrupted_run_id)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Interrupted; recoverable")
+  end
+
+  it "compares explicit flow contract versions and labels absent evidence" do
+    baseline = PanoramicTrailService.start!(asset: asset, actor_kind: "operator", intent_id: "version_check", trigger: "baseline", flow_id: "media-publication.v1")
+    candidate = PanoramicTrailService.start!(asset: asset, actor_kind: "operator", intent_id: "version_check", trigger: "candidate", flow_id: "media-publication.v2")
+
+    get panoramic_compare_path, params: { baseline_run_id: baseline, candidate_run_id: candidate }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("cross-version", "media-publication.v1 contract v1", "media-publication.v2 contract v2", "Not observed in baseline")
   end
 
   it "shows canonical transcription progress separately from enqueue evidence" do

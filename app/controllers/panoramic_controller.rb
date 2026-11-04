@@ -103,6 +103,11 @@ class PanoramicController < ApplicationController
   end
 
   def run_status
+    return "Canceled by operator" if @asset.canceled?
+    return "Duplicate linked to canonical asset" if @asset.duplicate?
+    if @points.any? { |point| point["point_id"] == "lifecycle.worker_interrupt" && point["outcome"] == "interrupted" }
+      return "Interrupted; recoverable"
+    end
     return "Published after operator recovery" if @asset.processed? && @points.any? { |point| point["outcome"] == "error" }
     return "Attention required" if @canonical_point && @canonical_point["outcome"] == "error"
     return "Failed" if @asset.failed?

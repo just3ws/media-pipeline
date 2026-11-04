@@ -14,10 +14,12 @@ module Mutations
       asset = MediaAsset.find_by(id: id)
       return { asset: nil, success: false, errors: ["Asset not found with ID #{id}"] } unless asset
 
+      raise GraphQL::ExecutionError, "Restore canceled assets or reprocess the canonical asset explicitly." if asset.canceled? || asset.duplicate?
+      raise GraphQL::ExecutionError, "Resolve the requested cancellation before retrying." if asset.cancel_requested_at
+
       if asset.may_queue_for_ingest?
         asset.queue_for_ingest!
       else
-        raise GraphQL::ExecutionError, "Restore canceled assets or reprocess the canonical asset explicitly." if asset.canceled? || asset.duplicate?
         asset.update!(status: "pending")
       end
 

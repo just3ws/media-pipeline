@@ -11,6 +11,7 @@
   <% if @comparison_error.present? %><p role="alert"><%= @comparison_error %></p><% end %>
   <% if @comparison %>
     <h2><%= @comparison[:workflow_id] %> <%= "· cross-version" if @comparison[:cross_version] %></h2>
+    <p>Baseline <%= @comparison.dig(:baseline, :flow_id) %> contract v<%= @comparison.dig(:baseline, :contract_version) %> · Candidate <%= @comparison.dig(:candidate, :flow_id) %> contract v<%= @comparison.dig(:candidate, :contract_version) %></p>
     <table style="width: 100%; border-collapse: collapse; text-align: left;">
       <thead><tr><th>Checkpoint</th><th>Baseline outcome / execution / queue / handoff ms</th><th>Candidate outcome / execution / queue / handoff ms</th><th>Δ execution / queue / handoff ms</th><th>Evidence</th></tr></thead>
       <tbody>

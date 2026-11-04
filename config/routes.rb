@@ -33,6 +33,7 @@ Rails.application.routes.draw do
       post :recover_interruption
       post :reprocess
       post :cancel
+      post :complete_cancel_after_upload
       post :restore
       post :propagate
       post :verify_sync

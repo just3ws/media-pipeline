@@ -9,42 +9,55 @@ class YoutubeUploadReconciliationService
     end
 
     asset = find_asset!(identifier)
+    cancel_requested = false
     asset.with_lock do
       ensure_ambiguous_upload!(asset)
+      previous_status = asset.status
+      cancel_requested = asset.cancel_requested_at.present?
       if MediaAsset.where(video_id: video_id).where.not(id: asset.id).exists?
         raise ArgumentError, "YouTube video ID #{video_id} is already assigned to another media asset."
       end
       asset.update!(
         video_id: video_id,
         youtube_upload_session_url: nil,
-        status: :uploaded,
+        status: cancel_requested ? :blocked : :uploaded,
         error_message: nil,
         error_context: nil
       )
-      asset.record_event!("upload_outcome_reconciled", from_status: "failed", to_status: "uploaded", details: {
-        "resolution" => "operator_attached_existing_video",
+      asset.record_event!("upload_outcome_reconciled", from_status: previous_status, to_status: cancel_requested ? "blocked" : "uploaded", details: {
+        "resolution" => cancel_requested ? "operator_attached_video_for_cancellation" : "operator_attached_existing_video",
         "video_id" => video_id
       })
-      raise "Could not enqueue publication completion for asset ##{asset.id}." unless PublishMediaAssetJob.perform_later(asset.id)
+      unless cancel_requested
+        raise "Could not enqueue publication completion for asset ##{asset.id}." unless PublishMediaAssetJob.perform_later(asset.id)
+      end
     end
+    asset.complete_cancel_after_remote_upload!(source: "upload_reconciliation") if cancel_requested
     asset
   end
 
   def confirm_no_video_and_retry!(identifier)
     asset = find_asset!(identifier)
+    cancel_requested = false
     asset.with_lock do
       ensure_ambiguous_upload!(asset)
+      previous_status = asset.status
+      cancel_requested = asset.cancel_requested_at.present?
       asset.update!(
         youtube_upload_session_url: nil,
-        status: :enriched,
+        status: cancel_requested ? :blocked : :enriched,
         error_message: nil,
         error_context: nil
       )
-      asset.record_event!("upload_outcome_reconciled", from_status: "failed", to_status: "enriched", details: {
-        "resolution" => "operator_confirmed_no_remote_video"
+      asset.record_event!("upload_outcome_reconciled", from_status: previous_status, to_status: cancel_requested ? "blocked" : "enriched", details: {
+        "resolution" => "operator_confirmed_no_remote_video",
+        "cancellation_requested" => cancel_requested
       })
-      raise "Could not enqueue publish dispatch for asset ##{asset.id}." unless PublishDispatchJob.perform_later
+      unless cancel_requested
+        raise "Could not enqueue publish dispatch for asset ##{asset.id}." unless PublishDispatchJob.perform_later
+      end
     end
+    asset.cancel_by_operator!(source: "upload_reconciliation", reason: asset.cancel_reason.presence || "operator_canceled", checkpoint: true) if cancel_requested
     asset
   end
 
@@ -65,7 +78,8 @@ class YoutubeUploadReconciliationService
     asset.reload
     ambiguous_event = asset.media_asset_events.exists?(event_type: "upload_outcome_ambiguous")
     interrupted = asset.blocked? && asset.media_asset_events.exists?(event_type: "interrupted_upload_requires_reconciliation")
-    unless asset.video_id.blank? && (interrupted || (asset.failed? && asset.youtube_upload_session_url.present? && ambiguous_event))
+    cancellation = asset.blocked? && asset.cancel_requested_at.present?
+    unless asset.video_id.blank? && (cancellation || interrupted || (asset.failed? && asset.youtube_upload_session_url.present? && ambiguous_event))
       raise ArgumentError, "Asset ##{asset.id} is not a failed upload with a saved ambiguous session."
     end
   end

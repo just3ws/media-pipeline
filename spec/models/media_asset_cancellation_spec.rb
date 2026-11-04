@@ -39,5 +39,25 @@ RSpec.describe MediaAsset, "operator cancellation" do
     expect(asset.video_id).to eq("existing-video")
     expect(asset.cancel_requested_at).to be_present
     expect(asset.media_asset_events.where(event_type: "cancel_reconciliation_required")).to exist
+    expect { asset.complete_cancel_after_remote_upload!(source: "spec") }.not_to have_enqueued_job(PublishMediaAssetJob)
+    expect(asset.reload).to be_canceled
+    expect(asset.video_id).to eq("existing-video")
+    expect(asset.media_asset_events.where(event_type: "asset_canceled_after_upload")).to exist
+    asset.restore_by_operator!(source: "spec")
+    expect(asset.reload).to be_enriched
+    expect(asset.video_id).to eq("existing-video")
+  end
+
+  it "requires reconciliation before a repeated cancel can close an ambiguous session" do
+    target = MediaTarget.create!(slug: "cancel-session", series_name: "Session fixture", playlist_id: "PLSession")
+    asset = MediaAsset.create!(media_target: target, filename: "session.mp4", status: :publishing,
+      youtube_upload_session_url: "https://example.invalid/session")
+    asset.cancel_by_operator!
+    asset.honor_cancellation!
+
+    expect(asset.reload).to be_blocked
+    expect { asset.cancel_by_operator!(checkpoint: true) }.to raise_error(ArgumentError, /reconciliation/)
+    expect(asset.reload.cancel_requested_at).to be_present
+    expect(asset.youtube_upload_session_url).to eq("https://example.invalid/session")
   end
 end

@@ -3,6 +3,9 @@
 <% end %>
 <% if @media_asset.cancel_requested_at %>
   <p role="status">Cancellation requested. Work stops at the next safe checkpoint; uncertain remote uploads require reconciliation.</p>
+  <% if @media_asset.blocked? && @media_asset.video_id.present? && @media_asset.youtube_upload_session_url.blank? %>
+    <%= button_to "Complete cancellation; keep YouTube video", complete_cancel_after_upload_media_asset_path(@media_asset), method: :post %>
+  <% end %>
 <% end %>
 <% if %w[staged pending enriched blocked failed processed].include?(@media_asset.status) %>
   <%= button_to "Reprocess metadata", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "metadata" } %>
@@ -12,10 +15,10 @@
   <p>Duplicate of <%= link_to "asset ##{@media_asset.duplicate_of_id}", media_asset_path(@media_asset.duplicate_of_id) %>. Processing and publication skipped.</p>
 <% end %>
 <% storage = @media_asset.source_storage %>
-<p>Source: <%= storage[:residency] %>; logical bytes: <%= storage[:logical_bytes] %>; local allocated bytes: <%= storage[:allocated_bytes] %>. File identity: <%= storage[:identity] %></p>
+<p>Content identity SHA-256: <%= storage.dig(:content_identity, :sha256).presence || "not fingerprinted" %>; local residency: <%= storage.dig(:local_residency, :state) %>; logical bytes: <%= storage.dig(:local_residency, :logical_bytes) %>; local allocated bytes: <%= storage.dig(:local_residency, :allocated_bytes) %>; local file instance: device <%= storage.dig(:local_residency, :device) %>, inode <%= storage.dig(:local_residency, :inode) %>. Drive folder moves retain the same asset and content identity.</p>
 <% if @media_asset.canceled? %>
   <%= button_to "Restore canceled asset", restore_media_asset_path(@media_asset), method: :post %>
-<% elsif %w[staged hydrating pending processing enriching enriched publishing uploaded blocked failed].include?(@media_asset.status) && (@media_asset.video_id.blank? || %w[hydrating processing enriching publishing uploaded].include?(@media_asset.status)) %>
+<% elsif !@media_asset.cancel_requested_at && %w[staged hydrating pending processing enriching enriched publishing uploaded blocked failed].include?(@media_asset.status) && (@media_asset.video_id.blank? || %w[hydrating processing enriching publishing uploaded].include?(@media_asset.status)) %>
   <%= button_to "Cancel publication", cancel_media_asset_path(@media_asset), method: :post %>
 <% end %>
 <% sync_details = @media_asset.sync_details.to_h %>

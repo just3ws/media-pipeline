@@ -11,10 +11,10 @@ if subcommand == "upload"
   upload_options = {}
   parser = OptionParser.new do |opts|
     opts.banner = "Usage: mp reconcile upload <ASSET_ID_OR_FILENAME> (--video-id ID | --confirm-no-video)"
-    opts.separator "Resolve an expired upload session after checking the channel in YouTube Studio."
-    opts.separator "This command makes no YouTube API calls. --confirm-no-video permits a future new upload."
-    opts.on("--video-id ID", "Attach a verified existing video and queue captions, playlist, archive, and site sync") { |value| upload_options[:video_id] = value }
-    opts.on("--confirm-no-video", "Assert no remote upload exists, clear the old session, and queue publish") { upload_options[:confirm_no_video] = true }
+    opts.separator "Resolve an expired, interrupted, or cancellation-held upload after checking YouTube Studio."
+    opts.separator "This command makes no YouTube API calls. A requested cancellation never queues a new upload."
+    opts.on("--video-id ID", "Attach a verified video; finish requested cancellation or queue publication completion") { |value| upload_options[:video_id] = value }
+    opts.on("--confirm-no-video", "Assert no remote video exists; retry publication or finish requested cancellation") { upload_options[:confirm_no_video] = true }
     opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
   end
   parser.parse!(ARGV)
@@ -31,10 +31,18 @@ if subcommand == "upload"
     service = YoutubeUploadReconciliationService.new
     if upload_options[:video_id]
       asset = service.attach_existing_video!(identifier, video_id: upload_options[:video_id])
-      puts "Asset ##{asset.id} linked to the operator-verified video and queued for publication completion. No new video upload will be started."
+      if asset.canceled?
+        puts "Asset ##{asset.id} canceled. The verified YouTube video and Drive source were retained."
+      else
+        puts "Asset ##{asset.id} linked to the operator-verified video and queued for publication completion. No new video upload will be started."
+      end
     else
       asset = service.confirm_no_video_and_retry!(identifier)
-      puts "Asset ##{asset.id} upload session cleared and publish dispatch queued. The worker may create a new upload."
+      if asset.canceled?
+        puts "Asset ##{asset.id} canceled after confirming no remote video. The Drive source was retained."
+      else
+        puts "Asset ##{asset.id} upload session cleared and publish dispatch queued. The worker may create a new upload."
+      end
     end
   rescue StandardError => e
     warn "Upload reconciliation failed: #{e.message}"

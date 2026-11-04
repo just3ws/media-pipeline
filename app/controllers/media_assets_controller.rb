@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -27,6 +27,13 @@ class MediaAssetsController < ApplicationController
   def restore
     @media_asset.restore_by_operator!
     redirect_to @media_asset, notice: "Asset restored to its previous queue state."
+  rescue ArgumentError => error
+    redirect_to @media_asset, alert: error.message
+  end
+
+  def complete_cancel_after_upload
+    @media_asset.complete_cancel_after_remote_upload!
+    redirect_to @media_asset, notice: "Asset canceled. The verified YouTube video and Drive source were retained."
   rescue ArgumentError => error
     redirect_to @media_asset, alert: error.message
   end

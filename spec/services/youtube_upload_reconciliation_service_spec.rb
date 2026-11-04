@@ -61,4 +61,26 @@ RSpec.describe YoutubeUploadReconciliationService do
     expect { described_class.new.attach_existing_video!(asset.id, video_id: "AbCdEfGhI12") }
       .to raise_error(ArgumentError, /already assigned/)
   end
+
+  it "completes a requested cancellation after attaching the verified remote video" do
+    asset.update!(status: :blocked, cancel_requested_at: Time.current, cancel_requested_by: "dashboard", cancel_reason: "operator_invalid_recording")
+
+    expect { described_class.new.attach_existing_video!(asset.id, video_id: "AbCdEfGhI12") }
+      .not_to have_enqueued_job(PublishMediaAssetJob)
+
+    expect(asset.reload).to be_canceled
+    expect(asset.video_id).to eq("AbCdEfGhI12")
+    expect(asset.media_asset_events.where(event_type: "asset_canceled_after_upload")).to exist
+  end
+
+  it "completes a requested cancellation after explicit no-video confirmation" do
+    asset.update!(status: :blocked, cancel_requested_at: Time.current, cancel_requested_by: "dashboard", cancel_reason: "operator_invalid_recording")
+
+    expect { described_class.new.confirm_no_video_and_retry!(asset.id) }
+      .not_to have_enqueued_job(PublishDispatchJob)
+
+    expect(asset.reload).to be_canceled
+    expect(asset.youtube_upload_session_url).to be_nil
+    expect(asset.media_asset_events.where(event_type: "asset_canceled")).to exist
+  end
 end

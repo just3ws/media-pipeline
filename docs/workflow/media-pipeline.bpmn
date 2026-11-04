@@ -4,10 +4,27 @@
                   id="MediaPipelineDefinitions"
                   targetNamespace="https://media-pipeline.localhost/workflow">
   <bpmn:process id="MediaAssetLifecycle" name="Media asset lifecycle" isExecutable="false">
-    <bpmn:documentation>As-is reference model for the Rails implementation. See docs/workflow-map.md for persistence rules, explicit upload reconciliation, and code locations.</bpmn:documentation>
-    <bpmn:endEvent id="OperatorCanceled" name="Explicit operator cancellation; source retained" />
-    <bpmn:intermediateCatchEvent id="WorkerInterrupted" name="Worker interrupted; preserve resumable state" />
-    <bpmn:sequenceFlow id="CancelHeld" sourceRef="HumanTitleReview" targetRef="OperatorCanceled" name="operator cancels" />
+    <bpmn:documentation>As-is reference model for the Rails implementation. Publishing moves the original Drive master. Operator cancellation is a terminal business outcome and retains that file. POSIX interruption preserves recoverable state and is not cancellation or failure. See docs/workflow-map.md for persistence rules, upload reconciliation, and code locations.</bpmn:documentation>
+    <bpmn:subProcess id="OperatorAndWorkerOutcomes" name="Operator and worker terminal outcomes" triggeredByEvent="true">
+      <bpmn:startEvent id="OperatorCancelRequested" name="Operator explicitly cancels asset" isInterrupting="false"><bpmn:messageEventDefinition id="OperatorCancelMessage" /></bpmn:startEvent>
+      <bpmn:task id="AuditCancellation" name="Audit cancellation; exclude future work; retain Drive file" />
+      <bpmn:endEvent id="OperatorCanceled" name="Canceled by operator; source retained" />
+      <bpmn:sequenceFlow id="CancelAudited" sourceRef="OperatorCancelRequested" targetRef="AuditCancellation" />
+      <bpmn:sequenceFlow id="CancelHeld" sourceRef="AuditCancellation" targetRef="OperatorCanceled" />
+      <bpmn:startEvent id="WorkerShutdownSignal" name="Worker receives SIGINT or SIGTERM" isInterrupting="false"><bpmn:signalEventDefinition id="WorkerShutdown" signalRef="WorkerShutdownSignalDefinition" /></bpmn:startEvent>
+      <bpmn:task id="RecordWorkerInterruption" name="Record interrupted outcome; preserve source and upload session" />
+      <bpmn:exclusiveGateway id="RecoverableUploadState" name="Saved upload session or remote outcome?" />
+      <bpmn:task id="ResumeInterruptedWork" name="Resume same session or interrupted lane" />
+      <bpmn:task id="ReconcileInterruptedUpload" name="Hold for explicit remote upload reconciliation" />
+      <bpmn:endEvent id="WorkerInterrupted" name="Interrupted; recoverable; not failed" />
+      <bpmn:sequenceFlow id="SignalRecorded" sourceRef="WorkerShutdownSignal" targetRef="RecordWorkerInterruption" />
+      <bpmn:sequenceFlow id="CheckRecovery" sourceRef="RecordWorkerInterruption" targetRef="RecoverableUploadState" />
+      <bpmn:sequenceFlow id="ResumeKnownState" sourceRef="RecoverableUploadState" targetRef="ResumeInterruptedWork" name="session or video identity retained" />
+      <bpmn:sequenceFlow id="HoldUnknownState" sourceRef="RecoverableUploadState" targetRef="ReconcileInterruptedUpload" name="remote outcome uncertain" />
+      <bpmn:sequenceFlow id="Resumed" sourceRef="ResumeInterruptedWork" targetRef="WorkerInterrupted" />
+      <bpmn:sequenceFlow id="HeldForReconciliation" sourceRef="ReconcileInterruptedUpload" targetRef="WorkerInterrupted" />
+    </bpmn:subProcess>
+    <bpmn:signal id="WorkerShutdownSignalDefinition" name="SIGINT or SIGTERM" />
     <bpmn:startEvent id="AssetReady" name="Asset discovered or explicitly promoted" />
     <bpmn:task id="RegisterAndHydrate" name="Persist hydrating state and enqueue hydration" />
     <bpmn:task id="MaterializeSource" name="Copy Drive source to local staging" />
