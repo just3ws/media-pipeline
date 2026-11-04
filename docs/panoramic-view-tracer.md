@@ -61,9 +61,9 @@ production source into it.
 ## Run procedure
 
 1. Confirm the pipeline service, local transcription tools, disk headroom, and
-   YouTube quota. A public publish requires the configured reserve for upload,
-   captions, playlist lookup, and possible title correction. Playlist creation
-   has its own 50-unit cost.
+   both YouTube quota buckets. A public publish reserves one video-insert call
+   and 501 other-endpoint units for captions, playlist lookup, insertion, and a
+   possible title correction. Playlist creation has its own 50-unit cost.
 2. Sync the canonical target configuration and verify its playlist ID and
    public privacy.
 3. Create a short generated video with a static graphic and local generic TTS.

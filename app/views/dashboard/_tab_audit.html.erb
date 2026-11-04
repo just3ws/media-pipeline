@@ -69,54 +69,69 @@
       <div>
         <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a;">Interactive API Quota Budgeting Calculator</h3>
         <p style="font-size: 0.85rem; color: #64748b; margin: 0.25rem 0 0 0;">
-          Simulate planned batch updates against your daily <%= number_with_delimiter(@quota_config["daily_budget"] || 10000) %> unit Google Cloud quota pool before triggering ingestion or publishing.
+          Plan uploads and API writes against YouTube's separate video-insert and other-endpoint quota buckets.
         </p>
       </div>
       <span style="background: #f1f5f9; color: #475569; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 9999px;">
-        Daily Limit: <%= number_with_delimiter(@quota_config["daily_budget"] || 10000) %> Units
+        <%= number_with_delimiter(@quota_status[:video_uploads_daily_limit]) %> video inserts/day · <%= number_with_delimiter(@quota_status[:other_units_daily_limit]) %> other endpoint units/day
       </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+      <div id="quota-current-other" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem; font-size: 0.8rem; color: #475569;">
+        Other API units: <strong><%= number_with_delimiter(@quota_status[:other_units_spent]) %>/<%= number_with_delimiter(@quota_status[:other_units_daily_limit]) %> used</strong>; <%= number_with_delimiter(@quota_status[:other_units_remaining]) %> remain.
+      </div>
+      <div id="quota-current-uploads" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem; font-size: 0.8rem; color: #475569;">
+        Video inserts: <strong><%= number_with_delimiter(@quota_status[:video_uploads_used]) %>/<%= number_with_delimiter(@quota_status[:video_uploads_daily_limit]) %> used</strong>; <%= number_with_delimiter(@quota_status[:video_uploads_remaining]) %> remain.
+      </div>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
       <div>
         <label for="quota-calc-uploads" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
-          New Video Uploads (<%= number_with_delimiter(@quota_config.dig("costs", "video_upload") || 1600) %> units each):
+          New Video Uploads (<%= number_with_delimiter(@quota_config.dig("costs", "video_upload") || 1) %> call each; separate daily bucket):
         </label>
-        <input type="number" id="quota-calc-uploads" value="2" min="0" max="10" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+        <input type="number" id="quota-calc-uploads" value="2" min="0" max="100" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
       </div>
 
       <div>
         <label for="quota-calc-captions" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
-          Caption Track Uploads (50 units each):
+          Caption Track Inserts (<%= number_with_delimiter(@quota_config.dig("costs", "captions_upload") || 400) %> other-endpoint units each):
         </label>
-        <input type="number" id="quota-calc-captions" value="10" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+        <input type="number" id="quota-calc-captions" value="2" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
       </div>
 
       <div>
         <label for="quota-calc-updates" style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;">
-          Playlist / Metadata Updates (50 units each):
+          Playlist / Video Metadata Updates (<%= number_with_delimiter(@quota_config.dig("costs", "video_update") || 50) %> other-endpoint units each):
         </label>
-        <input type="number" id="quota-calc-updates" value="15" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+        <input type="number" id="quota-calc-updates" value="4" min="0" max="200" autocomplete="off" oninput="calculateQuotaBudget()" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
       </div>
     </div>
 
     <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-        <span style="font-size: 0.85rem; font-weight: 600; color: #334155;">Estimated Quota Burn:</span>
-        <strong id="quota-calc-total-units" style="color: #0f172a; font-size: 1.15rem; font-weight: 800;">4,450 units</strong>
+        <span style="font-size: 0.85rem; font-weight: 600; color: #334155;">Planned other-endpoint cost:</span>
+        <strong id="quota-calc-total-units" style="color: #0f172a; font-size: 1.15rem; font-weight: 800;">1,000 units</strong>
       </div>
       <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">
-        <span>Daily Budget Share:</span>
-        <strong id="quota-calc-percent-used" style="color: #16a34a; font-weight: 700;">44.5% of pool</strong>
+        <span>Share of 10,000-unit bucket:</span>
+        <strong id="quota-calc-percent-used" style="color: #16a34a; font-weight: 700;">10.0% of other API unit pool</strong>
       </div>
       <div style="height: 8px; background: #e2e8f0; border-radius: 9999px; overflow: hidden;">
-        <div id="quota-calc-progress-bar" style="width: 44.5%; height: 100%; background: #0f766e; transition: width 0.2s ease;"></div>
+        <div id="quota-calc-progress-bar" style="width: 10%; height: 100%; background: #0f766e; transition: width 0.2s ease;"></div>
       </div>
     </div>
 
-    <div id="quota-calc-recommendation" style="font-size: 0.85rem; color: #16a34a; font-weight: 700;">
-      Safe to execute in single batch today.
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; font-size: 0.8rem; color: #475569;">
+      <div id="quota-calc-upload-usage">2 planned; available after one-upload reserve.</div>
+      <div id="quota-calc-unit-availability">1,000 planned; available after one-publication reserve.</div>
     </div>
+
+    <div id="quota-calc-recommendation" style="font-size: 0.85rem; color: #16a34a; font-weight: 700;">
+      The plan checks both daily quota buckets and preserves one normal publication.
+    </div>
+    <p style="font-size: 0.75rem; color: #64748b; margin: 0.75rem 0 0;">Cost source: <a href="https://developers.google.com/youtube/data/determine_quota_cost" target="_blank" rel="noopener">YouTube Data API Quota Calculator</a>. Also use <code>mp quota</code> for CLI diagnostics and JSON planning. Local estimates do not include usage from YouTube Studio or other API clients.</p>
   </div>
 
   <!-- Actionable Non-Compliant Items -->

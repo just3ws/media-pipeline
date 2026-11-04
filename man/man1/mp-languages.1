@@ -1,0 +1,45 @@
+.Dd November 4, 2026
+.Dt MP-LANGUAGES 1
+.Os media-pipeline
+.Sh NAME
+.Nm mp languages
+.Nd audit and synchronize spoken-language metadata
+.Sh SYNOPSIS
+.Nm
+.Op Fl -apply
+.Op Fl -limit Ar count
+.Op Fl -reserve-units Ar count
+.Op Fl h
+.Sh DESCRIPTION
+Compares the configured spoken-language value for each target-linked YouTube
+video with its remote
+.Va defaultAudioLanguage
+metadata. Without
+.Fl -apply ,
+the command prints the number of updates required and the current quota
+reserve. With
+.Fl -apply ,
+it updates only mismatched videos and stops before spending the configured
+reserve, which defaults to the cost of one normal publication. The command can
+be rerun; videos already set correctly are skipped.
+.Pp
+Only video snippet metadata is updated. Title, description, tags, category,
+privacy, and playlist membership are preserved. Canceled assets are excluded.
+.Sh OPTIONS
+.Bl -tag -width "--reserve-units count"
+.It Fl -apply
+Apply metadata updates. The default is a read-only audit.
+.It Fl -limit Ar count
+Limit the number of video updates in one invocation.
+.It Fl -reserve-units Ar count
+Set the minimum quota units to leave available. Defaults to one publication.
+.It Fl h , Fl -help
+Print command usage and exit.
+.El
+.Sh EXAMPLES
+.Bd -literal -offset indent
+mp languages
+mp languages --apply --limit 20
+.Ed
+.Sh SEE ALSO
+.Xr mp 1

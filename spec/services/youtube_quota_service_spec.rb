@@ -79,9 +79,9 @@ RSpec.describe YoutubeQuotaService do
       described_class.record_spend!(7899, operation: "bulk_uploads")
       expect(described_class.remaining_units).to eq(2101)
       expect(described_class.can_afford?(:publish)).to be true
-      described_class.record_spend!(51, operation: "bulk_uploads")
-      expect(described_class.remaining_units).to eq(2050)
-      # Publish reserves 2101 units, including one possible title update.
+      described_class.record_spend!(1601, operation: "bulk_uploads")
+      expect(described_class.remaining_units).to eq(500)
+      # Publish reserves 501 endpoint units, plus a separate insert call.
       expect(described_class.can_afford?(:publish)).to be false
     end
   end

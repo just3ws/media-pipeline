@@ -48,7 +48,23 @@ class PipelineConfigService
     end
 
     def quota_costs
-      quota["costs"] || { "video_upload" => 1600, "captions_upload" => 400, "playlist_insert" => 50, "playlist_lookup" => 1 }
+      quota["costs"] || {
+        "video_upload" => 1,
+        "captions_upload" => 400,
+        "playlist_insert" => 50,
+        "playlist_lookup" => 1,
+        "playlist_update" => 50,
+        "video_update" => 50,
+        "channel_lookup" => 1,
+        "video_lookup" => 1,
+        "video_batch_lookup" => 1,
+        "playlist_list" => 1,
+        "playlist_items_lookup" => 1
+      }
+    end
+
+    def daily_video_upload_limit
+      (quota["daily_video_upload_limit"] || 100).to_i
     end
 
     def daily_budget
@@ -127,7 +143,7 @@ class PipelineConfigService
     # Reserve for a full publish plus a possible post-upload title correction.
     def publish_unit_cost
       costs = quota_costs
-      %w[video_upload captions_upload playlist_insert playlist_lookup video_update].sum { |k| costs[k].to_i }
+      %w[captions_upload playlist_insert playlist_lookup video_update].sum { |k| costs[k].to_i }
     end
 
     def safety_floor_gb
@@ -440,8 +456,9 @@ class PipelineConfigService
       end
 
       unless publish_unit_cost.positive? && publish_unit_cost <= daily_budget.to_i
-        errors << "quota.costs must sum to a positive publish cost within quota.daily_budget, got: #{publish_unit_cost.inspect}"
+        errors << "quota costs for non-upload endpoints must sum to a positive publish cost within quota.daily_budget, got: #{publish_unit_cost.inspect}"
       end
+      errors << "quota.daily_video_upload_limit must be positive" unless daily_video_upload_limit.positive?
 
       # 5. Storage Hierarchy & Lifecycle Queue Conventions
       unless channel_dir.to_s.strip == "whoistechcmty"

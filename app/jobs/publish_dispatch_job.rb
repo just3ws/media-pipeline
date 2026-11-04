@@ -14,11 +14,6 @@ class PublishDispatchJob < ApplicationJob
       return 0
     end
 
-    unless YoutubeQuotaService.can_afford?(:publish)
-      Rails.logger.info("PublishDispatchJob: Insufficient daily quota budget (#{YoutubeQuotaService.remaining_units} units remaining). Halting dispatch.")
-      return 0
-    end
-
     # 3. Check if a publish job is already in flight (WIP limit 1)
     if publish_in_flight?
       Rails.logger.info("PublishDispatchJob: Publish job already active or claimed in Solid Queue. WIP limit (1) enforced.")
@@ -29,6 +24,15 @@ class PublishDispatchJob < ApplicationJob
     candidate = MediaAsset.publish_ready.first
     unless candidate
       Rails.logger.debug("PublishDispatchJob: No enriched assets ready for publication.")
+      return 0
+    end
+
+    upload_required = candidate.video_id.blank? && candidate.youtube_upload_session_url.blank?
+    unless YoutubeQuotaService.can_afford?(:publish, upload_required: upload_required)
+      Rails.logger.info(
+        "PublishDispatchJob: Insufficient quota (#{YoutubeQuotaService.remaining_units} endpoint units, " \
+        "#{YoutubeQuotaService.remaining_video_upload_calls} upload calls remaining). Halting dispatch."
+      )
       return 0
     end
 

@@ -78,6 +78,7 @@ class YoutubeClient
     res = make_request(uri, operation: "get_channel_info", quota_cost: 1, request_summary: { mine: true })
 
     if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["channel_lookup"] || 1, operation: "get_channel_info")
       data = JSON.parse(res.body)
       items = data["items"] || []
       return items.first if items.any?
@@ -95,6 +96,7 @@ class YoutubeClient
     res = make_request(uri, operation: "get_video", quota_cost: 1, request_summary: { video_id: video_id })
 
     if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_lookup"] || 1, operation: "get_video")
       data = JSON.parse(res.body)
       items = data["items"] || []
       items.first
@@ -115,11 +117,12 @@ class YoutubeClient
       response = make_request(
         uri,
         operation: "get_videos",
-        quota_cost: 1,
+        quota_cost: PipelineConfigService.quota_costs["video_batch_lookup"] || 1,
         request_summary: { video_ids: batch }
       )
       raise "YouTube API Error fetching video batch (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
 
+      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_batch_lookup"] || 1, operation: "get_videos")
       JSON.parse(response.body).fetch("items", [])
     end
   end
@@ -193,6 +196,7 @@ class YoutubeClient
       )
 
       if res.is_a?(Net::HTTPSuccess)
+        YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["playlist_items_lookup"] || 1, operation: "get_playlist_items")
         data = JSON.parse(res.body)
         items.concat(data["items"] || [])
         page_token = data["nextPageToken"]
@@ -215,16 +219,39 @@ class YoutubeClient
       params[:pageToken] = page_token if page_token
       query = URI.encode_www_form(params)
       uri = URI("#{API_BASE}/playlists?#{query}")
-      response = make_request(uri, operation: "get_playlists", quota_cost: 1, request_summary: { mine: true, page_token: page_token })
+      list_cost = PipelineConfigService.quota_costs["playlist_list"] || 1
+      response = make_request(uri, operation: "get_playlists", quota_cost: list_cost, request_summary: { mine: true, page_token: page_token })
       raise "YouTube API Error listing playlists (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
 
       data = JSON.parse(response.body)
-      YoutubeQuotaService.record_spend!(1, operation: "get_playlists")
+      YoutubeQuotaService.record_spend!(list_cost, operation: "get_playlists")
       items.concat(data["items"] || [])
       page_token = data["nextPageToken"]
       break unless page_token
     end
     items
+  end
+
+  def update_playlist_description(playlist, description:)
+    fetch_access_token! if @access_token.nil?
+
+    playlist_id = playlist.fetch("id")
+    current_snippet = playlist.fetch("snippet", {})
+    snippet = current_snippet.slice("title", "defaultLanguage", "tags")
+    snippet["description"] = description
+    uri = URI("#{API_BASE}/playlists?part=snippet")
+    response = make_request(
+      uri,
+      method: :put,
+      body: { "id" => playlist_id, "snippet" => snippet },
+      operation: "update_playlist_description",
+      quota_cost: PipelineConfigService.quota_costs["playlist_update"] || 50,
+      request_summary: { playlist_id: playlist_id }
+    )
+    raise "YouTube API Error updating playlist #{playlist_id} (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+    YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["playlist_update"] || 50, operation: "update_playlist_description")
+    JSON.parse(response.body)
   end
 
   def create_public_playlist(title:, description:)
@@ -345,6 +372,9 @@ class YoutubeClient
       init_error = nil
       begin
         init_res = http.request(req)
+        # The separate insert-call quota is consumed by the API attempt even
+        # when YouTube rejects the request after receiving it.
+        YoutubeQuotaService.record_video_upload_call! if init_res
         if init_res.code.to_i == 403 && (init_res.body.include?("quota") || init_res.body.include?("exceeded"))
           raise QuotaExceededError, "YouTube upload initiation quota exceeded (HTTP 403): #{init_res.body}"
         end
@@ -364,7 +394,12 @@ class YoutubeClient
           duration_ms: init_ms,
           quota_cost: 0,
           request_body_size: req.body&.bytesize,
-          request_summary: { file_size_mb: (file_size / (1024.0 * 1024.0)).round(2), title: payload.dig("snippet", "title") },
+          request_summary: {
+            file_size_mb: (file_size / (1024.0 * 1024.0)).round(2),
+            title: payload.dig("snippet", "title"),
+            quota_bucket: "video_insert_calls",
+            quota_calls: init_res ? 1 : 0
+          },
           response_summary: init_res&.code.to_i == 200 ? { location_acquired: true } : { error: init_res&.body&.slice(0, 200) },
           error: init_error
         )
@@ -383,7 +418,6 @@ class YoutubeClient
     upload_http.read_timeout = 600
     status = session_url.present? ? resumable_upload_offset(upload_http, upload_url, file_size) : 0
     if status.is_a?(Net::HTTPResponse) && [200, 201].include?(status.code.to_i)
-      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_upload"] || 1600, operation: "upload_video")
       return JSON.parse(status.body)
     elsif status == :expired
       raise UploadSessionExpiredError,
@@ -408,8 +442,6 @@ class YoutubeClient
       begin
         response = upload_http.request(request)
         if [200, 201].include?(response.code.to_i)
-          cost = PipelineConfigService.quota_costs["video_upload"] || 1600
-          YoutubeQuotaService.record_spend!(cost, operation: "upload_video")
           return JSON.parse(response.body)
         elsif response.code.to_i == 308
           next_offset = offset_from_upload_response(response)
@@ -433,7 +465,7 @@ class YoutubeClient
           operation: "upload_video_chunk",
           status_code: response&.code&.to_i,
           duration_ms: duration_ms,
-          quota_cost: succeeded ? (PipelineConfigService.quota_costs["video_upload"] || 1600) : 0,
+          quota_cost: 0,
           request_body_size: chunk_length,
           request_summary: {
             file_path: File.basename(file_path),
@@ -668,13 +700,17 @@ class YoutubeClient
 
   def infer_quota_cost(op)
     case op.to_s
-    when "upload_video_chunk" then PipelineConfigService.quota_costs["video_upload"] || 1600
+    when "upload_video_chunk" then 0
     when "upload_caption" then PipelineConfigService.quota_costs["captions_upload"] || 400
     when "update_video" then PipelineConfigService.quota_costs["video_update"] || 50
     when "add_playlist_item" then PipelineConfigService.quota_costs["playlist_insert"] || 50
     when "delete_playlist_item" then 50
     when "playlist_contains_video" then PipelineConfigService.quota_costs["playlist_lookup"] || 1
-    when "get_video", "get_channel_info", "get_playlist_items" then 1
+    when "get_channel_info" then PipelineConfigService.quota_costs["channel_lookup"] || 1
+    when "get_video" then PipelineConfigService.quota_costs["video_lookup"] || 1
+    when "get_videos" then PipelineConfigService.quota_costs["video_batch_lookup"] || 1
+    when "get_playlists" then PipelineConfigService.quota_costs["playlist_list"] || 1
+    when "get_playlist_items" then PipelineConfigService.quota_costs["playlist_items_lookup"] || 1
     else 0
     end
   end

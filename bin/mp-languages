@@ -1,0 +1,79 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+
+apply = false
+limit = nil
+reserve = nil
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: mp languages [--apply] [--limit N] [--reserve-units N]"
+  opts.on("--apply", "Update YouTube; without this flag, only show the plan") { apply = true }
+  opts.on("--limit N", Integer, "Maximum number of video updates") { |value| limit = value }
+  opts.on("--reserve-units N", Integer, "Quota units to keep available (default: one publish) ") { |value| reserve = value }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end.parse!
+
+require_relative "../config/environment"
+
+reserve ||= PipelineConfigService.publish_unit_cost
+update_cost = PipelineConfigService.quota_costs["video_update"] || 50
+assets = MediaAsset.includes(:media_target).where.not(video_id: nil).where.not(status: "canceled").order(:id).to_a
+assets = assets.select { |asset| asset.media_target&.default_audio_language.present? }
+targets_by_video = assets.group_by(&:video_id)
+conflicts = targets_by_video.filter_map do |video_id, rows|
+  languages = rows.map { |row| row.media_target.default_audio_language }.uniq
+  [video_id, languages] if languages.length > 1
+end
+abort "Video IDs have conflicting target languages: #{conflicts.map(&:first).join(', ')}" if conflicts.any?
+
+client = YoutubeClient.new
+remote_videos = client.get_videos(targets_by_video.keys).index_by { |video| video.fetch("id") }
+pending = targets_by_video.filter_map do |video_id, rows|
+  asset = rows.first
+  remote = remote_videos[video_id]
+  next unless remote
+
+  desired = asset.media_target.default_audio_language
+  current = remote.dig("snippet", "defaultAudioLanguage")
+  [asset, remote, desired, current] unless current == desired
+end
+
+puts "Language audit: #{targets_by_video.length} distinct video(s), #{pending.length} need synchronization, " \
+     "#{targets_by_video.length - remote_videos.length} unavailable remotely."
+puts "Estimated backfill: #{pending.length} × #{update_cost} = #{pending.length * update_cost} quota units. " \
+     "Use `mp quota --video-updates #{pending.length}` for a full plan."
+puts "Quota: #{YoutubeQuotaService.remaining_units} remaining; keeping #{reserve} units reserved; " \
+     "each update costs #{update_cost}."
+unless apply
+  puts "Dry run complete; use --apply to synchronize while preserving the reserve."
+  exit 0
+end
+
+updated = 0
+deferred = 0
+pending.each do |asset, remote, desired, current|
+  break if limit && updated >= limit
+
+  if YoutubeQuotaService.remaining_units < reserve + update_cost
+    deferred = pending.length - updated
+    break
+  end
+
+  snippet = remote.fetch("snippet").slice(
+    "title", "description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage"
+  )
+  snippet["defaultAudioLanguage"] = desired
+  client.update_video(asset.video_id, "snippet" => snippet)
+  asset.record_event!("youtube_language_synced", details: {
+    "source" => "operator_channel_language_backfill",
+    "field" => "defaultAudioLanguage",
+    "previous_language" => current,
+    "language" => desired
+  })
+  updated += 1
+end
+
+deferred = [pending.length - updated, 0].max if deferred.zero? && updated < pending.length
+puts "Updated #{updated}; deferred #{deferred}; #{YoutubeQuotaService.remaining_units} quota units remain."

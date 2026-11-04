@@ -26,6 +26,15 @@
 .Nm mp-mcp
 .Nm mp-swiftbar
 .Nm mp-verify
+.Nm mp-playlists
+.Op Fl -apply
+.Op Fl -config Ar path
+.Nm mp-languages
+.Op Fl -apply
+.Op Fl -limit Ar count
+.Op Fl -reserve-units Ar count
+.Nm mp-quota
+.Op Ar options
 .Sh DESCRIPTION
 The
 .Nm
@@ -59,6 +68,17 @@ Inspects the quarantine ledger for settled zero-byte or corrupt intake files.
 Inspects, edits, and propagates video titles, descriptions, and tags.
 .It Cm sync
 Synchronizes media series targets and playlist identifiers from definitions.
+.It Cm playlists
+Audits and synchronizes configured YouTube playlist descriptions.
+The default is a dry run; applying changes modifies descriptions only.
+.It Cm languages
+Audits and synchronizes configured spoken-language metadata, preserving a quota
+reserve for one normal publication.
+Updates are resumable and exclude canceled assets.
+.It Cm quota
+Calculates estimated quota for planned API operations against the local ledger.
+The estimate is read-only and includes an optional reserve for normal
+publications.
 .It Cm backup
 Creates timestamped, gzip-compressed database snapshots,
 retaining the 10 most recent snapshots.

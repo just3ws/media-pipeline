@@ -31,6 +31,30 @@ class YoutubeQuotaService
       [daily_budget - current_spent_units, 0].max
     end
 
+    def current_video_upload_calls
+      return 0 unless File.exist?(ledger_file)
+
+      data = JSON.parse(File.read(ledger_file)) rescue {}
+      data.fetch("_video_upload_calls", {}).fetch(today_key, 0).to_i
+    end
+
+    def daily_video_upload_limit
+      PipelineConfigService.daily_video_upload_limit
+    end
+
+    def remaining_video_upload_calls
+      [daily_video_upload_limit - current_video_upload_calls, 0].max
+    end
+
+    def record_video_upload_call!
+      FileUtils.mkdir_p(File.dirname(ledger_file))
+      data = File.exist?(ledger_file) ? (JSON.parse(File.read(ledger_file)) rescue {}) : {}
+      data["_video_upload_calls"] ||= {}
+      data["_video_upload_calls"][today_key] = current_video_upload_calls + 1
+      persist_ledger!(data)
+      data["_video_upload_calls"][today_key]
+    end
+
     def record_spend!(units, operation: nil)
       return if units.to_i <= 0
 
@@ -39,19 +63,24 @@ class YoutubeQuotaService
       key = today_key
 
       data[key] = (data[key] || 0) + units.to_i
-      # Retain only last 14 days in ledger
+      # Retain only last 14 days in ledger while keeping the upload-call bucket.
       if data.keys.size > 14
         cutoff = (Time.now.in_time_zone(PipelineConfigService.reset_timezone) - 14.days).strftime("%Y-%m-%d")
-        data.reject! { |k, _v| k < cutoff }
+        data.reject! { |key, _value| key != "_video_upload_calls" && key < cutoff }
+        data["_video_upload_calls"]&.reject! { |day, _count| day < cutoff }
       end
 
-      File.write(ledger_file, JSON.pretty_generate(data))
+      persist_ledger!(data)
       Rails.logger.info("YoutubeQuotaService: Recorded #{units} units for #{operation || 'operation'}. Spent today: #{data[key]}/#{daily_budget}")
       data[key]
     end
 
-    def can_afford?(cost_or_key = :publish)
+    def can_afford?(cost_or_key = :publish, upload_required: true)
       return false if in_cooldown?
+
+      if cost_or_key == :publish && upload_required && remaining_video_upload_calls < 1
+        return false
+      end
 
       units_needed = if cost_or_key.is_a?(Numeric)
                        cost_or_key.to_i
@@ -62,6 +91,37 @@ class YoutubeQuotaService
       end
 
       remaining_units >= units_needed
+    end
+
+    def reconcile_today_from_request_log!
+      entries = YoutubeRequestLoggerService.read_entries(limit: 1_000_000, days: 2)
+      today_entries = entries.select do |entry|
+        timestamp = Time.iso8601(entry.fetch("timestamp")) rescue nil
+        timestamp&.in_time_zone(PipelineConfigService.reset_timezone)&.strftime("%Y-%m-%d") == today_key
+      end
+      raise "No current-window YouTube request log entries are available" if today_entries.empty?
+
+      reset_start = Time.now.in_time_zone(PipelineConfigService.reset_timezone).beginning_of_day
+      first_request = today_entries.filter_map { |entry| Time.iso8601(entry.fetch("timestamp")) rescue nil }.min
+      raise "YouTube request log begins more than 10 minutes after today's quota reset; refusing ledger rewrite" if first_request > reset_start + 10.minutes
+
+      other_units = today_entries.sum do |entry|
+        %w[upload_video_chunk upload_video_init].include?(entry["operation"]) ? 0 : entry["quota_cost"].to_i
+      end
+      upload_calls = today_entries.count do |entry|
+        entry["operation"] == "upload_video_init" && entry["status_code"].to_i.positive?
+      end
+      FileUtils.mkdir_p(File.dirname(ledger_file))
+      data = File.exist?(ledger_file) ? (JSON.parse(File.read(ledger_file)) rescue {}) : {}
+      previous = {
+        other_units: data[today_key].to_i,
+        upload_calls: data.fetch("_video_upload_calls", {}).fetch(today_key, 0).to_i
+      }
+      data[today_key] = other_units
+      data["_video_upload_calls"] ||= {}
+      data["_video_upload_calls"][today_key] = upload_calls
+      persist_ledger!(data)
+      { previous: previous, reconciled: { other_units: other_units, upload_calls: upload_calls }, first_request: first_request.iso8601 }
     end
 
     def next_reset_time
@@ -106,6 +166,12 @@ class YoutubeQuotaService
              out: File::NULL, err: File::NULL)
     rescue StandardError
       nil
+    end
+
+    private
+
+    def persist_ledger!(data)
+      File.write(ledger_file, JSON.pretty_generate(data))
     end
 
     def clear_cooldown!

@@ -76,6 +76,9 @@ class PipelineStatusService
         daily_budget: PipelineConfigService.daily_budget,
         spent_today: YoutubeQuotaService.current_spent_units,
         remaining_units: YoutubeQuotaService.remaining_units,
+        video_insert_daily_limit: YoutubeQuotaService.daily_video_upload_limit,
+        video_insert_calls_used: YoutubeQuotaService.current_video_upload_calls,
+        video_insert_calls_remaining: YoutubeQuotaService.remaining_video_upload_calls,
         costs: PipelineConfigService.quota_costs
       },
       telemetry: {

@@ -2,7 +2,7 @@
 title: Media Pipeline CLI Reference (mp-*)
 slug: cli-reference
 version: 1.0.0
-last_updated: "2026-11-02T15:15:00Z"
+last_updated: "2026-11-04T16:00:00Z"
 namespace: "mp-*"
 subcommands:
   - mp-status
@@ -42,6 +42,9 @@ mp reconcile upload <ID> --confirm-no-video
 mp recover source 290 --verify
 mp titles review --target ramblin-amblin
 mp titles reconcile --target ramblin-amblin
+mp playlists
+mp languages
+mp quota --video-updates 223
 mp scan
 mp panoramic runs 20
 mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
@@ -145,3 +148,37 @@ Reads durable Panoramic journey and checkpoint evidence. These inspection comman
 - `mp panoramic evaluate-slos`: Persists the current policy-window evaluation. This command writes evaluation records. The default policy is calibration-only and has no numeric targets or Alert rules.
 
 Journey, run, and correlation IDs answer different questions: a journey follows the work item, a run identifies one execution, and a correlation ID follows asynchronous messages. Flow IDs are immutable contract versions. Do not use these high-cardinality identifiers as metric or Alert labels.
+
+### 12. `mp-playlists`
+
+Audits playlist descriptions visible to the authenticated YouTube account and synchronizes the configured descriptions in `config/youtube_playlist_descriptions.yml`.
+
+- `mp playlists`: Read-only dry run; lists configured changes and reports any visible playlists without descriptions.
+- `mp playlists --apply`: Updates configured descriptions and verifies each API response. Playlist title, visibility, and membership remain unchanged.
+- `--config PATH`: Reads a different playlist-description YAML file.
+
+Add a new playlist ID and its reviewed description to the YAML before applying. The YouTube API update cost is 50 quota units per changed playlist.
+
+### 13. `mp-languages`
+
+Audits or backfills each target-linked video's configured `defaultAudioLanguage` value.
+
+- `mp languages`: Read-only remote audit and quota estimate.
+- `mp languages --apply`: Updates only mismatches, skips canceled assets, records `youtube_language_synced` events, and stops before the quota reserve for one normal publication.
+- `--limit N`: Caps the number of video updates in one invocation.
+- `--reserve-units N`: Overrides the default publication reserve.
+
+Each video update costs 50 quota units. The operation is resumable: rerunning it skips videos already set to the target language.
+
+### 14. `mp-quota`
+
+Calculates planned YouTube API quota from the canonical costs in `config/pipeline_stages.yml` and compares it with the local daily ledger. YouTube's 10,000 other-endpoint units and 100 daily video-insert calls are tracked as separate buckets; resumable chunks do not count as additional insert calls.
+
+- `mp quota`: Read-only daily bucket usage, remaining capacity, reset time, and standard publication reserve.
+- `mp quota --video-updates 223`: Estimates a language or title backfill.
+- `--uploads N`, `--captions N`, `--playlist-inserts N`, `--playlist-lookups N`, `--playlist-updates N`, `--video-updates N`: Add operation counts to a plan.
+- `--reserve-publishes N`: Keep quota aside for upcoming normal publications (default: one).
+- `--json`: Emit the plan as JSON for reports or planning tools.
+- `mp quota --reconcile-ledger`: Rebuild today's local ledger from a request log that covers the quota reset. Refuses to write when coverage is incomplete.
+
+The estimate uses the local pipeline ledger. YouTube Studio and other API clients can spend quota outside that ledger; treat the result as a planning estimate, not an authoritative YouTube balance. Ledger reconciliation is an explicit write and only covers API usage recorded in this machine's request log.

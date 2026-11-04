@@ -580,7 +580,7 @@
           <span id="quota-status-pill" style="font-size: 0.7rem; background: #dcfce7; color: #166534; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px;">READY</span>
         </div>
         <div style="font-size: 0.78rem; color: #475569;">Budget: <%= number_with_delimiter(@quota_config["daily_budget"] || 10000) %> units/day</div>
-        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Upload cost: <%= number_with_delimiter(@quota_config.dig("costs", "video_upload") || 1600) %> units per video</div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Video inserts: <%= number_with_delimiter(@quota_config["daily_video_upload_limit"] || 100) %> calls/day; resumable chunks do not use additional insert calls.</div>
         <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Reset boundary: <%= @quota_config.dig("reset_window", "local_display") || "02:00 CT (00:00 PT)" %></div>
       </div>
     </div>

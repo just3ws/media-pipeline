@@ -1,0 +1,43 @@
+.Dd November 4, 2026
+.Dt MP-PLAYLISTS 1
+.Os media-pipeline
+.Sh NAME
+.Nm mp playlists
+.Nd audit and synchronize YouTube playlist descriptions
+.Sh SYNOPSIS
+.Nm
+.Op Fl -apply
+.Op Fl -config Ar path
+.Op Fl h
+.Sh DESCRIPTION
+Reads playlist descriptions from a YAML file and compares them with playlists
+owned by the authenticated YouTube account. Without
+.Fl -apply ,
+the command prints the proposed changes and audits playlists with blank
+descriptions. With
+.Fl -apply ,
+it updates only descriptions listed in the YAML file and verifies the returned
+description. Playlist titles, visibility, and membership are not changed.
+.Pp
+The default configuration is
+.Pa config/youtube_playlist_descriptions.yml .
+New channel playlists that need managed descriptions should be added to that
+file. The command requires the local YouTube OAuth credentials and network
+access to the YouTube Data API.
+.Sh OPTIONS
+.Bl -tag -width "--config path"
+.It Fl -apply
+Apply configured description changes. The default is a dry run.
+.It Fl -config Ar path
+Read descriptions from an alternate YAML file.
+.It Fl h , Fl -help
+Print command usage and exit.
+.El
+.Sh EXAMPLES
+.Bd -literal -offset indent
+mp playlists
+mp playlists --apply
+mp playlists --config config/new-channel-playlists.yml
+.Ed
+.Sh SEE ALSO
+.Xr mp 1

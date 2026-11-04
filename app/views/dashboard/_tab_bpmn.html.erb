@@ -198,10 +198,10 @@
           <text x="310" y="313" font-size="8.5" fill="#64748b" text-anchor="middle">can_afford?(:publish)</text>
         </g>
 
-        <!-- Decision Gateway: Afford 2,101 units? -->
+        <!-- Decision Gateway: Afford 501 other-endpoint units and one video insert call? -->
         <polygon points="428,283 448,303 428,323 408,303" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
         <text x="428" y="307" font-size="11" font-weight="800" fill="#6d28d9" text-anchor="middle">?</text>
-        <text x="428" y="277" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">&gt;=2,101 units</text>
+        <text x="428" y="277" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">501 units + 1 insert call</text>
 
         <!-- Step 13: Publish Concurrency Semaphore -->
         <g id="node-step13" class="bpmn-node" onclick="inspectBpmnNode('step13')" style="cursor: pointer;">
@@ -217,7 +217,7 @@
         <g id="node-step14" class="bpmn-node" onclick="inspectBpmnNode('step14')" style="cursor: pointer;">
           <rect x="95" y="398" width="150" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
           <text x="170" y="415" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">14. Resumable Upload</text>
-          <text x="170" y="430" font-size="8.5" fill="#64748b" text-anchor="middle">Video (1,600) + VTT (400)</text>
+          <text x="170" y="430" font-size="8.5" fill="#64748b" text-anchor="middle">Video insert call + VTT (400 units)</text>
         </g>
 
         <!-- Step 15: Playlist, Ephemerality, Archive & Site Sync -->

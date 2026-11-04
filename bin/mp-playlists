@@ -1,0 +1,49 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "yaml"
+
+apply = false
+config_path = File.expand_path("../config/youtube_playlist_descriptions.yml", __dir__)
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: mp playlists [--apply] [--config PATH]"
+  opts.on("--apply", "Update YouTube; without this flag, only show the plan") { apply = true }
+  opts.on("--config PATH", "Playlist description YAML (default: #{config_path})") { |path| config_path = File.expand_path(path) }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end.parse!
+
+require_relative "../config/environment"
+
+config = YAML.safe_load_file(config_path, permitted_classes: [], aliases: false)
+descriptions = config.fetch("playlists")
+abort "Playlist descriptions must be nonblank strings of at most 5,000 characters" unless descriptions.values.all? { |description| description.is_a?(String) && description.present? && description.length <= 5_000 }
+
+client = YoutubeClient.new
+playlists = client.get_playlists.index_by { |playlist| playlist.fetch("id") }
+missing_ids = descriptions.keys - playlists.keys
+abort "Configured playlist IDs are not owned by this YouTube account: #{missing_ids.join(', ')}" if missing_ids.any?
+
+changed = 0
+descriptions.each do |playlist_id, description|
+  playlist = playlists.fetch(playlist_id)
+  title = playlist.dig("snippet", "title")
+  current_description = playlist.dig("snippet", "description").to_s
+  next if current_description == description
+
+  puts "#{apply ? 'UPDATE' : 'WOULD UPDATE'} #{title} [#{playlist_id}]"
+  next unless apply
+
+  updated = client.update_playlist_description(playlist, description: description)
+  abort "YouTube did not return the configured description for #{playlist_id}" unless updated.dig("snippet", "description") == description
+
+  playlist.fetch("snippet")["description"] = description
+  changed += 1
+end
+
+missing = playlists.values.select { |playlist| playlist.dig("snippet", "description").to_s.strip.empty? }
+puts "Playlist audit: #{playlists.length} visible playlist(s), #{missing.length} missing descriptions."
+missing.each { |playlist| puts "MISSING #{playlist.dig('snippet', 'title')} [#{playlist.fetch('id')}]" }
+puts apply ? "Updated #{changed} playlist description(s)." : "Dry run complete; use --apply to update YouTube."
+exit 2 if missing.any?

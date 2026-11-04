@@ -1,0 +1,66 @@
+.Dd November 4, 2026
+.Dt MP-QUOTA 1
+.Os media-pipeline
+.Sh NAME
+.Nm mp quota
+.Nd estimate YouTube Data API quota for planned work
+.Sh SYNOPSIS
+.Nm
+.Op Fl -uploads Ar count
+.Op Fl -captions Ar count
+.Op Fl -playlist-inserts Ar count
+.Op Fl -playlist-lookups Ar count
+.Op Fl -playlist-updates Ar count
+.Op Fl -video-updates Ar count
+.Op Fl -reserve-publishes Ar count
+.Op Fl -reconcile-ledger
+.Op Fl -json
+.Op Fl h
+.Sh DESCRIPTION
+Calculates a plan using the quota costs in
+.Pa config/pipeline_stages.yml
+and compares it with the local pipeline quota ledger. The default report shows
+daily spend, remaining units, next reset time, and the estimated cost of one
+normal publication. It reports the 10,000 other-endpoint units and 100 video
+insert calls as separate daily buckets. Resumable upload chunks do not consume
+additional video insert calls. Operation counts may be combined to model a
+larger batch.
+.Pp
+The estimate is read-only unless
+.Fl -reconcile-ledger
+is specified. Reconciliation rebuilds today's ledger from a request log that
+covers the quota reset window and refuses incomplete coverage. The estimate
+does not include quota spent by YouTube Studio or other API clients, so it is a
+planning aid rather than YouTube's authoritative quota balance.
+.Sh OPTIONS
+.Bl -tag -width "--reserve-publishes count"
+.It Fl -uploads Ar count
+Count video uploads.
+.It Fl -captions Ar count
+Count caption uploads.
+.It Fl -playlist-inserts Ar count
+Count playlist item insertions.
+.It Fl -playlist-lookups Ar count
+Count playlist membership lookups.
+.It Fl -playlist-updates Ar count
+Count playlist metadata updates.
+.It Fl -video-updates Ar count
+Count video metadata updates.
+.It Fl -reserve-publishes Ar count
+Reserve quota for upcoming normal publications. Defaults to one.
+.It Fl -reconcile-ledger
+Rebuild today's local quota ledger from the request log when reset-window
+coverage is complete.
+.It Fl -json
+Print the estimate as JSON.
+.It Fl h , Fl -help
+Print command usage and exit.
+.El
+.Sh EXAMPLES
+.Bd -literal -offset indent
+mp quota
+mp quota --video-updates 223
+mp quota --uploads 5 --captions 5 --playlist-inserts 5 --reserve-publishes 1
+.Ed
+.Sh SEE ALSO
+.Xr mp 1

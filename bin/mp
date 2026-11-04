@@ -29,6 +29,9 @@ Commands:
   sentiment    Classify affective tone (mindfulness review) and extract pinnable insights
   classify     Alias for sentiment (classify affective tone and pinnable takeaways)
   youtube      Inspect, analyze, and optimize outbound YouTube API requests and quota
+  playlists    Preview or synchronize configured YouTube playlist descriptions
+  languages    Audit or backfill configured spoken-language metadata
+  quota        Calculate quota cost and remaining publication capacity
   sync         Synchronize series targets from canonical config or just3ws.localhost
   backup       Create or list timestamped database backups
   mcp          Run the Model Context Protocol stdio server

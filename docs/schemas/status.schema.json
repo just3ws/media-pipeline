@@ -49,7 +49,13 @@
       "properties": {
         "in_cooldown": { "type": "boolean" },
         "resets_at": { "type": ["string", "null"] },
-        "reason": { "type": ["string", "null"] }
+        "reason": { "type": ["string", "null"] },
+        "daily_budget": { "type": "integer", "minimum": 1 },
+        "spent_today": { "type": "integer", "minimum": 0 },
+        "remaining_units": { "type": "integer", "minimum": 0 },
+        "video_insert_daily_limit": { "type": "integer", "minimum": 1 },
+        "video_insert_calls_used": { "type": "integer", "minimum": 0 },
+        "video_insert_calls_remaining": { "type": "integer", "minimum": 0 }
       }
     },
     "telemetry": {

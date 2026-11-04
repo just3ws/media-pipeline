@@ -47,7 +47,8 @@ class PublishMediaAssetJob < ApplicationJob
     end
 
     # Quota Pre-flight Check: Proactive check via ledger & cooldown
-    if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
+    upload_required = asset.video_id.blank? && asset.youtube_upload_session_url.blank?
+    if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish, upload_required: upload_required)
       PanoramicTrailService.checkpoint!(
         asset: asset,
         run_id: run_id,

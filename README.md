@@ -10,6 +10,7 @@ ruby_version: 4.0.9
 license: "AGPL-3.0-or-later AND CC-BY-NC-SA-4.0"
 service_endpoints:
   public_proxy: "https://media-pipeline.localhost"
+  lan_proxy: "https://media-pipeline.lan.just3ws.com"
   puma_bind: "http://127.0.0.1:32000"
   graphql_endpoint: "https://media-pipeline.localhost/graphql"
   graphiql_ide: "https://media-pipeline.localhost/graphiql"
@@ -136,6 +137,12 @@ bundle exec overcommit --sign
 - `marginalia`: UGtastic historical archive marginalia (`PLCun5kLIQkSQ`)
 
 ## Documentation
+
+- [Owner's Manual](docs/owners-manual.md): topology, service map, channel and
+  playlist setup, recovery, and moving the pipeline to another Mac.
+- [Operations](docs/operations.md): launchd and host service procedures.
+- [Panoramic View](docs/panoramic-view.md): workflow instrumentation and evidence.
+- [CLI reference](docs/cli.md): command-line interfaces and options.
 
 - [Panoramic View observability plan and operating model](docs/plans/panoramic-observability.md)
 - [Panoramic View public synthetic tracer](docs/panoramic-view-tracer.md)

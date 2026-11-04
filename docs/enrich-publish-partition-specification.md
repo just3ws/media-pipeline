@@ -2,6 +2,12 @@
 
 Status: Accepted design update (2026-10-29); implementation and verification are tracked in Section 8. Parity matrix row #39.
 
+Quota figures in this historical design record describe the original single-pool
+assumption. The current model uses separate 10,000 other-endpoint units and 100
+video-insert calls per Pacific Time day; resumable upload chunks do not create
+additional insert calls. The live contract is `config/pipeline_stages.yml` and
+the operator guidance is in `docs/owners-manual.md`.
+
 ## 1. Problem
 
 `ProcessMediaAssetJob` ran the whole conveyor (stage, EXIF, audio, Whisper,
@@ -109,11 +115,13 @@ records to `enriched` (if transcribed) or `pending`.
 
 `YoutubeQuotaService` records spend per Pacific Time day in
 `quota.ledger_file` (JSON keyed by PT date). Costs come from `quota.costs`
-(`video_upload`, `captions_upload`, `playlist_insert`, `video_update`). The
-publish preflight requires `remaining >= video_upload + captions_upload +
-playlist_insert`. When the budget is short, the asset stays `enriched` and a
-cooldown is recorded proactively, so the pipeline stops before YouTube returns
-HTTP 403. Reactive handling of `QuotaExceededError` remains as a backstop.
+(`captions_upload`, `playlist_insert`, `playlist_lookup`, `video_update`). The
+publish preflight requires at least 501 endpoint units and, when it must create
+a video, one call from the separate 100-call `videos.insert` daily bucket.
+Resumable chunks are not counted as additional insert calls. When either
+budget is short, the asset stays `enriched` and a cooldown is recorded
+proactively, so the pipeline stops before YouTube returns HTTP 403. Reactive
+handling of `QuotaExceededError` remains as a backstop.
 
 ### Storage and WIP
 

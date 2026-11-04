@@ -22,7 +22,8 @@ RSpec.describe PublishDispatchJob, type: :job do
 
     it "halts when quota units budget cannot afford a publish" do
       allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
-      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish).and_return(false)
+      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish, upload_required: true).and_return(false)
+      MediaAsset.create!(media_target: target, filename: "blocked.mp4", status: :enriched)
 
       expect(PublishMediaAssetJob).not_to receive(:perform_later)
       result = described_class.new.perform
@@ -31,7 +32,7 @@ RSpec.describe PublishDispatchJob, type: :job do
 
     it "dispatches oldest enriched candidate to PublishMediaAssetJob" do
       allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
-      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish).and_return(true)
+      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish, upload_required: true).and_return(true)
 
       older_asset = MediaAsset.create!(
         media_target: target,

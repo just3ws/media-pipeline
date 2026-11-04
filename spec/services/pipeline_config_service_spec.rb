@@ -27,7 +27,8 @@ RSpec.describe PipelineConfigService do
 
     it "provides quota configuration and costs" do
       expect(described_class.daily_budget).to eq(10_000)
-      expect(described_class.quota_costs["video_upload"]).to eq(1600)
+      expect(described_class.quota_costs["video_upload"]).to eq(1)
+      expect(described_class.daily_video_upload_limit).to eq(100)
       expect(described_class.quota_costs["captions_upload"]).to eq(400)
       expect(described_class.quota_costs["playlist_insert"]).to eq(50)
     end

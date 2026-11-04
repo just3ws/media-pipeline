@@ -51,6 +51,8 @@ storage:
 network:
   host: "media-pipeline.localhost"
   public_url: "https://media-pipeline.localhost"
+  lan_host: "media-pipeline.lan.just3ws.com"
+  lan_url: "https://media-pipeline.lan.just3ws.com"
   site_host: "www.just3ws.localhost"
   site_url: "https://www.just3ws.localhost"
   bind_host: "127.0.0.1"
@@ -85,12 +87,19 @@ daemons:
 
 quota:
   daily_budget: 10000
+  daily_video_upload_limit: 100
   costs:
-    video_upload: 1600
+    video_upload: 1
     captions_upload: 400
     playlist_insert: 50
     playlist_lookup: 1
+    playlist_update: 50
     video_update: 50
+    channel_lookup: 1
+    video_lookup: 1
+    video_batch_lookup: 1
+    playlist_list: 1
+    playlist_items_lookup: 1
   ledger_file: "~/.local/state/just3ws/youtube_quota_ledger.json"
   reset_window:
     timezone: "America/Los_Angeles"
@@ -203,10 +212,10 @@ stages:
     short_title: "8. YouTube API"
     task_name: "Resumable Stream PUT"
     service_task: "YoutubeClient#upload_video"
-    slo: "1600 units/vid"
+    slo: "1 video insert call/vid"
     lock_type: "Quota cooldown pre-flight"
     disk_overhead: "4 MB streaming buffer"
-    quota_units: 1600
+    quota_units: 1
     icon: "video"
     runbook: "Resumable chunked upload. Transitions to blocked if daily quota boundary is exceeded."
     description: "Uploads video binary and sets initial playlist and privacy status via YouTube Data API v3."

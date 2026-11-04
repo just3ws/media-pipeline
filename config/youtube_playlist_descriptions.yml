@@ -1,0 +1,36 @@
+# Canonical descriptions for playlists that were missing one at setup time.
+# Add new channel playlists here so `mp playlists` can keep metadata repeatable.
+playlists:
+  PLCun5kLIQkSQ: >-
+    Historical UGtastic channel updates, pronunciation notes, and behind-the-scenes
+    artifacts from the Chicago software community. These short recordings add context
+    to the interview archive and the people who built it.
+  PLHenvAZhJjHo: >-
+    Phalanx Duel demonstrations and development walkthroughs, including the game's
+    rules, early prototypes, and the design decisions behind its deterministic
+    multiplayer engine. Created by Mike Hall and Conrad Hall.
+  PLgmTADxYKzzYrzvRLdkt-jIYColSTqLri: >-
+    An unlisted listening collection associated with the Phalanx Duel project. This
+    playlist currently includes the Dueling Phalanxes soundtrack reference.
+  PLgmTADxYKzzYiDg_H2-15cdkclQNWPVUI: >-
+    Private watchlist for videos about Conway's Law, software architecture, team
+    structure, and systems thinking. Saved items may span related topics as the list
+    develops.
+  PLgmTADxYKzzZuhDkAQDMesStarVfOEU5F: >-
+    Personal watchlist of KubeCon Chicago 2023 talks and related engineering references,
+    including observability, telemetry, and cloud-native systems.
+  PLgmTADxYKzzbnQuvvA35qqPwRKbie-vF1: >-
+    Private watchlist for OpenTelemetry talks, implementation examples, and related
+    observability engineering references.
+  PLgmTADxYKzzYKkib463DkxXq05IIohLBo: >-
+    Unlisted KubeCon and cloud-native conference watchlist for talks and references to
+    review, including observability, infrastructure, and platform engineering.
+  PLgmTADxYKzzakdGRdU204LvTZBdFQd8ta: >-
+    Saved-video collection centered on the Interface Segregation Principle, SOLID
+    design, and low-level software design examples.
+  PLgmTADxYKzzZARLSt26vjr8CiUhKATty_: >-
+    Saved-video collection centered on the Liskov Substitution Principle, SOLID design,
+    inheritance, and substitutability.
+  PLgmTADxYKzzZfsvXHP--jasm4LDv-6Vd-: >-
+    Private watchlist for natural language processing (NLP), including talks,
+    demonstrations, and learning references.

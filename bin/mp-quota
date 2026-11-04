@@ -1,0 +1,105 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+
+counts = {
+  "video_upload" => 0,
+  "captions_upload" => 0,
+  "playlist_insert" => 0,
+  "playlist_lookup" => 0,
+  "playlist_update" => 0,
+  "video_update" => 0
+}
+reserve_publishes = 1
+as_json = false
+reconcile_ledger = false
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: mp quota [options]"
+  opts.separator "Estimate YouTube Data API quota from the configured unit costs."
+  opts.on("--uploads N", Integer, "Count of video uploads") { |value| counts["video_upload"] = value }
+  opts.on("--captions N", Integer, "Count of caption uploads") { |value| counts["captions_upload"] = value }
+  opts.on("--playlist-inserts N", Integer, "Count of playlist item inserts") { |value| counts["playlist_insert"] = value }
+  opts.on("--playlist-lookups N", Integer, "Count of playlist membership lookups") { |value| counts["playlist_lookup"] = value }
+  opts.on("--playlist-updates N", Integer, "Count of playlist metadata updates") { |value| counts["playlist_update"] = value }
+  opts.on("--video-updates N", Integer, "Count of video metadata updates") { |value| counts["video_update"] = value }
+  opts.on("--reserve-publishes N", Integer, "Normal publications to reserve (default: 1)") { |value| reserve_publishes = value }
+  opts.on("--reconcile-ledger", "Rebuild today's ledger from a complete request log (requires reset-window coverage)") { reconcile_ledger = true }
+  opts.on("--json", "Print the estimate as JSON") { as_json = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end.parse!
+
+abort "Counts and reserve must be nonnegative integers" if counts.values.any?(&:negative?) || reserve_publishes.negative?
+
+require_relative "../config/environment"
+
+if reconcile_ledger
+  reconciliation = YoutubeQuotaService.reconcile_today_from_request_log!
+  puts "Reconciled today's ledger from request log:"
+  puts "Other endpoint units: #{reconciliation[:previous][:other_units]} -> #{reconciliation[:reconciled][:other_units]}"
+  puts "Video insert calls: #{reconciliation[:previous][:upload_calls]} -> #{reconciliation[:reconciled][:upload_calls]}"
+  puts "Request log coverage begins: #{reconciliation[:first_request]}"
+end
+
+unit_costs = PipelineConfigService.quota_costs
+uploads = counts.delete("video_upload")
+plan = counts.to_h do |operation, count|
+  unit_cost = unit_costs.fetch(operation, 0).to_i
+  [operation, { count: count, unit_cost: unit_cost, total_cost: count * unit_cost }]
+end
+plan_units = plan.values.sum { |line| line[:total_cost] }
+remaining = YoutubeQuotaService.remaining_units
+upload_limit = YoutubeQuotaService.daily_video_upload_limit
+upload_calls_used = YoutubeQuotaService.current_video_upload_calls
+upload_calls_remaining = [upload_limit - upload_calls_used, 0].max
+publish_units = PipelineConfigService.publish_unit_cost
+reserve_units = reserve_publishes * publish_units
+available_for_plan = [remaining - reserve_units, 0].max
+publish_slots_by_units = [[remaining - plan_units - reserve_units, 0].max / publish_units, 0].max
+available_uploads = [upload_calls_remaining - reserve_publishes, 0].max
+publish_slots_by_uploads = [upload_calls_remaining - uploads - reserve_publishes, 0].max
+max_publishes_after_plan = [publish_slots_by_units, publish_slots_by_uploads].min
+result = {
+  other_endpoint_daily_budget: YoutubeQuotaService.daily_budget,
+  other_endpoint_spent_today: YoutubeQuotaService.current_spent_units,
+  other_endpoint_remaining: remaining,
+  video_insert_daily_limit: upload_limit,
+  video_insert_calls_used: upload_calls_used,
+  video_insert_calls_remaining: upload_calls_remaining,
+  reset_at: YoutubeQuotaService.next_reset_time.iso8601,
+  normal_publish_cost: publish_units,
+  normal_publish_video_insert_calls: 1,
+  reserve_publishes: reserve_publishes,
+  reserve_units: reserve_units,
+  reserve_video_insert_calls: reserve_publishes,
+  planned_video_insert_calls: uploads,
+  available_video_insert_calls_after_reserve: available_uploads,
+  video_insert_calls_fit_with_reserve: uploads <= available_uploads,
+  plan: plan,
+  planned_units: plan_units,
+  available_for_plan: available_for_plan,
+  fits_with_reserve: plan_units <= available_for_plan,
+  max_additional_publishes_after_plan: max_publishes_after_plan
+}
+
+if as_json
+  puts JSON.pretty_generate(result)
+else
+  puts "Other endpoint units: #{result[:other_endpoint_spent_today]} spent / #{result[:other_endpoint_daily_budget]} daily; #{remaining} remaining."
+  puts "Video inserts: #{upload_calls_used} / #{upload_limit} used; #{upload_calls_remaining} remaining."
+  puts "Reset: #{Time.iso8601(result[:reset_at]).in_time_zone(PipelineConfigService.reset_timezone).strftime('%Y-%m-%d %H:%M %Z')}"
+  puts "Normal publish estimate: #{publish_units} units. Reserved: #{reserve_publishes} publish(es), #{reserve_units} units."
+  plan.each do |operation, line|
+    next if line[:count].zero?
+
+    puts "#{operation}: #{line[:count]} × #{line[:unit_cost]} = #{line[:total_cost]} units"
+  end
+  puts "Planned work: #{plan_units} units; available after reserve: #{available_for_plan}; fits: #{result[:fits_with_reserve]}"
+  puts "Planned video inserts: #{uploads}; available after reserve: #{available_uploads}; fits: #{result[:video_insert_calls_fit_with_reserve]}"
+  puts "Additional normal publishes after plan and reserve: #{max_publishes_after_plan}"
+  puts "Estimate uses the local pipeline quota ledger; YouTube Studio and other API clients are not included."
+end
+
+exit(result[:fits_with_reserve] && result[:video_insert_calls_fit_with_reserve] ? 0 : 2)

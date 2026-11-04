@@ -375,7 +375,7 @@ class YoutubeRequestLoggerService
       if total_quota.positive?
         by_op.each do |op_name, data|
           ratio = (data["quota"].to_f / total_quota) * 100.0
-          if ratio >= 70.0 && total_quota >= 1600
+          if ratio >= 70.0 && total_quota >= 7000
             insights << {
               "level" => "info",
               "title" => "Dominant Quota Consumer: #{op_name}",

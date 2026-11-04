@@ -16,6 +16,15 @@ class DashboardController < ApplicationController
     @pipeline_stages = PipelineConfigService.stages
     @swimlanes = PipelineConfigService.swimlanes
     @quota_config = PipelineConfigService.quota
+    @quota_status = {
+      other_units_spent: YoutubeQuotaService.current_spent_units,
+      other_units_remaining: YoutubeQuotaService.remaining_units,
+      other_units_daily_limit: YoutubeQuotaService.daily_budget,
+      video_uploads_used: YoutubeQuotaService.current_video_upload_calls,
+      video_uploads_remaining: YoutubeQuotaService.remaining_video_upload_calls,
+      video_uploads_daily_limit: YoutubeQuotaService.daily_video_upload_limit,
+      publish_other_units: PipelineConfigService.publish_unit_cost
+    }
     @queue_items = {
       staged: @staged_cards,
       hydrating: PipelineStatusService.hydrating_card_payloads,

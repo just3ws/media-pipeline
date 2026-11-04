@@ -6,6 +6,7 @@
   window.PIPELINE_STAGES = <%= raw (@pipeline_stages || []).to_json %>;
   window.SWIMLANES = <%= raw (@swimlanes || []).to_json %>;
   window.QUOTA_CONFIG = <%= raw (@quota_config || {}).to_json %>;
+  window.QUOTA_STATUS = <%= raw (@quota_status || {}).to_json %>;
   window.SOUND_ABOVE_ACTS = <%= raw (SoundAboveCurriculumService.episodes.map { |e| [e["number"].to_s, SoundAboveCurriculumService.teleprompter_acts_for(e["number"])] }.to_h.merge("-1" => SoundAboveCurriculumService.teleprompter_acts_for("-1"), "0" => SoundAboveCurriculumService.teleprompter_acts_for("0"))).to_json %>;
   window.TELEPROMPTER_ASSETS = <%= raw ((@teleprompter_assets || []).map { |a| [a.id.to_s, { id: a.id, title: (a.title.presence || a.filename), transcript: a.transcript_text }] }.to_h).to_json %>;
 
@@ -681,12 +682,20 @@
     var updates = parseInt(updatesInput.value, 10) || 0;
 
     var pool = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.daily_budget) || 10000;
-    var uploadCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.video_upload) || 1600;
+    var uploadLimit = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.daily_video_upload_limit) || 100;
     var captionCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.captions_upload) || 400;
     var updateCost = (window.QUOTA_CONFIG && window.QUOTA_CONFIG.costs && window.QUOTA_CONFIG.costs.playlist_insert) || 50;
-
-    var total = (uploads * uploadCost) + (captions * captionCost) + (updates * updateCost);
+    var currentUnits = (window.QUOTA_STATUS && window.QUOTA_STATUS.other_units_spent) || 0;
+    var currentUploads = (window.QUOTA_STATUS && window.QUOTA_STATUS.video_uploads_used) || 0;
+    var reserveUnits = (window.QUOTA_STATUS && window.QUOTA_STATUS.publish_other_units) || 501;
+    var reserveUploads = 1;
+    var total = (captions * captionCost) + (updates * updateCost);
+    var availableUnits = Math.max(0, pool - currentUnits - reserveUnits);
+    var availableUploads = Math.max(0, uploadLimit - currentUploads - reserveUploads);
     var pct = Math.min(100, Math.max(0, (total / pool) * 100));
+    var unitsFit = total <= availableUnits;
+    var uploadsFit = uploads <= availableUploads;
+    var fits = unitsFit && uploadsFit;
 
     var totalEl = document.getElementById('quota-calc-total-units');
     var pctEl = document.getElementById('quota-calc-percent-used');
@@ -695,8 +704,8 @@
 
     if (totalEl) totalEl.innerText = total.toLocaleString() + ' units';
     if (pctEl) {
-      pctEl.innerText = ((total / pool) * 100).toFixed(1) + '% of pool';
-      if (total > pool) {
+      pctEl.innerText = ((total / pool) * 100).toFixed(1) + '% of other API unit pool';
+      if (!fits) {
         pctEl.style.color = '#dc2626';
       } else if (total > 8000) {
         pctEl.style.color = '#d97706';
@@ -707,7 +716,7 @@
 
     if (barEl) {
       barEl.style.width = pct + '%';
-      if (total > pool) {
+      if (!fits) {
         barEl.style.background = '#dc2626';
       } else if (total > 8000) {
         barEl.style.background = '#d97706';
@@ -717,17 +726,25 @@
     }
 
     if (recEl) {
-      if (total > pool) {
-        recEl.innerText = 'Exceeds daily 10,000 quota pool. Will trigger YouTube 403 quotaExceeded error.';
+      if (!uploadsFit) {
+        recEl.innerText = 'Exceeds the available video-insert calls after keeping one call in reserve for resumable work.';
         recEl.style.color = '#dc2626';
-      } else if (total > 8000) {
-        recEl.innerText = 'Approaching quota exhaustion (>=80%). Consider staggering batch across multiple days.';
+      } else if (!unitsFit) {
+        recEl.innerText = 'Exceeds the available other-endpoint units after keeping one normal publication in reserve.';
+        recEl.style.color = '#dc2626';
+      } else if (total > availableUnits * 0.8) {
+        recEl.innerText = 'Plan fits both quota buckets and preserves one normal publication; consider staggering if more work is expected.';
         recEl.style.color = '#d97706';
       } else {
-        recEl.innerText = 'Safe to execute in single batch today.';
+        recEl.innerText = 'Plan fits: ' + uploads + ' video insert call(s) and ' + total.toLocaleString() + ' other API unit(s).';
         recEl.style.color = '#16a34a';
       }
     }
+
+    var uploadUsageEl = document.getElementById('quota-calc-upload-usage');
+    var unitAvailabilityEl = document.getElementById('quota-calc-unit-availability');
+    if (uploadUsageEl) uploadUsageEl.innerText = uploads + ' planned; ' + availableUploads + ' available after reserve (' + currentUploads + '/' + uploadLimit + ' used today).';
+    if (unitAvailabilityEl) unitAvailabilityEl.innerText = total.toLocaleString() + ' planned; ' + availableUnits.toLocaleString() + ' available after reserve (' + currentUnits.toLocaleString() + '/' + pool.toLocaleString() + ' used today).';
   }
 
   function loadTeleprompterAsset(assetId) {
@@ -909,8 +926,8 @@
     step12: {
       title: 'Step 12: Quota Units Ledger & Boundary Preflight',
       badge: 'Proactive Budget',
-      col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> PT daily spend tracking in JSON<br><strong>Reserve:</strong> 2,101 units (1600 upload + 400 captions + 50 insert + 1 lookup + 50 possible title update)',
-      col2: '<strong>Daily Budget:</strong> 10,000 units / day<br><strong>Reset Window:</strong> 00:00 PT (02:00 CT)<br><strong>Proactive Halt:</strong> Stops BEFORE HTTP 403 quota exhaustion',
+      col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> Separate PT daily ledgers for endpoint units and video inserts<br><strong>Reserve:</strong> 501 other-endpoint units and 1 video insert call',
+      col2: '<strong>Daily Budgets:</strong> 10,000 other-endpoint units and 100 video inserts<br><strong>Reset Window:</strong> 00:00 PT (02:00 CT)<br><strong>Proactive Halt:</strong> Stops BEFORE HTTP 403 quota exhaustion',
       col3: '<strong>Runbook:</strong> Quota reset unblocks automatically at 00:00 PT or inspect /admin/operations.'
     },
     step13: {
@@ -923,7 +940,7 @@
     step14: {
       title: 'Step 14: Resumable Video & Captions Upload',
       badge: 'YouTube API v3',
-      col1: '<strong>Service Task:</strong> <code>PublishMediaAssetJob</code><br><strong>Upload:</strong> Resumable chunked PUT (1,600 units)<br><strong>Captions:</strong> Verified WebVTT track upload (400 units)',
+      col1: '<strong>Service Task:</strong> <code>PublishMediaAssetJob</code><br><strong>Upload:</strong> Resumable upload uses one video-insert call; chunks resume within that session<br><strong>Captions:</strong> Verified WebVTT track upload (400 other-endpoint units)',
       col2: '<strong>Ledger Deduct:</strong> Exact spend recorded to quota ledger<br><strong>Fallback:</strong> Resumable offset recovery on network glitch<br><strong>Video ID:</strong> Assigned and indexed',
       col3: '<strong>Runbook:</strong> If upload fails transiently, retry logic resumes chunk stream.'
     },

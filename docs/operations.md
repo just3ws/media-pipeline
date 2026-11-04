@@ -125,19 +125,26 @@ launchctl bootout gui/$(id -u)/com.just3ws.media-pipeline
 
 Nginx proxies `media-pipeline.localhost` to `127.0.0.1:32000` with HTTP/2 and TLS:
 
-```bash
-# Test nginx configuration
-sudo nginx -t
+The same vhost source also declares `media-pipeline.lan.just3ws.com` for
+trusted-LAN access. Add a local DNS A record for that hostname pointing to this
+Mac. The Puma backend remains bound to loopback; Nginx is the LAN entrypoint.
+Install the project-owned file and then activate its certificate and vhost:
 
-# Reload nginx
-sudo nginx -s reload
+```bash
+cp config/nginx/media-pipeline.conf /opt/homebrew/etc/nginx/servers/media-pipeline.conf
+nginx-regen-certs
 ```
+
+`nginx-regen-certs` validates the complete Nginx configuration, includes all
+served names in the local certificate, and reloads Nginx. It requires operator
+sudo authentication.
 
 ## Failure Redress
 
 ### 1. YouTube Quota Cooldown
 
-When YouTube API daily upload quota (10,000 units) is exhausted:
+When either YouTube quota bucket is exhausted (10,000 other-endpoint units or
+100 video insert calls per day):
 
 - Assets transition to the `blocked` state.
 - Solid Queue pauses automatic processing until daily quota reset (2:00 AM CT / 00:00 PT).
