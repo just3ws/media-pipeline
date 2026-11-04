@@ -16,8 +16,8 @@ class MediaIdentityBackfillService
         report[:missing] += 1
         next
       end
-      flags, status = Open3.capture2("stat", "-f", "%Sf", path)
-      if !status.success? || flags.include?("dataless") || File.stat(path).blocks.zero?
+      file_stat = File.stat(path)
+      if file_stat.blocks.zero? || file_provider_dataless?(path)
         report[:online_only] += 1
         next
       end
@@ -47,4 +47,12 @@ class MediaIdentityBackfillService
     end
     report
   end
+
+  def self.file_provider_dataless?(path)
+    return false unless RUBY_PLATFORM.include?("darwin")
+
+    flags, status = Open3.capture2("stat", "-f", "%Sf", path)
+    !status.success? || flags.include?("dataless")
+  end
+  private_class_method :file_provider_dataless?
 end
