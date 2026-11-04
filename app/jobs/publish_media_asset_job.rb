@@ -130,8 +130,9 @@ class PublishMediaAssetJob < ApplicationJob
               title: asset.title,
               description: asset.description,
               tags: asset.tags,
-              categoryId: target.category_id || "28"
-            },
+              categoryId: target.category_id || "28",
+              defaultAudioLanguage: target.default_audio_language
+            }.compact,
             status: {
               privacyStatus: asset.privacy.presence || "unlisted",
               selfDeclaredMadeForKids: false,

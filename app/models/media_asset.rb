@@ -254,6 +254,9 @@ class MediaAsset < ApplicationRecord
       "tags" => Array(tags),
       "categoryId" => media_target&.category_id || "28"
     }
+    if media_target&.default_audio_language.present?
+      snippet["defaultAudioLanguage"] = media_target.default_audio_language
+    end
 
     status_payload = {
       "privacyStatus" => privacy.presence || media_target&.default_privacy || "unlisted"

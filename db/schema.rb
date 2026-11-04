@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_03_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -169,6 +169,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_200000) do
     t.text "transcription_prompt"
     t.boolean "test_only", default: false, null: false
     t.string "panoramic_flow_id", default: "media-publication.v2", null: false
+    t.string "default_audio_language"
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 

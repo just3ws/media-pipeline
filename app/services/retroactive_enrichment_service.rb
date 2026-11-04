@@ -78,8 +78,9 @@ class RetroactiveEnrichmentService
         "snippet" => {
           "title" => title,
           "description" => desc,
-          "categoryId" => target.category_id || "28"
-        }
+          "categoryId" => target.category_id || "28",
+          "defaultAudioLanguage" => target.default_audio_language
+        }.compact
       }
       client.update_video(asset.video_id, payload)
       Rails.logger.info("[RetroactiveEnrichmentService] Updated YouTube title to \"#{title}\"")

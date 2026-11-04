@@ -39,6 +39,7 @@ erDiagram
         string archetype
         string default_privacy
         string category_id
+        string default_audio_language
         boolean ephemerality_enabled
         string vault_playlist_id
         json tags

@@ -166,8 +166,10 @@ class YoutubeClient
       "snippet" => {
         "title" => snippet["title"].to_s[0...100],
         "description" => desc,
-        "categoryId" => snippet["categoryId"] || "28"
-      },
+        "categoryId" => snippet["categoryId"] || "28",
+        "defaultLanguage" => snippet["defaultLanguage"],
+        "defaultAudioLanguage" => snippet["defaultAudioLanguage"]
+      }.compact,
       "status" => (video["status"] || {}).merge("privacyStatus" => privacy_status)
     }
     update_video(video_id, payload)

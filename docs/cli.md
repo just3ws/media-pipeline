@@ -101,6 +101,8 @@ Enqueues newly discovered video files into Solid Queue.
 
 Synchronizes series targets, categories, and YouTube playlist IDs from canonical definitions.
 Defaults to `just3ws.github.io/_data/media_intake_targets.yml` with optional URL support.
+Each target may set `default_audio_language` (a BCP-47 tag such as `en-US`) to
+apply the spoken-language metadata to new uploads and subsequent YouTube updates.
 
 ### 7. `mp-backup`
 

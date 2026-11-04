@@ -27,6 +27,7 @@ class TargetSyncService
           series_name: cfg[:series_name],
           archetype: cfg[:archetype],
           category_id: cfg[:category_id] || "28",
+          default_audio_language: cfg[:default_audio_language],
           default_privacy: cfg[:default_privacy] || "unlisted",
           ephemerality_enabled: cfg.dig(:ephemerality, :enabled) || false,
           vault_playlist_id: cfg.dig(:ephemerality, :vault_playlist_id),

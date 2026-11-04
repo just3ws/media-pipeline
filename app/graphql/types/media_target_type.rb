@@ -10,6 +10,7 @@ module Types
     field :playlist_id, String, null: false
     field :archetype, String, null: true
     field :category_id, String, null: true
+    field :default_audio_language, String, null: true, description: "Default spoken-language metadata sent with YouTube videos"
     field :default_privacy, String, null: true
     field :ephemerality_enabled, Boolean, null: true
     field :vault_playlist_id, String, null: true
