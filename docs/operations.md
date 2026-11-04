@@ -114,8 +114,8 @@ The application is managed as a user LaunchAgent:
 # Check service status
 launchctl list | grep com.just3ws.media-pipeline
 
-# Restart Puma server
-launchctl kickstart -k gui/$(id -u)/com.just3ws.media-pipeline
+# Restart Puma and Solid Queue with a graceful SIGTERM
+mp service restart
 
 # Unload / stop service
 launchctl bootout gui/$(id -u)/com.just3ws.media-pipeline

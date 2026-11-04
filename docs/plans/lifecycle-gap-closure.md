@@ -34,6 +34,8 @@ verification results are recorded below.
    a session are held for operator reconciliation. A real Solid Queue test
    supervisor passed TERM and INT shutdown, and a disposable launchd job passed
    stop, cleanup and restart checks for both signals.
+   `mp service restart` now sends SIGTERM and waits for a new PID with HTTP 200;
+   it no longer force-kills the service when graceful shutdown takes too long.
 3. Active cancellation uses dedicated request fields and safe checkpoints.
    Remote upload outcomes resolve to a terminal canceled state without
    publishing again or deleting the Drive source. Recovery, scans, dispatch,

@@ -27,7 +27,7 @@ macOS launchd service management and health diagnostics for media-pipeline.
 
 Commands:
   status        Check launchd registration, PID, port binding, and /up health
-  restart       Clean restart via launchctl kickstart -k
+  restart       Graceful SIGTERM restart via launchd KeepAlive
   start         Load and start service in launchd
   stop          Unload and stop service in launchd
   logs          Inspect or follow server log (~/.local/state/just3ws)
@@ -134,16 +134,33 @@ restart_service() {
   echo "Restarting $SERVICE_NAME..."
   local user_id
   user_id="$(get_uid)"
-  if launchctl print "gui/$user_id/$SERVICE_NAME" >/dev/null 2>&1; then
-    launchctl kickstart -k "gui/$user_id/$SERVICE_NAME"
-  else
+  local service_target="gui/$user_id/$SERVICE_NAME"
+  local launch_info
+  launch_info="$(launchctl print "$service_target" 2>/dev/null || true)"
+  if [[ -z "$launch_info" ]]; then
     start_service
     return
   fi
 
-  echo -n "Waiting for $HEALTH_URL..."
-  for _ in {1..15}; do
-    if curl --noproxy '*' -s --max-time 2 "$HEALTH_URL" >/dev/null 2>&1; then
+  local old_pid
+  old_pid="$(echo "$launch_info" | sed -n 's/^[[:space:]]*pid = //p' | head -1)"
+  if [[ -n "$old_pid" && "$old_pid" != "0" ]]; then
+    launchctl kill SIGTERM "$service_target" || {
+      echo "Could not send SIGTERM to $SERVICE_NAME." >&2
+      return 1
+    }
+  else
+    launchctl kickstart "$service_target" || return 1
+  fi
+
+  echo -n "Waiting for graceful restart and $HEALTH_URL..."
+  for _ in {1..30}; do
+    launch_info="$(launchctl print "$service_target" 2>/dev/null || true)"
+    local new_pid
+    new_pid="$(echo "$launch_info" | sed -n 's/^[[:space:]]*pid = //p' | head -1)"
+    local http_status
+    http_status="$(curl --noproxy '*' -s -o /dev/null -w "%{http_code}" --max-time 2 "$HEALTH_URL" 2>/dev/null || echo "000")"
+    if [[ -n "$new_pid" && "$new_pid" != "0" && "$new_pid" != "$old_pid" && "$http_status" == "200" ]]; then
       echo " Healthy!"
       check_status
       return 0
@@ -151,7 +168,8 @@ restart_service() {
     echo -n "."
     sleep 1
   done
-  echo " Service restarted, but health check timed out. Run 'mp service doctor' for details."
+  echo " Service did not return healthy after graceful SIGTERM. No forced kill was sent. Run 'mp service doctor' for details." >&2
+  return 1
 }
 
 show_logs() {
@@ -367,8 +385,8 @@ run_doctor() {
     elif [[ "$last_exit" == "(never exited)" ]]; then
       echo "[WARN] Launchd has no prior exit status and no live process PID"
       warnings=$((warnings + 1))
-    elif [[ "$last_exit" == "9" ]]; then
-      echo "[PASS] Last launchd exit status: 9 (SIGKILL: expected after launchctl kickstart -k)"
+    elif [[ "$last_exit" == "15" ]]; then
+      echo "[PASS] Last launchd exit status: 15 (SIGTERM: graceful service restart)"
     elif [[ "$last_exit" == "78" ]]; then
       echo "[FAIL] Last launchd exit status: 78 (EX_CONFIG: permission denied, missing file or directory)"
       echo "       Check working directory, log directory, or mise ruby shim permissions."
