@@ -188,6 +188,87 @@ The playlist description command intentionally never changes playlist title,
 privacy, or membership. The YAML config is the repeatable source for the
 descriptions it manages; inspect the dry-run output before applying changes.
 
+## YouTube Analytics snapshots (operator-led)
+
+Analytics review is a future human-led step. Do not treat these metrics as
+collected until Mike authorizes the account, completes OAuth consent, and
+reviews an actual snapshot. This process must not change video visibility,
+playlist membership, or publishing decisions automatically.
+
+### One-time authorization and access
+
+1. Confirm the Google account and YouTube channel to analyze. Make sure the
+   channel is the intended publishing channel, not another channel available
+   to the same Google account.
+2. Review the Google Cloud project and OAuth client used by the pipeline. Enable
+   the YouTube Analytics API there if needed. Analytics reports require OAuth;
+   an API key alone is not sufficient.
+3. Review the requested scopes with Mike before changing OAuth configuration.
+   Request the narrow read-only scope needed for reports and complete consent
+   interactively. Never put tokens, client secrets, or credentials in the repo,
+   this guide, or logs. Re-check the local credential storage and revocation
+   path before retaining an offline refresh token.
+4. Verify the authorized channel identity with a read-only channel lookup
+   before requesting reports. Stop if the returned channel is not the expected
+   one.
+
+The current YouTube client is configured for publishing and metadata work; do
+not assume it already has Analytics authorization. `reports.query` currently
+documents `youtube.readonly` as its required scope. The separate
+`yt-analytics.readonly` scope is documented for Analytics reports and may be
+appropriate for a dedicated Analytics client. Confirm the API's current
+authorization requirements and the chosen client's scope flow at setup time.
+
+### Repeatable snapshot procedure
+
+1. Choose and record a fixed reporting window, such as the first 7, 28, and 90
+   days after publication. Use complete dates and repeat the same windows when
+   comparing episodes.
+2. Build the video ID list from the media catalog. Keep video IDs as the join
+   key; titles and filenames can change. Include private or unlisted videos
+   only when they are intentionally part of the review and authorized for this
+   account.
+3. Query one row per video for a deliberately small baseline: views,
+   estimated minutes watched, average view duration, average view percentage,
+   likes, comments, shares, and subscribers gained where supported. Add
+   impressions and click-through rate only where the report supports them.
+4. Request traffic-source or other breakdowns as separate reports. Check the
+   report definition for supported metric/dimension/filter combinations before
+   each query; unsupported combinations fail, and some reports omit rows when
+   no data is available. Do not turn a missing row into a measured zero.
+5. Save each result as an append-only, dated snapshot with channel ID, video
+   ID, start/end dates, retrieval timestamp, metric names and values, and an
+   availability/completeness note. Preserve the source query definition so a
+   later comparison can be reproduced. Keep credentials and raw authorization
+   responses out of snapshots.
+6. Compare episodes with their age, duration, topic, format, and promotion
+   context. Treat rates and totals as evidence for discussion, not a score or
+   automatic evergreen/private rule. Review the interpretation and any
+   resulting visibility changes manually in Studio.
+7. Record anomalies and unavailable metrics, then compare a sample against
+   YouTube Studio before relying on the data. Analytics availability can vary
+   by report and video; a missing result is not proof of zero audience.
+
+No recurring job is configured by this plan. Mike initiates each snapshot and
+reviews it before use. A later implementation can automate retrieval only
+after the manual process, account, storage, retention, and review expectations
+are agreed.
+
+### Later implementation checklist
+
+When ready to automate, scope a separate change for: a read-only Analytics
+client and least-privilege OAuth flow; secure local token storage and
+revocation; compatible report definitions and quota handling; append-only
+snapshot storage keyed by channel, video, and date window; missing-data and
+staleness indicators in the UI; and operator review before any editorial or
+visibility action. Keep this work separate from upload/publish credentials
+where practical, and never make metrics alone trigger publication or privacy
+changes.
+
+Official references: [YouTube Analytics `reports.query`](https://developers.google.com/youtube/analytics/reference/reports/query),
+[OAuth scopes and authorization](https://developers.google.com/youtube/reporting/guides/authorization),
+and [supported dimensions](https://developers.google.com/youtube/analytics/dimensions).
+
 The authenticated account currently has 35 visible playlists. All now have
 descriptions; the ten formerly blank descriptions are listed in the sync YAML.
 Add any newly created playlist with its ID and approved description before
