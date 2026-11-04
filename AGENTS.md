@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-10-31
+     CURRENT FOCUS - last updated 2026-11-04
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,16 @@
      handoff, never here.
 
        In flight:
+       - PANORAMIC WORKFLOW CONTEXT PROPAGATION (2026-11-04):
+         Commit `c16a41a` introduces `media-publication.v3`, with a durable
+         entry context, bounded gate history, stable gateway IDs, and
+         repository-relative checkpoint locations. Historical context and
+         known gate IDs are backfilled by the new migration; historic call
+         sites remain unknown. Web, CLI, owner docs, and the BPMN export use
+         the current contract. `bin/mp-lint`, Ruby syntax, YAML, Mandoc, and
+         diff checks passed; RSpec was not run. Migration activation remains
+         pending.
+
        - RUBY 4.0.9 BASELINE AND CI PARITY (2026-10-31):
          `.ruby-version` is the single Ruby pin; the active media-pipeline
          process is confirmed running Ruby 4.0.9, and the installed LaunchAgent
