@@ -210,6 +210,8 @@ class YoutubeQuotaService
       unblocked_count
     end
 
+    public :unblock_expired_assets!
+
     private
 
     def unblock_maildir_queues!
