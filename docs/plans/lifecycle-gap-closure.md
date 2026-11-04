@@ -21,9 +21,12 @@ verification results are recorded below.
 5. Panoramic completeness: verify terminal-outcome branch reachability,
    version-aware comparison, and calibration denominators for canceled,
    interrupted and duplicate runs. Preserve historical flow definitions.
-6. Final delivery: update purpose spec, workflow/BPMN, operator docs and runbook;
-   run full checks, activate with no claimed media work, verify live readback,
-   commit remaining verified changes, and write a local handoff.
+6. Final delivery: complete. Purpose spec, workflow/BPMN, operator docs and
+   runbook are updated. Commit hooks passed on every implementation slice,
+   including the full RSpec suite. Development and test migrations are applied.
+   The service is healthy on the new code; final queue readback found zero
+   claimed media jobs. Its enriched backlog remains quota-gated and title holds
+   remain operator review work.
 
 ## Delivered work
 
