@@ -220,6 +220,12 @@ participant Archive as Google Drive archive
 - Site sync now requires an available site root and valid `video_assets.yml`.
   Transcript and manifest writes are atomic, and sync errors fail publication
   while retaining the YouTube video ID for a publish-only retry.
+- Public-site sync is gated by the catalog privacy value: only `public` videos
+  enter the site manifest or transcript archive. Changing a video to `unlisted`,
+  `private`, or an unset privacy value retracts its manifest and captions entries,
+  generated caption file, and linked interview record. It removes a transcript
+  dossier only when no remaining public asset references it. This does not move
+  or delete the Drive master or change YouTube privacy by itself.
 - Archive root, source, and copied byte size are required before the job
   releases the source or reaches `processed`. If archive verification fails,
   the asset remains retryable with its YouTube video ID.

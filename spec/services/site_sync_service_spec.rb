@@ -21,6 +21,7 @@ RSpec.describe SiteSyncService do
       filename: "VID_20261022_105246955.mp4",
       title: "Ramblin' & Amblin' (2026-10-22): Test Spoken Hook",
       video_id: "test_vid_123",
+      privacy: "public",
       status: "uploaded",
       recorded_at: Time.parse("2026-10-22 10:52:46 UTC"),
       transcript_text: "Hello world this is a test transcript",

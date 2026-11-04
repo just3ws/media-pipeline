@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "json"
+require "set"
 require "tempfile"
 require "yaml"
 
@@ -20,6 +22,11 @@ class SiteSyncService
       with_sync_lock do
         video_assets_path = File.join(SITE_ROOT, "_data", "video_assets.yml")
         raw = load_video_manifest!(video_assets_path)
+
+        unless asset.privacy == "public"
+          retract_from_public_archive!(asset.video_id, video_assets_path, raw)
+          next
+        end
 
         target = asset.media_target
         items = raw.is_a?(Hash) ? raw["items"] : raw
@@ -163,6 +170,100 @@ class SiteSyncService
 
       output_data = raw.is_a?(Hash) ? raw.merge("items" => items) : items
       atomic_write(video_assets_path, YAML.dump(output_data))
+    end
+
+    def retract_from_public_archive!(video_id, video_assets_path, raw)
+      caption_transcript_ids = retract_caption_export!(video_id)
+      items = raw.is_a?(Hash) ? raw.fetch("items") : raw
+      removed, retained = items.partition do |entry|
+        Array(entry["platforms"]).any? do |platform|
+          platform["platform"] == "youtube" && platform["asset_id"] == video_id
+        end
+      end
+      if removed.empty?
+        remove_unreferenced_transcripts!(caption_transcript_ids, items)
+        return
+      end
+
+      transcript_ids = removed.filter_map do |entry|
+        entry["transcript_id"].presence || entry["id"].presence
+      end.concat(caption_transcript_ids).uniq
+      interview_ids = removed.filter_map { |entry| entry["interview_id"].presence }.uniq
+      remove_private_interviews!(interview_ids, retained)
+
+      output_data = raw.is_a?(Hash) ? raw.merge("items" => retained) : retained
+      atomic_write(video_assets_path, YAML.dump(output_data))
+
+      remove_unreferenced_transcripts!(transcript_ids, retained)
+      Rails.logger.info("[SiteSyncService] Retracted non-public YouTube asset #{video_id} from public archive")
+    end
+
+    def retract_caption_export!(video_id)
+      manifest_path = File.join(SITE_ROOT, "_data", "youtube_captions_manifest.json")
+      return [] unless File.file?(manifest_path)
+
+      raw = JSON.parse(File.read(manifest_path))
+      unless raw.is_a?(Hash) && raw["items"].is_a?(Array)
+        raise SyncError, "Site youtube_captions_manifest.json has an unsupported structure"
+      end
+
+      removed, retained = raw.fetch("items").partition { |entry| entry["youtube_video_id"] == video_id }
+      return [] if removed.empty?
+
+      raw["items"] = retained
+      raw["total_captions"] = retained.size
+      atomic_write(manifest_path, JSON.pretty_generate(raw))
+      remove_unreferenced_caption_files!(removed, retained)
+      removed.filter_map { |entry| entry["transcript_id"].presence }
+    rescue JSON::ParserError, SystemCallError => e
+      raise SyncError, "Site youtube_captions_manifest.json is invalid: #{e.message}"
+    end
+
+    def remove_unreferenced_caption_files!(removed, retained)
+      referenced = retained.filter_map { |entry| entry["vtt_path"].presence }.to_set
+      subtitle_root = File.expand_path(File.join(SITE_ROOT, "assets", "subtitles"))
+      removed.filter_map { |entry| entry["vtt_path"].presence }.uniq.each do |relative_path|
+        path = File.expand_path(File.join(SITE_ROOT, relative_path))
+        next if referenced.include?(relative_path) || !path.start_with?("#{subtitle_root}/")
+
+        FileUtils.rm_f(path)
+      end
+    end
+
+    def remove_unreferenced_transcripts!(transcript_ids, retained_assets)
+      referenced = retained_assets.flat_map do |entry|
+        [entry["transcript_id"], entry["id"]].compact
+      end.to_set
+      transcript_ids.uniq.each do |transcript_id|
+        next if referenced.include?(transcript_id)
+
+        transcript_file = File.join(SITE_ROOT, "_data", "transcripts", "#{transcript_id}.yml")
+        FileUtils.rm_f(transcript_file)
+      end
+    end
+
+    def remove_private_interviews!(interview_ids, retained_assets)
+      return if interview_ids.empty?
+
+      still_public = retained_assets.filter_map { |entry| entry["interview_id"].presence }.to_set
+      candidates = interview_ids - still_public.to_a
+      return if candidates.empty?
+
+      interviews_path = File.join(SITE_ROOT, "_data", "interviews.yml")
+      return unless File.file?(interviews_path)
+
+      raw = YAML.safe_load(File.read(interviews_path), permitted_classes: [Date, Time], aliases: true)
+      unless raw.is_a?(Hash) && raw["items"].is_a?(Array)
+        raise SyncError, "Site interviews.yml has an unsupported structure: #{interviews_path}"
+      end
+
+      retained_interviews = raw.fetch("items").reject { |entry| candidates.include?(entry["id"]) }
+      return if retained_interviews.size == raw.fetch("items").size
+
+      atomic_write(interviews_path, YAML.dump(raw.merge("items" => retained_interviews)))
+      Rails.logger.info("[SiteSyncService] Retracted #{raw.fetch("items").size - retained_interviews.size} non-public interview record(s)")
+    rescue Psych::Exception, SystemCallError => e
+      raise SyncError, "Site interviews.yml is invalid: #{e.message}"
     end
 
     def atomic_write(path, content)
