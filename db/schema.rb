@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_04_121500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -168,7 +168,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
     t.integer "media_assets_count", default: 0, null: false
     t.text "transcription_prompt"
     t.boolean "test_only", default: false, null: false
-    t.string "panoramic_flow_id", default: "media-publication.v2", null: false
+    t.string "panoramic_flow_id", default: "media-publication.v3", null: false
     t.string "default_audio_language"
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
@@ -194,6 +194,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_120000) do
     t.decimal "queue_wait_ms", precision: 14, scale: 2
     t.decimal "time_since_previous_ms", precision: 14, scale: 2
     t.decimal "handoff_latency_ms", precision: 14, scale: 2
+    t.jsonb "workflow_context", default: {}, null: false
+    t.string "gate_id"
+    t.jsonb "code_location", default: {}, null: false
     t.datetime "observed_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false

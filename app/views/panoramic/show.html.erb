@@ -95,6 +95,13 @@
                         <% if point["duration_ms"].present? %><span>Elapsed <%= number_with_precision(point["duration_ms"], precision: 2, strip_insignificant_zeros: true) %> ms</span><% end %>
                         <% safe_details = point.slice("engine", "profile", "characters", "words", "vtt_present", "component_status", "error_type") %>
                         <% safe_details.each do |key, value| %><span><%= key.humanize %>: <%= value %></span><% end %>
+                        <% context = point["workflow_context"].to_h %>
+                        <% gate_context = Array(context["gate_history"]) %>
+                        <% if context["origin"].present? || gate_context.any? %>
+                          <span class="panoramic-identifiers">Context from <%= context.dig("origin", "trigger").to_s.humanize.presence || "run entry" %><% if gate_context.any? %> · gates <%= gate_context.map { |gate| "#{gate['checkpoint_id']}: #{gate['outcome']} (#{gate['reason_code'] || gate['decision']})" }.join(" → ") %><% end %></span>
+                        <% end %>
+                        <% if point["gate_id"].present? %><span class="panoramic-identifiers">Gate <code><%= point["gate_id"] %></code></span><% end %>
+                        <% if point["code_location"].present? %><span class="panoramic-identifiers">Code <code><%= point.dig("code_location", "path") %>:<%= point.dig("code_location", "line") %></code> · <%= point.dig("code_location", "method") %></span><% end %>
                         <span class="panoramic-identifiers">event <code><%= point["event_id"] %></code></span>
                         <% if point["trace_id"].present? %><span class="panoramic-identifiers">trace <code><%= point["trace_id"] %></code><% if point["span_id"].present? %> · span <code><%= point["span_id"] %></code><% end %></span><% end %>
                       </article>

@@ -22,6 +22,9 @@
 # | queue_wait_ms | decimal | true | Queue wait measured at job entry |
 # | time_since_previous_ms | decimal | true | Time since previous marker in run |
 # | handoff_latency_ms | decimal | true | Time from prior checkpoint to this checkpoint |
+# | workflow_context | jsonb | false | Safe entry provenance and gate history carried across checkpoints |
+# | gate_id | string | true | Stable flow node identifier for gateway markers |
+# | code_location | jsonb | false | Repository-relative instrumentation call site |
 # | observed_at | datetime | false | Observation time |
 #
 class PanoramicObservation < ApplicationRecord
@@ -29,5 +32,6 @@ class PanoramicObservation < ApplicationRecord
   belongs_to :media_asset_event
 
   validates :checkpoint_id, :stage, :component, :outcome, :observed_at, presence: true
+  validates :workflow_context, presence: true
   validates :attempt, numericality: { only_integer: true, greater_than: 0 }
 end

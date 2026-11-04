@@ -99,7 +99,7 @@ RSpec.describe "Panoramic View", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("application/xml")
-    expect(response.headers["Content-Disposition"]).to include("media-publication.v2.bpmn")
+    expect(response.headers["Content-Disposition"]).to include("media-publication.v3.bpmn")
     expect(response.body).to include("MediaAsset AASM lifecycle statechart", "Title review required?", "transcription.local.ztranscribe")
     expect(response.body).to include("statechart_transition_", "finish_hydration")
   end

@@ -73,7 +73,8 @@ metadata and configured playlists.
 Video comparison reports are read-only.
 The upload subcommand resolves an
 ambiguous or interrupted resumable upload after an operator checks YouTube
-Studio. Attaching an existing video queues completion only.
+Studio.
+Attaching an existing video queues completion only.
 Confirming no
 remote video permits a new upload only for an asset without a cancellation
 request.
@@ -207,6 +208,11 @@ Compare two executions or reconstruct one journey:
 .Dl $ mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>
 .Pp
 .Dl $ mp panoramic journey <journey-uuid>
+.Pp
+Journey observations include carried entry context and ordered gate decisions.
+Gateway events report a stable identifier.
+Entry and exit markers show their call site; error markers show the application
+frame where the exception arose.
 .Pp
 Evaluate configured SLO windows (persists evaluation records):
 .Pp

@@ -112,12 +112,36 @@ sequenceDiagram
 `media-publication.v2` adds explicit cancellation and interruption branches.
 Operator cancellation records a dedicated operator run in the same journey,
 with checkpoint `lifecycle.operator_cancel` and terminal outcome `canceled`.
-New runs use `media-publication.v2`; existing target contracts are migrated
-while historical run rows retain their stored version. The canceled run is not
+The v2 rollout moved targets to `media-publication.v2`; the current v3 contract
+retains these branches. Historical run rows retain their stored version. The canceled run is not
 a failed publication or completed end-to-end sample. Worker interruption
 observations preserve the existing run identity; older runs may show
 supplemental checkpoints outside their original contract. New v2 contracts
 declare the interruption branch.
+
+`media-publication.v3` carries gate context across the whole run. Every tracker
+marker snapshots the initiating checkpoint, actor, intent, trigger, and
+contract; the immediately previous checkpoint; and up to 32 ordered gate
+decisions with bounded reason codes and dispositions. The same safe context is
+stored on its normalized observation and attached to measured OpenTelemetry
+spans as origin and prior-gate attributes. Asynchronous jobs recover this
+context through the durable run identity, so a later error, exit, or gate keeps
+the path that led there. It complements W3C trace context and remains distinct
+from `trace_id` and `span_id`.
+
+Each gateway marker also carries the gateway node's stable `gate_id`, mapping
+the checkpoint to its location in the versioned flow. Entry and exit markers
+capture the repository-relative instrumentation call site (`path`, method,
+and line); an error marker points to the original application frame where the
+exception was raised. The Panoramic trail displays both beside the event.
+
+The context intentionally excludes cookie/session identifiers, absolute
+machine-specific source paths, transcript text, exception messages, and call
+stacks.
+Historical observations receive reconstructed run context, ordered gate history,
+and known gateway IDs during the v3 migration. Historical code locations stay
+empty because the original call sites were not recorded; existing run and flow
+versions remain unchanged.
 
 ## Content identity and duplication
 
@@ -148,6 +172,8 @@ Drive API object-ID assertion or a guarantee for cross-volume moves.
   failed run and preserves source and resumable upload state.
 - File identity and local residency are separate evidence. Queue state alone
   does not describe local disk use.
+- Every checkpoint retains safe entry provenance and gate history through the
+  next handoff or terminal outcome.
 
 Run detail labels canceled, duplicate and interrupted terminals directly.
 Cross-version comparison retains both flow IDs and represents an absent

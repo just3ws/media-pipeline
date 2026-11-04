@@ -4,8 +4,8 @@ require "rails_helper"
 
 RSpec.describe PanoramicFlowDefinition do
   it "uses the latest versioned contract for new runs" do
-    expect(PanoramicFlowRegistry.default.flow_id).to eq("media-publication.v2")
-    expect(PanoramicFlowRegistry.default.contract_version).to eq(2)
+    expect(PanoramicFlowRegistry.default.flow_id).to eq("media-publication.v3")
+    expect(PanoramicFlowRegistry.default.contract_version).to eq(3)
   end
 
   it "declares cancellation, interruption and duplicate terminal branches in v2" do

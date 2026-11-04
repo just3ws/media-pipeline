@@ -6,7 +6,7 @@ class PanoramicBpmnExporter
   BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
   TARGET_NAMESPACE = "https://media-pipeline.localhost/panoramic"
 
-  def initialize(definition: PanoramicFlowDefinition.load, state_machine: MediaAsset.aasm)
+  def initialize(definition: PanoramicFlowRegistry.default, state_machine: MediaAsset.aasm)
     @definition = definition
     @state_machine = state_machine
   end

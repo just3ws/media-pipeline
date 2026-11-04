@@ -141,7 +141,7 @@ class MediaAsset < ApplicationRecord
       previous_status = status
       update!(attributes)
       record_event!("operator_reprocess", from_status: previous_status, to_status: "hydrating", details: { "stage" => stage, "source" => source, "video_id_preserved" => video_id.present? })
-      PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "reprocess_media", trigger: "operator_reprocess", flow_id: "media-publication.v2")
+      PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "reprocess_media", trigger: "operator_reprocess")
       HydrateMediaAssetJob.perform_later(id)
     end
   end
@@ -179,7 +179,7 @@ class MediaAsset < ApplicationRecord
           point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator",
           outcome: "canceled", details: { "reason_code" => reason, "disposition" => "canceled" })
       end
-      run_id = PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "cancel_media_publication", trigger: "operator_cancel", flow_id: "media-publication.v2")
+      run_id = PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "cancel_media_publication", trigger: "operator_cancel")
       if run_id
         PanoramicTrailService.checkpoint!(asset: self, run_id: run_id, point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator", outcome: "canceled", details: { "reason_code" => reason, "disposition" => "canceled" })
         PanoramicRun.find(run_id).update!(status: "canceled", completed_at: Time.current)
@@ -233,7 +233,7 @@ class MediaAsset < ApplicationRecord
           outcome: "canceled", details: { "reason_code" => data["cancellation"]["reason_code"], "disposition" => "remote_video_retained" })
       end
       run_id = PanoramicTrailService.start!(asset: self, actor_kind: "operator", intent_id: "cancel_media_publication",
-        trigger: "operator_cancel_after_upload", flow_id: "media-publication.v2")
+        trigger: "operator_cancel_after_upload")
       if run_id
         PanoramicTrailService.checkpoint!(asset: self, run_id: run_id, point_id: "lifecycle.operator_cancel",
           stage: "publication", component: "operator", outcome: "canceled",

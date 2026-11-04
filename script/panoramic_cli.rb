@@ -20,8 +20,10 @@ when "journey"
       started_at: run.started_at.utc.iso8601,
       observations: run.panoramic_observations.order(:observed_at).map do |observation|
         { event_id: observation.media_asset_event_id, checkpoint_id: observation.checkpoint_id,
+          gate_id: observation.gate_id, code_location: observation.code_location,
           component: observation.component, outcome: observation.outcome,
           reason_code: observation.reason_code, disposition: observation.disposition,
+          workflow_context: observation.workflow_context,
           duration_ms: observation.duration_ms, queue_wait_ms: observation.queue_wait_ms,
           handoff_latency_ms: observation.handoff_latency_ms,
           time_since_previous_ms: observation.time_since_previous_ms }

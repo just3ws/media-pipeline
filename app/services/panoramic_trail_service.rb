@@ -5,8 +5,9 @@ class PanoramicTrailService
   FLOW_ID = FLOW_DEFINITION.flow_id
   CONTRACT_VERSION = FLOW_DEFINITION.contract_version
   TEST_TRACER_INTENT_ID = "public_synthetic_panoramic_tracer"
+  MAX_GATE_CONTEXT_EVENTS = 32
   SAFE_DETAIL_KEYS = %w[
-    attempt characters component_status continued_count decision disposition
+    attempt characters component_status continued_count decision disposition gate_id
     eligible_count engine error_type handoff_latency_ms offramp_count profile queue_wait_ms
     reason_code result route_id source_id vtt_present words
     time_since_previous_ms
@@ -61,6 +62,13 @@ class PanoramicTrailService
           "code_revision" => run.code_revision,
           "baseline_run_id" => run.baseline_run_id
         )
+        origin = origin_context(run).merge("code_location" => instrumentation_location)
+        pv["workflow_context"] = {
+          "origin" => origin,
+          "previous_checkpoint" => nil,
+          "gate_history" => []
+        }
+        pv["code_location"] = origin["code_location"]
         pv.merge!(consume_job_context) if job_context_available?
         attach_trace_context(pv, run_id)
         persist_event!(asset, "panoramic_trail_started", { "pv" => pv })
@@ -97,7 +105,7 @@ class PanoramicTrailService
       attempt = checkpoint_attempt(run_id, point_id, outcome)
       safe_input = details.to_h.stringify_keys.merge("attempt" => details.to_h.stringify_keys.fetch("attempt", attempt))
       safe_input.merge!(consume_job_context) if job_context_available?
-      add_route_measurements!(safe_input, point_id, outcome)
+      add_route_measurements!(safe_input, point_id, outcome, run_id)
       safe_input.merge!(marker_timing(run_id, outcome))
       pv = base_attributes(
         run_id: run_id,
@@ -109,6 +117,16 @@ class PanoramicTrailService
       )
       safe_details = safe_input.slice(*SAFE_DETAIL_KEYS)
       pv.merge!(safe_details) if safe_details.present?
+      pv["workflow_context"] = workflow_context_for(
+        run_id: run_id,
+        point_id: point_id,
+        stage: stage,
+        component: component,
+        outcome: outcome,
+        details: safe_input
+      )
+      pv["gate_id"] = gate_identifier_for(point_id, run_id: run_id) if gate_checkpoint?(point_id, run_id: run_id)
+      pv["code_location"] = safe_input.delete("__code_location").presence || instrumentation_location
 
       attach_trace_context(pv, run_id)
 
@@ -194,7 +212,10 @@ class PanoramicTrailService
             component: component,
             outcome: exception_outcome,
             duration_ms: elapsed_ms,
-            details: details.to_h.merge("error_type" => error.class.name)
+            details: details.to_h.merge(
+              "error_type" => error.class.name,
+              "__code_location" => exception_location(error)
+            )
           )
           span.set_attribute("pv.outcome", exception_outcome.to_s)
           span.set_attribute("pv.error.type", error.class.name)
@@ -241,8 +262,11 @@ class PanoramicTrailService
       outcome.to_s == "entry" || latest.outcome != "entry" ? latest.attempt + 1 : latest.attempt
     end
 
-    def add_route_measurements!(details, point_id, outcome)
-      return unless point_id.to_s.include?("gate") && outcome.to_s != "entry"
+    def add_route_measurements!(details, point_id, outcome, run_id)
+      return unless gate_checkpoint?(point_id, run_id: run_id)
+
+      details["gate_id"] ||= gate_identifier_for(point_id, run_id: run_id)
+      return if outcome.to_s == "entry"
 
       continued = %w[released continue exit].include?(outcome.to_s)
       details["route_id"] ||= point_id.to_s
@@ -252,6 +276,114 @@ class PanoramicTrailService
       details["eligible_count"] ||= 1
       details["continued_count"] ||= continued ? 1 : 0
       details["offramp_count"] ||= continued ? 0 : 1
+    end
+
+    def workflow_context_for(run_id:, point_id:, stage:, component:, outcome:, details:)
+      run = PanoramicRun.find_by(id: run_id)
+      return {} unless run
+
+      previous = PanoramicObservation.where(panoramic_run_id: run_id).order(:observed_at, :id).last
+      gate_history = PanoramicObservation.where(panoramic_run_id: run_id).where.not(decision: nil)
+        .order(:observed_at, :id).last(MAX_GATE_CONTEXT_EVENTS).map { |observation| gate_context_entry(observation) }
+
+      if gate_checkpoint?(point_id, run_id: run_id) && outcome.to_s != "entry"
+        gate_history << {
+          "checkpoint_id" => point_id.to_s,
+          "gate_id" => gate_identifier_for(point_id, run_id: run_id),
+          "stage" => stage.to_s,
+          "component" => component.to_s,
+          "decision" => details["decision"],
+          "reason_code" => details["reason_code"],
+          "disposition" => details["disposition"],
+          "outcome" => outcome.to_s
+        }.compact
+        gate_history = gate_history.last(MAX_GATE_CONTEXT_EVENTS)
+      end
+
+      {
+        "origin" => origin_context(run),
+        "previous_checkpoint" => previous && {
+          "checkpoint_id" => previous.checkpoint_id,
+          "stage" => previous.stage,
+          "component" => previous.component,
+          "outcome" => previous.outcome,
+          "observed_at" => previous.observed_at.utc.iso8601(3)
+        },
+        "gate_history" => gate_history
+      }
+    end
+
+    def origin_context(run)
+      start_event = MediaAssetEvent.where(event_type: "panoramic_trail_started")
+        .where("details -> 'pv' ->> 'run_id' = ?", run.id.to_s)
+        .order(:created_at, :id).first
+      stored_origin = start_event&.details&.dig("pv", "workflow_context", "origin")
+      return stored_origin if stored_origin.present?
+
+      {
+        "checkpoint_id" => "intake.detected",
+        "stage" => "intake",
+        "component" => "media-pipeline",
+        "actor_kind" => run.actor_kind,
+        "intent_id" => run.intent_id,
+        "trigger" => run.trigger,
+        "workflow_id" => run.workflow_id,
+        "flow_id" => run.flow_id,
+        "contract_version" => run.contract_version,
+        "started_at" => run.started_at.utc.iso8601(3)
+      }
+    end
+
+    def gate_context_entry(observation)
+      {
+        "checkpoint_id" => observation.checkpoint_id,
+        "gate_id" => observation.gate_id,
+        "stage" => observation.stage,
+        "component" => observation.component,
+        "decision" => observation.decision,
+        "reason_code" => observation.reason_code,
+        "disposition" => observation.disposition,
+        "outcome" => observation.outcome,
+        "observed_at" => observation.observed_at.utc.iso8601(3)
+      }.compact
+    end
+
+    def gate_checkpoint?(point_id, run_id: nil)
+      gate_identifier_for(point_id, run_id: run_id).present?
+    end
+
+    def gate_identifier_for(point_id, run_id: nil)
+      definition = run_id.present? ? definition_for_run(run_id) : FLOW_DEFINITION
+      node = definition.nodes.find do |candidate|
+        candidate["kind"] == "gateway" && Array(candidate["checkpoint_ids"]).include?(point_id.to_s)
+      end
+      node&.fetch("id")
+    end
+
+    def instrumentation_location
+      location = caller_locations(1, 24).find do |candidate|
+        path = candidate.absolute_path.to_s
+        path.start_with?("#{Rails.root}/app/") && !path.end_with?("/app/services/panoramic_trail_service.rb")
+      end
+      code_location_for(location)
+    end
+
+    def exception_location(error)
+      location = Array(error.backtrace_locations).find do |candidate|
+        path = candidate.absolute_path.to_s
+        path.start_with?("#{Rails.root}/app/") && !path.end_with?("/app/services/panoramic_trail_service.rb")
+      end
+      code_location_for(location)
+    end
+
+    def code_location_for(location)
+      return {} unless location
+
+      {
+        "path" => location.absolute_path.delete_prefix("#{Rails.root}/"),
+        "method" => location.label,
+        "line" => location.lineno
+      }
     end
 
     def gate_reason_code(details, outcome)
@@ -305,7 +437,7 @@ class PanoramicTrailService
     def span_attributes(run_id, point_id, stage, component)
       definition = definition_for_run(run_id)
       run = PanoramicRun.find_by(id: run_id)
-      {
+      attributes = {
         "pv.run_id" => run_id,
         "pv.journey_id" => run&.journey_id,
         "pv.correlation_id" => run&.correlation_id || run_id,
@@ -316,6 +448,34 @@ class PanoramicTrailService
         "pv.component" => component,
         "pv.contract_version" => definition.contract_version
       }
+      return attributes unless run
+
+      attributes.merge!(
+        "pv.origin.actor_kind" => run.actor_kind,
+        "pv.origin.intent_id" => run.intent_id,
+        "pv.origin.trigger" => run.trigger
+      )
+      origin_location = origin_context(run)["code_location"].to_h
+      attributes["pv.origin.code.path"] = origin_location["path"] if origin_location["path"].present?
+      attributes["pv.origin.code.method"] = origin_location["method"] if origin_location["method"].present?
+      attributes["pv.origin.code.line"] = origin_location["line"] if origin_location["line"].present?
+      gate_id = gate_identifier_for(point_id, run_id: run_id)
+      attributes["pv.gate_id"] = gate_id if gate_id.present?
+      location = instrumentation_location
+      attributes["pv.code.path"] = location["path"] if location["path"].present?
+      attributes["pv.code.method"] = location["method"] if location["method"].present?
+      attributes["pv.code.line"] = location["line"] if location["line"].present?
+      prior_gate = PanoramicObservation.where(panoramic_run_id: run_id).where.not(decision: nil)
+        .order(:observed_at, :id).last
+      if prior_gate
+        attributes.merge!(
+          "pv.prior_gate.checkpoint_id" => prior_gate.checkpoint_id,
+          "pv.prior_gate.decision" => prior_gate.decision,
+          "pv.prior_gate.reason_code" => prior_gate.reason_code,
+          "pv.prior_gate.outcome" => prior_gate.outcome
+        )
+      end
+      attributes.compact
     end
 
     def attach_trace_context(pv, run_id)
@@ -369,6 +529,9 @@ class PanoramicTrailService
         queue_wait_ms: pv["queue_wait_ms"],
         time_since_previous_ms: pv["time_since_previous_ms"],
         handoff_latency_ms: pv["handoff_latency_ms"],
+        workflow_context: pv.fetch("workflow_context", {}),
+        gate_id: pv["gate_id"],
+        code_location: pv.fetch("code_location", {}),
         observed_at: event.created_at
       )
     end
