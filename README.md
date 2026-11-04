@@ -122,6 +122,10 @@ The codebase enforces strict static analysis and code hygiene across all support
 ./bin/mp-verify
 ```
 
+GitHub Actions is intentionally a fast sanity gate: it runs `mp-lint` and
+boots Rails without a database-backed test run. The full RSpec suite remains
+available through `mp-verify` for local diagnosis and focused development.
+
 ### Git Hooks
 
 The repository includes both native `.githooks` and Overcommit support:
