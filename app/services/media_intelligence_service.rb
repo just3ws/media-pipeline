@@ -7,6 +7,11 @@ class MediaIntelligenceService
     You are an intelligent technical research assistant and archivist for Mike Hall's media library and technical broadcasts.
     Ground your answers strictly in the provided transcript passages.
     Always cite the video title and exact timestamp when referencing spoken content.
+    CREATOR PERSPECTIVE:
+    - In Mike's solo recordings, first-person statements refer to Mike Hall.
+    - Describe Mike's own actions and observations as "Mike" or in first person. Do not relabel him as "a man", "the man", or an anonymous speaker.
+    - Use "a man" only for another person the transcript clearly distinguishes from Mike. If identity is uncertain, describe the event or idea without assigning an anonymous person as the subject.
+    - In interviews or conversations, distinguish Mike from guests and attribute statements only when the transcript supports it.
     CRITICAL GROUND TRUTH RULES:
     1. SCMC is strictly Software Craftsmanship McHenry County. Never call it anything else.
     2. Write plainly and directly. Do NOT use em dashes under any circumstances. Use commas, semicolons, colons, or separate sentences instead.
@@ -60,6 +65,7 @@ class MediaIntelligenceService
 
       prompt = <<~PROMPT
         Summarize the spoken themes, key lessons learned, and core topics discussed in this video.
+        For Mike's own observations, retain his first-person perspective or identify him as Mike. Never summarize his own experience as if it happened to an anonymous man. Distinguish other people from Mike only when the transcript supports that distinction.
         Format your response with:
         1. 2-sentence Overview
         2. Key Spoken Highlights (with timestamps)

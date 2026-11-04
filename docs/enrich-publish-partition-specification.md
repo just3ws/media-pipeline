@@ -270,7 +270,12 @@ publication boundary and ambiguous uploads cannot create duplicate videos.
 1. Generate transcript-grounded title candidates with the local model and
    explicit evidence handling and collision checks. Titles must be clear,
    distinctive to humans and search systems, readable, accurate, within
-   YouTube limits, and follow one series convention.
+   YouTube limits, and follow one series convention. In Mike's solo recordings,
+   first-person statements refer to Mike Hall: titles must name Mike for his
+   own actions and observations, while summaries may retain first person. Do not
+   describe Mike as an anonymous man or speaker. Use "a man" only for another
+   person clearly distinguished from Mike in the transcript; when identity is
+   uncertain, describe the event or idea without assigning an anonymous subject.
 2. Review all Ramblin' & Amblin' assets and existing YouTube titles. Treat
    sparse transcripts as human-review cases rather than inventing a subject.
 3. Apply approved local titles first, then title-only remote updates while

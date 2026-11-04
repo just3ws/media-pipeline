@@ -45,15 +45,16 @@ class RetroactiveEnrichmentService
 
       # 3. Preserve human titles and require evidence for generated titles.
       human_title = asset.title.present? && !asset.title.start_with?("VID_") &&
-                    !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
+                    (!VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name) ||
+                     VideoTitleCurationService.human_approved_title?(asset))
       title_review = if human_title
-        { "status" => "approved", "source" => "database" }
+        asset.sidecar_data.to_h.dig("title_review").to_h.presence || { "status" => "approved", "source" => "database" }
       else
         result = VideoTitleCurationService.curate(
           transcript: stt[:text],
           series_name: target.series_name,
           recorded_at: rec_time,
-          context: asset.sidecar_data.to_h.values_at("notes", "prompt", :notes, :prompt).compact.join("\n"),
+          context: [target.publication_context, *asset.sidecar_data.to_h.values_at("notes", "prompt", :notes, :prompt)].compact_blank.join("\n\n"),
           asset_id: asset.id
         )
         { "status" => result.status, "source" => result.source, "reason" => result.reason }.compact.tap do |review|

@@ -92,7 +92,8 @@ module MediaEnrichmentSteps
     # 1. Title Resolution: retain human-authored titles, otherwise curate from
     # transcript evidence. Sparse speech is held for human review, never guessed.
     db_title_is_manual = asset.title.present? && !asset.title.start_with?("VID_") &&
-                         !VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name)
+                         (!VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name) ||
+                          VideoTitleCurationService.human_approved_title?(asset))
     sidecar_title_is_manual = sidecar[:title].present? &&
                               !VideoTitleGenerator.generated_title?(sidecar[:title], series_name: target.series_name)
     if db_title_is_manual

@@ -18,6 +18,7 @@ class VideoTitleCurationService
   APFEL_MODEL = "apple-foundationmodel"
   TITLE_WRITER_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are an editorial title writer for a personal media publishing system.
+    The creator and solo host is Mike Hall. When the transcript describes Mike's own actions or observations, identify him as Mike; never recast him as "a man", "the man", or an anonymous speaker. Use "a man" only for a different person the transcript clearly distinguishes from Mike. If identity is uncertain, title the event or idea without assigning an anonymous person as the subject.
     Use only details supported by the transcript or producer notes. Write in clear, natural language for a human viewer.
     Prefer a concrete idea, question, decision, or named subject that the recording actually discusses.
     Avoid vague abstractions, malformed phrases, jargon, keyword lists, clickbait, and first-person opening chatter.
@@ -47,6 +48,11 @@ class VideoTitleCurationService
 
   def self.awaiting_human_review?(asset)
     asset.sidecar_data.to_h.dig("title_review").to_h["status"] == "review_required"
+  end
+
+  def self.human_approved_title?(asset)
+    review = asset.sidecar_data.to_h.dig("title_review").to_h
+    review["status"] == "approved" && review["approved_by"].present?
   end
 
   def curate(transcript:, series_name:, recorded_at:, context: nil, asset_id: nil)
@@ -115,6 +121,7 @@ class VideoTitleCurationService
     <<~PROMPT
       Create a searchable, human-readable YouTube topic title from this transcript.
       Prefer the central idea over the opening sentence. Do not overstate what the speaker says.
+      For Mike's own observations in solo recordings, use "Mike" by name (for example, "Mike sees ...") rather than describing him as an anonymous man. Keep other people distinct when the transcript identifies them as someone Mike observes.
       #{"Producer notes: #{note}\n" if note.present?}
       Transcript:
       #{transcript.to_s.first(MAX_TRANSCRIPT_CHARACTERS)}
