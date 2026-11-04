@@ -136,8 +136,25 @@ that token or OAuth material in this guide or a tracked config file.
 
 ## Channel and playlist setup
 
-The currently configured publishing channel is `@whoistechcmty`; pipeline
-targets are defined in the canonical `media_intake_targets.yml` in the
+### Owner identity and project lineage
+
+The canonical owner identity is Mike Hall (`just3ws`, `mike@just3ws.com`).
+UGtastic and WHOIS Tech Community are the same community and oral-history
+project across historical naming and branding changes. The media pipeline is
+an integration owned under Mike's identity, alongside his other projects.
+
+The YouTube API integration currently targets the channel addressed as
+`@whoistechcmty`. Treat that as the configured channel endpoint, not a separate
+owner identity. The Drive root `whoistechcmty` and any Patreon-era identifier
+with that name are legacy labels; keep existing storage paths stable unless a
+separately planned migration changes them. Playlist titles and historical
+records can retain their period branding.
+
+For community development and support, the current priorities are UGtastic /
+WHOIS Tech Community and Phalanx Duel. This does not change the separate
+project brands or hosting organizations.
+
+Pipeline targets are defined in the canonical `media_intake_targets.yml` in the
 `just3ws.github.io` repository. A channel is not ready for automatic upload
 until its target has an owned playlist ID, series metadata, privacy, category,
 tags, title/description conventions, and spoken-language default.

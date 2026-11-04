@@ -1,8 +1,8 @@
 ---
 title: Media Publication Pipeline
 slug: media-pipeline
-version: 1.1.0
-last_updated: "2026-11-02T15:15:00Z"
+version: 1.1.1
+last_updated: "2026-11-04T21:36:35Z"
 commit_sha: c0242e98d085de45632cf1d507be1a8a7451b02c
 architecture_phase: production_ready
 framework: Rails 8.1.4
@@ -39,7 +39,12 @@ zdots, adots, `my`, vdots, and the just3ws.github.io site. `mp --version`
 reports this epoch alongside the CLI's independent semantic version. The
 frontmatter `version` above remains the documentation contract version.
 
-Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, and YouTube publication platform for the `@whoistechcmty` channel.
+Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, and YouTube publication for Mike Hall's projects under his canonical `just3ws` identity. The YouTube API integration currently targets the channel addressed as `@whoistechcmty`; it is a publication endpoint, not a separate owner identity.
+
+UGtastic and WHOIS Tech Community are the same community and oral-history
+project across historical naming and branding changes. The Drive root
+`whoistechcmty` is a legacy storage identifier and remains unchanged for
+operational compatibility.
 
 ## Architectural Topology
 
@@ -144,10 +149,10 @@ bundle exec overcommit --sign
 ## Target Playlists
 
 - `ramblin-amblin`: Ramblin' & Amblin' field notes (`PLNtb969T2-l0`)
-- `the-sound-above`: UGtastic technical rewatches (`PLVcmLmfz2uyA`)
+- `the-sound-above`: UGtastic / WHOIS Tech Community oral-history rewatches (`PLVcmLmfz2uyA`)
 - `errata`: Technical readings, code reviews, and demos (`PLKPAHha6I990`)
 - `phalanx-duel`: Phalanx Duel game demonstrations (`PLHenvAZhJjHo`)
-- `marginalia`: UGtastic historical archive marginalia (`PLCun5kLIQkSQ`)
+- `marginalia`: UGtastic / WHOIS Tech Community historical archive marginalia (`PLCun5kLIQkSQ`)
 
 ## Documentation
 
