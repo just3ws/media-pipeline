@@ -27,11 +27,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install lint dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg mandoc
-
       - name: Run static checks
         run: ./bin/mp-lint
 

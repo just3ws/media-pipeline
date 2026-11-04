@@ -123,8 +123,10 @@ The codebase enforces strict static analysis and code hygiene across all support
 ```
 
 GitHub Actions is intentionally a fast sanity gate: it runs `mp-lint` and
-boots Rails without a database-backed test run. The full RSpec suite remains
-available through `mp-verify` for local diagnosis and focused development.
+boots Rails without a database-backed test run or system-package installation.
+Optional tools such as `mandoc` run when installed and report a clear skip when
+absent. The full RSpec suite remains available through `mp-verify` for local
+diagnosis and focused development.
 
 ### Git Hooks
 
