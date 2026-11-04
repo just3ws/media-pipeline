@@ -3,6 +3,9 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # The LAN Nginx vhost is an intentional alternate entrypoint to the local cockpit.
+  config.hosts << "media-pipeline.lan.just3ws.com"
+
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
 
