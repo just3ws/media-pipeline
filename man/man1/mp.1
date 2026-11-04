@@ -47,6 +47,16 @@ quota telemetry, and OpenTelemetry golden signals.
 All subcommands follow the
 .Nm mp-*
 namespacing convention, providing consistent CLI discovery.
+.Pp
+The
+.Fl -version
+option reports the CLI semantic version and the shared Astronomicon epoch
+read from the repository root
+.Pa VERSION
+file.
+All six versioned surfaces (zdots, adots, my, vdots, media-pipeline, and
+just3ws.github.io) share this epoch.
+It does not replace the CLI semantic version.
 .Sh SUBCOMMANDS
 .Bl -tag -width "swiftbar"
 .It Cm service

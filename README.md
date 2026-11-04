@@ -32,6 +32,13 @@ cli_namespace: "mp-*"
 
 # Media Publication Pipeline
 
+## Platform version
+
+The root `VERSION` file carries the shared Astronomicon release epoch used by
+zdots, adots, `my`, vdots, and the just3ws.github.io site. `mp --version`
+reports this epoch alongside the CLI's independent semantic version. The
+frontmatter `version` above remains the documentation contract version.
+
 Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, and YouTube publication platform for the `@whoistechcmty` channel.
 
 ## Architectural Topology

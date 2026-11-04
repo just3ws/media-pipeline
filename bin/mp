@@ -6,6 +6,7 @@ set -euo pipefail
 
 BIN_DIR="$(cd "$(dirname "$0")" && pwd)"
 VERSION="1.0.0"
+PLATFORM_VERSION="$(tr -d '[:space:]' < "${BIN_DIR}/../VERSION" 2>/dev/null || printf 'unknown')"
 
 show_help() {
   cat <<EOF
@@ -42,6 +43,7 @@ Commands:
 Options:
   -h, --help      Show this help message
   -v, --version   Display CLI version
+                  (includes the shared Astronomicon platform epoch)
 
 Examples:
   mp status --compact
@@ -67,7 +69,7 @@ case "$1" in
     exit 0
     ;;
   -v|--version)
-    echo "mp version $VERSION"
+    echo "mp version $VERSION (Astronomicon $PLATFORM_VERSION)"
     exit 0
     ;;
   svc)
