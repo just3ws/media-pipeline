@@ -16,6 +16,7 @@ flowchart LR
   Operator[Operator browser]
   DNS[Local DNS: media-pipeline.lan.just3ws.com]
   Nginx[Nginx :80/:443]
+  Atlas[System Atlas<br/>lan.just3ws.com]
   App[LaunchAgent com.just3ws.media-pipeline<br/>Puma + Solid Queue :32000]
   DB[PostgreSQL :5432]
   Drive[Google Drive File Provider<br/>cloud identity + local residency]
@@ -31,6 +32,8 @@ flowchart LR
 
   Operator -->|local HTTPS| Nginx
   DNS -->|Mac LAN address| Nginx
+  Operator -->|system overview| Atlas
+  Atlas -.->|read-only navigation links| Nginx
   Nginx -->|loopback HTTP| App
   App <--> DB
   App <--> Drive
@@ -74,6 +77,7 @@ Current URL map:
 | `https://media-pipeline.localhost` | Canonical local operations cockpit |
 | `https://pipeline.localhost` | Local alias |
 | `https://media-pipeline.lan.just3ws.com` | Trusted-LAN cockpit through Nginx; current DNS, TLS, host allowlist, and `/up` check are active |
+| `https://lan.just3ws.com` | Trusted-LAN System Atlas for cross-project service health, ports, ownership, and navigation; zdots-owned and separately activated |
 | `https://media-pipeline.localhost/jobs` | Solid Queue job console |
 | `https://media-pipeline.localhost/graphql` | GraphQL endpoint |
 | `https://media-pipeline.localhost/graphiql` | GraphiQL explorer |
@@ -91,6 +95,13 @@ project-owned vhost, then run `nginx-regen-certs` to add the LAN hostname to the
 local certificate and validate/reload Nginx. That command requires operator
 sudo authentication. Verify the trusted certificate and `/up` endpoint from a
 second LAN device before relying on remote access.
+
+The cross-project landing page is owned by zdots and documented in its
+[`docs/system-atlas.md`](https://github.com/just3ws/zdots/blob/main/docs/system-atlas.md).
+It provides topology and coarse service state; the Context Engine's
+[`/panoramic`](https://my.localhost/panoramic) view provides deeper workflow
+observations. The Atlas does not replace this manual or expose the full
+`zdots.localhost` console over the LAN.
 
 ## Lifecycle invariants
 
