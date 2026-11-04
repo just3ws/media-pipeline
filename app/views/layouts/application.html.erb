@@ -60,11 +60,12 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%# Browser palette and typography are generated from zdots/etc/themes/craftsmanship.yaml. %>
+    <%= stylesheet_link_tag "craftsmanship_tokens", :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="<%= "operations-dashboard" if current_page?(root_path) %>" style="margin: 0; background: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a;">
+  <body class="<%= "operations-dashboard" if current_page?(root_path) %>" style="margin: 0; background: #faf8f5; color: #1e232a;">
     <!-- Universal Top Navigation Bar -->
     <header style="background: #0f172a; color: #ffffff; padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b;" role="banner">
       <div style="display: flex; align-items: center; gap: 1.25rem;">
