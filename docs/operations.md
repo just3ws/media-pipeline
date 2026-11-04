@@ -175,6 +175,7 @@ mp backup --list
 
 Backups are stored at `storage/backups/<environment>_<timestamp>.sqlite3.gz`.
 The system retains the 10 most recent backups and automatically prunes older files.
+
 ## Panoramic View operations
 
 Panoramic View is permanent process instrumentation. Ordinary eligible runs

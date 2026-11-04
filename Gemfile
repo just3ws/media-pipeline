@@ -57,6 +57,9 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # Markdown style checks used by bin/mp-lint
+  gem "mdl", "~> 0.18", require: false
 end
 
 group :development do

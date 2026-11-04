@@ -11,6 +11,13 @@
      handoff, never here.
 
        In flight:
+       - MARKDOWN LINT ENFORCEMENT (2026-11-04):
+         Added `mdl` 0.18 to the development bundle and made `bin/mp-lint`
+         invoke it through Bundler without a skip path. The first full run
+         found and fixed a missing blank line before the Panoramic View
+         operations heading. `bundle check` and the full `bin/mp-lint` now
+         pass, including Markdown lint.
+
        - CANONICAL OWNER IDENTITY AND PROJECT LINEAGE (2026-11-04):
          Documentation identifies Mike Hall (`just3ws`, `mike@just3ws.com`)
          as owner, records UGtastic and WHOIS Tech Community as one project
