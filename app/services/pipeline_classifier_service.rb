@@ -63,7 +63,8 @@ class PipelineClassifierService
         /backend error/i,
         /rate limit/i,
         /chunk upload failed/i,
-        /broken pipe/i
+        /broken pipe/i,
+        /tls_retry_write_records failure/i
       ],
       weight: 3.0,
       remediation: "Transient network or upstream HTTP 5xx fault; safe for automatic exponential backoff retry."

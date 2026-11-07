@@ -35,6 +35,11 @@ RSpec.describe PipelineClassifierService do
       expect(res[:decision]).to eq("transient_network_retry")
     end
 
+    it "classifies interrupted TLS reads as transient_network_retry" do
+      res = described_class.classify_error_triage("OpenSSL::SSL::SSLError: SSL_read: (null) (tls_retry_write_records failure)")
+      expect(res[:decision]).to eq("transient_network_retry")
+    end
+
     it "classifies ffmpeg errors as audio_codec_resample" do
       res = described_class.classify_error_triage("ffmpeg audio extraction failed: invalid audio stream")
       expect(res[:decision]).to eq("audio_codec_resample")
