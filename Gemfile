@@ -87,7 +87,7 @@ gem "oj", "~> 3.17"
 gem "rubocop-rails", "~> 2.38"
 gem "rubocop-performance", "~> 1.27"
 
-gem "annotaterb", "~> 4.25"
+gem "annotaterb", "~> 4.26"
 gem "marginalia", "~> 1.11"
 gem "rails-erd", "~> 2.2"
 gem "yard", "~> 0.9.45"
