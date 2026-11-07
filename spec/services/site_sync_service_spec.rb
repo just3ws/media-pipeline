@@ -90,6 +90,17 @@ RSpec.describe SiteSyncService do
     expect(entry["title"]).to eq("A Completely Different Curated Topic")
   end
 
+  it "retracts a private video's public entry and unreferenced transcript" do
+    described_class.sync_asset!(asset)
+    transcript_file = Dir.glob(File.join(transcripts_dir, "*.yml")).sole
+    asset.update!(privacy: "private")
+
+    expect(described_class.sync_asset!(asset)).to be(true)
+
+    expect(YAML.safe_load_file(video_assets_path).fetch("items")).to be_empty
+    expect(File).not_to exist(transcript_file)
+  end
+
   it "fails when the site root is unavailable instead of reporting a silent sync" do
     stub_const("SiteSyncService::SITE_ROOT", File.join(tmp_dir, "missing-site"))
 

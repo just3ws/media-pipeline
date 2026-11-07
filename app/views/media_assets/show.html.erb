@@ -12,7 +12,21 @@
   <%= button_to "Retranscribe and reprocess", reprocess_media_asset_path(@media_asset), method: :post, params: { stage: "transcription" } %>
 <% end %>
 <% if @media_asset.duplicate_of_id %>
-  <p>Duplicate of <%= link_to "asset ##{@media_asset.duplicate_of_id}", media_asset_path(@media_asset.duplicate_of_id) %>. Processing and publication skipped.</p>
+  <p>Duplicate of <%= link_to "asset ##{@media_asset.duplicate_of_id}: #{@media_asset.duplicate_of.filename}", media_asset_path(@media_asset.duplicate_of_id) %>. This record is private and excluded from processing and publication.</p>
+<% elsif @duplicate_canonical_candidates.present? %>
+  <details style="margin: 0.75rem 0; padding: 0.75rem; border: 1px solid #fbbf24; border-radius: 6px; background: #fffbeb;">
+    <summary style="font-weight: 700; cursor: pointer;">Mark private and link as duplicate</summary>
+    <p style="margin: 0.5rem 0; font-size: 0.85rem;">This sets an attached YouTube video to private, links this record to the canonical asset, and removes its public site entry. The source and YouTube video stay available for later pruning.</p>
+    <%= form_with url: mark_duplicate_media_asset_path(@media_asset), method: :post do %>
+      <label for="canonical_asset_id" style="display: block; margin-bottom: 0.35rem; font-size: 0.8rem; font-weight: 700;">Canonical asset in <%= @media_asset.media_target.series_name %></label>
+      <%= select_tag :canonical_asset_id,
+        options_from_collection_for_select(@duplicate_canonical_candidates, :id, ->(candidate) { "##{candidate.id} | #{candidate.filename} | #{candidate.title} | #{candidate.status}" }),
+        include_blank: "Choose the original asset",
+        required: true,
+        style: "max-width: 100%; padding: 0.45rem; margin-right: 0.4rem;" %>
+      <%= submit_tag "Confirm private duplicate", style: "margin-top: 0.5rem; padding: 0.45rem 0.7rem; border: 1px solid #b45309; border-radius: 4px; background: #fff7ed; color: #9a3412; font-weight: 700; cursor: pointer;" %>
+    <% end %>
+  </details>
 <% end %>
 <% storage = @media_asset.source_storage %>
 <p>Content identity SHA-256: <%= storage.dig(:content_identity, :sha256).presence || "not fingerprinted" %>; local residency: <%= storage.dig(:local_residency, :state) %>; logical bytes: <%= storage.dig(:local_residency, :logical_bytes) %>; local allocated bytes: <%= storage.dig(:local_residency, :allocated_bytes) %>; local file instance: device <%= storage.dig(:local_residency, :device) %>, inode <%= storage.dig(:local_residency, :inode) %>. Drive folder moves retain the same asset and content identity.</p>

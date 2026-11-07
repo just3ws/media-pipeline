@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -83,6 +83,16 @@ class MediaAssetsController < ApplicationController
       .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first
     @transcription_event ||= @media_asset.media_asset_events
       .where(event_type: "transcription_reused").order(created_at: :desc, id: :desc).first
+    @duplicate_canonical_candidates = if @media_asset.duplicate? || @media_asset.canceled? || %w[hydrating processing enriching publishing uploaded].include?(@media_asset.status)
+      MediaAsset.none
+    else
+      MediaAsset.where(media_target_id: @media_asset.media_target_id)
+        .where.not(id: @media_asset.id)
+        .where.not(status: [:duplicate, :canceled])
+        .where(cancel_requested_at: nil)
+        .order(updated_at: :desc)
+        .limit(100)
+    end
   end
 
   def edit
@@ -172,6 +182,21 @@ class MediaAssetsController < ApplicationController
     rescue StandardError => e
       redirect_to media_asset_path(@media_asset), alert: "Failed to update YouTube privacy: #{e.message}"
     end
+  end
+
+  def mark_duplicate
+    canonical_asset = MediaAsset.find_by(id: params[:canonical_asset_id], media_target_id: @media_asset.media_target_id)
+    raise ArgumentError, "Choose a canonical asset from this target." unless canonical_asset
+
+    remote_private = @media_asset.mark_duplicate_by_operator!(canonical_asset: canonical_asset, source: "dashboard")
+    notice = remote_private ? "Video is private on YouTube and linked as a duplicate." : "Asset is private and linked as a duplicate. No YouTube video is attached."
+    redirect_to media_asset_path(@media_asset), notice: notice
+  rescue ArgumentError => e
+    redirect_to media_asset_path(@media_asset), alert: e.message
+  rescue SiteSyncService::SyncError => e
+    redirect_to media_asset_path(@media_asset), alert: "Duplicate is private and linked, but public site retraction failed: #{e.message}"
+  rescue StandardError => e
+    redirect_to media_asset_path(@media_asset), alert: "Duplicate action could not be completed: #{e.message}. Check YouTube visibility and the local record before retrying."
   end
 
   def toggle_evergreen

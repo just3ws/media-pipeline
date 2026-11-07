@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-04
+     CURRENT FOCUS - last updated 2026-11-06
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,14 @@
      handoff, never here.
 
        In flight:
+       - OPERATOR DUPLICATE RESOLUTION (2026-11-06):
+         Asset detail pages can mark a reviewed video private, link it to a
+         canonical asset in the same target, and record operator and Panoramic
+         provenance. YouTube must confirm private visibility before the local
+         duplicate state is saved. Public site entries are retracted through
+         the existing sync path. Source files and YouTube videos remain for
+         deliberate pruning.
+
        - MARKDOWN LINT ENFORCEMENT (2026-11-04):
          Added `mdl` 0.18 to the development bundle and made `bin/mp-lint`
          invoke it through Bundler without a skip path. The first full run

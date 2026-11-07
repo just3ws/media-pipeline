@@ -298,6 +298,54 @@ class MediaAsset < ApplicationRecord
     sync_to_youtube! if sync_remote && video_id.present?
   end
 
+  def mark_duplicate_by_operator!(canonical_asset:, source: "dashboard", client: nil)
+    raise ArgumentError, "Choose a canonical asset." unless canonical_asset
+    raise ArgumentError, "An asset cannot be its own canonical record." if canonical_asset.id == id
+
+    remote_private = false
+    with_lock do
+      canonical_asset.reload
+      raise ArgumentError, "The canonical asset must belong to the same target." unless canonical_asset.media_target_id == media_target_id
+      raise ArgumentError, "The canonical asset is already a duplicate or canceled." if canonical_asset.duplicate? || canonical_asset.canceled?
+      raise ArgumentError, "Resolve the canonical asset cancellation before linking a duplicate." if canonical_asset.cancel_requested_at.present?
+      raise ArgumentError, "Resolve the YouTube upload session before marking a duplicate." if youtube_upload_session_url.present?
+      raise ArgumentError, "This asset is already marked as a duplicate." if duplicate?
+      raise ArgumentError, "Canceled assets must be restored before duplicate review." if canceled?
+      raise ArgumentError, "Wait for active work to finish before marking a duplicate." if %w[hydrating processing enriching publishing uploaded].include?(status)
+
+      if video_id.present?
+        client ||= YoutubeClient.new
+        response = client.set_video_privacy(video_id, "private")
+        unless response.is_a?(Hash) && response.dig("status", "privacyStatus") == "private"
+          raise "YouTube did not confirm that video #{video_id} is private."
+        end
+        remote_private = true
+      end
+
+      previous_status = status
+      update!(duplicate_of: canonical_asset, status: :duplicate, privacy: "private", evergreen: false,
+        error_message: nil, error_context: nil)
+      record_event!("duplicate_marked_by_operator", from_status: previous_status, to_status: "duplicate",
+        details: {
+          "canonical_asset_id" => canonical_asset.id,
+          "source" => source,
+          "privacy" => "private",
+          "remote_privacy_confirmed" => remote_private,
+          "video_id" => video_id
+        }.compact)
+
+      run_id = PanoramicTrailService.ensure_run!(asset: self, trigger: "operator_duplicate_marked")
+      if run_id
+        PanoramicTrailService.checkpoint!(asset: self, run_id: run_id, point_id: "intake.content_identity",
+          stage: "hydration", component: "operator", outcome: "duplicate",
+          details: { "reason_code" => "operator_confirmed_duplicate", "disposition" => "private" })
+      end
+    end
+
+    SiteSyncService.sync_asset!(self) if video_id.present?
+    remote_private
+  end
+
   def toggle_evergreen!(new_evergreen = !evergreen, sync_remote: true, client: YoutubeClient.new)
     target_bool = ActiveModel::Type::Boolean.new.cast(new_evergreen)
     attrs = { evergreen: target_bool }

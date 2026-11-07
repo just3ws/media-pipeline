@@ -48,11 +48,15 @@ RSpec.describe "MediaAssets", type: :request do
 
   describe "GET /media_assets/:id" do
     it "renders the show view with details" do
+      MediaAsset.create!(media_target: target, filename: "canonical_recording.mp4", status: "processed", title: "Canonical recording")
+
       get media_asset_path(asset)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Initial Title")
       expect(response.body).to include("Microphone gain was set too high.")
       expect(response.body).to include("Check out this talk on YouTube!")
+      expect(response.body).to include("Mark private and link as duplicate")
+      expect(response.body).to include("canonical_recording.mp4")
     end
   end
 
@@ -175,6 +179,94 @@ RSpec.describe "MediaAssets", type: :request do
       expect(response).to redirect_to(media_asset_path(asset))
       follow_redirect!
       expect(flash[:alert]).to include("Invalid privacy setting")
+    end
+  end
+
+  describe "POST /media_assets/:id/mark_duplicate" do
+    before do
+      allow(PanoramicTrailService).to receive(:ensure_run!).and_return(nil)
+    end
+
+    let!(:canonical_asset) do
+      MediaAsset.create!(media_target: target, filename: "canonical_recording.mp4", status: "processed",
+        title: "Canonical recording", video_id: "yt_canonical")
+    end
+
+    it "confirms YouTube privacy before linking and retracting the duplicate" do
+      asset.update!(privacy: "public", evergreen: true)
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:set_video_privacy).with("yt_123456", "private").ordered do
+        expect(MediaAsset.find(asset.id).status).to eq("processed")
+        expect(MediaAsset.find(asset.id).privacy).to eq("public")
+        { "id" => "yt_123456", "status" => { "privacyStatus" => "private" } }
+      end
+      expect(SiteSyncService).to receive(:sync_asset!).with(satisfy { |record| record.id == asset.id && record.duplicate? && record.privacy == "private" }).ordered
+
+      post mark_duplicate_media_asset_path(asset), params: { canonical_asset_id: canonical_asset.id }
+
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:notice]).to include("private on YouTube and linked as a duplicate")
+
+      asset.reload
+      expect(asset).to be_duplicate
+      expect(asset.duplicate_of).to eq(canonical_asset)
+      expect(asset.privacy).to eq("private")
+      expect(asset.evergreen).to be(false)
+      event = asset.media_asset_events.find_by!(event_type: "duplicate_marked_by_operator")
+      expect(event.details).to include("canonical_asset_id" => canonical_asset.id, "source" => "dashboard",
+        "privacy" => "private", "remote_privacy_confirmed" => true)
+    end
+
+    it "leaves local state unchanged unless YouTube confirms private visibility" do
+      client_double = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client_double)
+      expect(client_double).to receive(:set_video_privacy).with("yt_123456", "private")
+        .and_return({ "id" => "yt_123456", "status" => { "privacyStatus" => "public" } })
+      expect(SiteSyncService).not_to receive(:sync_asset!)
+
+      post mark_duplicate_media_asset_path(asset), params: { canonical_asset_id: canonical_asset.id }
+
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:alert]).to include("YouTube did not confirm")
+      asset.reload
+      expect(asset).to be_processed
+      expect(asset.privacy).not_to eq("private")
+      expect(asset.duplicate_of_id).to be_nil
+      expect(asset.media_asset_events.where(event_type: "duplicate_marked_by_operator")).to be_empty
+    end
+
+    it "rejects a canonical asset from another target" do
+      other_target = MediaTarget.create!(slug: "other-series", series_name: "Other Series", playlist_id: "PLOther123")
+      other_asset = MediaAsset.create!(media_target: other_target, filename: "other.mp4", status: "processed")
+      expect(YoutubeClient).not_to receive(:new)
+
+      post mark_duplicate_media_asset_path(asset), params: { canonical_asset_id: other_asset.id }
+
+      expect(response).to redirect_to(media_asset_path(asset))
+      follow_redirect!
+      expect(flash[:alert]).to include("canonical asset from this target")
+      asset.reload
+      expect(asset).to be_processed
+      expect(asset.duplicate_of_id).to be_nil
+    end
+
+    it "marks an unpublished duplicate locally without creating a YouTube client" do
+      unpublished = MediaAsset.create!(media_target: target, filename: "unpublished-copy.mp4", status: "blocked")
+      expect(YoutubeClient).not_to receive(:new)
+      expect(SiteSyncService).not_to receive(:sync_asset!)
+
+      post mark_duplicate_media_asset_path(unpublished), params: { canonical_asset_id: canonical_asset.id }
+
+      expect(response).to redirect_to(media_asset_path(unpublished))
+      follow_redirect!
+      expect(flash[:notice]).to include("No YouTube video is attached")
+      unpublished.reload
+      expect(unpublished).to be_duplicate
+      expect(unpublished.duplicate_of).to eq(canonical_asset)
+      expect(unpublished.privacy).to eq("private")
     end
   end
 

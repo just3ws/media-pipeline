@@ -316,6 +316,14 @@ Canceled assets must be restored first; duplicate assets link to the original
 for reprocessing. Existing edited or re-encoded copies require operator review
 because SHA-256 recognizes identical bytes, not perceptual similarity.
 
+An operator can resolve a reviewed duplicate from its asset detail page by
+selecting a canonical asset in the same target. For a linked YouTube video,
+the action requires YouTube to confirm private visibility before the record is
+marked duplicate. It then links the canonical asset, clears evergreen status,
+records an operator event and Panoramic checkpoint, and retracts the video
+from public site surfaces. The Drive source and YouTube video remain available
+for later pruning. This action does not delete either copy.
+
 ```mermaid
 flowchart LR
   hydrated[Verified working copy] --> hash[Content SHA-256]
