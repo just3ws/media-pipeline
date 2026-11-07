@@ -28,7 +28,7 @@ var coordinationError: NSError?
 var copyError: Error?
 var copiedBytes: Int64 = 0
 
-coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinationError) { coordinatedURL in
+let copySource: (URL) -> Void = { coordinatedURL in
     do {
         let values = try coordinatedURL.resourceValues(forKeys: [.fileSizeKey])
         guard let sourceBytes = values.fileSize, Int64(sourceBytes) == expectedBytes else {
@@ -69,6 +69,13 @@ coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinati
     } catch {
         copyError = error
     }
+}
+
+if sourceURL.pathComponents.contains("CloudStorage") {
+    coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinationError, byAccessor: copySource)
+} else {
+    // Ordinary local files have no File Provider presenter to coordinate with.
+    copySource(sourceURL)
 }
 
 if let coordinationError {

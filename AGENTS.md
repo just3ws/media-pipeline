@@ -330,7 +330,7 @@ bin/mp service logs
     its dedicated tracer playlist. Only generated fixtures may enter its queues.
 - **Lifecycle Queues**:
   `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
-- **Zero Permanent Local Disk Footprint**: Raw video resides in Google Drive and local NVMe staging during active processing. Master videos are archived into `processed/YYYY-MM/` in the cloud and evicted from local NVMe upon publication verification.
+- **On-Demand Archive Residency**: Raw video uses local NVMe staging during active processing. Masters move into `processed/YYYY-MM/` in the Google Drive tree after publication verification. The move alone does not prove macOS has released local file data. Confirm the files are `dataless` and check free space before claiming storage was reclaimed. Never manually delete queue or archive masters as a space-recovery shortcut.
 
 ### Storage Triage & Incident Runbook
 If local SSD space degrades or Google Drive triggers a flood of downloads:
@@ -373,6 +373,30 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
    - Scheduled ephemerality sweep and duplicate playlist item removal (`EphemeralityService`).
    - Mirror master to cloud archive `processed/YYYY-MM/` and evict staging copy.
    - Synchronize `_data/video_assets.yml` to `just3ws.github.io` via `SiteSyncService`.
+
+### Agent guardrails for user-directed publication
+
+- `PublishDispatchJob` selects the oldest globally enriched asset by
+  `recorded_at`, then `created_at`. It is not scoped to a dashboard selection,
+  source folder, or the assets in a title-review batch.
+- Before dispatching or resuming a user-directed batch, inspect the full
+  `MediaAsset.publish_ready` list in FIFO order, including asset IDs and title
+  review states. A status count is not enough. The read-only command and
+  interpretation are in `docs/operations.md` under **Publication batch preflight**.
+- `generated` is not human approval. It is nevertheless eligible under the
+  current publisher. `review_required` is the title state that causes a hold.
+  Approval applies only to the specific IDs reviewed by the user.
+- If the global list includes assets outside the requested group, do not
+  assume that “all” means the whole database. Show the ordered candidates and
+  ask which scope the user intends before allowing further dispatch. If an
+  unrelated upload is already claimed, do not terminate or reset it. The
+  operations pause control stops future claims across all lanes but does not
+  cancel active work.
+- `processed` does not prove canonical transcript registration. Check the
+  per-asset `canonical_transcription_submitted` or
+  `canonical_transcription_enqueue_failed` event. A `failed_exit_N` result
+  lacks the child stderr, so report the failure without guessing its cause.
+  Never inspect cookie files or browser credential stores for an agent.
 
 ---
 

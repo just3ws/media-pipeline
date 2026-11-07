@@ -4,6 +4,36 @@ require "rails_helper"
 
 RSpec.describe MediaStaging do
   describe "#stage_working_file" do
+    it "reserves room for the staged source above the disk safety floor" do
+      Dir.mktmpdir("media_staging_capacity") do |root|
+        cloud_root = File.join(root, "drive", "ai", "media-pipeline")
+        local_root = File.join(root, "ai", "media-pipeline")
+        local_base = File.join(local_root, "whoistechcmty")
+        source_dir = File.join(cloud_root, "whoistechcmty", "series", "pending")
+        FileUtils.mkdir_p(source_dir)
+        FileUtils.mkdir_p(File.dirname(local_root))
+        File.symlink(cloud_root, local_root)
+        source_path = File.join(local_base, "series", "pending", "recording.mp4")
+        File.binwrite(source_path, "fixture media bytes")
+        staging_dir = File.join(root, "staging")
+
+        allow(PipelineConfigService).to receive_messages(
+          local_root: local_root,
+          local_base: local_base,
+          staging_dir: staging_dir,
+          safety_floor_bytes: 100
+        )
+
+        stager = Class.new { include MediaStaging }.new
+        allow(stager).to receive(:available_disk_space_bytes).and_return(110)
+
+        expect do
+          stager.send(:stage_working_file, source_path, lane: :publish, asset_id: 17)
+        end.to raise_error(MediaStaging::StagingDeferred, /safety floor/i)
+        expect(File).not_to exist(File.join(staging_dir, "publish", "17", "recording.mp4"))
+      end
+    end
+
     it "copies the coordinated source and reports copied byte progress" do
       skip "NSFileCoordinator integration requires macOS" unless RUBY_PLATFORM.include?("darwin")
 

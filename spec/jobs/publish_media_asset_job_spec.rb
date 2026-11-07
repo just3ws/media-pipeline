@@ -251,7 +251,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
         file_size_bytes: File.size(asset_source_path),
-        status: :enriched,
+        status: :failed,
         title: "Ready For YouTube",
         youtube_upload_session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=expired"
       )

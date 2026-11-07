@@ -2,7 +2,7 @@
 title: Operator-Controlled Workflow Gates
 slug: operator-controlled-workflow-gates
 status: proposal
-last_updated: "2026-11-01"
+last_updated: "2026-11-06"
 classification: internal_platform_documentation
 ---
 
@@ -31,6 +31,19 @@ intake, hydration, enrichment, and publication dispatch. `enriched` already
 means prepared and awaiting publication, but the dispatcher automatically
 selects eligible assets whenever its quota and publish slot allow. There is no
 durable operator control to hold that boundary while preparation continues.
+
+The current dispatcher uses one global queue across every target. It selects
+the first `MediaAsset.publish_ready` record, ordered by `recorded_at`, then
+`created_at`. It does not accept a batch or an asset allowlist. The selector
+checks lifecycle status, not human approval: `generated` title state remains
+eligible, while `review_required` is held. Approving one title-review group
+does not scope dispatch to that group.
+
+Publication completion and canonical transcript registration are separate.
+The publish job can mark an asset `processed` after recording
+`canonical_transcription_enqueue_failed`. The current event stores the child
+exit result but not a sanitized failure category, so operators must not infer
+a specific cause from the exit code alone.
 
 `staged` should retain its existing meaning: an operator hold before
 processing. A later quality hold belongs after useful processing feedback is
@@ -65,6 +78,12 @@ only when their release semantics and held-state representation are clear.
 - Pausing a gate prevents new downstream jobs from being dispatched.
 - Work already running finishes and settles at the gate; pause never silently
   cancels an upload, transcription, or file operation.
+- A release operation must show the exact ordered asset IDs and count it will
+  release. User-directed batch release requires an explicit asset scope or an
+  explicit confirmation to drain the complete global queue. Title generation
+  state and human approval state must be shown separately.
+- A title approval applies to its asset ID only. It must not implicitly
+  authorize older or unrelated enriched assets in the global queue.
 - Upstream work continues while the gate has capacity. A configurable
   high-water mark applies backpressure before local storage or queues become
   unsafe.
@@ -88,12 +107,18 @@ slot. Pre-publication review and transcription consume no YouTube upload quota.
   job state. Media Pipeline references that canonical record and surfaces its
   status; it does not copy or recreate transcription state to implement a
   publication hold.
+- Publication status must not stand in for canonical transcript status. The
+  cockpit and reports must show publication completion and transcript
+  registration independently, including enqueue failure.
 - One application service should own gate transitions and dispatch decisions.
   The cockpit, CLI, and MCP tools call that service instead of implementing
   their own state changes.
 - Gate transitions emit durable audit events and structured telemetry with the
   gate, action, actor, queue counts, and outcome. Logs must not include
   transcript bodies, source filenames, cookie values, or credentials.
+- External command failures preserve a sanitized category and exit status for
+  diagnosis. Do not persist raw stderr when it may contain source metadata,
+  URLs, credentials, or private content.
 - Queue submission uses stable fingerprints and idempotent release so a retry
   or concurrent CLI/MCP request cannot dispatch the same asset twice.
 

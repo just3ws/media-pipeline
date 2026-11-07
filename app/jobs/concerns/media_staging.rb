@@ -36,11 +36,6 @@ module MediaStaging
     end
     return source_path unless cloud_source
 
-    # Guard: Ensure minimum free disk headroom before downloading cloud files
-    if available_disk_space_bytes < PipelineConfigService.safety_floor_bytes
-      raise "Local NVMe storage degraded (< #{PipelineConfigService.safety_floor_gb} GB available). Halting cloud file download."
-    end
-
     staging_dir = lane_staging_dir(lane)
     FileUtils.mkdir_p(staging_dir)
     acquire_lane_staging_lock!(staging_dir)
@@ -79,6 +74,12 @@ module MediaStaging
         if local_candidate.present? && File.exist?(local_candidate) && File.size(local_candidate) == target_size
           result_path = local_candidate
         else
+          required_headroom = PipelineConfigService.safety_floor_bytes + target_size
+          if available_disk_space_bytes < required_headroom
+            raise StagingDeferred,
+              "Insufficient disk headroom to stage source while preserving the #{PipelineConfigService.safety_floor_gb} GB safety floor."
+          end
+
           stream_cloud_file(source_path, dest_path, target_size, on_progress: on_progress, on_wait: on_wait)
           result_path = dest_path
         end

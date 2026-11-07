@@ -33,7 +33,8 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
-    unless asset.enriched? || asset.publishing? || asset.uploaded? || (asset.failed? && asset.video_id.present?)
+    unless asset.enriched? || asset.publishing? || asset.uploaded? ||
+        (asset.failed? && (asset.video_id.present? || asset.youtube_upload_session_url.present?))
       Rails.logger.warn("PublishMediaAssetJob: Asset #{asset.id} is not eligible for publication (status: #{asset.status}). Skipping.")
       return
     end

@@ -2,7 +2,7 @@
 title: Media Pipeline Operations & Runbooks
 slug: operations
 version: 1.0.0
-last_updated: "2026-11-02T15:15:00Z"
+last_updated: "2026-11-06T22:23:45Z"
 services:
   launchd_label: com.just3ws.media-pipeline
   nginx_vhost: /opt/homebrew/etc/nginx/servers/media-pipeline.conf
@@ -106,6 +106,85 @@ Review generated Ramblin' & Amblin' title candidates with the on-device Apple Fo
 
 Use `mp titles reconcile --target ramblin-amblin` to compare approved local titles with YouTube. It reads titles in batches, skips in-flight assets and human-review holds, and is read-only by default. Add `--apply` to repair only confirmed title drift; it checks quota for every required write before making the first update and preserves remote description, tags, category, and language fields.
 
+### Publication batch preflight
+
+`PublishDispatchJob` uses one global publication queue. It selects the first
+`MediaAsset.publish_ready` record across every target, ordered by
+`recorded_at`, then `created_at`. It does not know which assets a user meant
+by a named batch. The intake queue's filesystem order is a separate process.
+
+Before dispatching, resuming, or describing a user-directed batch, inspect the
+full enriched lane in the operations cockpit. For an exact read-only listing,
+run this from the media-pipeline repository:
+
+```bash
+RAILS_ENV=development bundle exec rails runner '
+MediaAsset.publish_ready.each do |asset|
+  review = asset.sidecar_data.to_h.dig("title_review").to_h
+  puts [asset.id, asset.recorded_at&.iso8601, asset.media_target&.slug,
+        review["status"] || "missing", review["approved_by"].present?].join("\t")
+end
+'
+```
+
+Interpret the title states precisely:
+
+- `approved` records a human title approval for that asset.
+- `generated` means the title passed automatic curation. It is not human
+  approval, and it is still eligible under the current publisher.
+- `review_required` is a hold. The publisher must not continue until a human
+  approves a usable title.
+- `enriched` alone makes an asset eligible for the global dispatch selector.
+
+Approval of a named group applies only to those asset IDs. If the global FIFO
+list contains earlier assets outside the requested group, do not treat the
+request as approval for those assets. Report the ordered candidates and ask
+whether the user means the named group or the whole global queue before
+dispatching more work. If an out-of-scope item is already active, do not kill
+or reset it. The operations pause control stops future queue claims across the
+hydrate, enrich, and publish lanes; it does not cancel claimed work.
+
+### Publication and transcript completion
+
+`processed` means the publication job completed its required upload or
+resumption, applicable caption and playlist steps, archive, and site sync.
+Canonical transcript registration is attempted separately near the end of
+that job. A failed registration records
+`canonical_transcription_enqueue_failed`, but the asset still becomes
+`processed`. Check for
+`canonical_transcription_submitted` or `canonical_transcription_enqueue_failed`
+before reporting knowledgebase ingestion as complete.
+
+The enqueue event stores a result such as `failed_exit_1`, not the child
+process's stderr. That code does not identify the cause. Do not state that a
+failure is caused by cookies, bot checks, network access, or video visibility
+unless separate evidence confirms it. Do not retry the YouTube publish job for
+an asset already marked processed. Diagnose or retry canonical ingestion
+through its own workflow, and do not read cookie files or browser credential
+stores into logs or agent context.
+
+### Local storage release check
+
+Publication moves the master into the Google Drive archive path. That move
+does not by itself prove macOS has released the local file data. Check the
+available space and File Provider residency after publication before claiming
+that local storage was reclaimed:
+
+```bash
+df -h "$HOME/Movies"
+ls -lO "$HOME/ai/media-pipeline/<channel>/<target>/processed"
+```
+
+On macOS, `dataless` in the file flags indicates an online-only placeholder.
+Files without that flag may still use local space even when they are in the
+cloud archive folder. Do not manually delete queued, failed, blocked, or
+processed masters to recover space. Confirm the cloud copy and use Google
+Drive's supported on-demand controls before removing any local data. Before a
+new staging copy, the worker reserves the source size plus the configured 10
+GiB processing safety floor. The recording operator must also leave room for
+the planned OBS capture. Check free space again as processed files return to
+online-only residency.
+
 ### Launchd Daemon
 
 The application is managed as a user LaunchAgent:
@@ -152,11 +231,19 @@ When either YouTube quota bucket is exhausted (10,000 other-endpoint units or
 
 ### 2. Retrying Failed Jobs
 
-If a video upload or transcription encounters an unexpected failure:
+If a Solid Queue job itself is marked failed:
 
 1. Open the Mission Control web cockpit at `https://media-pipeline.localhost/jobs/failed`.
 2. Review the full stack trace and error message.
-3. Click "Retry" to re-enqueue the job, or "Discard" to purge.
+3. Confirm the asset state, active execution, and any saved YouTube upload
+   session before retrying. A publish retry can resume a saved session or
+   continue from an uploaded video ID. Do not retry a processed asset.
+4. Click "Retry" only after confirming the failed job is safe to repeat, or
+   "Discard" only when the job is no longer needed.
+
+A processed asset with `canonical_transcription_enqueue_failed` is not a
+failed Solid Queue job. Mission Control retry does not repair that enqueue.
+Use the separate canonical transcription workflow described above.
 
 ## Database Backups
 
