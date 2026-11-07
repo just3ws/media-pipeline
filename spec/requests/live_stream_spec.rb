@@ -52,6 +52,30 @@ RSpec.describe "LiveStream & Operations", type: :request do
       )
     end
 
+    it "does not read staged companion content during status polling" do
+      staged_root = Rails.root.join("tmp", "status-staging-#{SecureRandom.hex(4)}")
+      staged_dir = staged_root.join(target.slug, "staged")
+      FileUtils.mkdir_p(staged_dir)
+      staged_file = staged_dir.join("VID_20261026_121418509.mp4")
+      FileUtils.touch(staged_file)
+      File.write(staged_dir.join("VID_20261026_121418509.txt"), "synthetic private note")
+
+      allow(PipelineConfigService).to receive(:local_base).and_return(staged_root.to_s)
+      allow(PipelineConfigService).to receive(:cloud_base).and_return(nil)
+      expect(StagingPromotionService).not_to receive(:load_companion_context)
+
+      get "/api/status"
+
+      expect(response).to have_http_status(:ok)
+      staged_card = JSON.parse(response.body).dig("queue_items", "staged").find do |item|
+        item["filename"] == staged_file.basename.to_s
+      end
+      expect(staged_card).to be_present
+      expect(staged_card).not_to have_key("companion_notes")
+    ensure
+      FileUtils.remove_entry(staged_root) if staged_root&.exist?
+    end
+
     it "reports lifecycle states in distinct swimlanes with matching counts" do
       enriched = MediaAsset.create!(
         media_target: target,

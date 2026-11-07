@@ -181,6 +181,11 @@
       </div>
 
       <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+        <% if @media_asset.blocked? && @media_asset.sidecar_data.to_h.dig("title_review", "status") == "review_required" %>
+          <button type="submit" name="commit_action" value="approve_title" style="background: #059669; color: #ffffff; border: none; padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem;">
+            Approve Title and Queue for Publication
+          </button>
+        <% end %>
         <% if @media_asset.video_id.present? %>
           <!-- Choice 1: Save local record only -->
           <button type="submit" name="commit_action" value="save_local" style="background: #ffffff; border: 1px solid #cbd5e1; color: #334155; padding: 0.65rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem;">

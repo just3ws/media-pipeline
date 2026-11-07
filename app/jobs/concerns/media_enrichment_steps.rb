@@ -91,10 +91,12 @@ module MediaEnrichmentSteps
 
     # 1. Title Resolution: retain human-authored titles, otherwise curate from
     # transcript evidence. Sparse speech is held for human review, never guessed.
-    db_title_is_manual = asset.title.present? && !asset.title.start_with?("VID_") &&
+    title_review_pending = VideoTitleCurationService.awaiting_human_review?(asset) ||
+                           sidecar[:title_review].to_h["status"] == "review_required"
+    db_title_is_manual = !title_review_pending && asset.title.present? && !asset.title.start_with?("VID_") &&
                          (!VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name) ||
                           VideoTitleCurationService.human_approved_title?(asset))
-    sidecar_title_is_manual = sidecar[:title].present? &&
+    sidecar_title_is_manual = !title_review_pending && sidecar[:title].present? &&
                               !VideoTitleGenerator.generated_title?(sidecar[:title], series_name: target.series_name)
     if db_title_is_manual
       title = asset.title.to_s.strip.slice(0, 100)
@@ -102,12 +104,22 @@ module MediaEnrichmentSteps
     elsif sidecar_title_is_manual
       title = sidecar[:title].to_s.strip.slice(0, 100)
       title_review = { status: "approved", source: "sidecar" }
+    elsif title_review_pending
+      title_review = asset.sidecar_data.to_h.dig("title_review").to_h.presence || sidecar[:title_review].to_h.stringify_keys
+      title = title_review["candidate"].presence || asset.title.presence ||
+              VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: recorded_at)
     else
       title_result = VideoTitleCurationService.curate(
         transcript: transcript[:text],
         series_name: target.series_name,
         recorded_at: recorded_at,
-        context: [target.publication_context, sidecar[:notes] || sidecar[:prompt]].compact_blank.join("\n\n"),
+        context: [
+          asset.description,
+          sidecar[:description],
+          sidecar[:notes],
+          sidecar[:prompt],
+          target.publication_context
+        ].compact_blank.join("\n\n"),
         asset_id: asset.id
       )
       title = title_result.title || VideoTitleGenerator.review_title(series_name: target.series_name, recorded_at: recorded_at)

@@ -194,12 +194,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_121500) do
     t.decimal "queue_wait_ms", precision: 14, scale: 2
     t.decimal "time_since_previous_ms", precision: 14, scale: 2
     t.decimal "handoff_latency_ms", precision: 14, scale: 2
-    t.jsonb "workflow_context", default: {}, null: false
-    t.string "gate_id"
-    t.jsonb "code_location", default: {}, null: false
     t.datetime "observed_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "workflow_context", default: {}, null: false
+    t.string "gate_id"
+    t.jsonb "code_location", default: {}, null: false
     t.index ["checkpoint_id", "observed_at"], name: "index_panoramic_observations_on_checkpoint_and_time"
     t.index ["journey_id", "observed_at"], name: "index_panoramic_observations_on_journey_and_time"
     t.index ["media_asset_event_id"], name: "index_panoramic_observations_on_media_asset_event_id", unique: true

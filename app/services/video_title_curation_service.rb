@@ -12,7 +12,8 @@ class VideoTitleCurationService
 
   MINIMUM_TRANSCRIPT_WORDS = 40
   MAX_TRANSCRIPT_CHARACTERS = 12_000
-  MAX_TOPIC_WORDS = 10
+  MIN_TOPIC_WORDS = 2
+  MAX_TOPIC_WORDS = 9
   MODEL_REQUEST_TIMEOUT_SECONDS = 45
   APFEL_CHAT_COMPLETIONS_URL = "http://127.0.0.1:11434/v1/chat/completions"
   APFEL_MODEL = "apple-foundationmodel"
@@ -23,7 +24,7 @@ class VideoTitleCurationService
     Prefer a concrete idea, question, decision, or named subject that the recording actually discusses.
     Avoid vague abstractions, malformed phrases, jargon, keyword lists, clickbait, and first-person opening chatter.
     Do not infer a topic from isolated words. If no clear topic is supported, return exactly REVIEW_REQUIRED.
-    Return one concise topic phrase of four to nine words, in sentence case, with no series name or date.
+    Return one concise topic phrase of two to nine words, in sentence case, with no series name or date. A specific proper name can be enough when it clearly identifies the recording's subject.
     Never use an em dash.
   INSTRUCTIONS
 
@@ -60,19 +61,25 @@ class VideoTitleCurationService
     return review_result("Transcript has #{words.length} words; at least #{MINIMUM_TRANSCRIPT_WORDS} are required to identify a reliable topic.") if words.length < MINIMUM_TRANSCRIPT_WORDS
 
     response = apfel_topic(transcript, context)
-    source = "apfel_apple_foundationmodel" if response
-    response ||= chat.ask(prompt(transcript, context)).content.tap { source = "local_llm" }
+    source = "apfel_apple_foundationmodel" if response.present?
     topic = clean_topic(response)
-    return review_result("Local title model did not return a usable topic.") unless valid_topic?(topic)
+    return review_result("On-device title model found no supported topic.", source: source) if response.present? && topic.casecmp("REVIEW_REQUIRED").zero?
+
+    unless valid_topic?(topic)
+      response = chat.ask(prompt(transcript, context)).content
+      source = "local_llm"
+      topic = clean_topic(response)
+    end
+    return review_result("Local title models did not return a usable two-to-nine-word topic.", source: source) unless valid_topic?(topic)
 
     title = VideoTitleGenerator.generate(series_name: series_name, recorded_at: recorded_at, topic: topic)
-    return review_result("Curated title exceeds YouTube's 100-character limit.") if title.length > VideoTitleGenerator::MAX_TITLE_LENGTH
-    return review_result("Curated title matches another asset title.") if title_collision?(title, asset_id)
+    return review_result("Curated title exceeds YouTube's 100-character limit.", source: source) if title.length > VideoTitleGenerator::MAX_TITLE_LENGTH
+    return review_result("Curated title matches another asset title.", source: source) if title_collision?(title, asset_id)
 
     Result.new(title: title, topic: topic, status: "generated", reason: nil, source: source)
   rescue StandardError => e
     Rails.logger.warn("VideoTitleCurationService: local title curation unavailable (#{e.class}).")
-    review_result("Local title curation failed; add a human-written title before publishing.")
+    review_result("Local title curation failed; add a human-written title before publishing.", source: source)
   end
 
   private
@@ -119,10 +126,10 @@ class VideoTitleCurationService
     note = context.to_s.strip
     note = note.first(1_500)
     <<~PROMPT
-      Create a searchable, human-readable YouTube topic title from this transcript.
+      Create a searchable, human-readable YouTube topic title from this transcript and the supplied context.
       Prefer the central idea over the opening sentence. Do not overstate what the speaker says.
       For Mike's own observations in solo recordings, use "Mike" by name (for example, "Mike sees ...") rather than describing him as an anonymous man. Keep other people distinct when the transcript identifies them as someone Mike observes.
-      #{"Producer notes: #{note}\n" if note.present?}
+      #{"Producer notes and saved description: #{note}\n" if note.present?}
       Transcript:
       #{transcript.to_s.first(MAX_TRANSCRIPT_CHARACTERS)}
     PROMPT
@@ -149,7 +156,7 @@ class VideoTitleCurationService
     return false if topic.match?(/[\u2014<>|\n\r]/)
 
     words = topic.split
-    words.length.between?(4, MAX_TOPIC_WORDS) && !topic.match?(/\A(?:I|I'm|I’ve|I have|I'm just|Looking at)\b/i)
+    words.length.between?(MIN_TOPIC_WORDS, MAX_TOPIC_WORDS) && !topic.match?(/\A(?:I|I'm|I’ve|I have|I'm just|Looking at)\b/i)
   end
 
   def title_collision?(title, asset_id)
@@ -158,7 +165,7 @@ class VideoTitleCurationService
     relation.exists?
   end
 
-  def review_result(reason)
-    Result.new(title: nil, topic: nil, status: "review_required", reason: reason)
+  def review_result(reason, source: nil)
+    Result.new(title: nil, topic: nil, status: "review_required", reason: reason, source: source)
   end
 end

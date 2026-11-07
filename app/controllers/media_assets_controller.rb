@@ -109,8 +109,12 @@ class MediaAssetsController < ApplicationController
     commit_action = params[:commit_action].presence || (params[:commit]&.include?("Push") ? "save_and_push" : "save_local")
 
     if @media_asset.update(media_asset_params)
-      title_review_approved = previous_attrs[:title] != @media_asset.title &&
-                              @media_asset.approve_title_review!(source: "dashboard")
+      title_review_approved = if commit_action == "approve_title"
+        @media_asset.approve_title_review!(source: "dashboard")
+      else
+        previous_attrs[:title] != @media_asset.title &&
+          @media_asset.approve_title_review!(source: "dashboard")
+      end
       sync_message = nil
 
       if @media_asset.video_id.present?
