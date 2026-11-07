@@ -57,7 +57,7 @@ Do not treat this repository as an isolated web application. Its installed local
   - Channel Root: strictly `whoistechcmty`.
   - Local Ingress Symlink: `~/ai/media-pipeline` is a symbolic link pointing to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
   - Cloud Base Pattern: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
-  - Target Series Slugs: `ramblin-amblin`, `the-sound-above`, `errata`, `phalanx-duel`, `marginalia`.
+  - Target Series Slugs: `ramblin-amblin`, `the-sound-above`, `errata`, `phalanx-duel`, `marginalia`, `studio-workbench`.
   - Lifecycle Queues: `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
   - Invariant: Mobile phone and desktop uploads into Google Drive land in `My Drive/ai/media-pipeline/whoistechcmty/<target>/staged/`. The cloud path MUST target the `ai/` namespace.
   - Invariant: `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).

@@ -179,6 +179,7 @@ if targets.any?
     target_icon = case slug
                   when "ramblin-amblin" then "🏃"
                   when "the-sound-above" then "🎙️"
+                  when "studio-workbench" then "🛠️"
                   when "errata" then "📻"
                   when "phalanx-duel" then "⚔️"
                   else "🎬"

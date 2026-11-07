@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe "Media Pipeline Storage Conventions" do
   let(:expected_series) do
-    %w[the-sound-above errata ramblin-amblin phalanx-duel marginalia]
+    %w[the-sound-above errata ramblin-amblin phalanx-duel marginalia studio-workbench]
   end
 
   let(:required_queues) do

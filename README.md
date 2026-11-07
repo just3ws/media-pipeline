@@ -150,6 +150,7 @@ bundle exec overcommit --sign
 
 - `ramblin-amblin`: Ramblin' & Amblin' field notes (`PLNtb969T2-l0`)
 - `the-sound-above`: UGtastic / WHOIS Tech Community oral-history rewatches (`PLVcmLmfz2uyA`)
+- `studio-workbench`: Studio Workbench hands-on process cinema and live engineering investigations (`PL_STUDIO_WORKBENCH_PENDING`)
 - `errata`: Technical readings, code reviews, and demos (`PLKPAHha6I990`)
 - `phalanx-duel`: Phalanx Duel game demonstrations (`PLHenvAZhJjHo`)
 - `marginalia`: UGtastic / WHOIS Tech Community historical archive marginalia (`PLCun5kLIQkSQ`)

@@ -333,6 +333,7 @@ bin/mp service logs
   3. `ramblin-amblin` (Ramblin' & Amblin')
   4. `phalanx-duel` (Phalanx Duel)
   5. `marginalia` (UGtastic Marginalia)
+  6. `studio-workbench` (Studio Workbench)
   - `panoramic-view-tracer` is an isolated public synthetic test target, not a
     production series. It must remain `test_only: true`, public, and bound to
     its dedicated tracer playlist. Only generated fixtures may enter its queues.

@@ -477,7 +477,7 @@ class PipelineConfigService
     end
 
     def storage_conventions_report
-      target_slugs = (defined?(MediaTarget) ? MediaTarget.pluck(:slug) : []).presence || %w[the-sound-above errata ramblin-amblin phalanx-duel marginalia]
+      target_slugs = (defined?(MediaTarget) ? MediaTarget.pluck(:slug) : []).presence || %w[the-sound-above errata ramblin-amblin phalanx-duel marginalia studio-workbench]
       local_results = {}
       cloud_results = {}
 
