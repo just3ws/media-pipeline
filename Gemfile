@@ -78,7 +78,7 @@ gem "opentelemetry-sdk", "~> 1.13"
 gem "opentelemetry-instrumentation-all", "~> 0.99.0"
 gem "opentelemetry-exporter-otlp", "~> 0.37.0"
 
-gem "signet", "~> 0.22.1"
+gem "signet", "~> 0.22.2"
 
 gem "ruby_llm", "~> 2.1"
 gem "aasm", "~> 6.0"
