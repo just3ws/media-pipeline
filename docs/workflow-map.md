@@ -11,7 +11,11 @@ classification: internal_platform_documentation
 
 This map connects the Rails jobs and persisted states to Google Drive, local
 media tools, YouTube, the portfolio site, the cockpit, and SwiftBar. The BPMN
-model is at [`workflow/media-pipeline.bpmn`](workflow/media-pipeline.bpmn).
+model is exported from the canonical flow definition with live interactive
+subprocess workflows at `https://media-pipeline.localhost/panoramic/diagram`
+(Parent Media Intake & Publication) and
+`https://media-pipeline.localhost/panoramic/ztranscribe`
+(ztranscribe BPMN Call Activity subprocess).
 The Mermaid diagrams below are the quick review view.
 
 ## System boundary

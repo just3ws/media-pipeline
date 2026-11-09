@@ -178,3 +178,46 @@ Drive API object-ID assertion or a guarantee for cross-volume moves.
 Run detail labels canceled, duplicate and interrupted terminals directly.
 Cross-version comparison retains both flow IDs and represents an absent
 checkpoint as `not_observed_in_baseline` or `not_observed_in_candidate`.
+
+## Subprocess Cartography & Domain Boundaries
+
+The media publication pipeline coordinates across explicit domain boundaries by leveraging standard BPMN 2.0 Call Activities rather than hardcoded internal subroutines:
+
+- **Local Fast STT (Lane 2)**: Calls `ztranscribe.v1` at entry point `raw` with an ephemeral 16kHz WAV slice, routes through `input_routing_gate` exit A, evaluates on Apple Silicon Metal GPU compute, and exits at `exit_fast_stt` back to parent Lane 2 `enrichment`.
+- **Canonical Distillation (Lane 4)**: Calls `ztranscribe.v1` at entry point `queued` with a canonical YouTube URL and primer vocabulary, routes through `input_routing_gate` exit B, converges on `raw`, and executes the full 10-stage pipeline (lexical cleansing, acoustic boundaries, knowledge distillation, diarization, pgvector embeddings) before terminating at `end_canonical`.
+
+### The Six-Layer Subsystem Health Audit
+
+Parent workflows isolate subsystem failures through an explicit, 6-layer health audit (`ZtranscribeSubsystemHealthService`) that maps to an aggregate status (`HEALTHY`, `DEGRADED`, `UNHEALTHY`):
+
+- **L0: Compute Silicon**: Apple Silicon Metal GPU allocation, execution threads, and hardware acceleration headroom.
+- **L1: System CLI Binaries**: Executables present on PATH (`whisper-cli`, `ztranscribe`, `ffmpeg`, `ffprobe`) returning zero exit codes.
+- **L2: Model Weights & Static Assets**: Active model presence (for example, `ggml-large-v3.bin`, 3.1 GB) and SHA256 integrity.
+- **L3: Storage Engine & Vector Database**: Context Engine daemon HTTP health endpoint (`http://127.0.0.1:7010/health`) and PostgreSQL `pgvector`.
+- **L4: Auxiliary Services**: Speaker diarization token and secondary processors.
+- **L5: Telemetry & SLO Signals**: 24-hour rolling error windows with intermittent failure dampening.
+
+If core hardware and models are healthy (L0-L4) but telemetry catches intermittent failures in the 24-hour window (L5), the subsystem reports `DEGRADED`. This alerts the operator and cools high-volume batches without halting unaffected parent stages.
+
+## The Rosetta Stone: Treatment Planning, OKRs, SRE & Cartography
+
+Panoramic View aligns clinical treatment planning, corporate goal-setting (OKRs), Site Reliability Engineering (SRE), and systems cartography into a unified operational vocabulary:
+
+| Health Dimension | Clinical Treatment Planning (EHR) | Corporate Leadership (OKRs) | SRE & Systems Reliability | Panoramic View & PCMS (Cartography) |
+| :--- | :--- | :--- | :--- | :--- |
+| **The Friction** | Problem / Clinical Diagnosis | Strategic Bottleneck or Market Threat | Reliability Incident or Latent Debt | Tracked Friction Seam & Blast Radius |
+| **The North Star** | **Treatment Goal** (Long-term client wellness and sustained autonomy) | **Objective (O)** (Inspirational, qualitative strategic destination) | **SLA** (Contractual business boundary and promise) | **System Invariant** (Zero disk waste, calm autonomy, sovereign archive) |
+| **The Target** | **Objective** (Observable, time-bound behavioral milestones) | **Key Result (KR)** (Measurable, verifiable threshold: 0 to 1.0) | **SLO** (Agreed reliability threshold, e.g. 99.5% success rate) | **Target Gateway State** (Clean exit routing, whole-path p95 target) |
+| **The Measurement** | Assessment Score, Vitals, Behavioral Log | Performance Metric, Milestone Completion | **SLI** (Raw quantitative metric: latency, error rate, saturation) | **Checkpoint Telemetry** (24h error count, checkpoint p95 latency) |
+| **The Action** | Clinical Intervention or Therapeutic Modality | Strategic Initiative or Architectural Project | Error Budget Policy or Self-Healing Runbook | Automated Proof Harness or Isolated Degradation Seam |
+| **The Continuity** | **Nurse Shift Handoff (SBAR)** | Quarterly Business Review (QBR) & Cadence | On-Call Shift Handoff & Postmortem Review | **zdots Session Handoff & Carried Context** |
+
+## Continuity of Care: The Shift Handoff Protocol
+
+Just as acute and behavioral healthcare relies on structured clinical shift handoffs (SBAR) to protect patient safety across rotating shifts, autonomous agent pairing and single-operator platform maintenance rely on durable session handoff files (`~/.config/adots/handoffs/YYYY-MM-DD.md`):
+
+1. **Session Trajectory**: What architectural invariant was established or modernized during this turn.
+2. **Current Vital Signs**: The live L0-L5 stack status and aggregate health evaluation.
+3. **Pending News & Active Timers**: Asynchronous background jobs, YouTube upload processing, and scheduled calendar windows.
+4. **Watch Items**: Active degradation signals, acceptable noise thresholds, and intermittent failure windows.
+5. **Next Concrete Interventions**: Exact runbooks, proof commands, and next execution steps for the incoming shift.
