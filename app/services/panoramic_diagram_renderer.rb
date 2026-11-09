@@ -1,10 +1,11 @@
 # frozen_string_literal: true
 
 class PanoramicDiagramRenderer
-  attr_reader :definition
+  attr_reader :definition, :health
 
-  def initialize(definition: PanoramicFlowRegistry.default)
+  def initialize(definition: PanoramicFlowRegistry.default, health: nil)
     @definition = definition
+    @health = health || (defined?(ZtranscribeSubsystemHealthService) ? ZtranscribeSubsystemHealthService.check : nil)
   end
 
   def to_mermaid
@@ -32,12 +33,33 @@ class PanoramicDiagramRenderer
         "service_task" => node["service_task"],
         "sli" => node["sli"],
         "runbook" => node["runbook"],
-        "gate_decisions" => gate_decisions
+        "gate_decisions" => gate_decisions,
+        "call_activity" => node["call_activity"] == true,
+        "subprocess_flow_id" => node["subprocess_flow_id"],
+        "subprocess_name" => node["subprocess_name"],
+        "subprocess_entry_point" => node["subprocess_entry_point"]
       }
     end
   end
 
   def to_svg
+    if definition.flow_id == "ztranscribe.v1"
+      to_ztranscribe_svg
+    else
+      to_media_publication_svg
+    end
+  end
+
+  def health_color
+    case health&.dig(:status)
+    when :healthy then "#16a34a"
+    when :degraded then "#f59e0b"
+    else "#dc2626"
+    end
+  end
+
+  def to_media_publication_svg
+    badge_color = health_color
     <<~SVG
       <svg id="bpmn-svg-canvas" viewBox="0 0 1180 540" style="width: 100%; min-width: 1050px; height: auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" role="img" aria-label="Authoritative BPMN 2.0 Architectural Flow with Panoramic Gate Decisions">
         <defs>
@@ -190,11 +212,16 @@ class PanoramicDiagramRenderer
           <text x="160" y="200" font-size="8" fill="#64748b" text-anchor="middle">16kHz Mono WAV</text>
         </g>
 
-        <!-- Task: local_transcription -->
+        <!-- Task: local_transcription (Call Activity Subprocess) -->
         <g id="node-local_transcription" class="bpmn-node" onclick="inspectBpmnNode('local_transcription')" style="cursor: pointer;">
-          <rect x="255" y="168" width="145" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-          <text x="327" y="185" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">4. Metal Whisper STT</text>
-          <text x="327" y="200" font-size="8" fill="#64748b" text-anchor="middle">RTF &lt; 0.15 Apple GPU</text>
+          <rect x="255" y="168" width="145" height="44" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" class="node-box" />
+          <text x="327" y="184" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">4. Metal Whisper STT</text>
+          <text x="327" y="196" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Subprocess: Path A</text>
+          <!-- BPMN Call Activity Marker [+] -->
+          <rect x="320" y="200" width="14" height="10" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
+          <text x="327" y="208" font-size="9" font-weight="800" fill="#0f766e" text-anchor="middle">+</text>
+          <!-- Subprocess Health Signal -->
+          <circle cx="390" cy="176" r="4.5" fill="#{badge_color}" stroke="#ffffff" stroke-width="1.2" />
         </g>
 
         <!-- Task: enrichment -->
@@ -258,11 +285,16 @@ class PanoramicDiagramRenderer
           <text x="185" y="468" font-size="8" fill="#64748b" text-anchor="middle">Video insert call + VTT captions</text>
         </g>
 
-        <!-- Task: canonical_transcription -->
+        <!-- Task: canonical_transcription (Call Activity Subprocess) -->
         <g id="node-canonical_transcription" class="bpmn-node" onclick="inspectBpmnNode('canonical_transcription')" style="cursor: pointer;">
-          <rect x="320" y="435" width="200" height="46" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-          <text x="420" y="453" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">7. Canonical Enqueue</text>
-          <text x="420" y="468" font-size="8" fill="#64748b" text-anchor="middle">zdots transcription pipeline</text>
+          <rect x="320" y="435" width="200" height="46" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" class="node-box" />
+          <text x="420" y="452" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">7. Canonical Enqueue</text>
+          <text x="420" y="465" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Subprocess: Path B (ztranscribe)</text>
+          <!-- BPMN Call Activity Marker [+] -->
+          <rect x="413" y="469" width="14" height="10" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
+          <text x="420" y="477" font-size="9" font-weight="800" fill="#0f766e" text-anchor="middle">+</text>
+          <!-- Subprocess Health Signal -->
+          <circle cx="508" cy="443" r="4.5" fill="#{badge_color}" stroke="#ffffff" stroke-width="1.2" />
         </g>
 
         <!-- End Event: end -->
@@ -270,6 +302,251 @@ class PanoramicDiagramRenderer
           <circle cx="580" cy="458" r="18" fill="#f0fdf4" stroke="#15803d" stroke-width="3" class="node-box" />
           <circle cx="580" cy="458" r="13" fill="#15803d" />
           <text x="580" y="492" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">Complete</text>
+        </g>
+      </svg>
+    SVG
+  end
+
+  def to_ztranscribe_svg
+    <<~SVG
+      <svg id="bpmn-svg-canvas" viewBox="0 0 1200 570" style="width: 100%; min-width: 1050px; height: auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" role="img" aria-label="Authoritative BPMN 2.0 Architectural Flow for ztranscribe Subprocess">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-exit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
+          </marker>
+          <marker id="arrow-error" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
+          </marker>
+        </defs>
+
+        <!-- Lane 1: Ingress & Input Routing -->
+        <rect x="10" y="10" width="1180" height="120" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+        <rect x="10" y="10" width="1180" height="24" rx="6" fill="#f8fafc" />
+        <text x="25" y="26" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.5">LANE 1: DUAL INGRESS &amp; FORMAT ROUTING (FAST WAV VS CANONICAL URL)</text>
+
+        <!-- Lane 2: Apple Metal GPU Whisper STT & Confidence Check -->
+        <rect x="10" y="140" width="1180" height="120" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+        <rect x="10" y="140" width="1180" height="24" rx="6" fill="#f0fdfa" />
+        <text x="25" y="156" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="0.5">LANE 2: APPLE METAL GPU WHISPER STT (SHARED CONVERGENCE POINT)</text>
+
+        <!-- Lane 3: Lexical Correction & Boundary Cleansing -->
+        <rect x="10" y="270" width="1180" height="115" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+        <rect x="10" y="270" width="1180" height="24" rx="6" fill="#faf5ff" />
+        <text x="25" y="286" font-size="11" font-weight="700" fill="#6d28d9" letter-spacing="0.5">LANE 3: CANONICAL SCMC LEXICAL CORRECTION &amp; ACOUSTIC BOUNDARIES</text>
+
+        <!-- Lane 4: Knowledge Distillation & pgvector Persistence -->
+        <rect x="10" y="395" width="1180" height="165" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+        <rect x="10" y="395" width="1180" height="24" rx="6" fill="#f0fdf4" />
+        <text x="25" y="411" font-size="11" font-weight="700" fill="#15803d" letter-spacing="0.5">LANE 4: KNOWLEDGE DISTILLATION, PGVECTOR PERSISTENCE &amp; CLIPS</text>
+
+        <!-- Lane 1 Connectors -->
+        <!-- Path A start to input_routing_gate -->
+        <line x1="68" y1="58" x2="160" y2="75" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <!-- Path B start to input_routing_gate -->
+        <line x1="68" y1="98" x2="160" y2="75" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- input_routing_gate exit 1 down to raw in Lane 2 (Path A Fast Slice) -->
+        <path d="M 185 97 L 185 170" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <rect x="90" y="122" width="130" height="16" rx="3" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1" />
+        <text x="155" y="133" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">exit: fast wav slice (Path A)</text>
+
+        <!-- input_routing_gate exit 2 to primed (Path B Canonical) -->
+        <line x1="207" y1="75" x2="318" y2="75" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <rect x="220" y="60" width="85" height="14" rx="3" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1" />
+        <text x="262" y="70" font-size="7.5" font-weight="700" fill="#0f766e" text-anchor="middle">exit: canonical url</text>
+
+        <!-- input_routing_gate error to input_error -->
+        <line x1="185" y1="53" x2="185" y2="35" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3" />
+        <line x1="185" y1="35" x2="550" y2="35" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-error)" />
+
+        <!-- primed down to raw (Convergence Point) -->
+        <path d="M 410 97 L 410 130 L 320 130 L 320 170" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Lane 2 Connectors -->
+        <!-- raw to transcription_confidence_gate -->
+        <line x1="420" y1="195" x2="473" y2="195" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- transcription_confidence_gate exit 1 to exit_fast_stt -->
+        <line x1="517" y1="195" x2="628" y2="175" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <rect x="525" y="170" width="95" height="14" rx="3" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1" />
+        <text x="572" y="180" font-size="7.5" font-weight="700" fill="#0f766e" text-anchor="middle">exit: fast complete</text>
+
+        <!-- transcription_confidence_gate error to transcription_error -->
+        <line x1="517" y1="195" x2="628" y2="225" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-error)" />
+        <rect x="535" y="215" width="80" height="14" rx="3" fill="#fee2e2" />
+        <text x="575" y="225" font-size="7.5" font-weight="700" fill="#991b1b" text-anchor="middle">error: stt failure</text>
+
+        <!-- transcription_confidence_gate exit 2 down to cleaned in Lane 3 -->
+        <path d="M 495 217 L 495 245 L 230 245 L 230 293" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <rect x="310" y="237" width="130" height="16" rx="3" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1" />
+        <text x="375" y="248" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">exit: canonical proceed</text>
+
+        <!-- Lane 3 Connectors -->
+        <line x1="330" y1="315" x2="398" y2="315" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+        <!-- boundaries down to Lane 4 distilled -->
+        <path d="M 495 337 L 495 375 L 120 375 L 120 428" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- Lane 4 Connectors -->
+        <line x1="200" y1="450" x2="238" y2="450" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="390" y1="450" x2="438" y2="450" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+
+        <!-- diarization_gate exit 1 to diarized -->
+        <path d="M 460 430 L 460 415 L 508 415" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-exit)" />
+        <!-- diarization_gate exit 2 bypass to embedded -->
+        <path d="M 460 470 L 460 495 L 680 495 L 680 475" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-exit)" />
+        <rect x="520" y="487" width="120" height="15" rx="3" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1" />
+        <text x="580" y="498" font-size="7.5" font-weight="700" fill="#0f766e" text-anchor="middle">exit: skipped (default)</text>
+
+        <!-- diarization_gate error to diarization_error -->
+        <line x1="482" y1="450" x2="508" y2="465" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrow-error)" />
+
+        <!-- diarized to embedded -->
+        <path d="M 640 415 L 665 415 L 665 440 L 698 440" fill="none" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+        <!-- embedded to published -->
+        <line x1="860" y1="450" x2="908" y2="450" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+        <!-- published to end_canonical -->
+        <line x1="1060" y1="450" x2="1118" y2="450" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrow-exit)" />
+
+        <!-- ==================== LANE 1 NODES ==================== -->
+        <!-- Start Fast WAV -->
+        <g id="node-start_fast_wav" class="bpmn-node" onclick="inspectBpmnNode('start_fast_wav')" style="cursor: pointer;">
+          <circle cx="50" cy="58" r="16" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5" class="node-box" />
+          <polygon points="46,51 58,58 46,65" fill="#0f766e" />
+          <text x="50" y="86" font-size="8.5" font-weight="700" fill="#0f766e" text-anchor="middle">Path A (WAV)</text>
+          <text x="50" y="96" font-size="7" fill="#64748b" text-anchor="middle">Lane 2 Caller</text>
+        </g>
+
+        <!-- Start Canonical URL -->
+        <g id="node-start_canonical_url" class="bpmn-node" onclick="inspectBpmnNode('start_canonical_url')" style="cursor: pointer;">
+          <circle cx="50" cy="98" r="16" fill="#faf5ff" stroke="#7c3aed" stroke-width="2.5" class="node-box" />
+          <polygon points="46,91 58,98 46,105" fill="#7c3aed" />
+          <text x="50" y="124" font-size="8.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Path B (URL)</text>
+          <text x="50" y="134" font-size="7" fill="#64748b" text-anchor="middle">Lane 4 Caller</text>
+        </g>
+
+        <!-- Gateway: input_routing_gate -->
+        <g id="node-input_routing_gate" class="bpmn-node" onclick="inspectBpmnNode('input_routing_gate')" style="cursor: pointer;">
+          <polygon points="185,53 207,75 185,97 163,75" fill="#faf5ff" stroke="#7c3aed" stroke-width="2.2" class="node-box" />
+          <text x="185" y="79" font-size="11" font-weight="800" fill="#6d28d9" text-anchor="middle">◇</text>
+          <text x="185" y="47" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">entry: input_routing</text>
+          <text x="185" y="109" font-size="7.5" font-weight="600" fill="#475569" text-anchor="middle">WAV or URL?</text>
+        </g>
+
+        <!-- Task: primed -->
+        <g id="node-primed" class="bpmn-node" onclick="inspectBpmnNode('primed')" style="cursor: pointer;">
+          <rect x="320" y="53" width="180" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="410" y="70" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">1. LLM Context Priming</text>
+          <text x="410" y="85" font-size="8" fill="#64748b" text-anchor="middle">Vocabulary prompt filter</text>
+        </g>
+
+        <!-- Offramp: input_error -->
+        <g id="node-input_error" class="bpmn-node" onclick="inspectBpmnNode('input_error')" style="cursor: pointer;">
+          <rect x="550" y="20" width="140" height="30" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" class="node-box" />
+          <text x="620" y="38" font-size="9" font-weight="700" fill="#991b1b" text-anchor="middle">Input Format Error</text>
+        </g>
+
+        <!-- ==================== LANE 2 NODES ==================== -->
+        <!-- Task: raw (Shared Convergence Point) -->
+        <g id="node-raw" class="bpmn-node" onclick="inspectBpmnNode('raw')" style="cursor: pointer;">
+          <rect x="180" y="172" width="240" height="46" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5" class="node-box" />
+          <text x="300" y="190" font-size="11" font-weight="800" fill="#0f766e" text-anchor="middle">2. Apple Metal GPU Whisper STT</text>
+          <text x="300" y="205" font-size="8" fill="#475569" text-anchor="middle">Shared Convergence · RTF &lt; 0.15</text>
+        </g>
+
+        <!-- Gateway: transcription_confidence_gate -->
+        <g id="node-transcription_confidence_gate" class="bpmn-node" onclick="inspectBpmnNode('transcription_confidence_gate')" style="cursor: pointer;">
+          <polygon points="495,173 517,195 495,217 473,195" fill="#faf5ff" stroke="#7c3aed" stroke-width="2.2" class="node-box" />
+          <text x="495" y="199" font-size="11" font-weight="800" fill="#6d28d9" text-anchor="middle">◇</text>
+          <text x="495" y="167" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">entry: confidence_gate</text>
+          <text x="495" y="229" font-size="7.5" font-weight="600" fill="#475569" text-anchor="middle">STT Verified?</text>
+        </g>
+
+        <!-- End Event: exit_fast_stt -->
+        <g id="node-exit_fast_stt" class="bpmn-node" onclick="inspectBpmnNode('exit_fast_stt')" style="cursor: pointer;">
+          <rect x="630" y="152" width="220" height="42" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" class="node-box" />
+          <text x="740" y="169" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">Fast STT Complete (Exit Path A)</text>
+          <text x="740" y="184" font-size="7.5" fill="#16a34a" text-anchor="middle">Returns control to Media Pipeline Lane 2</text>
+        </g>
+
+        <!-- Offramp: transcription_error -->
+        <g id="node-transcription_error" class="bpmn-node" onclick="inspectBpmnNode('transcription_error')" style="cursor: pointer;">
+          <rect x="630" y="204" width="180" height="38" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8" class="node-box" />
+          <text x="720" y="221" font-size="9" font-weight="700" fill="#991b1b" text-anchor="middle">STT Failure Offramp</text>
+          <text x="720" y="233" font-size="7.5" fill="#dc2626" text-anchor="middle">GPU OOM or empty transcript</text>
+        </g>
+
+        <!-- ==================== LANE 3 NODES ==================== -->
+        <!-- Task: cleaned -->
+        <g id="node-cleaned" class="bpmn-node" onclick="inspectBpmnNode('cleaned')" style="cursor: pointer;">
+          <rect x="150" y="295" width="180" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="240" y="312" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">3. Lexical Cleansing</text>
+          <text x="240" y="327" font-size="8" fill="#64748b" text-anchor="middle">SCMC &amp; known terms dict</text>
+        </g>
+
+        <!-- Task: boundaries -->
+        <g id="node-boundaries" class="bpmn-node" onclick="inspectBpmnNode('boundaries')" style="cursor: pointer;">
+          <rect x="400" y="295" width="190" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="495" y="312" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">4. Semantic Boundaries</text>
+          <text x="495" y="327" font-size="8" fill="#64748b" text-anchor="middle">Theme song &amp; ASR chapters</text>
+        </g>
+
+        <!-- ==================== LANE 4 NODES ==================== -->
+        <!-- Task: distilled -->
+        <g id="node-distilled" class="bpmn-node" onclick="inspectBpmnNode('distilled')" style="cursor: pointer;">
+          <rect x="40" y="428" width="160" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="120" y="445" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">5. LLM Distillation</text>
+          <text x="120" y="460" font-size="7.5" fill="#64748b" text-anchor="middle">Zero em dash briefing</text>
+        </g>
+
+        <!-- Task: timeline -->
+        <g id="node-timeline" class="bpmn-node" onclick="inspectBpmnNode('timeline')" style="cursor: pointer;">
+          <rect x="240" y="428" width="150" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="315" y="445" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">6. Chapter Moments</text>
+          <text x="315" y="460" font-size="7.5" fill="#64748b" text-anchor="middle">Curated timestamps</text>
+        </g>
+
+        <!-- Gateway: diarization_gate -->
+        <g id="node-diarization_gate" class="bpmn-node" onclick="inspectBpmnNode('diarization_gate')" style="cursor: pointer;">
+          <polygon points="460,430 480,450 460,470 440,450" fill="#faf5ff" stroke="#7c3aed" stroke-width="2.2" class="node-box" />
+          <text x="460" y="454" font-size="11" font-weight="800" fill="#6d28d9" text-anchor="middle">◇</text>
+          <text x="460" y="424" font-size="7.5" font-weight="700" fill="#6d28d9" text-anchor="middle">Diarize?</text>
+        </g>
+
+        <!-- Task: diarized -->
+        <g id="node-diarized" class="bpmn-node" onclick="inspectBpmnNode('diarized')" style="cursor: pointer;">
+          <rect x="510" y="405" width="130" height="34" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" class="node-box" />
+          <text x="575" y="421" font-size="9" font-weight="700" fill="#0f172a" text-anchor="middle">7. Pyannote Turns</text>
+          <text x="575" y="432" font-size="7" fill="#64748b" text-anchor="middle">Acoustic speaker turns</text>
+        </g>
+
+        <!-- Offramp: diarization_error -->
+        <g id="node-diarization_error" class="bpmn-node" onclick="inspectBpmnNode('diarization_error')" style="cursor: pointer;">
+          <rect x="510" y="450" width="130" height="30" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" class="node-box" />
+          <text x="575" y="468" font-size="8" font-weight="700" fill="#b45309" text-anchor="middle">Diarize Skipped (Hold)</text>
+        </g>
+
+        <!-- Task: embedded -->
+        <g id="node-embedded" class="bpmn-node" onclick="inspectBpmnNode('embedded')" style="cursor: pointer;">
+          <rect x="700" y="428" width="160" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="780" y="445" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">8. pgvector Persistence</text>
+          <text x="780" y="460" font-size="7.5" fill="#64748b" text-anchor="middle">768-dim semantic chunks</text>
+        </g>
+
+        <!-- Task: published -->
+        <g id="node-published" class="bpmn-node" onclick="inspectBpmnNode('published')" style="cursor: pointer;">
+          <rect x="910" y="428" width="150" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="985" y="445" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">9. Timeline Clips</text>
+          <text x="985" y="460" font-size="7.5" fill="#64748b" text-anchor="middle">FFmpeg keyframe snippets</text>
+        </g>
+
+        <!-- End Event: end_canonical -->
+        <g id="node-end_canonical" class="bpmn-node" onclick="inspectBpmnNode('end_canonical')" style="cursor: pointer;">
+          <circle cx="1140" cy="450" r="18" fill="#f0fdf4" stroke="#15803d" stroke-width="3" class="node-box" />
+          <circle cx="1140" cy="450" r="13" fill="#15803d" />
+          <text x="1140" y="484" font-size="8.5" font-weight="700" fill="#15803d" text-anchor="middle">Indexed</text>
         </g>
       </svg>
     SVG

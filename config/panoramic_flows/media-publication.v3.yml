@@ -73,7 +73,11 @@ nodes:
     name: Transcribe locally with ztranscribe
     stage: local_transcription
     checkpoint_ids: [transcription.local.ztranscribe]
-    description: Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars
+    call_activity: true
+    subprocess_flow_id: ztranscribe.v1
+    subprocess_name: ztranscribe Subprocess
+    subprocess_entry_point: "raw"
+    description: Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars (Call Activity to ztranscribe Path A)
     service_task: ztranscribe / Whisper Metal Large-v3
     sli: Real-time factor < 0.15 on Apple Silicon
     runbook: Monitor STT progress in live telemetry stream
@@ -151,7 +155,11 @@ nodes:
     name: Enqueue canonical transcription and distillation
     stage: canonical_transcription
     checkpoint_ids: [transcription.canonical_enqueue]
-    description: Enqueues published recording for high-resolution canonical transcription & distillation
+    call_activity: true
+    subprocess_flow_id: ztranscribe.v1
+    subprocess_name: ztranscribe Subprocess
+    subprocess_entry_point: "queued"
+    description: Enqueues published recording for high-resolution canonical transcription & distillation (Call Activity to ztranscribe Path B)
     service_task: CanonicalTranscriptionService
     sli: Dispatched to zdots transcription pipeline
     runbook: Track progress via Panoramic View run details

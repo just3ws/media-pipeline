@@ -1,11 +1,26 @@
 <%
-  renderer = PanoramicDiagramRenderer.new(definition: PanoramicFlowRegistry.default)
+  current_def = local_assigns[:definition] || @definition || PanoramicFlowRegistry.default
+  health = @subsystem_health || ZtranscribeSubsystemHealthService.check
+  renderer = PanoramicDiagramRenderer.new(definition: current_def, health: health)
   client_data = renderer.client_nodes_data
   gate_matrix = renderer.gate_decision_matrix
+  is_subprocess = (current_def.flow_id == "ztranscribe.v1")
 %>
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
   <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
     <div>
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; font-size: 0.8rem; font-weight: 700;">
+        <% if is_subprocess %>
+          <%= link_to "Media Intake & Publication (Parent Workflow)", panoramic_diagram_path, style: "color: #0f766e; text-decoration: none;" %>
+          <span style="color: #94a3b8;">/</span>
+          <span style="color: #0f172a; background: #f0fdfa; padding: 0.15rem 0.5rem; border-radius: 4px; border: 1px solid #99f6e4;">ztranscribe Subprocess (BPMN Call Activity)</span>
+        <% else %>
+          <span style="color: #0f172a; background: #faf5ff; padding: 0.15rem 0.5rem; border-radius: 4px; border: 1px solid #ddd6fe;">Media Intake &amp; Publication (Parent Workflow)</span>
+          <span style="color: #94a3b8;">/</span>
+          <%= link_to "ztranscribe Subprocess (Call Activity) ↗", panoramic_ztranscribe_path, style: "color: #0f766e; text-decoration: none;" %>
+        <% end %>
+      </div>
+
       <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
         <span style="font-size: 0.72rem; font-weight: 800; background: #faf5ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 0.15rem 0.55rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">
           Panoramic View v<%= renderer.definition.contract_version %>
@@ -13,10 +28,14 @@
         <span style="font-size: 0.72rem; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; padding: 0.15rem 0.55rem; border-radius: 9999px;">
           Authoritative Canonical Definition
         </span>
+        <a href="#subsystem-health-drawer" onclick="toggleSubsystemDrawer(); return false;" style="font-size: 0.72rem; font-weight: 700; background: <%= health[:status] == :healthy ? "#f0fdf4" : (health[:status] == :degraded ? "#fffbeb" : "#fef2f2") %>; color: <%= health[:status] == :healthy ? "#15803d" : (health[:status] == :degraded ? "#b45309" : "#b91c1c") %>; border: 1px solid <%= health[:status] == :healthy ? "#86efac" : (health[:status] == :degraded ? "#fde68a" : "#fca5a5") %>; padding: 0.15rem 0.6rem; border-radius: 9999px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+          <span style="font-size: 0.85rem;"><%= health[:status] == :healthy ? "●" : "▲" %></span>
+          ztranscribe Subsystem: <%= health[:status].to_s.upcase %>
+        </a>
       </div>
-      <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">BPMN 2.0 Media Intake &amp; Two-Lane Publishing Workflow</h2>
+      <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;"><%= current_def.name %></h2>
       <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
-        Authoritative workflow rendered directly from <code><%= renderer.definition.flow_id %></code>: 4 architectural lanes, 4 decision gateways with entry/exit/error routing, and sovereign archival.
+        Authoritative workflow rendered directly from <code><%= renderer.definition.flow_id %></code>: <%= current_def.stages.size %> architectural lanes, <%= current_def.gateways.size %> decision gateways with entry/exit/error routing.
       </p>
     </div>
 
@@ -36,7 +55,64 @@
       <button type="button" onclick="resetBpmnNodes()" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
         Reset
       </button>
-      <%= link_to "Download BPMN 2.0 XML ↗", panoramic_flow_bpmn_path, style: "background: #f8fafc; color: #0f766e; border: 1px solid #99f6e4; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;" %>
+      <%= link_to "Download BPMN 2.0 XML ↗", panoramic_flow_bpmn_path(flow_id: current_def.flow_id), style: "background: #f8fafc; color: #0f766e; border: 1px solid #99f6e4; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;" %>
+    </div>
+  </div>
+
+  <!-- Subsystem Health Drawer (Explicit Domain Boundaries & Nested Dependencies) -->
+  <div id="subsystem-health-drawer" style="display: none; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+      <h3 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.5rem;">
+        <span>Explicit Domain Boundaries: ztranscribe Subprocess Dependency Stack</span>
+        <span style="font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 9999px; background: <%= health[:status] == :healthy ? "#f0fdf4" : (health[:status] == :degraded ? "#fffbeb" : "#fef2f2") %>; color: <%= health[:status] == :healthy ? "#15803d" : (health[:status] == :degraded ? "#b45309" : "#b91c1c") %>; border: 1px solid <%= health[:status] == :healthy ? "#86efac" : (health[:status] == :degraded ? "#fde68a" : "#fca5a5") %>;">
+          Aggregate Status: <%= health[:status].to_s.upcase %>
+        </span>
+      </h3>
+      <button type="button" onclick="toggleSubsystemDrawer()" style="background: none; border: none; font-size: 0.8rem; font-weight: 700; color: #64748b; cursor: pointer;">✕ Close</button>
+    </div>
+    <p style="margin: 0 0 0.75rem 0; font-size: 0.82rem; color: #334155;">
+      <%= health[:summary] %>
+    </p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; font-size: 0.8rem;">
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">L0: Compute Silicon</strong><br>
+        <span style="color: #0f766e;"><%= health.dig(:layers, :silicon, :details) %></span>
+      </div>
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">L1: System CLI Binaries</strong><br>
+        <span style="color: #334155;">whisper-cli: <code><%= health.dig(:layers, :binaries, :whisper_cli) %></code></span><br>
+        <span style="color: #334155;">ztranscribe: <code><%= health.dig(:layers, :binaries, :ztranscribe) %></code></span><br>
+        <span style="color: #334155;">ffmpeg: <code><%= health.dig(:layers, :binaries, :ffmpeg) %></code></span>
+      </div>
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">L2: Model Weights</strong><br>
+        <span style="color: #0f766e;">Model: <strong><%= health.dig(:layers, :weights, :active_model) %></strong> (<%= health.dig(:layers, :weights, :size_mb) %> MB)</span><br>
+        <span style="font-size: 0.75rem; color: #64748b;">Path: <%= health.dig(:layers, :weights, :path) %></span>
+      </div>
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">L3: Context Engine &amp; pgvector</strong><br>
+        <span style="color: #0f766e;"><%= health.dig(:layers, :context_engine, :details) %></span><br>
+        <span style="font-size: 0.75rem; color: #64748b;">Endpoint: <%= health.dig(:layers, :context_engine, :endpoint) %></span>
+      </div>
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">L4: Speaker Diarization</strong><br>
+        <span style="color: <%= health.dig(:layers, :diarization, :status) == :ok ? "#0f766e" : "#b45309" %>;">
+          <%= health.dig(:layers, :diarization, :details) %>
+        </span>
+      </div>
+      <div style="background: #ffffff; padding: 0.75rem; border: 1px solid #e2e8f0; border-radius: 6px;">
+        <strong style="color: #0f172a;">Telemetry &amp; SLO Signals (24h)</strong><br>
+        <span style="color: <%= health.dig(:layers, :telemetry, :status) == :ok ? "#0f766e" : "#b45309" %>; font-weight: 700;">
+          <%= health.dig(:layers, :telemetry, :details) %>
+        </span>
+      </div>
+    </div>
+    <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+      <% if is_subprocess %>
+        <%= link_to "&larr; Return to Parent Media Pipeline BPMN".html_safe, panoramic_diagram_path, style: "background: #0f766e; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 5px; font-size: 0.78rem; font-weight: 700; text-decoration: none;" %>
+      <% else %>
+        <%= link_to "Open ztranscribe Subprocess BPMN &rarr;".html_safe, panoramic_ztranscribe_path, style: "background: #0f766e; color: #ffffff; padding: 0.35rem 0.75rem; border-radius: 5px; font-size: 0.78rem; font-weight: 700; text-decoration: none;" %>
+      <% end %>
     </div>
   </div>
 
@@ -278,6 +354,24 @@
         } else {
           col3Html += '<strong>Self-Healing Runbook:</strong><br>Inspect via <code>bin/mp panoramic run &lt;ID&gt;</code>';
         }
+
+        if (data.call_activity) {
+          col3Html += '<div style="margin-top: 0.65rem; padding: 0.6rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 6px;">';
+          col3Html += '<strong style="color: #0f766e; font-size: 0.8rem;">BPMN Call Activity (Reusable Subprocess):</strong><br>';
+          col3Html += '<span style="font-size: 0.78rem; color: #334155;">Target Flow: <code>' + (data.subprocess_name || data.subprocess_flow_id) + '</code></span><br>';
+          col3Html += '<span style="font-size: 0.78rem; color: #334155;">Subprocess Entry Point: <strong>' + (data.subprocess_entry_point || 'N/A') + '</strong></span><br>';
+          col3Html += '<a href="/panoramic/ztranscribe" style="display: inline-block; margin-top: 0.45rem; padding: 0.35rem 0.65rem; background: #0f766e; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">Inspect ztranscribe Subprocess BPMN &rarr;</a>';
+          col3Html += '</div>';
+        }
+
+        if (data.id === 'exit_fast_stt') {
+          col3Html += '<div style="margin-top: 0.65rem; padding: 0.6rem; background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px;">';
+          col3Html += '<strong style="color: #15803d; font-size: 0.8rem;">Subprocess Exit Point:</strong><br>';
+          col3Html += '<span style="font-size: 0.78rem; color: #334155;">Returns execution to Media Pipeline Lane 2 <code>enrichment</code></span><br>';
+          col3Html += '<a href="/panoramic/diagram" style="display: inline-block; margin-top: 0.45rem; padding: 0.35rem 0.65rem; background: #0f766e; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">&larr; Return to Parent Media Pipeline BPMN</a>';
+          col3Html += '</div>';
+        }
+
         col3.innerHTML = col3Html;
       }
 
@@ -302,8 +396,30 @@
       }
     };
 
+    window.toggleSubsystemDrawer = function() {
+      var drawer = document.getElementById('subsystem-health-drawer');
+      if (drawer) {
+        drawer.style.display = (drawer.style.display === 'none' || drawer.style.display === '') ? 'block' : 'none';
+      }
+    };
+
     window.simulateBpmnExecution = function() {
-      var steps = [
+      var isSubprocess = <%= is_subprocess ? "true" : "false" %>;
+      var steps = isSubprocess ? [
+        'start_canonical_url',
+        'input_routing_gate',
+        'primed',
+        'raw',
+        'transcription_confidence_gate',
+        'cleaned',
+        'boundaries',
+        'distilled',
+        'timeline',
+        'diarization_gate',
+        'embedded',
+        'published',
+        'end_canonical'
+      ] : [
         'start',
         'intake',
         'hydration',
@@ -346,7 +462,7 @@
         } else {
           var parentNode = box.closest('.bpmn-node');
           var id = parentNode ? parentNode.id : '';
-          if (id.indexOf('duplicate') !== -1 || id.indexOf('cancel') !== -1 || id.indexOf('interrupt') !== -1) {
+          if (id.indexOf('error') !== -1 || id.indexOf('duplicate') !== -1 || id.indexOf('cancel') !== -1 || id.indexOf('interrupt') !== -1) {
             box.setAttribute('stroke', '#dc2626');
             box.setAttribute('stroke-width', '2');
             box.setAttribute('fill', '#fef2f2');
@@ -362,6 +478,14 @@
             box.setAttribute('stroke', '#64748b');
             box.setAttribute('stroke-width', '1.8');
             box.setAttribute('fill', '#f8fafc');
+          } else if (id.indexOf('raw') !== -1 && parentNode.closest('#bpmn-svg-canvas') && parentNode.querySelector('text[fill="#0f766e"]')) {
+            box.setAttribute('stroke', '#0f766e');
+            box.setAttribute('stroke-width', '2.5');
+            box.setAttribute('fill', '#f0fdfa');
+          } else if (id.indexOf('local_transcription') !== -1 || id.indexOf('canonical_transcription') !== -1) {
+            box.setAttribute('stroke', '#0f766e');
+            box.setAttribute('stroke-width', '2.5');
+            box.setAttribute('fill', '#ffffff');
           } else {
             box.setAttribute('stroke', '#cbd5e1');
             box.setAttribute('stroke-width', '2');

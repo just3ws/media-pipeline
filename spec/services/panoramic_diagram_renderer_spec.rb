@@ -72,4 +72,45 @@ RSpec.describe PanoramicDiagramRenderer do
     expect(matrix["round_robin_gate"]["exit"].first["condition"]).to include("intra-playlist FIFO order")
     expect(matrix["round_robin_gate"]["error"].first["condition"]).to include("noop recorded")
   end
+
+  it "marks local_transcription and canonical_transcription as BPMN call activities" do
+    data = renderer.client_nodes_data
+
+    expect(data["local_transcription"]["call_activity"]).to be true
+    expect(data["local_transcription"]["subprocess_flow_id"]).to eq("ztranscribe.v1")
+    expect(data["local_transcription"]["subprocess_entry_point"]).to eq("raw")
+
+    expect(data["canonical_transcription"]["call_activity"]).to be true
+    expect(data["canonical_transcription"]["subprocess_flow_id"]).to eq("ztranscribe.v1")
+    expect(data["canonical_transcription"]["subprocess_entry_point"]).to eq("queued")
+  end
+
+  it "renders authoritative BPMN 2.0 SVG for ztranscribe subprocess flow" do
+    ztranscribe_def = PanoramicFlowRegistry.fetch("ztranscribe.v1")
+    ztranscribe_renderer = described_class.new(definition: ztranscribe_def)
+
+    svg = ztranscribe_renderer.to_svg
+
+    expect(svg).to include("LANE 1: DUAL INGRESS &amp; FORMAT ROUTING")
+    expect(svg).to include("LANE 2: APPLE METAL GPU WHISPER STT (SHARED CONVERGENCE POINT)")
+    expect(svg).to include("LANE 3: CANONICAL SCMC LEXICAL CORRECTION &amp; ACOUSTIC BOUNDARIES")
+    expect(svg).to include("LANE 4: KNOWLEDGE DISTILLATION, PGVECTOR PERSISTENCE &amp; CLIPS")
+
+    # Dual Ingress and Convergence
+    expect(svg).to include("id=\"node-start_fast_wav\"")
+    expect(svg).to include("id=\"node-start_canonical_url\"")
+    expect(svg).to include("id=\"node-input_routing_gate\"")
+    expect(svg).to include("id=\"node-raw\"")
+    expect(svg).to include("id=\"node-exit_fast_stt\"")
+
+    # Full Downstream Stages
+    expect(svg).to include("id=\"node-cleaned\"")
+    expect(svg).to include("id=\"node-boundaries\"")
+    expect(svg).to include("id=\"node-distilled\"")
+    expect(svg).to include("id=\"node-timeline\"")
+    expect(svg).to include("id=\"node-diarization_gate\"")
+    expect(svg).to include("id=\"node-embedded\"")
+    expect(svg).to include("id=\"node-published\"")
+    expect(svg).to include("id=\"node-end_canonical\"")
+  end
 end

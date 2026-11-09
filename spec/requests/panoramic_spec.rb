@@ -216,4 +216,26 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("exit: candidate selected in intra-playlist FIFO order")
     expect(response.body).to include("error: no candidate in target queue (noop recorded)")
   end
+
+  it "renders authoritative ztranscribe subprocess BPMN diagram with dual ingress and domain boundaries" do
+    get panoramic_ztranscribe_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("ztranscribe Subprocess")
+    expect(response.body).to include("Media Intake &amp; Publication (Parent Workflow)")
+    expect(response.body).to include("Explicit Domain Boundaries: ztranscribe Subprocess Dependency Stack")
+    expect(response.body).to include("node-start_fast_wav")
+    expect(response.body).to include("node-start_canonical_url")
+    expect(response.body).to include("node-input_routing_gate")
+    expect(response.body).to include("node-raw")
+    expect(response.body).to include("node-exit_fast_stt")
+    expect(response.body).to include("node-cleaned")
+    expect(response.body).to include("node-boundaries")
+    expect(response.body).to include("node-distilled")
+    expect(response.body).to include("node-timeline")
+    expect(response.body).to include("node-embedded")
+    expect(response.body).to include("node-end_canonical")
+    expect(response.body).to include("Apple Silicon Metal GPU")
+    expect(response.body).to include("whisper-cli")
+  end
 end

@@ -29,21 +29,42 @@ class PanoramicController < ApplicationController
     @comparison_error = "Select two valid Panoramic runs to compare."
   end
 
+  ALLOWED_FLOW_IDS = %w[media-publication.v1 media-publication.v2 media-publication.v3 ztranscribe.v1].freeze
+
   def diagram
-    definition = PanoramicFlowRegistry.default
+    requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    @flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    @definition = PanoramicFlowRegistry.fetch(@flow_id)
+    @subsystem_health = ZtranscribeSubsystemHealthService.check
     @calibration = PanoramicCalibrationService.report(
-      workflow_id: definition.workflow_id,
-      flow_id: definition.flow_id,
+      workflow_id: @definition.workflow_id,
+      flow_id: @definition.flow_id,
       run_class: "operational",
       include_downstream: true
     )
   end
 
+  def ztranscribe
+    @flow_id = "ztranscribe.v1"
+    @definition = PanoramicFlowRegistry.fetch(@flow_id)
+    @subsystem_health = ZtranscribeSubsystemHealthService.check
+    @calibration = PanoramicCalibrationService.report(
+      workflow_id: @definition.workflow_id,
+      flow_id: @definition.flow_id,
+      run_class: "operational",
+      include_downstream: true
+    )
+    render :diagram
+  end
+
   def flow_bpmn
-    send_data PanoramicBpmnExporter.new.to_xml,
+    requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    definition = PanoramicFlowRegistry.fetch(flow_id)
+    send_data PanoramicBpmnExporter.new(definition: definition).to_xml,
       type: "application/xml; charset=utf-8",
       disposition: "attachment",
-      filename: "#{PanoramicTrailService::FLOW_ID}.bpmn"
+      filename: "#{definition.flow_id}.bpmn"
   end
 
   def show
