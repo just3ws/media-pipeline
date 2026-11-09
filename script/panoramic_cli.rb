@@ -46,9 +46,13 @@ when "evaluate-slos"
       sample_count: evaluation.sample_count, observed_value: evaluation.observed_value,
       target_value: evaluation.target_value }
   end
+when "verify-scheduling"
+  PanoramicSequenceSchedulerVerifier.verify_current_system!
+when "prove-scheduling"
+  PanoramicSequenceSchedulerVerifier.prove_scheduling_capabilities!(verbose: false)
 else
   abort <<~USAGE
-    Usage: mp panoramic <runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos>
+    Usage: mp panoramic <runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling>
     Read commands never start workers. evaluate-slos records policy-window results; the default policy file is calibration-only and sends no Alerts.
   USAGE
 end

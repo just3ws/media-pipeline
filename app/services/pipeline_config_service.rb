@@ -43,6 +43,22 @@ class PipelineConfigService
       config["swimlanes"] || []
     end
 
+    def scheduling
+      config["scheduling"] || {}
+    end
+
+    def playlist_sequence
+      configured = Array(scheduling["playlist_sequence"]).map(&:to_s).reject(&:empty?)
+      configured.presence || %w[
+        studio-workbench
+        the-sound-above
+        errata
+        phalanx-duel
+        marginalia
+        ramblin-amblin
+      ]
+    end
+
     def quota
       config["quota"] || {}
     end

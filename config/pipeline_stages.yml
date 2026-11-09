@@ -19,6 +19,19 @@ pipeline:
   scan_batch_limit: 10
   quarantine_settle_seconds: 1800
 
+# Multi-Playlist Round-Robin Sequence Scheduling
+# Prioritized from highest significance (deep investigations, flagship series)
+# to lowest significance (ambient walking field notes / highest volume chattiness).
+scheduling:
+  mode: "round_robin_ring"
+  playlist_sequence:
+    - "studio-workbench"
+    - "the-sound-above"
+    - "errata"
+    - "phalanx-duel"
+    - "marginalia"
+    - "ramblin-amblin"
+
 storage:
   local_root: "~/ai/media-pipeline"
   cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline"

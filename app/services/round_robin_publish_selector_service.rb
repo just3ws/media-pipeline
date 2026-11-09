@@ -7,6 +7,8 @@ class RoundRobinPublishSelectorService
   MAX_HISTORY = 100
 
   class << self
+    attr_accessor :custom_state_file
+
     def next_candidate!(targets_scope: default_targets_scope)
       select_candidate(targets_scope: targets_scope, commit: true)
     end
@@ -16,10 +18,17 @@ class RoundRobinPublishSelectorService
     end
 
     def default_targets_scope
-      MediaTarget.where(test_only: false).order(:id)
+      configured_order = PipelineConfigService.playlist_sequence
+      targets = MediaTarget.where(test_only: false).to_a
+      targets.sort_by do |target|
+        idx = configured_order.index(target.slug)
+        idx.nil? ? 9999 + target.id : idx
+      end
     end
 
     def state_file
+      return custom_state_file if custom_state_file.present?
+
       if defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test?
         Rails.root.join("tmp/test_state/publish_round_robin.json").to_s
       else

@@ -12,6 +12,8 @@ Commands:
   compare <baseline> <candidate>  Compare two compatible workflow runs
   calibrate <workflow-id>         Report operational or control distributions
   evaluate-slos                   Persist configured policy-window evaluations
+  verify-scheduling               Audit live multi-playlist ring sequence and logs
+  prove-scheduling                Run full Panoramic View multi-playlist proof harness
 
 Calibration options:
   --flow <flow-id>                Restrict to an immutable flow contract version

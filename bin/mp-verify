@@ -48,6 +48,10 @@ echo "==> 6. Running RSpec Test Suite..."
 bundle exec rspec
 echo "[OK] RSpec test suite passed."
 
+echo "==> 7. Verifying Panoramic Multi-Playlist Sequence Scheduling..."
+bin/rails runner "report = PanoramicSequenceSchedulerVerifier.verify_current_system!; raise \"Scheduling verification failed: #{report}\" unless report['status'] == 'verified'"
+echo "[OK] Panoramic sequence scheduling verified."
+
 echo "========================================="
 echo "All media-pipeline verification gates passed!"
 echo "========================================="
