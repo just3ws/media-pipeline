@@ -2142,9 +2142,9 @@
     "semantic_hash": ""
   },
   "bin/mp-panoramic": {
-    "mtime": 1794229660.4298227,
-    "seen": 1794229706.088743,
-    "ast_hash": "7723cb014299b341af34e0df2080b7b6",
+    "mtime": 1794249539.9103203,
+    "seen": 1794249871.358331,
+    "ast_hash": "e8d0c865a5c304ef895bdd3f36e56c07",
     "semantic_hash": ""
   },
   "db/migrate/20261102190000_add_test_only_to_media_targets.rb": {
@@ -2166,9 +2166,9 @@
     "semantic_hash": ""
   },
   "script/panoramic_cli.rb": {
-    "mtime": 1794229143.5681248,
-    "seen": 1794229332.246203,
-    "ast_hash": "3af9b572ce78d38139494dddc1b2e848",
+    "mtime": 1794249526.0748823,
+    "seen": 1794249871.358423,
+    "ast_hash": "8419bf67a7f0c5b74281dad9c420c856",
     "semantic_hash": ""
   },
   "spec/services/panoramic_measurement_services_spec.rb": {
@@ -2409,6 +2409,18 @@
     "mtime": 1794247862.2480557,
     "seen": 1794248612.3708212,
     "ast_hash": "d1550fd40bc6d8af5b23c87b99b7e5f8",
+    "semantic_hash": ""
+  },
+  "app/services/panoramic_subprocess_verifier.rb": {
+    "mtime": 1794249782.2874522,
+    "seen": 1794249871.358263,
+    "ast_hash": "cc0cff57925562d09923694f469c26b9",
+    "semantic_hash": ""
+  },
+  "spec/services/panoramic_subprocess_verifier_spec.rb": {
+    "mtime": 1794249551.2205975,
+    "seen": 1794249871.358479,
+    "ast_hash": "d4de016f0c9d35c3cc259332fd17a54f",
     "semantic_hash": ""
   }
 }
