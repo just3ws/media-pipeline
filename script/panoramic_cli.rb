@@ -50,9 +50,11 @@ when "verify-scheduling"
   PanoramicSequenceSchedulerVerifier.verify_current_system!
 when "prove-scheduling"
   PanoramicSequenceSchedulerVerifier.prove_scheduling_capabilities!(verbose: false)
+when "prove-subprocess", "verify-subprocess"
+  PanoramicSubprocessVerifier.prove!(verbose: false)
 else
   abort <<~USAGE
-    Usage: mp panoramic <runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling>
+    Usage: mp panoramic <runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
     Read commands never start workers. evaluate-slos records policy-window results; the default policy file is calibration-only and sends no Alerts.
   USAGE
 end

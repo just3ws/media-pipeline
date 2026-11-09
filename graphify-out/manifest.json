@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "config/routes.rb": {
-    "mtime": 1794230905.949905,
-    "seen": 1794231106.6592178,
-    "ast_hash": "cba4ad8bf809a1fe9e100b066acb82b3",
+    "mtime": 1794248132.7604349,
+    "seen": 1794248612.370614,
+    "ast_hash": "7a10028e5261c25620d489854bf966d2",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": ""
   },
   "app/controllers/panoramic_controller.rb": {
-    "mtime": 1794230934.1616397,
-    "seen": 1794231106.659132,
-    "ast_hash": "cd7832898daed14fa21c0acef39fe0c4",
+    "mtime": 1794248526.493085,
+    "seen": 1794248612.370519,
+    "ast_hash": "c841087036dd7ba999ddc9b353934ab1",
     "semantic_hash": ""
   },
   "app/services/canonical_transcription_status_service.rb": {
@@ -2046,9 +2046,9 @@
     "semantic_hash": ""
   },
   "spec/requests/panoramic_spec.rb": {
-    "mtime": 1794231959.7077386,
-    "seen": 1794232066.759135,
-    "ast_hash": "d25201adff86d6567c21f07f54911d73",
+    "mtime": 1794248356.2441442,
+    "seen": 1794248612.370782,
+    "ast_hash": "fa9f69660cd667e350cd6b8d9e744f1c",
     "semantic_hash": ""
   },
   "spec/services/canonical_transcription_status_service_spec.rb": {
@@ -2322,9 +2322,9 @@
     "semantic_hash": ""
   },
   "config/panoramic_flows/media-publication.v3.yml": {
-    "mtime": 1794231707.429762,
-    "seen": 1794232066.75917,
-    "ast_hash": "4a47799a69e355cf579267b3e621bd2c",
+    "mtime": 1794247905.8543744,
+    "seen": 1794248612.37082,
+    "ast_hash": "ae3e46eed7215fe1b6fba8d3b5a52aca",
     "semantic_hash": ""
   },
   "config/youtube_playlist_descriptions.yml": {
@@ -2382,15 +2382,33 @@
     "semantic_hash": ""
   },
   "app/services/panoramic_diagram_renderer.rb": {
-    "mtime": 1794231819.6380537,
-    "seen": 1794232066.759053,
-    "ast_hash": "2a1331f638cad30af9ac01e3986c1355",
+    "mtime": 1794248086.3647974,
+    "seen": 1794248612.370564,
+    "ast_hash": "08ac92854c2621c3221655ad9c0a39c2",
     "semantic_hash": ""
   },
   "spec/services/panoramic_diagram_renderer_spec.rb": {
-    "mtime": 1794231927.2048707,
-    "seen": 1794232066.759142,
-    "ast_hash": "848504db0df908fa21c1790faa30870a",
+    "mtime": 1794248334.5055878,
+    "seen": 1794248612.37079,
+    "ast_hash": "f69593fadbe512354b0473ccb52192cf",
+    "semantic_hash": ""
+  },
+  "app/services/ztranscribe_subsystem_health_service.rb": {
+    "mtime": 1794248463.2575243,
+    "seen": 1794248612.370581,
+    "ast_hash": "3346c23e3bbbbaf2b485633b5b71bd32",
+    "semantic_hash": ""
+  },
+  "spec/services/ztranscribe_subsystem_health_service_spec.rb": {
+    "mtime": 1794248297.704118,
+    "seen": 1794248612.370806,
+    "ast_hash": "47b63200d333e462671fe74bd098814c",
+    "semantic_hash": ""
+  },
+  "config/panoramic_flows/ztranscribe.v1.yml": {
+    "mtime": 1794247862.2480557,
+    "seen": 1794248612.3708212,
+    "ast_hash": "d1550fd40bc6d8af5b23c87b99b7e5f8",
     "semantic_hash": ""
   }
 }

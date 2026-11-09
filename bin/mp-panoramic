@@ -14,6 +14,7 @@ Commands:
   evaluate-slos                   Persist configured policy-window evaluations
   verify-scheduling               Audit live multi-playlist ring sequence and logs
   prove-scheduling                Run full Panoramic View multi-playlist proof harness
+  prove-subprocess                Run full Panoramic View ztranscribe subprocess proof harness
 
 Calibration options:
   --flow <flow-id>                Restrict to an immutable flow contract version
