@@ -142,6 +142,15 @@ participant Archive as Google Drive archive
       Rails->>DB: enriched state and metadata
       Rails->>Queue: enqueue PublishDispatchJob
       Queue->>Rails: check quota and publish WIP
+      loop traverse playlist ring in priority order
+        Rails->>Rails: evaluate target in ring sequence
+        alt target queue has no ready candidates
+          Rails->>DB: record empty playlist NOOP evaluation (absence proof)
+        else ready candidate found
+          Rails->>DB: select oldest candidate in target queue (intra-playlist FIFO)
+          Rails->>DB: advance ring pointer and record selection
+        end
+      end
       Rails->>DB: claim publish job and persist state
       Queue->>Rails: PublishMediaAssetJob
       Rails->>NVMe: Stage publish working copy
@@ -191,7 +200,7 @@ participant Archive as Google Drive archive
 | Retry failed or blocked source | `MediaRecoveryService.queue_hydration!` via `bin/mp inventory retry` | Enter `hydrating`, keep upload session reference, enqueue hydrate |
 | Materialize and verify Drive source | `HydrateMediaAssetJob`, `MediaStaging` | Local staged copy, `ffprobe`, then `pending` or deferred/failed |
 | Enrich and gate weak titles | `EnrichMediaAssetJob`, `MediaEnrichmentSteps`, `VideoTitleCurationService` | `enriched` or `blocked` with title review reason |
-| Select one quota-safe publication | `PublishDispatchJob`, `YoutubeQuotaService` | Enqueue one eligible `enriched` asset |
+| Select next publication via inter-playlist round-robin FIFO | `PublishDispatchJob`, `RoundRobinPublishSelectorService`, `YoutubeQuotaService` | Evaluates targets in ring priority order, records NOOP absence proof on empty targets, selects oldest candidate (intra-playlist FIFO), enqueues one eligible asset |
 | Upload and complete publication | `PublishMediaAssetJob`, `YoutubeClient` | Session URL, video ID, captions, playlist, archive, `processed` |
 | Reconcile an expired upload outcome | `YoutubeUploadReconciliationService`, `mp reconcile upload` | Operator links an existing video for completion or confirms absence before dispatching a new upload |
 | Reconcile linked video and playlist state | `VideoReconciliationService`, `bin/mp reconcile videos` | Read-only report; YouTube reads are grouped in batches |

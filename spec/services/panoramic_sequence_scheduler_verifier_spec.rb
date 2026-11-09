@@ -38,4 +38,17 @@ RSpec.describe PanoramicSequenceSchedulerVerifier do
       expect(report["noop_evaluations"]).to be >= 5
     end
   end
+
+  describe "BPMN process specification" do
+    it "documents round-robin ring traversal and NOOP absence proof in media-pipeline.bpmn" do
+      bpmn_path = Rails.root.join("docs/workflow/media-pipeline.bpmn")
+      expect(File.exist?(bpmn_path)).to be true
+
+      content = File.read(bpmn_path)
+      expect(content).to include("EvaluateRoundRobinRing")
+      expect(content).to include("RecordNoopAbsence")
+      expect(content).to include("SelectIntraPlaylistFifo")
+      expect(content).to include("CandidateAvailable")
+    end
+  end
 end

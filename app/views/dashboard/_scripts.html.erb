@@ -917,11 +917,11 @@
       col3: '<strong>Runbook:</strong> Enriched assets automatically await quota dispatch in FIFO order.'
     },
     step11: {
-      title: 'Step 11: Autonomous Dispatch Supervisor',
-      badge: 'Supervised Trigger',
-      col1: '<strong>Service Task:</strong> <code>PublishDispatchJob</code><br><strong>Triggers:</strong> Post-enrichment, post-publish, recurring 15m<br><strong>Candidate:</strong> Oldest <code>publish_ready</code> asset',
-      col2: '<strong>Order:</strong> <code>recorded_at ASC, created_at ASC</code><br><strong>In-Flight Check:</strong> Ensures 0 active publish jobs<br><strong>Manual Trigger:</strong> Publish Next Enriched button',
-      col3: '<strong>Runbook:</strong> Inspect dispatch state in Operations Health or trigger via /admin/operations.'
+      title: 'Step 11: Inter-Playlist Round-Robin Dispatch Supervisor',
+      badge: 'Fair-Share Ring',
+      col1: '<strong>Service Task:</strong> <code>PublishDispatchJob</code> &amp; <code>RoundRobinPublishSelectorService</code><br><strong>Triggers:</strong> Post-enrichment, post-publish, recurring 15m<br><strong>Sequence:</strong> Configured priority ring (studio-workbench to ramblin-amblin)',
+      col2: '<strong>Order:</strong> Inter-playlist round-robin with intra-playlist FIFO (<code>recorded_at ASC</code>)<br><strong>Absence Proof:</strong> Empty playlists record explicit NOOP evaluations<br><strong>Gating:</strong> Audited by <code>PanoramicMultiPlaylistVerifier</code>',
+      col3: '<strong>Runbook:</strong> Run <code>bin/mp panoramic verify-scheduling</code> or trigger dispatch on /admin/operations.'
     },
     step12: {
       title: 'Step 12: Quota Units Ledger & Boundary Preflight',

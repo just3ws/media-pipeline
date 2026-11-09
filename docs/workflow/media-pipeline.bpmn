@@ -44,9 +44,13 @@
     <bpmn:task id="EnrichAsset" name="Extract metadata, audio, transcript, and analysis" />
     <bpmn:exclusiveGateway id="TitleEvidence" name="Title evidence sufficient?" />
     <bpmn:userTask id="HumanTitleReview" name="Block until operator edits and approves title" />
-    <bpmn:task id="DispatchPublish" name="Check quota and publication WIP" />
+    <bpmn:task id="DispatchPublish" name="Check quota cooldown and publication WIP" />
     <bpmn:exclusiveGateway id="CanPublish" name="Quota and slot available?" />
     <bpmn:task id="WaitForQuota" name="Wait for scheduled dispatch or quota reset" />
+    <bpmn:task id="EvaluateRoundRobinRing" name="Traverse playlist ring in priority order (studio-workbench to ramblin-amblin)" />
+    <bpmn:exclusiveGateway id="CandidateAvailable" name="Candidate in playlist queue?" />
+    <bpmn:task id="RecordNoopAbsence" name="Record NOOP evaluation absence proof and advance ring" />
+    <bpmn:task id="SelectIntraPlaylistFifo" name="Select oldest enriched asset (intra-playlist FIFO) and advance ring" />
     <bpmn:task id="ClaimPublish" name="Stage media and persist publishing state" />
     <bpmn:task id="UploadVideo" name="Resume or upload YouTube video" />
     <bpmn:exclusiveGateway id="UploadOutcome" name="Upload outcome?" />
@@ -80,9 +84,14 @@
     <bpmn:sequenceFlow id="Flow13" sourceRef="HumanTitleReview" targetRef="DispatchPublish" name="operator approves, asset returns to enriched" />
     <bpmn:sequenceFlow id="Flow14" sourceRef="TitleEvidence" targetRef="DispatchPublish" name="approved or sufficient" />
     <bpmn:sequenceFlow id="Flow15" sourceRef="DispatchPublish" targetRef="CanPublish" />
-    <bpmn:sequenceFlow id="Flow16" sourceRef="CanPublish" targetRef="ClaimPublish" name="yes" />
+    <bpmn:sequenceFlow id="Flow16" sourceRef="CanPublish" targetRef="EvaluateRoundRobinRing" name="yes" />
     <bpmn:sequenceFlow id="Flow17" sourceRef="CanPublish" targetRef="WaitForQuota" name="no" />
     <bpmn:sequenceFlow id="Flow18" sourceRef="WaitForQuota" targetRef="DispatchPublish" />
+    <bpmn:sequenceFlow id="Flow18a" sourceRef="EvaluateRoundRobinRing" targetRef="CandidateAvailable" />
+    <bpmn:sequenceFlow id="Flow18b" sourceRef="CandidateAvailable" targetRef="RecordNoopAbsence" name="no candidates" />
+    <bpmn:sequenceFlow id="Flow18c" sourceRef="RecordNoopAbsence" targetRef="EvaluateRoundRobinRing" name="check next playlist in ring" />
+    <bpmn:sequenceFlow id="Flow18d" sourceRef="CandidateAvailable" targetRef="SelectIntraPlaylistFifo" name="candidates present" />
+    <bpmn:sequenceFlow id="Flow18e" sourceRef="SelectIntraPlaylistFifo" targetRef="ClaimPublish" />
     <bpmn:sequenceFlow id="Flow19" sourceRef="ClaimPublish" targetRef="UploadVideo" />
     <bpmn:sequenceFlow id="Flow20" sourceRef="UploadVideo" targetRef="UploadOutcome" />
     <bpmn:sequenceFlow id="Flow21" sourceRef="UploadOutcome" targetRef="UploadCaptions" name="complete response, video ID persisted" />
