@@ -36,8 +36,8 @@ class PublishDispatchJob < ApplicationJob
       return 0
     end
 
-    # Quota verified: commit round-robin pointer advance
-    RoundRobinPublishSelectorService.record_last_dispatched_target_id!(candidate.media_target_id)
+    # Quota verified: commit round-robin pointer advance with ring evaluation trail
+    candidate = RoundRobinPublishSelectorService.next_candidate!
 
     Rails.logger.info("PublishDispatchJob: Dispatching Asset #{candidate.id} (#{candidate.filename}) to PublishMediaAssetJob.")
     PublishMediaAssetJob.perform_later(candidate.id)

@@ -99,6 +99,17 @@ RSpec.describe RoundRobinPublishSelectorService do
       candidate5 = described_class.next_candidate!(targets_scope: targets_scope)
       expect(candidate5).to eq(c_video1)
       expect(described_class.last_dispatched_target_id).to eq(target_c.id)
+
+      # 6. Verify that recent_evaluations recorded the full sequence including NOOPs
+      history = described_class.recent_evaluations
+      expect(history.any? { |e| e["target_slug"] == "playlist-b" && e["outcome"] == "noop" }).to be true
+      expect(history.any? { |e| e["target_slug"] == "playlist-c" && e["outcome"] == "noop" }).to be true
+      expect(history.any? { |e| e["target_slug"] == "playlist-c" && e["outcome"] == "selected" }).to be true
+
+      # 7. Status payload includes panoramic verification report
+      payload = described_class.status_payload
+      expect(payload["panoramic_verification"]["status"]).to eq("verified")
+      expect(payload["panoramic_verification"]["assertions"].all? { |a| a["passed"] }).to be true
     end
 
     it "peeks without advancing the pointer or writing state" do

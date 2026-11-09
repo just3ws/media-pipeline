@@ -85,6 +85,7 @@ class PipelineStatusService
         collector_online: otel_collector_online?,
         endpoint: PipelineConfigService.otel_endpoint
       },
+      round_robin: RoundRobinPublishSelectorService.status_payload,
       targets: targets,
       recent_events: recent_events
     }
