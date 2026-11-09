@@ -52,6 +52,39 @@ RSpec.describe PublishDispatchJob, type: :job do
       expect { described_class.new.perform }
         .to have_enqueued_job(PublishMediaAssetJob).with(older_asset.id)
     end
+
+    it "selects candidates using inter-target round-robin rotation" do
+      target_second = MediaTarget.create!(
+        slug: "studio-workbench-test",
+        series_name: "Studio Workbench Test",
+        playlist_id: "PLTest456"
+      )
+
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
+      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish, upload_required: true).and_return(true)
+
+      # Target 1 has older video, Target 2 has newer video
+      _target1_video = MediaAsset.create!(
+        media_target: target,
+        filename: "t1_video.mp4",
+        status: :enriched,
+        recorded_at: 5.days.ago
+      )
+      target2_video = MediaAsset.create!(
+        media_target: target_second,
+        filename: "t2_video.mp4",
+        status: :enriched,
+        recorded_at: 1.day.ago
+      )
+
+      # Simulate target 1 having just dispatched
+      RoundRobinPublishSelectorService.record_last_dispatched_target_id!(target.id)
+
+      # Next dispatch must rotate to target 2 despite target 1 having older video
+      expect { described_class.new.perform }
+        .to have_enqueued_job(PublishMediaAssetJob).with(target2_video.id)
+      expect(RoundRobinPublishSelectorService.last_dispatched_target_id).to eq(target_second.id)
+    end
   end
 
   describe "#publish_in_flight?" do

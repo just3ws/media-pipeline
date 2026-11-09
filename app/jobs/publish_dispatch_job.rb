@@ -20,8 +20,8 @@ class PublishDispatchJob < ApplicationJob
       return 0
     end
 
-    # 4. Find the oldest enriched asset ready for publication
-    candidate = MediaAsset.publish_ready.first
+    # 4. Find the next enriched asset ready for publication via inter-playlist round-robin FIFO
+    candidate = RoundRobinPublishSelectorService.peek_candidate
     unless candidate
       Rails.logger.debug("PublishDispatchJob: No enriched assets ready for publication.")
       return 0
@@ -35,6 +35,9 @@ class PublishDispatchJob < ApplicationJob
       )
       return 0
     end
+
+    # Quota verified: commit round-robin pointer advance
+    RoundRobinPublishSelectorService.record_last_dispatched_target_id!(candidate.media_target_id)
 
     Rails.logger.info("PublishDispatchJob: Dispatching Asset #{candidate.id} (#{candidate.filename}) to PublishMediaAssetJob.")
     PublishMediaAssetJob.perform_later(candidate.id)

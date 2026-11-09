@@ -125,6 +125,10 @@ class MediaAsset < ApplicationRecord
   scope :enrich_in_flight, -> { where(status: [:enriching, :processing]) }
   scope :publish_ready, -> { where(status: :enriched).order(recorded_at: :asc, created_at: :asc) }
   scope :publish_in_flight, -> { where(status: [:publishing, :uploaded]) }
+
+  def self.next_publish_candidate
+    RoundRobinPublishSelectorService.peek_candidate
+  end
   scope :completed, -> { where(status: :processed) }
   scope :errored, -> { where(status: :failed) }
   scope :evergreen, -> { where(evergreen: true) }

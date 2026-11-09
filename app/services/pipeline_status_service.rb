@@ -237,6 +237,7 @@ class PipelineStatusService
 
   def self.enriched_card_payloads
     assets = MediaAsset.includes(:media_target).where(status: :enriched).order(recorded_at: :asc, created_at: :asc)
+    next_candidate = RoundRobinPublishSelectorService.peek_candidate
     assets.each_with_index.map do |a, idx|
       {
         id: a.id,
@@ -250,7 +251,7 @@ class PipelineStatusService
         updated_at: a.updated_at.iso8601,
         has_transcript: a.transcript_text.present?,
         fifo_index: idx + 1,
-        is_next: idx.zero?,
+        is_next: (next_candidate&.id == a.id),
         summary_badges: build_substate_badges(a)
       }
     end
