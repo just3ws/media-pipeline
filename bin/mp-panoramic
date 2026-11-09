@@ -32,4 +32,9 @@ policy file is calibration-only and sends no Alerts.
 EOF
   exit 0
 fi
-exec bundle exec rails runner "$ROOT/script/panoramic_cli.rb" -- "$@"
+cd "$ROOT"
+if command -v bundle >/dev/null 2>&1; then
+  exec env -u BUNDLE_GEMFILE -u BUNDLE_BIN_PATH -u RUBYOPT -u _ORIGINAL_GEM_PATH bundle exec bin/rails runner "$ROOT/script/panoramic_cli.rb" -- "$@"
+else
+  exec bin/rails runner "$ROOT/script/panoramic_cli.rb" -- "$@"
+fi
