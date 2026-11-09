@@ -87,8 +87,8 @@ RSpec.describe PanoramicFlowDefinition do
     data = PanoramicFlowRegistry.default.to_diagram_data
 
     expect(data["flow_id"]).to eq("media-publication.v3")
-    expect(data["nodes"].size).to eq(19)
-    expect(data["flows"].size).to eq(18)
+    expect(data["nodes"].size).to eq(20)
+    expect(data["flows"].size).to eq(19)
     expect(data["gate_decision_map"].keys).to contain_exactly(
       "content_identity", "title_review", "round_robin_gate", "quota_gate"
     )

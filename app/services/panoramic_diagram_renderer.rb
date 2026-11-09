@@ -151,7 +151,8 @@ class PanoramicDiagramRenderer
 
         <!-- Sequence Connectors: Lane 4 -->
         <line x1="275" y1="458" x2="318" y2="458" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-        <line x1="520" y1="458" x2="560" y2="458" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
+        <line x1="520" y1="458" x2="548" y2="458" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
+        <line x1="730" y1="458" x2="760" y2="458" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-exit)" />
 
         <!-- ==================== LANE 1 NODES ==================== -->
         <!-- Start Event -->
@@ -297,11 +298,18 @@ class PanoramicDiagramRenderer
           <circle cx="508" cy="443" r="4.5" fill="#{badge_color}" stroke="#ffffff" stroke-width="1.2" />
         </g>
 
+        <!-- Task: post_publish_hooks -->
+        <g id="node-post_publish_hooks" class="bpmn-node" onclick="inspectBpmnNode('post_publish_hooks')" style="cursor: pointer;">
+          <rect x="550" y="435" width="180" height="46" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
+          <text x="640" y="452" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">8. Post-Publish Hooks</text>
+          <text x="640" y="466" font-size="7.5" fill="#64748b" text-anchor="middle">Patreon article + bus alert</text>
+        </g>
+
         <!-- End Event: end -->
         <g id="node-end" class="bpmn-node" onclick="inspectBpmnNode('end')" style="cursor: pointer;">
-          <circle cx="580" cy="458" r="18" fill="#f0fdf4" stroke="#15803d" stroke-width="3" class="node-box" />
-          <circle cx="580" cy="458" r="13" fill="#15803d" />
-          <text x="580" y="492" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">Complete</text>
+          <circle cx="780" cy="458" r="18" fill="#f0fdf4" stroke="#15803d" stroke-width="3" class="node-box" />
+          <circle cx="780" cy="458" r="13" fill="#15803d" />
+          <text x="780" y="492" font-size="9" font-weight="700" fill="#15803d" text-anchor="middle">Complete</text>
         </g>
       </svg>
     SVG

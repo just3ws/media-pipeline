@@ -255,6 +255,9 @@ class PublishMediaAssetJob < ApplicationJob
         details: { "component_status" => "processed" }
       )
 
+      # 8. Post-Publish Hooks (Patreon companion post generation, zdots bus alerts, catalog sync)
+      PostPublishDispatcher.dispatch!(asset, run_id: run_id)
+
       # Trigger next publish if more enriched assets are available
       PublishDispatchJob.set(wait: 2.seconds).perform_later
     end

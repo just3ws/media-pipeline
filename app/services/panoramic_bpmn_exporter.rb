@@ -32,7 +32,9 @@ class PanoramicBpmnExporter
     "publish_retry_hold" => [250, 485, 130, 32],
     "archive" => [405, 425, 130, 40],
     "canonical_transcription" => [590, 423, 150, 44],
-    "end_published" => [800, 429, 32, 32]
+    "post_publish_hooks" => [760, 423, 150, 44],
+    "end_published" => [930, 429, 32, 32],
+    "end" => [930, 429, 32, 32]
   }.freeze
 
   ZTRANSCRIBE_BOUNDS = {

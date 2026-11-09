@@ -45,7 +45,7 @@ RSpec.describe PanoramicDiagramRenderer do
   it "generates client-side node metadata for interactive introspection" do
     data = renderer.client_nodes_data
 
-    expect(data.keys.size).to eq(19)
+    expect(data.keys.size).to eq(20)
     expect(data["round_robin_gate"]["kind"]).to eq("gateway")
     expect(data["round_robin_gate"]["checkpoints"]).to eq(["publication.round_robin_gate"])
     expect(data["round_robin_gate"]["gate_decisions"]["exit"].first["condition"]).to eq(

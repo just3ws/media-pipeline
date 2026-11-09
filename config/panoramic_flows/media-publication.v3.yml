@@ -163,6 +163,15 @@ nodes:
     service_task: CanonicalTranscriptionService
     sli: Dispatched to zdots transcription pipeline
     runbook: Track progress via Panoramic View run details
+  - id: post_publish_hooks
+    kind: task
+    name: Execute post-publish hooks (Patreon companion post & notifications)
+    stage: canonical_transcription
+    checkpoint_ids: [post_publish.patreon, post_publish.complete]
+    description: Generates companion Patreon article explaining video themes and Panoramic View methodology, updates catalog, and notifies bus
+    service_task: PostPublishDispatcher#dispatch!
+    sli: Draft article generated and zdots notification emitted
+    runbook: Inspect generated drafts in ~/.local/share/just3ws/patreon/posts
   - id: end
     kind: endEvent
     name: Published and transcription submitted
@@ -235,4 +244,6 @@ flows:
   - from: publication
     to: canonical_transcription
   - from: canonical_transcription
+    to: post_publish_hooks
+  - from: post_publish_hooks
     to: end
