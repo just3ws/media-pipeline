@@ -29,6 +29,16 @@ class PanoramicController < ApplicationController
     @comparison_error = "Select two valid Panoramic runs to compare."
   end
 
+  def diagram
+    definition = PanoramicFlowRegistry.default
+    @calibration = PanoramicCalibrationService.report(
+      workflow_id: definition.workflow_id,
+      flow_id: definition.flow_id,
+      run_class: "operational",
+      include_downstream: true
+    )
+  end
+
   def flow_bpmn
     send_data PanoramicBpmnExporter.new.to_xml,
       type: "application/xml; charset=utf-8",

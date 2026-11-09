@@ -104,6 +104,14 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("statechart_transition_", "finish_hydration")
   end
 
+  it "renders the visual BPMN 2.0 workflow diagram page" do
+    get panoramic_diagram_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("BPMN 2.0 Architectural Workflow", "bpmn-svg-canvas", "11. Priority Ring")
+    expect(response.body).to include("Inter-Playlist Round-Robin Dispatch Supervisor")
+  end
+
   it "maps observed branch evidence against expected checkpoints" do
     PanoramicTrailService.checkpoint!(
       asset: asset,
