@@ -108,8 +108,8 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_diagram_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("BPMN 2.0 Architectural Workflow", "bpmn-svg-canvas", "11. Priority Ring")
-    expect(response.body).to include("Inter-Playlist Round-Robin Dispatch Supervisor")
+    expect(response.body).to include("BPMN 2.0 Architectural Workflow", "bpmn-svg-canvas", "Round-robin priority ring candidate ready?")
+    expect(response.body).to include("node-round_robin_gate", "publication.round_robin_gate")
   end
 
   it "maps observed branch evidence against expected checkpoints" do
@@ -199,5 +199,21 @@ RSpec.describe "Panoramic View", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Published after operator recovery", "failed", "operator_retry_submitted")
+  end
+
+  it "renders authoritative BPMN diagram with gate decisions on panoramic diagram path" do
+    get panoramic_diagram_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("BPMN 2.0 Architectural Workflow")
+    expect(response.body).to include("node-round_robin_gate")
+    expect(response.body).to include("node-round_robin_noop")
+    expect(response.body).to include("node-quota_gate")
+    expect(response.body).to include("node-title_review")
+    expect(response.body).to include("node-content_identity")
+    expect(response.body).to include("Gate Decisions Matrix")
+    expect(response.body).to include("entry: round_robin_gate")
+    expect(response.body).to include("exit: candidate selected in intra-playlist FIFO order")
+    expect(response.body).to include("error: no candidate in target queue (noop recorded)")
   end
 end

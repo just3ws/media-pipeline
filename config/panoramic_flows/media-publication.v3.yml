@@ -21,78 +21,181 @@ nodes:
   - id: start
     kind: startEvent
     name: User intention and intake trigger
+    stage: intake
+    description: Master recording dropped into staged/ or pending/ queue triggering automated processing
+    runbook: Drop master video into pending/<target>/ or run bin/mp-scan
   - id: intake
     kind: task
     name: Detect media and create asset
+    stage: intake
     checkpoint_ids: [intake.detected, intake.handoff_to_hydration]
+    description: Scans pending/ queues, audits container readability, verifies stability, and creates pending MediaAsset
+    service_task: ScanIntakeQueuesJob and PipelineInventoryService
+    sli: Stability constant > 15s; inventory audit < 1.0s
+    runbook: Click Scan Ingress Queues on /admin/operations or run bin/mp-scan
   - id: hydration
     kind: task
     name: Materialize and validate media
+    stage: hydration
     checkpoint_ids: [hydration.materialize_and_validate]
-  - id: audio_extract
-    kind: task
-    name: Extract audio
-    checkpoint_ids: [transcription.audio.extract]
-  - id: local_transcription
-    kind: task
-    name: Transcribe locally with ztranscribe
-    checkpoint_ids: [transcription.local.ztranscribe]
-  - id: enrichment
-    kind: task
-    name: Enrich metadata and insights
-    checkpoint_ids: [enrichment.process]
-  - id: title_review
-    kind: gateway
-    name: Title review required?
-    checkpoint_ids: [enrichment.title_review_gate]
-  - id: review_hold
-    kind: endEvent
-    name: Held for operator review
-  - id: quota_gate
-    kind: gateway
-    name: Publication quota available?
-    checkpoint_ids: [publication.quota_gate]
-  - id: quota_hold
-    kind: endEvent
-    name: Deferred at quota gate
-  - id: publication
-    kind: task
-    name: Publish to YouTube and sync site
-    checkpoint_ids: [publication.execute, publication.complete]
-  - id: canonical_transcription
-    kind: task
-    name: Enqueue canonical transcription and distillation
-    checkpoint_ids: [transcription.canonical_enqueue]
-  - id: end
-    kind: endEvent
-    name: Published and transcription submitted
-  - id: operator_cancel
-    kind: endEvent
-    name: Explicit operator cancellation
-    checkpoint_ids: [lifecycle.operator_cancel]
-  - id: worker_interrupt
-    kind: endEvent
-    name: Interrupted execution requires recovery
-    checkpoint_ids: [lifecycle.worker_interrupt]
+    description: Materializes cloud file into local NVMe workspace and verifies container readability
+    service_task: EnrichMediaAssetJob#stage_master!
+    sli: Disk headroom >= 10.0 GB; APFS atomic copy
+    runbook: Inspect disk headroom via bin/mp-service doctor
   - id: content_identity
     kind: gateway
     name: Verified media content identity
+    stage: hydration
     checkpoint_ids: [intake.content_identity]
+    description: Evaluates sha256 checksum against datalake to prevent duplicate processing
+    service_task: MediaContentIdentityService
+    sli: SHA256 digest calculation < 3.0s
+    runbook: Review duplicate status in media asset details or bin/mp-duplicate-audit
   - id: duplicate
     kind: endEvent
     name: Duplicate linked to canonical asset
+    stage: hydration
+    description: Duplicate recording linked to existing canonical asset; redundant ingest halted
+    service_task: MediaContentIdentityService#flag_duplicate!
+    sli: Terminal state reached with zero CPU waste
+    runbook: Verify canonical asset link on asset page
+  - id: audio_extract
+    kind: task
+    name: Extract audio
+    stage: local_transcription
+    checkpoint_ids: [transcription.audio.extract]
+    description: Ephemeral 16kHz 16-bit mono WAV extraction via multi-threaded FFmpeg binary
+    service_task: ExtractAudioService
+    sli: Real-time factor < 0.05
+    runbook: Purges scratch WAV immediately after STT
+  - id: local_transcription
+    kind: task
+    name: Transcribe locally with ztranscribe
+    stage: local_transcription
+    checkpoint_ids: [transcription.local.ztranscribe]
+    description: Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars
+    service_task: ztranscribe / Whisper Metal Large-v3
+    sli: Real-time factor < 0.15 on Apple Silicon
+    runbook: Monitor STT progress in live telemetry stream
+  - id: enrichment
+    kind: task
+    name: Enrich metadata and insights
+    stage: enrichment
+    checkpoint_ids: [enrichment.process]
+    description: Synthesizes metadata, classifies narrative archetype, and generates 768-dim embeddings
+    service_task: MediaMetadataService, PipelineClassifierService, CadenceAnalyzerService
+    sli: Strict zero em dash compliance, Title <= 100 chars
+    runbook: Edit metadata in Episode Studio or /media_assets/:id/edit
+  - id: title_review
+    kind: gateway
+    name: Title review required?
+    stage: enrichment
+    checkpoint_ids: [enrichment.title_review_gate]
+    description: Evaluates title quality, length constraint, zero em dashes, and forbidden tokens
+    service_task: MediaMetadataService#validate_title!
+    sli: Automated check in < 5ms
+    runbook: Correct title in Episode Studio to release hold
+  - id: review_hold
+    kind: endEvent
+    name: Held for operator review
+    stage: enrichment
+    description: Asset held awaiting operator review or manual title correction
+    service_task: MediaAsset#hold_for_review!
+    sli: Paused until human confirmation
+    runbook: Review title in web UI and approve to proceed
+  - id: round_robin_gate
+    kind: gateway
+    name: Round-robin priority ring candidate ready?
+    stage: publication
+    checkpoint_ids: [publication.round_robin_gate]
+    description: Priority ring dispatcher selects next playlist and oldest candidate in FIFO order
+    service_task: RoundRobinPublishSelectorService & PublishDispatchJob
+    sli: Fair-share ring sequence (studio-workbench to ramblin-amblin)
+    runbook: Run bin/mp panoramic verify-scheduling
+  - id: round_robin_noop
+    kind: endEvent
+    name: Empty playlist NOOP absence proof recorded
+    stage: publication
+    description: Empty playlist evaluated; explicit NOOP absence proof recorded in dispatch ledger
+    service_task: RoundRobinPublishSelectorService#record_noop!
+    sli: Deterministic absence record stored in ledger
+    runbook: No-op recorded when playlist queue is empty
+  - id: quota_gate
+    kind: gateway
+    name: Publication quota available?
+    stage: publication
+    checkpoint_ids: [publication.quota_gate]
+    description: Checks YouTube API v3 daily quota ledger for sufficient units and upload calls
+    service_task: YoutubeQuotaService.can_afford?(:publish)
+    sli: Requires 501 other-endpoint units and 1 video insert call
+    runbook: Inspect quota on /admin/operations or wait for 00:00 PT reset
+  - id: quota_hold
+    kind: endEvent
+    name: Deferred at quota gate
+    stage: publication
+    description: Asset deferred when quota budget is exhausted, awaiting daily quota reset
+    service_task: YoutubeQuotaService#defer_publish!
+    sli: Proactive halt before HTTP 403 quota exhaustion
+    runbook: Auto-resumes after 00:00 PT (02:00 CT) reset
+  - id: publication
+    kind: task
+    name: Publish to YouTube and sync site
+    stage: publication
+    checkpoint_ids: [publication.execute, publication.complete]
+    description: Executes resumable YouTube video upload, sets captions VTT, and syncs playlist
+    service_task: PublishMediaAssetJob
+    sli: Resumable chunk recovery on network glitch
+    runbook: Monitor publish queue on dashboard or /jobs
+  - id: canonical_transcription
+    kind: task
+    name: Enqueue canonical transcription and distillation
+    stage: canonical_transcription
+    checkpoint_ids: [transcription.canonical_enqueue]
+    description: Enqueues published recording for high-resolution canonical transcription & distillation
+    service_task: CanonicalTranscriptionService
+    sli: Dispatched to zdots transcription pipeline
+    runbook: Track progress via Panoramic View run details
+  - id: end
+    kind: endEvent
+    name: Published and transcription submitted
+    stage: canonical_transcription
+    description: Final sovereign archive state; video live, processed/ filed, and zero SSD bytes retained
+    service_task: EphemeralityService & SiteSyncService
+    sli: Original cloud master archived; local tmp/ purged
+    runbook: Asset marked processed; visible on YouTube and portfolio site
+  - id: operator_cancel
+    kind: endEvent
+    name: Explicit operator cancellation
+    stage: lifecycle
+    checkpoint_ids: [lifecycle.operator_cancel]
+    description: Operator explicitly halted asset processing via dashboard or CLI
+    service_task: MediaAsset#cancel_by_operator!
+    sli: Concurrency locks and scratch files immediately released
+    runbook: Cancel recorded in audit log with operator rationale
+  - id: worker_interrupt
+    kind: endEvent
+    name: Interrupted execution requires recovery
+    stage: lifecycle
+    checkpoint_ids: [lifecycle.worker_interrupt]
+    description: Worker process interrupted by POSIX signal; state preserved for safe recovery
+    service_task: SolidQueue Worker Signal Trap
+    sli: State preserved in database for safe retry
+    runbook: Worker restarts automatically and resumes pending jobs
 flows:
   - from: hydration
     to: content_identity
   - from: content_identity
     to: duplicate
-    condition: duplicate content
+    condition: "error: duplicate content"
+  - from: content_identity
+    to: audio_extract
+    condition: "exit: unique content verified"
   - from: start
     to: operator_cancel
-    condition: operator explicitly cancels an asset at any stage
+    condition: "error: operator explicitly cancels an asset at any stage"
   - from: start
     to: worker_interrupt
-    condition: POSIX signal interrupts a worker at any stage
+    condition: "error: POSIX signal interrupts a worker at any stage"
   - from: start
     to: intake
   - from: intake
@@ -105,16 +208,22 @@ flows:
     to: title_review
   - from: title_review
     to: review_hold
-    condition: review required
+    condition: "error: review required"
   - from: title_review
+    to: round_robin_gate
+    condition: "exit: title approved"
+  - from: round_robin_gate
+    to: round_robin_noop
+    condition: "error: no candidate in target queue (noop recorded)"
+  - from: round_robin_gate
     to: quota_gate
-    condition: review not required
+    condition: "exit: candidate selected in intra-playlist FIFO order"
   - from: quota_gate
     to: quota_hold
-    condition: quota unavailable
+    condition: "error: quota unavailable"
   - from: quota_gate
     to: publication
-    condition: quota available
+    condition: "exit: quota available"
   - from: publication
     to: canonical_transcription
   - from: canonical_transcription

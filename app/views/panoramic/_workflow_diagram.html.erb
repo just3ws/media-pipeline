@@ -1,248 +1,144 @@
+<%
+  renderer = PanoramicDiagramRenderer.new(definition: PanoramicFlowRegistry.default)
+  client_data = renderer.client_nodes_data
+  gate_matrix = renderer.gate_decision_matrix
+%>
 <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
   <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
     <div>
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+        <span style="font-size: 0.72rem; font-weight: 800; background: #faf5ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 0.15rem 0.55rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;">
+          Panoramic View v<%= renderer.definition.contract_version %>
+        </span>
+        <span style="font-size: 0.72rem; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; padding: 0.15rem 0.55rem; border-radius: 9999px;">
+          Authoritative Canonical Definition
+        </span>
+      </div>
       <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">BPMN 2.0 Media Intake &amp; Two-Lane Publishing Workflow</h2>
       <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
-        Decoupled architectural workflow: Staged airlock, quota-free Apple Metal Whisper enrichment, inter-playlist round-robin priority ring dispatch, and quota-gated YouTube publishing with sovereign archival.
+        Authoritative workflow rendered directly from <code><%= renderer.definition.flow_id %></code>: 4 architectural lanes, 4 decision gateways with entry/exit/error routing, and sovereign archival.
       </p>
     </div>
 
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-      <button type="button" onclick="simulateBpmnExecution()" style="background: #0f766e; color: #ffffff; border: none; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
-        ▶ Simulate Workflow Execution
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+      <button type="button" onclick="switchBpmnView('canvas')" id="btn-view-canvas" style="background: #0f766e; color: #ffffff; border: 1px solid #0f766e; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        Canonical Diagram
       </button>
-      <button type="button" onclick="resetBpmnNodes()" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
-        Reset Nodes
+      <button type="button" onclick="switchBpmnView('matrix')" id="btn-view-matrix" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        Gate Decisions Matrix
+      </button>
+      <button type="button" onclick="switchBpmnView('mermaid')" id="btn-view-mermaid" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        Mermaid Graph
+      </button>
+      <button type="button" onclick="simulateBpmnExecution()" style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        ▶ Simulate Happy Path
+      </button>
+      <button type="button" onclick="resetBpmnNodes()" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
+        Reset
       </button>
       <%= link_to "Download BPMN 2.0 XML ↗", panoramic_flow_bpmn_path, style: "background: #f8fafc; color: #0f766e; border: 1px solid #99f6e4; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;" %>
     </div>
   </div>
 
-  <!-- BPMN SVG Diagram Container -->
-  <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #faf8f5; padding: 1.5rem; margin-bottom: 1.5rem;">
-    <svg id="bpmn-svg-canvas" viewBox="0 0 1180 500" style="width: 100%; min-width: 1050px; height: auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
-      <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
-        </marker>
-        <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
-        </marker>
-        <marker id="arrow-error" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#dc2626" />
-        </marker>
-        <marker id="arrow-buffer" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c3aed" />
-        </marker>
-      </defs>
-
-      <!-- Swimlane 1: Ingress & Staging Airlock -->
-      <rect x="10" y="10" width="1160" height="105" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-      <rect x="10" y="10" width="1160" height="24" rx="6" fill="#f8fafc" />
-      <text x="25" y="26" font-size="11" font-weight="700" fill="#475569" letter-spacing="0.5">LANE 1: INGRESS, STAGING AIRLOCK &amp; ADMISSION GATE (QUOTA-FREE)</text>
-
-      <!-- Swimlane 2: Quota-Free Metal GPU Enrichment -->
-      <rect x="10" y="125" width="1160" height="110" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-      <rect x="10" y="125" width="1160" height="24" rx="6" fill="#f0fdfa" />
-      <text x="25" y="141" font-size="11" font-weight="700" fill="#0f766e" letter-spacing="0.5">LANE 2: QUOTA-FREE ENRICHMENT (LOCAL METAL GPU STT &amp; PGVECTOR EMBEDDINGS)</text>
-
-      <!-- Swimlane 3: Quota Supervision & Multi-Playlist Dispatch -->
-      <rect x="10" y="245" width="1160" height="105" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-      <rect x="10" y="245" width="1160" height="24" rx="6" fill="#faf5ff" />
-      <text x="25" y="261" font-size="11" font-weight="700" fill="#6d28d9" letter-spacing="0.5">LANE 3: QUOTA SUPERVISION &amp; MULTI-PLAYLIST ROUND-ROBIN DISPATCH</text>
-
-      <!-- Swimlane 4: Quota-Gated Publishing & Sovereign Archive -->
-      <rect x="10" y="360" width="1160" height="120" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
-      <rect x="10" y="360" width="1160" height="24" rx="6" fill="#f0fdf4" />
-      <text x="25" y="376" font-size="11" font-weight="700" fill="#15803d" letter-spacing="0.5">LANE 4: QUOTA-GATED PUBLISHING, EPHEMERALITY SWEEP &amp; SOVEREIGN ARCHIVE</text>
-
-      <!-- Sequence Connectors: Lane 1 -->
-      <line x1="66" y1="70" x2="88" y2="70" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="210" y1="70" x2="238" y2="70" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="360" y1="70" x2="388" y2="70" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="510" y1="70" x2="538" y2="70" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <!-- Flow from Step 4 down to Step 5 in Lane 2 -->
-      <path d="M 600 94 L 600 115 L 150 115 L 150 160" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-active)" />
-
-      <!-- Sequence Connectors: Lane 2 -->
-      <line x1="210" y1="183" x2="238" y2="183" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="360" y1="183" x2="388" y2="183" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="510" y1="183" x2="538" y2="183" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="660" y1="183" x2="688" y2="183" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="810" y1="183" x2="838" y2="183" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="965" y1="183" x2="993" y2="183" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-buffer)" />
-      <!-- Flow from Enriched Buffer down to Lane 3 Step 11 -->
-      <path d="M 1050 205 L 1050 235 L 150 235 L 150 280" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow-buffer)" />
-
-      <!-- Sequence Connectors: Lane 3 -->
-      <line x1="215" y1="303" x2="243" y2="303" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="375" y1="303" x2="408" y2="303" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="448" y1="303" x2="478" y2="303" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-active)" />
-      <!-- Quota short/cooldown loop back to buffer -->
-      <path d="M 428 283 L 428 262 L 950 262 L 950 205" fill="none" stroke="#d97706" stroke-dasharray="4,3" stroke-width="1.8" marker-end="url(#arrow)" />
-      <!-- Flow from Step 13 down to Step 14 in Lane 4 -->
-      <path d="M 545 325 L 545 350 L 170 350 L 170 398" fill="none" stroke="#15803d" stroke-width="2" marker-end="url(#arrow)" />
-
-      <!-- Sequence Connectors: Lane 4 -->
-      <line x1="245" y1="420" x2="278" y2="420" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)" />
-      <line x1="435" y1="420" x2="465" y2="420" stroke="#15803d" stroke-width="2" marker-end="url(#arrow)" />
-      <!-- Quarantine Branch from Upload to Error Node -->
-      <path d="M 170 442 L 170 465 L 1105 465 L 1105 444" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-error)" />
-
-      <!-- Start Event: File Arrival -->
-      <circle cx="50" cy="70" r="16" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.5" />
-      <polygon points="46,63 58,70 46,77" fill="#16a34a" />
-      <text x="50" y="100" font-size="9" font-weight="700" fill="#16a34a" text-anchor="middle">Arrival</text>
-
-      <!-- Step 1: Staged Airlock Scanner -->
-      <g id="node-step1" class="bpmn-node" onclick="inspectBpmnNode('step1')" style="cursor: pointer;">
-        <rect x="90" y="48" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="150" y="65" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">1. Staged Airlock</text>
-        <text x="150" y="80" font-size="8.5" fill="#64748b" text-anchor="middle">Drive &amp; NVMe staged/</text>
-      </g>
-
-      <!-- Step 2: Integrity & Corruption Preflight -->
-      <g id="node-step2" class="bpmn-node" onclick="inspectBpmnNode('step2')" style="cursor: pointer;">
-        <rect x="240" y="48" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="300" y="65" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">2. ffprobe Preflight</text>
-        <text x="300" y="80" font-size="8.5" fill="#64748b" text-anchor="middle">Moov atom &amp; streams</text>
-      </g>
-
-      <!-- Step 3: Pending Ingress Detection -->
-      <g id="node-step3" class="bpmn-node" onclick="inspectBpmnNode('step3')" style="cursor: pointer;">
-        <rect x="390" y="48" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="450" y="65" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">3. Ingress Poller</text>
-        <text x="450" y="80" font-size="8.5" fill="#64748b" text-anchor="middle">pending/ 120s scan</text>
-      </g>
-
-      <!-- Step 4: Admission Gate & Concurrency Lock -->
-      <g id="node-step4" class="bpmn-node" onclick="inspectBpmnNode('step4')" style="cursor: pointer;">
-        <rect x="540" y="48" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="600" y="65" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">4. Admission Gate</text>
-        <text x="600" y="80" font-size="8.5" fill="#64748b" text-anchor="middle">Enrich WIP 1 | &gt;10GB</text>
-      </g>
-
-      <!-- Step 5: Partitioned Local Staging -->
-      <g id="node-step5" class="bpmn-node" onclick="inspectBpmnNode('step5')" style="cursor: pointer;">
-        <rect x="90" y="161" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="150" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">5. Enrich Staging</text>
-        <text x="150" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">tmp/staging/enrich/</text>
-      </g>
-
-      <!-- Step 6: FFmpeg Audio DSP Stream -->
-      <g id="node-step6" class="bpmn-node" onclick="inspectBpmnNode('step6')" style="cursor: pointer;">
-        <rect x="240" y="161" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="300" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">6. Extract Audio</text>
-        <text x="300" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">16kHz Mono WAV</text>
-      </g>
-
-      <!-- Step 7: Metal Whisper Speech-to-Text -->
-      <g id="node-step7" class="bpmn-node" onclick="inspectBpmnNode('step7')" style="cursor: pointer;">
-        <rect x="390" y="161" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="450" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">7. Metal Whisper</text>
-        <text x="450" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">RTF &lt; 0.15 Apple GPU</text>
-      </g>
-
-      <!-- Step 8: Metadata Synthesis & Kent Beck Rules -->
-      <g id="node-step8" class="bpmn-node" onclick="inspectBpmnNode('step8')" style="cursor: pointer;">
-        <rect x="540" y="161" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="600" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">8. Metadata Rules</text>
-        <text x="600" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">Zero em dash clean</text>
-      </g>
-
-      <!-- Step 9: Cognitive Cadence & Classification -->
-      <g id="node-step9" class="bpmn-node" onclick="inspectBpmnNode('step9')" style="cursor: pointer;">
-        <rect x="690" y="161" width="120" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="750" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">9. Cadence &amp; Archetype</text>
-        <text x="750" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">WPM tempo &amp; 4 classes</text>
-      </g>
-
-      <!-- Step 10: Vector Index & Buffer Move -->
-      <g id="node-step10" class="bpmn-node" onclick="inspectBpmnNode('step10')" style="cursor: pointer;">
-        <rect x="840" y="161" width="125" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="902" y="178" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">10. Vector &amp; Buffer</text>
-        <text x="902" y="193" font-size="8.5" fill="#64748b" text-anchor="middle">Move to enriched/</text>
-      </g>
-
-      <!-- Enriched Cloud Buffer (0 local bytes) -->
-      <rect x="995" y="161" width="110" height="44" rx="6" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="3,2" />
-      <text x="1050" y="178" font-size="10" font-weight="800" fill="#6d28d9" text-anchor="middle">enriched/ buffer</text>
-      <text x="1050" y="193" font-size="8.5" fill="#7c3aed" text-anchor="middle">0 bytes on SSD</text>
-
-      <!-- Step 11: Inter-Playlist Round-Robin Dispatch Supervisor -->
-      <g id="node-step11" class="bpmn-node" onclick="inspectBpmnNode('step11')" style="cursor: pointer;">
-        <rect x="90" y="281" width="125" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="152" y="298" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">11. Priority Ring</text>
-        <text x="152" y="313" font-size="8.5" fill="#64748b" text-anchor="middle">Round-Robin FIFO</text>
-      </g>
-
-      <!-- Step 12: Quota Ledger Preflight -->
-      <g id="node-step12" class="bpmn-node" onclick="inspectBpmnNode('step12')" style="cursor: pointer;">
-        <rect x="245" y="281" width="130" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="310" y="298" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">12. Quota Ledger</text>
-        <text x="310" y="313" font-size="8.5" fill="#64748b" text-anchor="middle">can_afford?(:publish)</text>
-      </g>
-
-      <!-- Decision Gateway: Afford 501 other-endpoint units and one video insert call? -->
-      <polygon points="428,283 448,303 428,323 408,303" fill="#ffffff" stroke="#7c3aed" stroke-width="2" />
-      <text x="428" y="307" font-size="11" font-weight="800" fill="#6d28d9" text-anchor="middle">?</text>
-      <text x="428" y="277" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">501 units + 1 insert call</text>
-
-      <!-- Step 13: Publish Concurrency Semaphore -->
-      <g id="node-step13" class="bpmn-node" onclick="inspectBpmnNode('step13')" style="cursor: pointer;">
-        <rect x="480" y="281" width="130" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="545" y="298" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">13. Publish Lock</text>
-        <text x="545" y="313" font-size="8.5" fill="#64748b" text-anchor="middle">WIP 1 Publish Queue</text>
-      </g>
-
-      <!-- Step 14: Resumable Video & Captions Upload -->
-      <g id="node-step14" class="bpmn-node" onclick="inspectBpmnNode('step14')" style="cursor: pointer;">
-        <rect x="95" y="398" width="150" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="170" y="415" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">14. Resumable Upload</text>
-        <text x="170" y="430" font-size="8.5" fill="#64748b" text-anchor="middle">Video insert call + VTT (400 units)</text>
-      </g>
-
-      <!-- Step 15: Playlist, Ephemerality, Archive & Site Sync -->
-      <g id="node-step15" class="bpmn-node" onclick="inspectBpmnNode('step15')" style="cursor: pointer;">
-        <rect x="280" y="398" width="155" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" class="node-box" />
-        <text x="357" y="415" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">15. Archive &amp; Site Sync</text>
-        <text x="357" y="430" font-size="8.5" fill="#64748b" text-anchor="middle">Ephemerality + processed/</text>
-      </g>
-
-      <!-- End Event: Deployed & Sovereign Archive -->
-      <circle cx="485" cy="420" r="16" fill="#f1f5f9" stroke="#0f172a" stroke-width="3.5" />
-      <circle cx="485" cy="420" r="11" fill="#0f172a" />
-      <text x="485" y="450" font-size="9" font-weight="700" fill="#0f172a" text-anchor="middle">Complete</text>
-
-      <!-- Quarantine Error Node (Terminal State) -->
-      <g id="node-quarantine" style="cursor: pointer;">
-        <rect x="1050" y="398" width="110" height="44" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="2" />
-        <text x="1105" y="415" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">Quarantine</text>
-        <text x="1105" y="430" font-size="8.5" fill="#dc2626" text-anchor="middle">failed/ &amp; corrupt/</text>
-      </g>
-    </svg>
+  <!-- View 1: Authoritative Interactive SVG Canvas -->
+  <div id="bpmn-view-canvas" style="display: block;">
+    <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #faf8f5; padding: 1.25rem; margin-bottom: 1.5rem;">
+      <%= raw renderer.to_svg %>
+    </div>
   </div>
 
-  <!-- Step Introspection Detail Box -->
+  <!-- View 2: Panoramic Gate Decisions Matrix -->
+  <div id="bpmn-view-matrix" style="display: none; margin-bottom: 1.5rem;">
+    <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+        <thead>
+          <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #334155;">
+            <th style="padding: 0.75rem 1rem; font-weight: 700;">Gateway ID &amp; Stage</th>
+            <th style="padding: 0.75rem 1rem; font-weight: 700;">Panoramic Decision Prompt</th>
+            <th style="padding: 0.75rem 1rem; font-weight: 700; color: #6d28d9;">Entry Identifier &amp; Checkpoint</th>
+            <th style="padding: 0.75rem 1rem; font-weight: 700; color: #0f766e;">Exit Condition (Continue)</th>
+            <th style="padding: 0.75rem 1rem; font-weight: 700; color: #991b1b;">Error Condition (Offramp / Hold)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% gate_matrix.each do |gate_id, gate| %>
+            <tr style="border-bottom: 1px solid #f1f5f9; cursor: pointer;" onclick="inspectBpmnNode('<%= gate_id %>')">
+              <td style="padding: 0.85rem 1rem; font-weight: 700; color: #0f172a;">
+                <span style="display: inline-block; background: #faf5ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 0.15rem 0.45rem; border-radius: 4px; font-family: monospace; font-size: 0.8rem;">
+                  <%= gate_id %>
+                </span>
+              </td>
+              <td style="padding: 0.85rem 1rem; color: #1e293b;">
+                <strong><%= gate["gateway_name"] %></strong><br>
+                <span style="font-size: 0.78rem; color: #64748b;"><%= gate.dig("entry", "description") %></span>
+              </td>
+              <td style="padding: 0.85rem 1rem;">
+                <span style="background: #faf5ff; color: #6d28d9; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.75rem; font-family: monospace;">
+                  entry
+                </span><br>
+                <code style="font-size: 0.78rem; color: #475569;"><%= gate["checkpoints"].join(", ") %></code>
+              </td>
+              <td style="padding: 0.85rem 1rem;">
+                <% gate["exit"].each do |exit_dec| %>
+                  <div style="margin-bottom: 0.25rem;">
+                    <span style="background: #f0fdfa; color: #0f766e; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.75rem;">
+                      <%= exit_dec["condition"] %>
+                    </span> &rarr;
+                    <strong style="color: #0f172a; font-size: 0.8rem;"><%= exit_dec["to_node_name"] %></strong>
+                  </div>
+                <% end %>
+              </td>
+              <td style="padding: 0.85rem 1rem;">
+                <% gate["error"].each do |error_dec| %>
+                  <div style="margin-bottom: 0.25rem;">
+                    <span style="background: #fef2f2; color: #991b1b; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.75rem;">
+                      <%= error_dec["condition"] %>
+                    </span> &rarr;
+                    <strong style="color: #991b1b; font-size: 0.8rem;"><%= error_dec["to_node_name"] %></strong>
+                  </div>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- View 3: Canonical Mermaid Definition -->
+  <div id="bpmn-view-mermaid" style="display: none; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #ffffff; padding: 0.5rem 1rem; border-top-left-radius: 8px; border-top-right-radius: 8px;">
+      <span style="font-size: 0.8rem; font-weight: 700; font-family: monospace;">Mermaid Flowchart Syntax (Generated from <%= renderer.definition.flow_id %>)</span>
+      <button type="button" onclick="copyMermaidSource()" id="btn-copy-mermaid" style="background: #1e293b; color: #38bdf8; border: 1px solid #334155; padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">
+        Copy Mermaid Source
+      </button>
+    </div>
+    <pre id="mermaid-source-pre" style="background: #1e293b; color: #e2e8f0; padding: 1.25rem; margin: 0; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; overflow-x: auto; font-size: 0.82rem; line-height: 1.5; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"><%= renderer.to_mermaid %></pre>
+  </div>
+
+  <!-- Node Introspection Detail Box -->
   <div id="bpmn-inspector-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-      <h3 id="bpmn-step-title" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">Step 11: Inter-Playlist Round-Robin Dispatch Supervisor</h3>
-      <span id="bpmn-step-badge" style="font-size: 0.75rem; font-weight: 700; background: #faf5ff; color: #6d28d9; padding: 0.2rem 0.6rem; border-radius: 9999px;">
-        Fair-Share Ring
+      <h3 id="bpmn-step-title" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">
+        Round-robin priority ring candidate ready?
+      </h3>
+      <span id="bpmn-step-badge" style="font-size: 0.75rem; font-weight: 700; background: #faf5ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 0.2rem 0.6rem; border-radius: 9999px;">
+        Decision Gateway
       </span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; font-size: 0.85rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; font-size: 0.85rem;">
       <div id="bpmn-step-col1">
-        <strong>Service Task:</strong> <code>PublishDispatchJob</code> &amp; <code>RoundRobinPublishSelectorService</code><br>
-        <strong>Triggers:</strong> Post-enrichment, post-publish, recurring 15m<br>
-        <strong>Sequence:</strong> Configured priority ring (studio-workbench to ramblin-amblin)
+        <strong>Gateway ID:</strong> <code>round_robin_gate</code><br>
+        <strong>Stage:</strong> Publication<br>
+        <strong>Decision:</strong> Priority ring dispatcher selects next playlist and oldest candidate in FIFO order
       </div>
       <div id="bpmn-step-col2">
-        <strong>Order:</strong> Inter-playlist round-robin with intra-playlist FIFO (<code>recorded_at ASC</code>)<br>
-        <strong>Absence Proof:</strong> Empty playlists record explicit NOOP evaluations<br>
-        <strong>Gating:</strong> Audited by <code>PanoramicMultiPlaylistVerifier</code>
+        <strong style="color: #6d28d9;">Entry Checkpoint:</strong> <code>publication.round_robin_gate</code><br>
+        <strong style="color: #0f766e;">Exit:</strong> <code>exit: candidate selected in intra-playlist FIFO order</code> &rarr; <code>quota_gate</code><br>
+        <strong style="color: #991b1b;">Error:</strong> <code>error: no candidate in target queue (noop recorded)</code> &rarr; <code>round_robin_noop</code>
       </div>
       <div id="bpmn-step-col3">
+        <strong>Service Task:</strong> <code>RoundRobinPublishSelectorService</code> &amp; <code>PublishDispatchJob</code><br>
         <strong>Self-Healing Runbook:</strong><br>
         Run <code>bin/mp panoramic verify-scheduling</code> or trigger dispatch on /admin/operations.
       </div>
@@ -252,116 +148,49 @@
 
 <script>
   (function() {
-    var bpmnStepsData = {
-      step1: {
-        title: 'Step 1: Staged Airlock & Source Inventory',
-        badge: 'Quota-Free',
-        col1: '<strong>Service Task:</strong> <code>PipelineInventoryService</code><br><strong>Location:</strong> <code>staged/</code> on NVMe &amp; Google Drive<br><strong>Operation:</strong> Source audit &amp; collision detection',
-        col2: '<strong>SLI Latency:</strong> Immediate filesystem visibility<br><strong>Classification:</strong> UNSEEN, IN_PIPELINE, COLLISION<br><strong>Quota Spend:</strong> 0 units',
-        col3: '<strong>Runbook:</strong> Run <code>bin/mp-inventory check &lt;DIR&gt;</code> to audit or <code>bin/mp-inventory stage &lt;FILE&gt;</code> to promote.'
-      },
-      step2: {
-        title: 'Step 2: Container Readability & Corruption Preflight',
-        badge: 'Integrity Gate',
-        col1: '<strong>Service Task:</strong> <code>IntakeQuarantineService.corrupt_reason</code><br><strong>Tool:</strong> <code>ffprobe</code> container analyzer<br><strong>Scope:</strong> Moov atom, duration, audio/video streams',
-        col2: '<strong>SLI Latency:</strong> &lt; 2.5 seconds per master<br><strong>Safety:</strong> Quarantines corrupt files to <code>corrupt/</code><br><strong>Alert:</strong> Desktop osascript notification',
-        col3: '<strong>Runbook:</strong> Repair or re-upload file, then execute <code>bin/mp-inventory retry &lt;FILE&gt;</code>.'
-      },
-      step3: {
-        title: 'Step 3: Pending Ingress Detection & Poller',
-        badge: 'FIFO Ingress',
-        col1: '<strong>Service Task:</strong> <code>ScanIntakeQueuesJob</code><br><strong>Target:</strong> <code>pending/</code> directories across target series<br><strong>Interval:</strong> Periodic 120s / manual SSE stream',
-        col2: '<strong>Stability SLO:</strong> File size constant &gt; 15s<br><strong>Order:</strong> Oldest arrival order by mtime<br><strong>Admission:</strong> Creates pending <code>MediaAsset</code> record',
-        col3: '<strong>Runbook:</strong> Click 🔄 Scan Ingress Queues on /admin/operations or run <code>bin/mp-scan</code>.'
-      },
-      step4: {
-        title: 'Step 4: Admission Gate & Concurrency Semaphore',
-        badge: 'Lock & Headroom',
-        col1: '<strong>Service Task:</strong> <code>SolidQueue Concurrency Semaphore</code><br><strong>Key:</strong> <code>media_processing_wip_single</code><br><strong>Queue:</strong> <code>media_processing</code> (1 worker slot)',
-        col2: '<strong>Preflight:</strong> Free disk headroom &gt;= 10.0 GB<br><strong>Transition:</strong> <code>pending -&gt; processing</code><br><strong>Invariant:</strong> Exactly 1 master enriching',
-        col3: '<strong>Runbook:</strong> Check /jobs or /admin/operations to verify worker concurrency.'
-      },
-      step5: {
-        title: 'Step 5: Partitioned Local Working Staging',
-        badge: 'Partitioned NVMe',
-        col1: '<strong>Service Task:</strong> <code>EnrichMediaAssetJob#stage_master!</code><br><strong>Local Target:</strong> <code>tmp/staging/enrich/&lt;id&gt;/</code><br><strong>Mechanism:</strong> APFS user-space chunk streamer',
-        col2: '<strong>WIP Footprint:</strong> Exactly 1 local video in enrich lane<br><strong>Safety:</strong> Preserves original cloud master<br><strong>APFS Invariant:</strong> Zero deadlocks',
-        col3: '<strong>Runbook:</strong> If local disk is starved, worker safely defers until headroom clears.'
-      },
-      step6: {
-        title: 'Step 6: Ephemeral Audio DSP & Waveform Extraction',
-        badge: 'Zero Disk Waste',
-        col1: '<strong>Service Task:</strong> <code>ExtractAudioService</code><br><strong>Format:</strong> 16kHz 16-bit Mono WAV<br><strong>Scratch:</strong> Ephemeral <code>tmp/scratch/</code>',
-        col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.05<br><strong>Resource:</strong> Multi-threaded FFmpeg binary<br><strong>Cleanup:</strong> Immediately purged after STT',
-        col3: '<strong>Runbook:</strong> Verify ffmpeg binary on system PATH via <code>bin/mp-service doctor</code>.'
-      },
-      step7: {
-        title: 'Step 7: Neural Speech-to-Text (Apple Metal Whisper)',
-        badge: 'GPU Accelerated',
-        col1: '<strong>Service Task:</strong> <code>ztranscribe</code> / Whisper Metal<br><strong>Model:</strong> Large-v3 Apple Silicon Neural Engine<br><strong>Artifacts:</strong> <code>.vtt</code>, <code>.txt</code>, <code>.json</code> sidecars',
-        col2: '<strong>SLI Latency:</strong> Real-time factor &lt; 0.15<br><strong>Domain Vocab:</strong> SCMC &amp; technical terms injected<br><strong>Quota Spend:</strong> 0 units (runs during cooldown)',
-        col3: '<strong>Runbook:</strong> Inspect speech transcription progress in live telemetry stream.'
-      },
-      step8: {
-        title: 'Step 8: Metadata Synthesis & Kent Beck Standards',
-        badge: 'Kent Beck Design',
-        col1: '<strong>Service Task:</strong> <code>MediaMetadataService</code><br><strong>Inputs:</strong> Spoken transcript + YAML sidecar<br><strong>Constraints:</strong> Title &lt;= 100, Description &lt;= 5000',
-        col2: '<strong>Style Standard:</strong> Strict zero em dash compliance<br><strong>Snapshots:</strong> <code>media_asset_versions</code> recorded<br><strong>Evergreen:</strong> Evaluates series rules &amp; flags',
-        col3: '<strong>Runbook:</strong> Correct any length violations in Episode Studio or /media_assets/:id/edit.'
-      },
-      step9: {
-        title: 'Step 9: Cognitive Cadence & Archetype Classification',
-        badge: 'System-One Triage',
-        col1: '<strong>Service Task:</strong> <code>PipelineClassifierService</code> &amp; <code>CadenceAnalyzerService</code><br><strong>Archetypes:</strong> 4 classes (field notes, errata, rewatch, demos)<br><strong>Cadence:</strong> Exact WPM against 142 baseline',
-        col2: '<strong>Sentiment:</strong> 4 polarities (optimistic, reflective, friction, pragmatic)<br><strong>Domain Focus:</strong> Craftsmanship, systems, AI cognition<br><strong>Self-Healing:</strong> Automated exception triage',
-        col3: '<strong>Runbook:</strong> View live cadence scores on asset details page.'
-      },
-      step10: {
-        title: 'Step 10: Vector Chunking & Cloud Buffer Promotion',
-        badge: 'Zero Local Bytes',
-        col1: '<strong>Service Task:</strong> <code>MediaAssetChunk</code> &amp; <code>EnrichMediaAssetJob</code><br><strong>pgvector:</strong> 768-dim Nomics embeddings<br><strong>Cloud Move:</strong> <code>pending/ -&gt; enriched/</code> (Drive rename)',
-        col2: '<strong>Local Footprint:</strong> 0 local bytes retained on SSD<br><strong>State Transition:</strong> <code>processing -&gt; enriched</code><br><strong>Buffer Size:</strong> Unbounded cloud queue',
-        col3: '<strong>Runbook:</strong> Enriched assets automatically await quota dispatch in FIFO order.'
-      },
-      step11: {
-        title: 'Step 11: Inter-Playlist Round-Robin Dispatch Supervisor',
-        badge: 'Fair-Share Ring',
-        col1: '<strong>Service Task:</strong> <code>PublishDispatchJob</code> &amp; <code>RoundRobinPublishSelectorService</code><br><strong>Triggers:</strong> Post-enrichment, post-publish, recurring 15m<br><strong>Sequence:</strong> Configured priority ring (studio-workbench to ramblin-amblin)',
-        col2: '<strong>Order:</strong> Inter-playlist round-robin with intra-playlist FIFO (<code>recorded_at ASC</code>)<br><strong>Absence Proof:</strong> Empty playlists record explicit NOOP evaluations<br><strong>Gating:</strong> Audited by <code>PanoramicMultiPlaylistVerifier</code>',
-        col3: '<strong>Runbook:</strong> Run <code>bin/mp panoramic verify-scheduling</code> or trigger dispatch on /admin/operations.'
-      },
-      step12: {
-        title: 'Step 12: Quota Units Ledger & Boundary Preflight',
-        badge: 'Proactive Budget',
-        col1: '<strong>Service Task:</strong> <code>YoutubeQuotaService.can_afford?(:publish)</code><br><strong>Ledger:</strong> Separate PT daily ledgers for endpoint units and video inserts<br><strong>Reserve:</strong> 501 other-endpoint units and 1 video insert call',
-        col2: '<strong>Daily Budgets:</strong> 10,000 other-endpoint units and 100 video inserts<br><strong>Reset Window:</strong> 00:00 PT (02:00 CT)<br><strong>Proactive Halt:</strong> Stops BEFORE HTTP 403 quota exhaustion',
-        col3: '<strong>Runbook:</strong> Quota reset unblocks automatically at 00:00 PT or inspect /admin/operations.'
-      },
-      step13: {
-        title: 'Step 13: Publish Concurrency Semaphore',
-        badge: 'Publish Lock',
-        col1: '<strong>Service Task:</strong> <code>SolidQueue Concurrency Semaphore</code><br><strong>Key:</strong> <code>media_publish_wip_single</code><br><strong>Queue:</strong> <code>media_publish</code> (1 worker slot)',
-        col2: '<strong>WIP Limit:</strong> Exactly 1 publish in flight<br><strong>State Transition:</strong> <code>enriched -&gt; publishing</code><br><strong>Partition:</strong> Staging isolated in <code>tmp/staging/publish/</code>',
-        col3: '<strong>Runbook:</strong> Monitor publish queue swimlane on dashboard.'
-      },
-      step14: {
-        title: 'Step 14: Resumable Video & Captions Upload',
-        badge: 'YouTube API v3',
-        col1: '<strong>Service Task:</strong> <code>PublishMediaAssetJob</code><br><strong>Upload:</strong> Resumable upload uses one video-insert call; chunks resume within that session<br><strong>Captions:</strong> Verified WebVTT track upload (400 other-endpoint units)',
-        col2: '<strong>Ledger Deduct:</strong> Exact spend recorded to quota ledger<br><strong>Fallback:</strong> Resumable offset recovery on network glitch<br><strong>Video ID:</strong> Assigned and indexed',
-        col3: '<strong>Runbook:</strong> If upload fails transiently, retry logic resumes chunk stream.'
-      },
-      step15: {
-        title: 'Step 15: Playlist, Ephemerality Sweep, Archive & Site Sync',
-        badge: 'Sovereign Complete',
-        col1: '<strong>Service Task:</strong> <code>EphemeralityService</code> &amp; <code>SiteSyncService</code><br><strong>Playlist:</strong> Series playlist insert (50 units) + deduplicate<br><strong>Ephemerality:</strong> Evergreen pinned, rolling tail retired to unlisted',
-        col2: '<strong>Cloud Archive:</strong> Move <code>enriched/ -&gt; processed/YYYY-MM/</code><br><strong>SSD Eviction:</strong> <code>tmp/staging/publish/</code> purged (0 bytes)<br><strong>Site Sync:</strong> <code>_data/video_assets.yml</code> &amp; transcripts updated',
-        col3: '<strong>Runbook:</strong> Final state: <code>processed</code>. Video live on YouTube and canonical portfolio site.'
-      }
+    var bpmnNodesData = <%= raw client_data.to_json %>;
+
+    window.switchBpmnView = function(viewName) {
+      var views = ['canvas', 'matrix', 'mermaid'];
+      views.forEach(function(name) {
+        var el = document.getElementById('bpmn-view-' + name);
+        var btn = document.getElementById('btn-view-' + name);
+        if (el) el.style.display = (name === viewName ? 'block' : 'none');
+        if (btn) {
+          if (name === viewName) {
+            btn.style.background = '#0f766e';
+            btn.style.color = '#ffffff';
+            btn.style.borderColor = '#0f766e';
+          } else {
+            btn.style.background = '#f8fafc';
+            btn.style.color = '#475569';
+            btn.style.borderColor = '#cbd5e1';
+          }
+        }
+      });
     };
 
-    window.inspectBpmnNode = function(stepId) {
-      var data = bpmnStepsData[stepId];
+    window.copyMermaidSource = function() {
+      var pre = document.getElementById('mermaid-source-pre');
+      if (!pre) return;
+      navigator.clipboard.writeText(pre.innerText).then(function() {
+        var btn = document.getElementById('btn-copy-mermaid');
+        if (btn) {
+          var original = btn.innerText;
+          btn.innerText = 'Copied to Clipboard!';
+          btn.style.background = '#0f766e';
+          btn.style.color = '#ffffff';
+          setTimeout(function() {
+            btn.innerText = original;
+            btn.style.background = '#1e293b';
+            btn.style.color = '#38bdf8';
+          }, 2000);
+        }
+      });
+    };
+
+    window.inspectBpmnNode = function(nodeId) {
+      var data = bpmnNodesData[nodeId];
       if (!data) return;
 
       var title = document.getElementById('bpmn-step-title');
@@ -370,26 +199,125 @@
       var col2 = document.getElementById('bpmn-step-col2');
       var col3 = document.getElementById('bpmn-step-col3');
 
-      if (title) title.innerText = data.title;
-      if (badge) badge.innerText = data.badge;
-      if (col1) col1.innerHTML = data.col1;
-      if (col2) col2.innerHTML = data.col2;
-      if (col3) col3.innerHTML = data.col3;
+      if (title) title.innerText = data.name;
+
+      if (badge) {
+        if (data.kind === 'gateway') {
+          badge.innerText = 'Decision Gateway';
+          badge.style.background = '#faf5ff';
+          badge.style.color = '#6d28d9';
+          badge.style.borderColor = '#ddd6fe';
+        } else if (data.kind === 'task') {
+          badge.innerText = 'Service Task';
+          badge.style.background = '#f0fdfa';
+          badge.style.color = '#0f766e';
+          badge.style.borderColor = '#99f6e4';
+        } else if (data.kind === 'startEvent') {
+          badge.innerText = 'Start Event';
+          badge.style.background = '#f0fdf4';
+          badge.style.color = '#16a34a';
+          badge.style.borderColor = '#bbf7d0';
+        } else if (data.kind === 'endEvent') {
+          badge.innerText = data.id.indexOf('hold') !== -1 ? 'Hold State' : (data.id.indexOf('noop') !== -1 ? 'Absence Proof' : 'Terminal End');
+          badge.style.background = data.id.indexOf('hold') !== -1 ? '#fffbeb' : '#f8fafc';
+          badge.style.color = data.id.indexOf('hold') !== -1 ? '#d97706' : '#334155';
+          badge.style.borderColor = '#cbd5e1';
+        }
+      }
+
+      if (col1) {
+        var col1Html = '<strong>Node ID:</strong> <code>' + data.id + '</code><br>';
+        col1Html += '<strong>BPMN Element:</strong> ' + data.kind + '<br>';
+        col1Html += '<strong>Stage:</strong> ' + (data.stage ? data.stage.replace(/_/g, ' ') : 'N/A') + '<br>';
+        if (data.description) {
+          col1Html += '<strong>Purpose:</strong> ' + data.description;
+        }
+        col1.innerHTML = col1Html;
+      }
+
+      if (col2) {
+        var col2Html = '';
+        if (data.kind === 'gateway' && data.gate_decisions) {
+          var decisions = data.gate_decisions;
+          col2Html += '<strong style="color: #6d28d9;">Panoramic Entry:</strong> <code>' + (decisions.checkpoints || []).join(', ') + '</code><br>';
+          if (decisions.exit && decisions.exit.length > 0) {
+            col2Html += '<strong style="color: #0f766e;">Exit (Continue):</strong> ';
+            decisions.exit.forEach(function(item) {
+              col2Html += '<code>' + item.condition + '</code> &rarr; <strong>' + (item.to_node_name || item.to_node_id) + '</strong><br>';
+            });
+          }
+          if (decisions.error && decisions.error.length > 0) {
+            col2Html += '<strong style="color: #991b1b;">Error (Offramp):</strong> ';
+            decisions.error.forEach(function(item) {
+              col2Html += '<code>' + item.condition + '</code> &rarr; <strong>' + (item.to_node_name || item.to_node_id) + '</strong><br>';
+            });
+          }
+        } else {
+          if (data.checkpoints && data.checkpoints.length > 0) {
+            col2Html += '<strong>Expected Checkpoints:</strong><br>';
+            data.checkpoints.forEach(function(cp) {
+              col2Html += '<code style="display: inline-block; margin: 0.1rem 0; font-size: 0.78rem;">' + cp + '</code><br>';
+            });
+          } else {
+            col2Html += '<strong>Expected Checkpoints:</strong> <em>None (Terminal/Offramp)</em><br>';
+          }
+          if (data.sli) {
+            col2Html += '<strong>SLI / Invariant:</strong> ' + data.sli + '<br>';
+          }
+        }
+        col2.innerHTML = col2Html;
+      }
+
+      if (col3) {
+        var col3Html = '';
+        if (data.service_task) {
+          col3Html += '<strong>Service Task:</strong> <code>' + data.service_task + '</code><br>';
+        }
+        if (data.runbook) {
+          col3Html += '<strong>Self-Healing Runbook:</strong><br>' + data.runbook;
+        } else {
+          col3Html += '<strong>Self-Healing Runbook:</strong><br>Inspect via <code>bin/mp panoramic run &lt;ID&gt;</code>';
+        }
+        col3.innerHTML = col3Html;
+      }
 
       window.resetBpmnNodes();
-      var node = document.getElementById('node-' + stepId);
+      var node = document.getElementById('node-' + nodeId);
       if (node) {
         var box = node.querySelector('.node-box');
         if (box) {
-          box.setAttribute('stroke', '#0f766e');
-          box.setAttribute('stroke-width', '3');
-          box.setAttribute('fill', '#f0fdfa');
+          if (box.tagName.toLowerCase() === 'polygon') {
+            box.setAttribute('stroke', '#6d28d9');
+            box.setAttribute('stroke-width', '3.5');
+            box.setAttribute('fill', '#ede9fe');
+          } else if (box.tagName.toLowerCase() === 'circle') {
+            box.setAttribute('stroke', '#0f766e');
+            box.setAttribute('stroke-width', '4');
+          } else {
+            box.setAttribute('stroke', '#0f766e');
+            box.setAttribute('stroke-width', '3');
+            box.setAttribute('fill', '#f0fdfa');
+          }
         }
       }
     };
 
     window.simulateBpmnExecution = function() {
-      var steps = ['step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7', 'step8', 'step9', 'step10', 'step11', 'step12', 'step13', 'step14', 'step15'];
+      var steps = [
+        'start',
+        'intake',
+        'hydration',
+        'content_identity',
+        'audio_extract',
+        'local_transcription',
+        'enrichment',
+        'title_review',
+        'round_robin_gate',
+        'quota_gate',
+        'publication',
+        'canonical_transcription',
+        'end'
+      ];
       var idx = 0;
 
       window.resetBpmnNodes();
@@ -400,14 +328,46 @@
         }
         window.inspectBpmnNode(steps[idx]);
         idx++;
-      }, 600);
+      }, 550);
     };
 
     window.resetBpmnNodes = function() {
       document.querySelectorAll('.bpmn-node .node-box').forEach(function(box) {
-        box.setAttribute('stroke', '#cbd5e1');
-        box.setAttribute('stroke-width', '2');
-        box.setAttribute('fill', '#ffffff');
+        if (box.tagName.toLowerCase() === 'polygon') {
+          box.setAttribute('stroke', '#7c3aed');
+          box.setAttribute('stroke-width', '2.2');
+          box.setAttribute('fill', '#faf5ff');
+        } else if (box.tagName.toLowerCase() === 'circle') {
+          if (box.getAttribute('stroke') === '#15803d') {
+            box.setAttribute('stroke-width', '3');
+          } else {
+            box.setAttribute('stroke-width', '2.5');
+          }
+        } else {
+          var parentNode = box.closest('.bpmn-node');
+          var id = parentNode ? parentNode.id : '';
+          if (id.indexOf('duplicate') !== -1 || id.indexOf('cancel') !== -1 || id.indexOf('interrupt') !== -1) {
+            box.setAttribute('stroke', '#dc2626');
+            box.setAttribute('stroke-width', '2');
+            box.setAttribute('fill', '#fef2f2');
+          } else if (id.indexOf('review_hold') !== -1) {
+            box.setAttribute('stroke', '#d97706');
+            box.setAttribute('stroke-width', '2');
+            box.setAttribute('fill', '#fffbeb');
+          } else if (id.indexOf('quota_hold') !== -1) {
+            box.setAttribute('stroke', '#7c3aed');
+            box.setAttribute('stroke-width', '2');
+            box.setAttribute('fill', '#faf5ff');
+          } else if (id.indexOf('round_robin_noop') !== -1) {
+            box.setAttribute('stroke', '#64748b');
+            box.setAttribute('stroke-width', '1.8');
+            box.setAttribute('fill', '#f8fafc');
+          } else {
+            box.setAttribute('stroke', '#cbd5e1');
+            box.setAttribute('stroke-width', '2');
+            box.setAttribute('fill', '#ffffff');
+          }
+        }
       });
     };
   })();
