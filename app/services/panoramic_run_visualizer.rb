@@ -30,8 +30,8 @@ class PanoramicRunVisualizer
     max_time = rows.map { |r| r[:end_time] }.max
     total_span_ms = [((max_time - min_time) * 1000).to_f, 100.0].max
 
-    gutter_width = 280
-    chart_width = 860
+    gutter_width = 330
+    chart_width = 830
     total_width = gutter_width + chart_width + 40
     row_height = 36
     header_height = 80
@@ -61,7 +61,7 @@ class PanoramicRunVisualizer
     # Header & Legend
     svg << %(<g class="waterfall-header">)
     svg << %(  <text x="20" y="28" font-size="14" font-weight="bold" fill="#0f172a" font-family="-apple-system, sans-serif">Execution Waterfall Timeline</text>)
-    svg << %(  <text x="20" y="46" font-size="11" fill="#64748b" font-family="-apple-system, sans-serif">Total Observed Span: #{format_duration(total_span_ms / 1000.0)} | Checkpoints: #{rows.size}</text>)
+    svg << %(  <text x="20" y="46" font-size="11" fill="#64748b" font-family="-apple-system, sans-serif">Total Observed Span: #{format_duration(total_span_ms / 1000.0)} | Process Steps: #{rows.size}</text>)
 
     # Legend items
     leg_x = gutter_width
@@ -77,8 +77,8 @@ class PanoramicRunVisualizer
     svg << %(  <rect x="#{leg_x}" y="20" width="12" height="12" rx="2" fill="#dc2626" />)
     svg << %(  <text x="#{leg_x + 16}" y="30" font-size="10" fill="#475569" font-family="-apple-system, sans-serif">Error</text>)
     leg_x += 70
-    svg << %(  <rect x="#{leg_x}" y="20" width="12" height="12" rx="2" fill="#d97706" />)
-    svg << %(  <text x="#{leg_x + 16}" y="30" font-size="10" fill="#475569" font-family="-apple-system, sans-serif">Deferred/Gate</text>)
+    svg << %(  <rect x="#{leg_x}" y="20" width="12" height="12" rx="2" fill="#8b5cf6" />)
+    svg << %(  <text x="#{leg_x + 16}" y="30" font-size="10" fill="#475569" font-family="-apple-system, sans-serif">Decision/Gate</text>)
     svg << %(</g>)
 
     # Time Axis Ruler
@@ -101,46 +101,49 @@ class PanoramicRunVisualizer
       svg << %(<g class="waterfall-row" id="wf-row-#{idx}" style="cursor: pointer;" onclick="inspectWaterfallRow(#{idx})">)
       svg << %(  <rect x="0" y="#{y}" width="#{total_width}" height="#{row_height}" fill="#{bg_color}" />)
 
-      # Left Label (Checkpoint ID + Component)
-      clean_point = r[:point_id].to_s.truncate(28)
+      # Left Label (Title + Subtitle)
+      title_label = friendly_name_for(r).truncate(30)
+      point_label = r[:point_id].to_s.truncate(24)
       comp_label = r[:component].to_s.truncate(14)
-      svg << %(  <text x="15" y="#{y + 16}" font-size="11" font-weight="700" fill="#0f172a">#{r[:step_num]}. #{clean_point}</text>)
-      svg << %(  <rect x="15" y="#{y + 20}" width="#{comp_label.length * 6.5 + 10}" height="13" rx="3" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.7" />)
-      svg << %(  <text x="20" y="#{y + 29}" font-size="8.5" fill="#475569">#{comp_label}</text>)
-      svg << %(  <text x="#{comp_label.length * 6.5 + 32}" y="#{y + 29}" font-size="8.5" fill="#{outcome_color(r[:outcome])}" font-weight="bold">#{r[:outcome]}</text>)
+
+      svg << %(  <text x="15" y="#{y + 15}" font-size="10.5" font-weight="700" fill="#0f172a">#{r[:step_num]}. #{title_label}</text>)
+      svg << %(  <text x="15" y="#{y + 28}" font-size="8.5" fill="#64748b" font-family="monospace">#{point_label}</text>)
+      svg << %(  <rect x="185" y="#{y + 18}" width="#{comp_label.length * 6.2 + 8}" height="12" rx="3" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.7" />)
+      svg << %(  <text x="189" y="#{y + 27}" font-size="8" fill="#475569">#{comp_label}</text>)
+      svg << %(  <text x="#{185 + comp_label.length * 6.2 + 14}" y="#{y + 27}" font-size="8" fill="#{outcome_color(r[:outcome])}" font-weight="bold">#{r[:outcome]}</text>)
 
       # Horizontal bar calculation
-      bar_start_offset = ((r[:start_time] - min_time) * 1000).to_f
+      bar_start_offset = [((r[:start_time] - min_time) * 1000).to_f, 0.0].max
       bar_x = gutter_width + ((bar_start_offset / total_span_ms) * chart_width)
 
-      queue_w = ((r[:queue_wait_ms].to_f / total_span_ms) * chart_width)
-      handoff_w = ((r[:handoff_latency_ms].to_f / total_span_ms) * chart_width)
-      exec_w = [((r[:duration_ms].to_f / total_span_ms) * chart_width), 4.0].max
+      row_span_ms = [((r[:end_time] - r[:start_time]) * 1000.0).to_f, r[:duration_ms].to_f].max
+      bar_w = [((row_span_ms / total_span_ms) * chart_width), 4.0].max
 
       cur_x = bar_x
 
-      # 1. Queue wait bar (if any)
-      if r[:queue_wait_ms].to_f > 0 && queue_w > 1.0
-        svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{queue_w}" height="18" rx="2" fill="url(#queue-hatch)" stroke="#f59e0b" stroke-width="1" />)
-        cur_x += queue_w
+      if r[:row_type] == :queue_wait
+        svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{bar_w}" height="18" rx="2" fill="url(#queue-hatch)" stroke="#f59e0b" stroke-width="1.2">)
+        svg << %(    <title>#{r[:point_id]}: #{format_ms(r[:duration_ms])} queue wait</title>)
+        svg << %(  </rect>)
+        metric_label = "#{format_duration(r[:duration_ms] / 1000.0)} wait"
+        label_x = cur_x + bar_w + 6
+        svg << %(  <text x="#{label_x}" y="#{y + 22}" font-size="9" font-weight="700" fill="#d97706">#{metric_label}</text>)
+      elsif r[:row_type] == :gateway
+        gw_w = [bar_w, 18.0].max
+        svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{gw_w}" height="18" rx="9" fill="#8b5cf6" stroke="#7c3aed" stroke-width="1">)
+        svg << %(    <title>Decision Gateway: #{r[:point_id]} -> #{r[:outcome]}</title>)
+        svg << %(  </rect>)
+        label_x = cur_x + gw_w + 6
+        svg << %(  <text x="#{label_x}" y="#{y + 22}" font-size="9" font-weight="700" fill="#7c3aed">Decision: #{r[:outcome]}</text>)
+      else
+        bar_fill = outcome_color(r[:outcome])
+        svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{bar_w}" height="18" rx="3" fill="#{bar_fill}" stroke="#{bar_fill}" stroke-width="1">)
+        svg << %(    <title>#{r[:point_id]} (#{r[:outcome]}): #{format_ms(r[:duration_ms])} | Start: +#{format_duration((r[:start_time] - min_time))}</title>)
+        svg << %(  </rect>)
+        metric_label = format_ms(r[:duration_ms])
+        label_x = cur_x + bar_w + 6
+        svg << %(  <text x="#{label_x}" y="#{y + 22}" font-size="9.5" font-weight="600" fill="#334155">#{metric_label}</text>)
       end
-
-      # 2. Handoff latency bar (if any)
-      if r[:handoff_latency_ms].to_f > 0 && handoff_w > 1.0
-        svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{handoff_w}" height="18" rx="2" fill="url(#handoff-hatch)" stroke="#818cf8" stroke-width="1" />)
-        cur_x += handoff_w
-      end
-
-      # 3. Execution duration bar
-      bar_fill = outcome_color(r[:outcome])
-      svg << %(  <rect x="#{cur_x}" y="#{y + 9}" width="#{exec_w}" height="18" rx="3" fill="#{bar_fill}" stroke="#{bar_fill}" stroke-width="1">)
-      svg << %(    <title>#{r[:point_id]} (#{r[:outcome]}): #{r[:duration_ms]} ms | Queue: #{r[:queue_wait_ms]} ms | Handoff: #{r[:handoff_latency_ms]} ms</title>)
-      svg << %(  </rect>)
-
-      # Metric text next to bar
-      dur_label = format_ms(r[:duration_ms])
-      label_x = cur_x + exec_w + 6
-      svg << %(  <text x="#{label_x}" y="#{y + 22}" font-size="9.5" font-weight="600" fill="#334155">#{dur_label}</text>)
 
       svg << %(</g>)
     end
@@ -407,42 +410,178 @@ class PanoramicRunVisualizer
   private
 
   def build_waterfall_rows
-    # Group or map points into sequential visual rows
-    open_points = Hash.new { |hash, key| hash[key] = [] }
-    rows = []
+    return [] if points.empty?
 
-    points.each_with_index do |point, idx|
-      ts = point["created_at"].is_a?(Time) ? point["created_at"] : Time.parse(point["created_at"].to_s) rescue Time.current
-      dur = point["duration_ms"].to_f
-      queue_w = point["queue_wait_ms"].to_f
-      handoff = point["handoff_latency_ms"].to_f
+    # Normalize timestamps and sort chronologically preserving initial order
+    sorted = points.map.with_index do |p, idx|
+      ts = if p["created_at"].is_a?(Time)
+             p["created_at"]
+      else
+             (Time.zone.parse(p["created_at"].to_s) rescue Time.current)
+      end
+      p.merge("_ts" => ts, "_orig_idx" => idx)
+    end.sort_by { |p| [p["_ts"], p["_orig_idx"]] }
 
-      # Start time is adjusted backward by queue_wait or handoff if present
-      start_time = ts - ((queue_w + handoff) / 1000.0)
-      end_time = ts + (dur / 1000.0)
-      end_time = start_time + 0.1 if end_time <= start_time
+    t0 = sorted.first["_ts"]
+    paired_spans = []
+    open_entries = {}
+    queue_waits = []
 
-      rows << {
-        step_num: idx + 1,
-        point_id: point["point_id"] || "checkpoint.#{idx + 1}",
-        component: point["component"] || "media-pipeline",
-        stage: point["stage"] || "lifecycle",
-        outcome: point["outcome"] || "observed",
-        start_time: start_time,
-        end_time: end_time,
-        created_at: ts,
-        duration_ms: dur,
-        queue_wait_ms: queue_w,
-        handoff_latency_ms: handoff,
-        time_since_previous_ms: point["time_since_previous_ms"].to_f,
-        gate_id: point["gate_id"],
-        details: point["details"] || point.slice("engine", "profile", "characters", "words", "vtt_present", "component_status", "error_type"),
-        trace_id: point["trace_id"],
-        span_id: point["span_id"]
+    sorted.each_with_index do |p, idx|
+      pid = p["point_id"].to_s
+      stage = p["stage"].to_s
+      outcome = p["outcome"].to_s
+      ts = p["_ts"]
+      dur = p["duration_ms"].to_f
+      qw = p["queue_wait_ms"].to_f
+      hl = p["handoff_latency_ms"].to_f
+      key = [stage, pid]
+
+      if outcome == "entry"
+        # Generate queue wait transition row if significant wait occurred before an asynchronous stage
+        wait_time = [qw, hl].max
+        if wait_time > 1500.0 && stage != "intake"
+          wait_start = [ts - (wait_time / 1000.0), t0].max
+          if (ts - wait_start) > 0.5
+            queue_waits << {
+              row_type: :queue_wait,
+              point_id: "queue.wait.#{stage}",
+              stage: stage,
+              component: "solid_queue",
+              outcome: "queued",
+              start_time: wait_start,
+              end_time: ts,
+              created_at: ts,
+              duration_ms: ((ts - wait_start) * 1000.0).round(1),
+              queue_wait_ms: wait_time,
+              handoff_latency_ms: hl,
+              gate_id: nil,
+              details: { "queue" => "media_#{stage}", "wait_ms" => wait_time },
+              trace_id: p["trace_id"],
+              span_id: p["span_id"],
+              _orig_idx: idx - 0.5
+            }
+          end
+        end
+
+        open_entries[key] = p
+      elsif %w[exit error completed].include?(outcome) && open_entries[key]
+        entry = open_entries.delete(key)
+        entry_ts = entry["_ts"]
+        task_dur = dur > 0 ? dur : [((ts - entry_ts) * 1000.0).round(1), 10.0].max
+        paired_spans << {
+          row_type: :task,
+          point_id: pid,
+          stage: stage,
+          component: p["component"].presence || entry["component"] || "media-pipeline",
+          outcome: outcome,
+          start_time: entry_ts,
+          end_time: ts,
+          created_at: entry_ts,
+          duration_ms: task_dur,
+          queue_wait_ms: entry["queue_wait_ms"].to_f,
+          handoff_latency_ms: entry["handoff_latency_ms"].to_f,
+          gate_id: p["gate_id"] || entry["gate_id"],
+          details: (entry["details"] || {}).merge(p["details"] || {})
+                                           .merge(p.slice("engine", "profile", "characters", "words", "vtt_present", "error_message")),
+          trace_id: p["trace_id"] || entry["trace_id"],
+          span_id: p["span_id"] || entry["span_id"],
+          _orig_idx: entry["_orig_idx"]
+        }
+      elsif %w[exit completed].include?(outcome)
+        task_dur = dur > 0 ? dur : 100.0
+        prev_ts = idx.positive? ? sorted[idx - 1]["_ts"] : t0
+        start_ts = [[ts - (task_dur / 1000.0), prev_ts].max, t0].max
+        end_ts = [ts, start_ts + (task_dur / 1000.0)].max
+        paired_spans << {
+          row_type: :task,
+          point_id: pid,
+          stage: stage,
+          component: p["component"] || "media-pipeline",
+          outcome: outcome,
+          start_time: start_ts,
+          end_time: end_ts,
+          created_at: ts,
+          duration_ms: task_dur,
+          queue_wait_ms: qw,
+          handoff_latency_ms: hl,
+          gate_id: p["gate_id"],
+          details: (p["details"] || {}).merge(p.slice("engine", "profile", "characters", "words", "vtt_present")),
+          trace_id: p["trace_id"],
+          span_id: p["span_id"],
+          _orig_idx: idx
+        }
+      else
+        is_gate = p["gate_id"].present? || %w[released hold review_required deferred].include?(outcome)
+        task_dur = dur > 0 ? dur : (is_gate ? 0.0 : 50.0)
+        paired_spans << {
+          row_type: is_gate ? :gateway : :milestone,
+          point_id: pid,
+          stage: stage,
+          component: p["component"] || "media-pipeline",
+          outcome: outcome,
+          start_time: ts,
+          end_time: ts + (task_dur / 1000.0),
+          created_at: ts,
+          duration_ms: task_dur,
+          queue_wait_ms: qw,
+          handoff_latency_ms: hl,
+          gate_id: p["gate_id"],
+          details: (p["details"] || {}).merge(p.slice("decision", "reason", "error_type")),
+          trace_id: p["trace_id"],
+          span_id: p["span_id"],
+          _orig_idx: idx
+        }
+      end
+    end
+
+    open_entries.each_value do |entry|
+      entry_ts = entry["_ts"]
+      dur = entry["duration_ms"].to_f
+      task_dur = dur > 0 ? dur : 100.0
+      paired_spans << {
+        row_type: :task,
+        point_id: entry["point_id"],
+        stage: entry["stage"],
+        component: entry["component"] || "media-pipeline",
+        outcome: entry["outcome"],
+        start_time: entry_ts,
+        end_time: entry_ts + (task_dur / 1000.0),
+        created_at: entry_ts,
+        duration_ms: task_dur,
+        queue_wait_ms: entry["queue_wait_ms"].to_f,
+        handoff_latency_ms: entry["handoff_latency_ms"].to_f,
+        gate_id: entry["gate_id"],
+        details: entry["details"] || {},
+        trace_id: entry["trace_id"],
+        span_id: entry["span_id"],
+        _orig_idx: entry["_orig_idx"]
       }
     end
 
-    rows
+    all_rows = (paired_spans + queue_waits).sort_by { |r| [r[:start_time], r[:_orig_idx] || 0] }
+    all_rows.each_with_index do |r, i|
+      r[:step_num] = i + 1
+    end
+    all_rows
+  end
+
+  def friendly_name_for(row)
+    case row[:point_id].to_s
+    when "intake.detected" then "Intake Ingress Detection"
+    when "intake.handoff_to_hydration" then "Intake Storage Handoff"
+    when "hydration.materialize_and_validate" then "Storage Hydration & ffprobe"
+    when "enrichment.process" then "Media Enrichment & AI Processing"
+    when "transcription.audio.extract" then "Ephemeral Audio Extraction (WAV)"
+    when "transcription.local.ztranscribe" then "Apple Metal Whisper STT"
+    when "enrichment.title_review_gate" then "Title Review Decision Gate"
+    when "publication.quota_gate" then "YouTube API Quota Gate"
+    when "publication.execute" then "YouTube Resumable Upload & Publish"
+    when "publication.complete" then "Publication Verification & Finalize"
+    when "transcription.canonical_enqueue" then "Context Engine Canonical Enqueue"
+    when /^queue\.wait\.(.+)$/ then "Solid Queue Wait (#{$1})"
+    else row[:point_id].to_s.humanize
+    end
   end
 
   def calculate_ruler_ticks(span_ms)

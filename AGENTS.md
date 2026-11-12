@@ -11,6 +11,18 @@
      handoff, never here.
 
        In flight:
+       - PANORAMIC WATERFALL MONOTONICITY & CAUSAL CONSOLIDATION (2026-11-12):
+         Diagnosed and resolved non-causal zig-zag patterns and backwards time
+         shifting in PanoramicRunVisualizer execution waterfalls (e.g. run
+         396188da-b8a9-429a-8a75-72c0c6b8a322). Consolidated disjoint entry
+         and exit checkpoint fragments into cohesive task spans with true start
+         and end timestamps. Routed inter-stage Solid Queue wait periods into
+         explicit transition rows bridging stage handoffs chronologically
+         instead of subtracting latency backward into negative offsets. Left
+         labels now feature human-readable titles, monospace checkpoint tags,
+         and component badges. RSpec verification: 407 examples, 0 failures;
+         bin/mp-lint 100% clean with zero em dashes.
+
        - HTML5 INTERACTIVE CANVAS & ZTRANSCRIBE DRILLDOWN (2026-11-12):
          Implemented hardware-accelerated HTML5 2D Canvas rendering engine
          for BPMN 2.0 process representations across parent workflow

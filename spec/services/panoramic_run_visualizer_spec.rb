@@ -159,4 +159,51 @@ RSpec.describe PanoramicRunVisualizer do
       expect(data[:waterfall_rows].third[:duration_ms]).to eq(45_200.0)
     end
   end
+
+  describe "#waterfall_rows" do
+    let(:realistic_paired_points) do
+      t0 = Time.zone.parse("2026-11-08 10:00:00 CST")
+      [
+        { "point_id" => "intake.detected", "stage" => "intake", "component" => "scan_queues", "outcome" => "entry", "created_at" => t0, "duration_ms" => 10.0 },
+        { "point_id" => "hydration.materialize_and_validate", "stage" => "hydration", "component" => "hydrate_job", "outcome" => "entry", "created_at" => t0 + 1.second },
+        { "point_id" => "hydration.materialize_and_validate", "stage" => "hydration", "component" => "hydrate_job", "outcome" => "exit", "created_at" => t0 + 9.seconds, "duration_ms" => 8000.0 },
+        { "point_id" => "enrichment.process", "stage" => "enrichment", "component" => "enrich_job", "outcome" => "entry", "created_at" => t0 + 309.seconds, "queue_wait_ms" => 300_000.0, "handoff_latency_ms" => 300_000.0 },
+        { "point_id" => "transcription.audio.extract", "stage" => "enrichment", "component" => "ffmpeg", "outcome" => "entry", "created_at" => t0 + 311.seconds },
+        { "point_id" => "transcription.audio.extract", "stage" => "enrichment", "component" => "ffmpeg", "outcome" => "exit", "created_at" => t0 + 311.5.seconds, "duration_ms" => 500.0 },
+        { "point_id" => "transcription.local.ztranscribe", "stage" => "enrichment", "component" => "ztranscribe", "outcome" => "entry", "created_at" => t0 + 312.seconds },
+        { "point_id" => "transcription.local.ztranscribe", "stage" => "enrichment", "component" => "ztranscribe", "outcome" => "exit", "created_at" => t0 + 352.seconds, "duration_ms" => 40_000.0 },
+        { "point_id" => "enrichment.title_review_gate", "stage" => "enrichment", "component" => "enrich_job", "outcome" => "released", "created_at" => t0 + 355.seconds },
+        { "point_id" => "enrichment.process", "stage" => "enrichment", "component" => "enrich_job", "outcome" => "exit", "created_at" => t0 + 356.seconds }
+      ]
+    end
+
+    it "pairs entry and exit checkpoints into single cohesive rows and orders them forward in time" do
+      viz = described_class.new(points: realistic_paired_points, asset: asset)
+      rows = viz.waterfall_rows
+
+      expect(rows.map { |r| r[:point_id] }).to include(
+        "intake.detected",
+        "hydration.materialize_and_validate",
+        "queue.wait.enrichment",
+        "enrichment.process",
+        "transcription.audio.extract",
+        "transcription.local.ztranscribe",
+        "enrichment.title_review_gate"
+      )
+
+      hydration_row = rows.find { |r| r[:point_id] == "hydration.materialize_and_validate" }
+      expect(hydration_row[:duration_ms]).to eq(8000.0)
+
+      queue_row = rows.find { |r| r[:point_id] == "queue.wait.enrichment" }
+      expect(queue_row).to be_present
+      expect(queue_row[:row_type]).to eq(:queue_wait)
+      expect(queue_row[:duration_ms]).to be >= 300_000.0
+
+      t0 = rows.first[:start_time]
+      rows.each do |r|
+        expect(r[:start_time]).to be >= t0
+        expect(r[:end_time]).to be >= r[:start_time]
+      end
+    end
+  end
 end
