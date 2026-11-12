@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "bin/mp": {
-    "mtime": 1794447859.1460261,
-    "seen": 1794451766.655298,
-    "ast_hash": "0b93babbc762fba18008a7f159aa4a6c",
+    "mtime": 1794491177.513664,
+    "seen": 1794491738.0359192,
+    "ast_hash": "e827c1b72f339f689bea763ceddd1409",
     "semantic_hash": ""
   },
   "bin/mp-assets": {
@@ -1098,9 +1098,9 @@
     "semantic_hash": ""
   },
   ".agents/skills/media-pipeline-operator/SKILL.md": {
-    "mtime": 1793126879.3590703,
-    "seen": 1793127009.41998,
-    "ast_hash": "dc3ba92d2441fdf96c99b4cd3e865e86",
+    "mtime": 1794491348.994684,
+    "seen": 1794491738.036074,
+    "ast_hash": "f6661fc878a51bd61a2a256384864ed0",
     "semantic_hash": ""
   },
   ".erb_lint.yml": {
@@ -1500,9 +1500,9 @@
     "semantic_hash": ""
   },
   "docs/operations.md": {
-    "mtime": 1794014750.4374104,
-    "seen": 1794014760.022497,
-    "ast_hash": "9a514821f1437f41c42987c66289d399",
+    "mtime": 1794491318.078209,
+    "seen": 1794491738.036144,
+    "ast_hash": "34adb905e94c7c8e2cb3fef97e07545a",
     "semantic_hash": ""
   },
   "docs/original-pipeline-specification.md": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1794486561.2181711,
-    "seen": 1794486620.472173,
-    "ast_hash": "f3a04967fa3881f4249b1a387c9710c1",
+    "mtime": 1794491849.8839934,
+    "seen": 1794492006.320848,
+    "ast_hash": "e70cb405408cddada8244f15ec77df35",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -2004,15 +2004,15 @@
     "semantic_hash": ""
   },
   "app/services/canonical_transcription_enqueue_service.rb": {
-    "mtime": 1793629528.9557776,
-    "seen": 1793632357.5793269,
-    "ast_hash": "f9237303ff3f6f2a7376cec841f1d1da",
+    "mtime": 1794489277.3790815,
+    "seen": 1794490670.778354,
+    "ast_hash": "9d65e3bfc6c8bc1f5b9c7376b0128899",
     "semantic_hash": ""
   },
   "spec/services/canonical_transcription_enqueue_service_spec.rb": {
-    "mtime": 1793625745.5586817,
-    "seen": 1793632357.579406,
-    "ast_hash": "77d50af0fe6367a4bfc4ca815b8f7737",
+    "mtime": 1794490349.2424815,
+    "seen": 1794490670.778523,
+    "ast_hash": "fa2432bc9c588dccf213d50e28b372b6",
     "semantic_hash": ""
   },
   "docs/plans/operator-controlled-workflow-gates.md": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": ""
   },
   "app/controllers/panoramic_controller.rb": {
-    "mtime": 1794451283.906999,
-    "seen": 1794451766.6552398,
-    "ast_hash": "d2a8c969d3ec971af33dfa2e53219230",
+    "mtime": 1794488327.871662,
+    "seen": 1794488440.5359418,
+    "ast_hash": "afead16ba71b4b4387ede442e40a7975",
     "semantic_hash": ""
   },
   "app/services/canonical_transcription_status_service.rb": {
@@ -2499,6 +2499,42 @@
     "mtime": 1794455525.1911275,
     "seen": 1794455732.6912692,
     "ast_hash": "edc03614e6a0ffe3e3b06449a1bc6ae9",
+    "semantic_hash": ""
+  },
+  "app/services/pipeline_operations_service.rb": {
+    "mtime": 1794491071.8558445,
+    "seen": 1794491738.035886,
+    "ast_hash": "79584feaf269ee23df85c28be4ded377",
+    "semantic_hash": ""
+  },
+  "bin/mp-query": {
+    "mtime": 1794491131.0566707,
+    "seen": 1794491738.0359318,
+    "ast_hash": "b234adb7862ecca1506e08fbf77ca0aa",
+    "semantic_hash": ""
+  },
+  "bin/mp-queue": {
+    "mtime": 1794491131.0566707,
+    "seen": 1794491738.035933,
+    "ast_hash": "b234adb7862ecca1506e08fbf77ca0aa",
+    "semantic_hash": ""
+  },
+  "bin/mp-resume": {
+    "mtime": 1794491150.9091883,
+    "seen": 1794491738.035938,
+    "ast_hash": "ce9ff102dbff14ebe77cfbb5921e067f",
+    "semantic_hash": ""
+  },
+  "bin/mp-retry": {
+    "mtime": 1794491105.117387,
+    "seen": 1794491738.035938,
+    "ast_hash": "fcaf0e6da9641a6d6a3988c6b08cb27b",
+    "semantic_hash": ""
+  },
+  "spec/services/pipeline_operations_service_spec.rb": {
+    "mtime": 1794491046.2130451,
+    "seen": 1794491738.0360498,
+    "ast_hash": "74be5a43f6b27c22c58abbdd5a6ea084",
     "semantic_hash": ""
   }
 }
