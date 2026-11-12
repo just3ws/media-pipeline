@@ -242,7 +242,14 @@
       <strong>Data Provenance:</strong> The authoritative video transcript and WebVTT captions were generated on-device by <code>ztranscribe</code> prior to publication. This section monitors secondary, post-publication background synchronization into the centralized CareerOS datalake via Context Engine.
     </p>
     <% if @canonical_point.present? %>
-      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Media Pipeline enqueue: <strong><%= @canonical_point["component_status"].to_s.humanize.presence || @canonical_point["outcome"].to_s.humanize %></strong>.</p>
+      <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">
+        Media Pipeline enqueue:
+        <% if @canonical_point["outcome"] == "error" %>
+          <span style="color: #b91c1c; font-weight: 700;">Failed (<%= @canonical_point["component_status"].to_s.humanize.presence || "error" %>)</span>
+        <% else %>
+          <strong><%= @canonical_point["component_status"].to_s.humanize.presence || @canonical_point["outcome"].to_s.humanize %></strong>
+        <% end %>
+      </p>
     <% end %>
     <% case @canonical_status["state"] %>
     <% when "available" %>
@@ -266,6 +273,14 @@
       <p style="margin: 0.55rem 0 0; color: #64748b; font-size: 0.73rem;">Matched by canonical source ID. Context Engine owns these stage records; transcript text and artifact paths are not copied into this trail.</p>
     <% when "not_found" %>
       <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">No canonical source currently matches this video's source ID.</p>
+      <% if @canonical_point.present? && @canonical_point["outcome"] == "error" %>
+        <p style="margin: 0.3rem 0 0; font-size: 0.8rem; color: #b91c1c;">
+          Context Engine has no record for this video because enqueue failed (<code><%= @canonical_point["component_status"].presence || "error" %></code>).
+          <% if @asset.privacy == "private" %>
+            The YouTube video is marked <strong>private</strong>, preventing anonymous <code>yt-dlp</code> background metadata ingestion.
+          <% end %>
+        </p>
+      <% end %>
     <% when "unauthorized" %>
       <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">The Context Engine status endpoint rejected the configured service credential.</p>
     <% when "not_applicable" %>

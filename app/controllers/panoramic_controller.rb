@@ -99,7 +99,7 @@ class PanoramicController < ApplicationController
     @points_by_component_and_checkpoint = @component_lanes.to_h do |component, points|
       [component, points.group_by { |point| point["point_id"] }]
     end
-    @canonical_point = @points.reverse.find { |point| point["stage"] == "canonical_transcription" }
+    @canonical_point = @points.reverse.find { |point| point["point_id"] == "transcription.canonical_enqueue" }
     @canonical_status = CanonicalTranscriptionStatusService.fetch(@asset.video_id)
     @status = run_status
     @visualizer = PanoramicRunVisualizer.new(
