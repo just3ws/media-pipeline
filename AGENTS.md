@@ -11,6 +11,15 @@
      handoff, never here.
 
        In flight:
+       - SWIFTBAR OWNERSHIP & STATUS AUDIT (2026-11-12):
+         Corrected the hardcoded Patreon creator link to just3ws, aligned
+         transcription with ztranscribe, and corrected asset-count, hold,
+         offline, scan-action, and failed-asset inspection labels and links.
+         Quota status uses the configured publish reserve and daily video
+         insert limit. Installed plugin symlink verified; live menu confirmed.
+         Four focused RSpec examples pass. Explicit RuboCop inspection finds
+         the same 17 pre-existing alignment offenses as committed HEAD.
+
        - PIPELINE OPERATIONS SERVICE & OPERATOR CLI RECOVERY SUITE (2026-11-12):
          Implemented domain services and first-class CLI commands for repeated
          queue diagnosis and intelligent asset recovery:
