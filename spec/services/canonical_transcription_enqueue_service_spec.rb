@@ -74,6 +74,8 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
 
     allow(asset).to receive(:title).and_return("Test Title")
     allow(asset).to receive(:duration_seconds).and_return(120)
+    allow(asset).to receive(:transcript_text).and_return("Test transcript text")
+    allow(asset).to receive(:transcript_vtt).and_return("WEBVTT\n\n00:00.000 --> 00:05.000\nTest transcript text")
 
     expect(Open3).to receive(:capture3) do |env, *cmd, opts|
       expect(env).to eq({ "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil })
@@ -82,6 +84,8 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
       expect(payload["source_id"]).to eq("abcdefghijk")
       expect(payload["title"]).to eq("Test Title")
       expect(payload["duration_sec"]).to eq(120)
+      expect(payload["transcript_text"]).to eq("Test transcript text")
+      expect(payload["transcript_vtt"]).to eq("WEBVTT\n\n00:00.000 --> 00:05.000\nTest transcript text")
       expect(payload["tags"]).to eq(["ramblin-amblin", "field-notes"])
       ["zdots-ingest-media: ingested test (Test Title)\n", "", double(success?: true)]
     end

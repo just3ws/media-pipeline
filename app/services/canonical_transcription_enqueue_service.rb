@@ -43,6 +43,8 @@ class CanonicalTranscriptionEnqueueService
       source_id: asset.video_id,
       title: asset.respond_to?(:title) ? asset.title : nil,
       duration_sec: asset.respond_to?(:duration_seconds) ? (asset.duration_seconds || 0) : 0,
+      transcript_text: asset.respond_to?(:transcript_text) ? asset.transcript_text : nil,
+      transcript_vtt: asset.respond_to?(:transcript_vtt) ? asset.transcript_vtt : nil,
       profile: "standard",
       force: false,
       primer_text: primer,
