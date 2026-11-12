@@ -11,6 +11,18 @@
      handoff, never here.
 
        In flight:
+       - HTML5 INTERACTIVE CANVAS & ZTRANSCRIBE DRILLDOWN (2026-11-12):
+         Implemented hardware-accelerated HTML5 2D Canvas rendering engine
+         for BPMN 2.0 process representations across parent workflow
+         (media-publication.v3) and subprocess (ztranscribe.v1). Features
+         Retina DPI scaling, interactive hit testing, pan dragging, mouse
+         wheel zoom, and node selection. Added clickable Call Activity
+         expanding box marker [+] on Metal Whisper STT and Canonical Enqueue
+         nodes that navigates directly to /panoramic/ztranscribe, plus return
+         action on exit nodes. Preserved SVG vector diagram view as an
+         alternative. Verification: 406 RSpec examples passed (0 failures),
+         bin/mp-lint clean with zero em dashes.
+
        - PANORAMIC CANVAS WATERFALL & NEST ARCHITECTURE (2026-11-12):
          Introduced PanoramicRunVisualizer to render interactive SVG process
          flow waterfalls and hierarchical nested architecture diagrams for

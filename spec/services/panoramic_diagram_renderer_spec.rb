@@ -83,6 +83,10 @@ RSpec.describe PanoramicDiagramRenderer do
     expect(data["canonical_transcription"]["call_activity"]).to be true
     expect(data["canonical_transcription"]["subprocess_flow_id"]).to eq("ztranscribe.v1")
     expect(data["canonical_transcription"]["subprocess_entry_point"]).to eq("queued")
+
+    svg = renderer.to_svg
+    expect(svg).to include("bpmn-call-activity-expander")
+    expect(svg).to include("window.location.href='/panoramic/ztranscribe'")
   end
 
   it "renders authoritative BPMN 2.0 SVG for ztranscribe subprocess flow" do
@@ -102,6 +106,8 @@ RSpec.describe PanoramicDiagramRenderer do
     expect(svg).to include("id=\"node-input_routing_gate\"")
     expect(svg).to include("id=\"node-raw\"")
     expect(svg).to include("id=\"node-exit_fast_stt\"")
+    expect(svg).to include("bpmn-return-button")
+    expect(svg).to include("window.location.href='/panoramic/diagram'")
 
     # Full Downstream Stages
     expect(svg).to include("id=\"node-cleaned\"")

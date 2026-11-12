@@ -345,6 +345,14 @@
     var drawer = document.getElementById('waterfall-inspector-drawer');
     if (drawer) drawer.style.display = 'none';
   }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var urlParams = new URLSearchParams(window.location.search);
+    var reqView = urlParams.get('view') || window.location.hash.replace('#', '');
+    if (reqView && ['waterfall', 'nest', 'matrix', 'journey'].includes(reqView)) {
+      switchTrailView(reqView);
+    }
+  });
 </script>
 
 <style>

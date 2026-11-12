@@ -218,9 +218,12 @@ class PanoramicDiagramRenderer
           <rect x="255" y="168" width="145" height="44" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" class="node-box" />
           <text x="327" y="184" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">4. Metal Whisper STT</text>
           <text x="327" y="196" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Subprocess: Path A</text>
-          <!-- BPMN Call Activity Marker [+] -->
-          <rect x="320" y="200" width="14" height="10" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
-          <text x="327" y="208" font-size="9" font-weight="800" fill="#0f766e" text-anchor="middle">+</text>
+          <!-- BPMN Call Activity Marker [+] (Interactive Expanding Box to ztranscribe Subprocess) -->
+          <g class="bpmn-call-activity-expander" onclick="event.stopPropagation(); window.location.href='/panoramic/ztranscribe';" style="cursor: pointer;" role="button" aria-label="Expand ztranscribe subprocess" tabindex="0">
+            <title>Expand Subprocess: Navigate to ztranscribe BPMN (Call Activity)</title>
+            <rect x="318" y="198" width="18" height="13" rx="2" fill="#0f766e" stroke="#0f766e" stroke-width="1.2" class="expander-box" />
+            <text x="327" y="208" font-size="10" font-weight="800" fill="#ffffff" text-anchor="middle" pointer-events="none">+</text>
+          </g>
           <!-- Subprocess Health Signal -->
           <circle cx="390" cy="176" r="4.5" fill="#{badge_color}" stroke="#ffffff" stroke-width="1.2" />
         </g>
@@ -291,9 +294,12 @@ class PanoramicDiagramRenderer
           <rect x="320" y="435" width="200" height="46" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" class="node-box" />
           <text x="420" y="452" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">7. Canonical Enqueue</text>
           <text x="420" y="465" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Subprocess: Path B (ztranscribe)</text>
-          <!-- BPMN Call Activity Marker [+] -->
-          <rect x="413" y="469" width="14" height="10" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
-          <text x="420" y="477" font-size="9" font-weight="800" fill="#0f766e" text-anchor="middle">+</text>
+          <!-- BPMN Call Activity Marker [+] (Interactive Expanding Box to ztranscribe Subprocess) -->
+          <g class="bpmn-call-activity-expander" onclick="event.stopPropagation(); window.location.href='/panoramic/ztranscribe';" style="cursor: pointer;" role="button" aria-label="Expand ztranscribe subprocess" tabindex="0">
+            <title>Expand Subprocess: Navigate to ztranscribe BPMN (Call Activity)</title>
+            <rect x="411" y="468" width="18" height="13" rx="2" fill="#0f766e" stroke="#0f766e" stroke-width="1.2" class="expander-box" />
+            <text x="420" y="478" font-size="10" font-weight="800" fill="#ffffff" text-anchor="middle" pointer-events="none">+</text>
+          </g>
           <!-- Subprocess Health Signal -->
           <circle cx="508" cy="443" r="4.5" fill="#{badge_color}" stroke="#ffffff" stroke-width="1.2" />
         </g>
@@ -472,11 +478,17 @@ class PanoramicDiagramRenderer
           <text x="495" y="229" font-size="7.5" font-weight="600" fill="#475569" text-anchor="middle">STT Verified?</text>
         </g>
 
-        <!-- End Event: exit_fast_stt -->
+        <!-- End Event: exit_fast_stt (Subprocess Exit Point) -->
         <g id="node-exit_fast_stt" class="bpmn-node" onclick="inspectBpmnNode('exit_fast_stt')" style="cursor: pointer;">
-          <rect x="630" y="152" width="220" height="42" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" class="node-box" />
-          <text x="740" y="169" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">Fast STT Complete (Exit Path A)</text>
-          <text x="740" y="184" font-size="7.5" fill="#16a34a" text-anchor="middle">Returns control to Media Pipeline Lane 2</text>
+          <rect x="630" y="152" width="235" height="44" rx="6" fill="#f0fdf4" stroke="#16a34a" stroke-width="2" class="node-box" />
+          <text x="725" y="169" font-size="9.5" font-weight="700" fill="#15803d" text-anchor="middle">Fast STT Complete (Exit Path A)</text>
+          <text x="725" y="184" font-size="7.5" fill="#16a34a" text-anchor="middle">Returns control to Media Pipeline Lane 2</text>
+          <!-- Return to Parent BPMN Button -->
+          <g class="bpmn-return-button" onclick="event.stopPropagation(); window.location.href='/panoramic/diagram';" style="cursor: pointer;" role="button" aria-label="Return to parent Media Publication workflow" tabindex="0">
+            <title>Return to Parent Media Publication BPMN Workflow</title>
+            <rect x="800" y="161" width="56" height="24" rx="3" fill="#0f766e" stroke="#0f766e" stroke-width="1.2" class="return-box" />
+            <text x="828" y="176" font-size="8" font-weight="800" fill="#ffffff" text-anchor="middle" pointer-events="none">&larr; Parent</text>
+          </g>
         </g>
 
         <!-- Offramp: transcription_error -->

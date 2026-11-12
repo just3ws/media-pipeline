@@ -41,7 +41,10 @@
 
     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
       <button type="button" onclick="switchBpmnView('canvas')" id="btn-view-canvas" style="background: #0f766e; color: #ffffff; border: 1px solid #0f766e; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
-        Canonical Diagram
+        🎨 HTML5 Interactive Canvas
+      </button>
+      <button type="button" onclick="switchBpmnView('svg')" id="btn-view-svg" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+        📐 Vector SVG Diagram
       </button>
       <button type="button" onclick="switchBpmnView('matrix')" id="btn-view-matrix" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
         Gate Decisions Matrix
@@ -122,8 +125,27 @@
     </div>
   </div>
 
-  <!-- View 1: Authoritative Interactive SVG Canvas -->
+  <!-- View 1: Authoritative Interactive HTML5 Canvas (Hardware-Accelerated 2D Canvas Engine) -->
   <div id="bpmn-view-canvas" style="display: block;">
+    <div style="position: relative; border: 1px solid #cbd5e1; border-radius: 8px; background: #faf8f5; padding: 0.75rem; margin-bottom: 1.5rem; overflow: hidden;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; padding: 0 0.5rem;">
+        <span style="font-size: 0.75rem; font-weight: 700; color: #0f766e; display: flex; align-items: center; gap: 0.4rem;">
+          <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
+          HTML5 Canvas 2D Engine (Retina DPI · Pan &amp; Zoom Active · Click to Inspect)
+        </span>
+        <span style="font-size: 0.72rem; color: #64748b;">
+          💡 Tip: Drag canvas to pan, scroll to zoom, click <strong>[+]</strong> to expand ztranscribe
+        </span>
+      </div>
+      <div id="bpmn-canvas-scroll-container" style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+        <canvas id="bpmn-html5-canvas" width="1200" height="<%= is_subprocess ? 580 : 540 %>" style="width: 100%; min-width: 1050px; height: auto; display: block; border-radius: 6px; background: #ffffff; box-shadow: inset 0 0 0 1px #e2e8f0; cursor: grab;"></canvas>
+      </div>
+      <div id="bpmn-canvas-floating-tooltip" style="position: absolute; display: none; background: #0f172a; color: #ffffff; padding: 0.4rem 0.7rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; pointer-events: none; z-index: 50; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3); white-space: nowrap;"></div>
+    </div>
+  </div>
+
+  <!-- View 2: Authoritative Interactive SVG Vector Diagram -->
+  <div id="bpmn-view-svg" style="display: none;">
     <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #faf8f5; padding: 1.25rem; margin-bottom: 1.5rem;">
       <div id="bpmn-canvas-inner" style="transform-origin: 0 0; transition: transform 0.15s ease;">
         <%= raw renderer.to_svg %>
@@ -131,7 +153,7 @@
     </div>
   </div>
 
-  <!-- View 2: Panoramic Gate Decisions Matrix -->
+  <!-- View 3: Panoramic Gate Decisions Matrix -->
   <div id="bpmn-view-matrix" style="display: none; margin-bottom: 1.5rem;">
     <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff;">
       <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
@@ -189,7 +211,7 @@
     </div>
   </div>
 
-  <!-- View 3: Canonical Mermaid Definition -->
+  <!-- View 4: Canonical Mermaid Definition -->
   <div id="bpmn-view-mermaid" style="display: none; margin-bottom: 1.5rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #ffffff; padding: 0.5rem 1rem; border-top-left-radius: 8px; border-top-right-radius: 8px;">
       <span style="font-size: 0.8rem; font-weight: 700; font-family: monospace;">Mermaid Flowchart Syntax (Generated from <%= renderer.definition.flow_id %>)</span>
@@ -204,27 +226,39 @@
   <div id="bpmn-inspector-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
       <h3 id="bpmn-step-title" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">
-        Round-robin priority ring candidate ready?
+        <%= is_subprocess ? "2. Apple Metal GPU Whisper STT" : "4. Metal Whisper STT (Call Activity)" %>
       </h3>
-      <span id="bpmn-step-badge" style="font-size: 0.75rem; font-weight: 700; background: #faf5ff; color: #6d28d9; border: 1px solid #ddd6fe; padding: 0.2rem 0.6rem; border-radius: 9999px;">
-        Decision Gateway
+      <span id="bpmn-step-badge" style="font-size: 0.75rem; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; padding: 0.2rem 0.6rem; border-radius: 9999px;">
+        Service Task
       </span>
     </div>
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; font-size: 0.85rem;">
       <div id="bpmn-step-col1">
-        <strong>Gateway ID:</strong> <code>round_robin_gate</code><br>
-        <strong>Stage:</strong> Publication<br>
-        <strong>Decision:</strong> Priority ring dispatcher selects next playlist and oldest candidate in FIFO order
+        <strong>Node ID:</strong> <code><%= is_subprocess ? "raw" : "local_transcription" %></code><br>
+        <strong>BPMN Element:</strong> task<br>
+        <strong>Stage:</strong> local transcription<br>
+        <strong>Purpose:</strong> Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars.
       </div>
       <div id="bpmn-step-col2">
-        <strong style="color: #6d28d9;">Entry Checkpoint:</strong> <code>publication.round_robin_gate</code><br>
-        <strong style="color: #0f766e;">Exit:</strong> <code>exit: candidate selected in intra-playlist FIFO order</code> &rarr; <code>quota_gate</code><br>
-        <strong style="color: #991b1b;">Error:</strong> <code>error: no candidate in target queue (noop recorded)</code> &rarr; <code>round_robin_noop</code>
+        <strong>Expected Checkpoints:</strong><br>
+        <code><%= is_subprocess ? "transcription.raw" : "transcription.local.ztranscribe" %></code><br>
+        <strong>SLI / Invariant:</strong> Real-time factor &lt; 0.15 on Apple Silicon
       </div>
       <div id="bpmn-step-col3">
-        <strong>Service Task:</strong> <code>RoundRobinPublishSelectorService</code> &amp; <code>PublishDispatchJob</code><br>
-        <strong>Self-Healing Runbook:</strong><br>
-        Run <code>bin/mp panoramic verify-scheduling</code> or trigger dispatch on /admin/operations.
+        <strong>Service Task:</strong> <code>ztranscribe / Whisper Metal Large-v3</code><br>
+        <% if is_subprocess %>
+          <div style="margin-top: 0.65rem; padding: 0.6rem; background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px;">
+            <strong style="color: #15803d; font-size: 0.8rem;">Subprocess Active:</strong><br>
+            <span style="font-size: 0.78rem; color: #334155;">Flow ID: <code>ztranscribe.v1</code></span><br>
+            <a href="/panoramic/diagram" style="display: inline-block; margin-top: 0.45rem; padding: 0.35rem 0.65rem; background: #0f766e; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">&larr; Return to Parent Media Pipeline BPMN</a>
+          </div>
+        <% else %>
+          <div style="margin-top: 0.65rem; padding: 0.6rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 6px;">
+            <strong style="color: #0f766e; font-size: 0.8rem;">BPMN Call Activity (Reusable Subprocess):</strong><br>
+            <span style="font-size: 0.78rem; color: #334155;">Target Flow: <code>ztranscribe.v1</code></span><br>
+            <a href="/panoramic/ztranscribe" style="display: inline-block; margin-top: 0.45rem; padding: 0.35rem 0.65rem; background: #0f766e; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">Inspect ztranscribe Subprocess BPMN &rarr;</a>
+          </div>
+        <% end %>
       </div>
     </div>
   </div>
@@ -233,9 +267,12 @@
 <script>
   (function() {
     var bpmnNodesData = <%= raw client_data.to_json %>;
+    var isSubprocess = <%= is_subprocess ? "true" : "false" %>;
+    var badgeColor = "<%= health[:status] == :healthy ? "#16a34a" : (health[:status] == :degraded ? "#f59e0b" : "#dc2626") %>";
 
+    // View Switching
     window.switchBpmnView = function(viewName) {
-      var views = ['canvas', 'matrix', 'mermaid'];
+      var views = ['canvas', 'svg', 'matrix', 'mermaid'];
       views.forEach(function(name) {
         var el = document.getElementById('bpmn-view-' + name);
         var btn = document.getElementById('btn-view-' + name);
@@ -252,6 +289,9 @@
           }
         }
       });
+      if (viewName === 'canvas') {
+        renderBpmnCanvas();
+      }
     };
 
     window.copyMermaidSource = function() {
@@ -383,6 +423,9 @@
         col3.innerHTML = col3Html;
       }
 
+      selectedCanvasNodeId = nodeId;
+      renderBpmnCanvas();
+
       window.resetBpmnNodes();
       var node = document.getElementById('node-' + nodeId);
       if (node) {
@@ -411,8 +454,721 @@
       }
     };
 
+    // =========================================================================
+    // HTML5 CANVAS 2D ENGINE (Retina DPI, Interactive Hit Testing, Pan/Zoom)
+    // =========================================================================
+    var canvas = document.getElementById('bpmn-html5-canvas');
+    var ctx = canvas ? canvas.getContext('2d') : null;
+    var tooltip = document.getElementById('bpmn-canvas-floating-tooltip');
+
+    var canvasScale = 1.0;
+    var canvasPanX = 0;
+    var canvasPanY = 0;
+    var isDragging = false;
+    var startDragX = 0;
+    var startDragY = 0;
+    var hoveredNodeId = null;
+    var hoveredExpanderId = null;
+    var hoveredReturnButton = false;
+    var selectedCanvasNodeId = isSubprocess ? 'raw' : 'local_transcription';
+
+    // Layout specifications for HTML5 Canvas nodes
+    var parentLayout = {
+      lanes: [
+        { y: 10, h: 112, label: "LANE 1: INGRESS & HYDRATION AIRLOCK (QUOTA-FREE SHA256 IDENTITY CHECK)", color: "#f8fafc", textColor: "#475569" },
+        { y: 132, h: 115, label: "LANE 2: LOCAL METAL GPU STT & ENRICHMENT (TITLE REVIEW GATE)", color: "#f0fdfa", textColor: "#0f766e" },
+        { y: 257, h: 120, label: "LANE 3: MULTI-PLAYLIST ROUND-ROBIN DISPATCH & DAILY QUOTA PREFLIGHT", color: "#faf5ff", textColor: "#6d28d9" },
+        { y: 387, h: 140, label: "LANE 4: QUOTA-GATED PUBLISHING, SOVEREIGN ARCHIVE & CANONICAL TRANSLATION", color: "#f0fdf4", textColor: "#15803d" }
+      ],
+      nodes: {
+        start: { id: "start", type: "circle", cx: 50, cy: 70, r: 16, fill: "#f0fdf4", stroke: "#16a34a", text: "Arrival" },
+        intake: { id: "intake", type: "rect", x: 95, y: 48, w: 130, h: 44, title: "1. Intake Ingress", sub: "pending/ 120s scan" },
+        hydration: { id: "hydration", type: "rect", x: 255, y: 48, w: 135, h: 44, title: "2. Hydration & Check", sub: "NVMe stage + ffprobe" },
+        content_identity: { id: "content_identity", type: "diamond", cx: 440, cy: 70, rx: 22, ry: 22, title: "◇", prompt: "entry: content_identity", sub: "SHA256 Unique?" },
+        duplicate: { id: "duplicate", type: "rect", x: 520, y: 48, w: 135, h: 44, title: "Duplicate Offramp", sub: "Linked to canonical asset", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
+        operator_cancel: { id: "operator_cancel", type: "rect", x: 680, y: 48, w: 130, h: 44, title: "Operator Cancel", sub: "Explicit offramp", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
+        worker_interrupt: { id: "worker_interrupt", type: "rect", x: 850, y: 48, w: 140, h: 44, title: "Worker Interrupt", sub: "POSIX signal recovery", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
+        audio_extract: { id: "audio_extract", type: "rect", x: 95, y: 168, w: 130, h: 44, title: "3. Extract Audio", sub: "16kHz Mono WAV" },
+        local_transcription: {
+          id: "local_transcription", type: "rect", x: 255, y: 168, w: 145, h: 44, title: "4. Metal Whisper STT", sub: "Subprocess: Path A",
+          stroke: "#0f766e", strokeWidth: 2.5,
+          callActivity: true, expander: { x: 318, y: 198, w: 18, h: 13, text: "+" },
+          healthBadge: { cx: 390, cy: 176, r: 4.5, color: badgeColor }
+        },
+        enrichment: { id: "enrichment", type: "rect", x: 430, y: 168, w: 145, h: 44, title: "5. Metadata & Cadence", sub: "Zero em dash clean" },
+        title_review: { id: "title_review", type: "diamond", cx: 635, cy: 190, rx: 22, ry: 22, title: "◇", prompt: "entry: title_review_gate", sub: "Approved Title?" },
+        review_hold: { id: "review_hold", type: "rect", x: 720, y: 168, w: 140, h: 44, title: "Review Hold", sub: "Awaiting operator review", fill: "#fffbeb", stroke: "#d97706", textFill: "#b45309" },
+        round_robin_gate: { id: "round_robin_gate", type: "diamond", cx: 170, cy: 320, rx: 24, ry: 24, title: "◇", prompt: "entry: round_robin_gate", sub: "Priority Ring Ready?" },
+        round_robin_noop: { id: "round_robin_noop", type: "rect", x: 260, y: 298, w: 170, h: 44, title: "Deterministic NOOP", sub: "Empty playlist proof stored", strokeDash: [4, 2], fill: "#f8fafc", stroke: "#64748b", textFill: "#475569" },
+        quota_gate: { id: "quota_gate", type: "diamond", cx: 520, cy: 320, rx: 24, ry: 24, title: "◇", prompt: "entry: quota_gate", sub: "Quota Ledger OK?" },
+        quota_hold: { id: "quota_hold", type: "rect", x: 620, y: 298, w: 150, h: 44, title: "Quota Deferred", sub: "Halted until 00:00 PT reset", fill: "#faf5ff", stroke: "#7c3aed", textFill: "#6d28d9" },
+        publication: { id: "publication", type: "rect", x: 95, y: 435, w: 180, h: 46, title: "6. YouTube Resumable Upload", sub: "Video insert call + VTT captions" },
+        canonical_transcription: {
+          id: "canonical_transcription", type: "rect", x: 320, y: 435, w: 200, h: 46, title: "7. Canonical Enqueue", sub: "Subprocess: Path B (ztranscribe)",
+          stroke: "#0f766e", strokeWidth: 2.5,
+          callActivity: true, expander: { x: 411, y: 468, w: 18, h: 13, text: "+" },
+          healthBadge: { cx: 508, cy: 443, r: 4.5, color: badgeColor }
+        },
+        post_publish_hooks: { id: "post_publish_hooks", type: "rect", x: 550, y: 435, w: 180, h: 46, title: "8. Post-Publish Hooks", sub: "Patreon article + bus alert" },
+        end: { id: "end", type: "double-circle", cx: 780, cy: 458, r: 18, innerR: 13, fill: "#f0fdf4", stroke: "#15803d", text: "Complete" }
+      }
+    };
+
+    var ztranscribeLayout = {
+      lanes: [
+        { y: 10, h: 120, label: "LANE 1: DUAL INGRESS & FORMAT ROUTING (FAST WAV VS CANONICAL URL)", color: "#f8fafc", textColor: "#475569" },
+        { y: 140, h: 120, label: "LANE 2: APPLE METAL GPU WHISPER STT (SHARED CONVERGENCE POINT)", color: "#f0fdfa", textColor: "#0f766e" },
+        { y: 270, h: 115, label: "LANE 3: CANONICAL SCMC LEXICAL CORRECTION & ACOUSTIC BOUNDARIES", color: "#faf5ff", textColor: "#6d28d9" },
+        { y: 395, h: 165, label: "LANE 4: KNOWLEDGE DISTILLATION, PGVECTOR PERSISTENCE & CLIPS", color: "#f0fdf4", textColor: "#15803d" }
+      ],
+      nodes: {
+        start_fast_wav: { id: "start_fast_wav", type: "circle", cx: 50, cy: 58, r: 16, fill: "#f0fdfa", stroke: "#0f766e", text: "Path A (WAV)", sub: "Lane 2 Caller" },
+        start_canonical_url: { id: "start_canonical_url", type: "circle", cx: 50, cy: 98, r: 16, fill: "#faf5ff", stroke: "#7c3aed", text: "Path B (URL)", sub: "Lane 4 Caller" },
+        input_routing_gate: { id: "input_routing_gate", type: "diamond", cx: 185, cy: 75, rx: 22, ry: 22, title: "◇", prompt: "entry: input_routing", sub: "WAV or URL?" },
+        primed: { id: "primed", type: "rect", x: 320, y: 53, w: 180, h: 44, title: "1. LLM Context Priming", sub: "Vocabulary prompt filter" },
+        input_error: { id: "input_error", type: "rect", x: 550, y: 20, w: 140, h: 30, title: "Input Format Error", sub: "", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
+        raw: { id: "raw", type: "rect", x: 180, y: 172, w: 240, h: 46, title: "2. Apple Metal GPU Whisper STT", sub: "Shared Convergence · RTF < 0.15", fill: "#f0fdfa", stroke: "#0f766e", textFill: "#0f766e" },
+        transcription_confidence_gate: { id: "transcription_confidence_gate", type: "diamond", cx: 495, cy: 195, rx: 22, ry: 22, title: "◇", prompt: "entry: confidence_gate", sub: "STT Verified?" },
+        exit_fast_stt: {
+          id: "exit_fast_stt", type: "rect", x: 630, y: 152, w: 235, h: 44, title: "Fast STT Complete (Exit Path A)", sub: "Returns control to Media Pipeline Lane 2",
+          fill: "#f0fdf4", stroke: "#16a34a", textFill: "#15803d",
+          returnButton: { x: 800, y: 161, w: 56, h: 24, text: "← Parent" }
+        },
+        transcription_error: { id: "transcription_error", type: "rect", x: 630, y: 204, w: 180, h: 38, title: "STT Failure Offramp", sub: "GPU OOM or empty transcript", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
+        cleaned: { id: "cleaned", type: "rect", x: 150, y: 295, w: 180, h: 44, title: "3. Lexical Cleansing", sub: "SCMC & known terms dict" },
+        boundaries: { id: "boundaries", type: "rect", x: 400, y: 295, w: 190, h: 44, title: "4. Semantic Boundaries", sub: "Theme song & ASR chapters" },
+        distilled: { id: "distilled", type: "rect", x: 40, y: 428, w: 160, h: 44, title: "5. LLM Distillation", sub: "Zero em dash briefing" },
+        timeline: { id: "timeline", type: "rect", x: 240, y: 428, w: 150, h: 44, title: "6. Chapter Moments", sub: "Curated timestamps" },
+        diarization_gate: { id: "diarization_gate", type: "diamond", cx: 460, cy: 450, rx: 20, ry: 20, title: "◇", prompt: "", sub: "Diarize?" },
+        diarized: { id: "diarized", type: "rect", x: 510, y: 405, w: 130, h: 34, title: "7. Pyannote Turns", sub: "Acoustic speaker turns" },
+        diarization_error: { id: "diarization_error", type: "rect", x: 510, y: 450, w: 130, h: 30, title: "Diarize Skipped (Hold)", sub: "", fill: "#fffbeb", stroke: "#d97706", textFill: "#b45309" },
+        embedded: { id: "embedded", type: "rect", x: 700, y: 428, w: 160, h: 44, title: "8. pgvector Persistence", sub: "768-dim semantic chunks" },
+        published: { id: "published", type: "rect", x: 910, y: 428, w: 150, h: 44, title: "9. Timeline Clips", sub: "FFmpeg keyframe snippets" },
+        end_canonical: { id: "end_canonical", type: "double-circle", cx: 1140, cy: 450, r: 18, innerR: 13, fill: "#f0fdf4", stroke: "#15803d", text: "Indexed" }
+      }
+    };
+
+    var currentLayout = isSubprocess ? ztranscribeLayout : parentLayout;
+
+    function renderBpmnCanvas() {
+      if (!canvas || !ctx) return;
+      var dpr = window.devicePixelRatio || 1;
+      var baseW = isSubprocess ? 1200 : 1180;
+      var baseH = isSubprocess ? 580 : 540;
+
+      // Handle retina resolution
+      if (canvas.width !== baseW * dpr || canvas.height !== baseH * dpr) {
+        canvas.width = baseW * dpr;
+        canvas.height = baseH * dpr;
+      }
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.scale(dpr * canvasScale, dpr * canvasScale);
+      ctx.translate(canvasPanX, canvasPanY);
+
+      // 1. Draw Swimlanes
+      currentLayout.lanes.forEach(function(lane) {
+        ctx.fillStyle = lane.color;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, 10, lane.y, baseW - 20, lane.h, 6, true, true);
+
+        // Header band
+        ctx.fillStyle = lane.color === "#ffffff" ? "#f8fafc" : lane.color;
+        roundRect(ctx, 10, lane.y, baseW - 20, 24, 6, true, false);
+
+        ctx.fillStyle = lane.textColor;
+        ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(lane.label, 25, lane.y + 12);
+      });
+
+      // 2. Draw Sequence Connectors and Labels
+      drawConnectors(ctx, isSubprocess);
+
+      // 3. Draw Nodes
+      Object.keys(currentLayout.nodes).forEach(function(key) {
+        var node = currentLayout.nodes[key];
+        var isHovered = (hoveredNodeId === node.id);
+        var isSelected = (selectedCanvasNodeId === node.id);
+
+        if (node.type === 'circle') {
+          drawCircleNode(ctx, node, isHovered, isSelected);
+        } else if (node.type === 'double-circle') {
+          drawDoubleCircleNode(ctx, node, isHovered, isSelected);
+        } else if (node.type === 'diamond') {
+          drawDiamondNode(ctx, node, isHovered, isSelected);
+        } else if (node.type === 'rect') {
+          drawRectNode(ctx, node, isHovered, isSelected);
+        }
+      });
+
+      ctx.restore();
+    }
+    window.renderBpmnCanvas = renderBpmnCanvas;
+
+    function drawConnectors(ctx, subprocess) {
+      ctx.save();
+      if (!subprocess) {
+        // Lane 1
+        drawArrow(ctx, 66, 70, 93, 70, "#94a3b8", 2);
+        drawArrow(ctx, 225, 70, 253, 70, "#94a3b8", 2);
+        drawArrow(ctx, 390, 70, 418, 70, "#94a3b8", 2);
+        drawDashedArrow(ctx, 462, 70, 518, 70, "#dc2626", 1.8, "error", 489, 62);
+        drawPathArrow(ctx, [[440, 92], [440, 114], [160, 114], [160, 166]], "#0f766e", 2, "exit: unique content", 315, 117);
+
+        // Lane 2
+        drawArrow(ctx, 225, 190, 253, 190, "#94a3b8", 2);
+        drawArrow(ctx, 400, 190, 428, 190, "#94a3b8", 2);
+        drawArrow(ctx, 575, 190, 611, 190, "#94a3b8", 2);
+        drawDashedArrow(ctx, 657, 190, 718, 190, "#dc2626", 1.8, "error", 687, 182);
+        drawPathArrow(ctx, [[635, 212], [635, 238], [170, 238], [170, 296]], "#0f766e", 2, "exit: title approved", 410, 241);
+
+        // Lane 3
+        drawDashedArrow(ctx, 192, 320, 258, 320, "#dc2626", 1.8, "error/noop", 224, 312);
+        drawPathArrow(ctx, [[170, 342], [170, 365], [520, 365], [520, 344]], "#0f766e", 2, "exit: candidate selected (FIFO)", 350, 368);
+        drawDashedArrow(ctx, 542, 320, 618, 320, "#dc2626", 1.8, "error: quota", 578, 312);
+        drawPathArrow(ctx, [[520, 342], [520, 375], [180, 375], [180, 433]], "#0f766e", 2, "exit: quota available", 365, 378);
+
+        // Lane 4
+        drawArrow(ctx, 275, 458, 318, 458, "#94a3b8", 2);
+        drawArrow(ctx, 520, 458, 548, 458, "#94a3b8", 2);
+        drawArrow(ctx, 730, 458, 760, 458, "#0f766e", 2);
+      } else {
+        // Subprocess connectors
+        drawArrow(ctx, 68, 58, 160, 75, "#0f766e", 2);
+        drawArrow(ctx, 68, 98, 160, 75, "#6d28d9", 2);
+        drawPathArrow(ctx, [[185, 97], [185, 170]], "#0f766e", 2, "exit: fast wav slice", 155, 133);
+        drawArrow(ctx, 207, 75, 318, 75, "#0f766e", 2, "exit: canonical url", 262, 70);
+        drawDashedArrow(ctx, 185, 53, 185, 35, "#dc2626", 1.8);
+        drawDashedArrow(ctx, 185, 35, 550, 35, "#dc2626", 1.8);
+
+        drawPathArrow(ctx, [[410, 97], [410, 130], [320, 130], [320, 170]], "#94a3b8", 2);
+        drawArrow(ctx, 420, 195, 473, 195, "#94a3b8", 2);
+        drawArrow(ctx, 517, 195, 628, 175, "#0f766e", 2, "exit: fast complete", 572, 180);
+        drawDashedArrow(ctx, 517, 195, 628, 225, "#dc2626", 1.8, "error: stt failure", 575, 225);
+        drawPathArrow(ctx, [[495, 217], [495, 245], [230, 245], [230, 293]], "#0f766e", 2, "exit: canonical proceed", 375, 248);
+
+        drawArrow(ctx, 330, 315, 398, 315, "#94a3b8", 2);
+        drawPathArrow(ctx, [[495, 337], [495, 375], [120, 375], [120, 428]], "#94a3b8", 2);
+        drawArrow(ctx, 200, 450, 238, 450, "#94a3b8", 2);
+        drawArrow(ctx, 390, 450, 438, 450, "#94a3b8", 2);
+        drawPathArrow(ctx, [[460, 430], [460, 415], [508, 415]], "#0f766e", 1.8);
+        drawPathArrow(ctx, [[460, 470], [460, 495], [680, 495], [680, 475]], "#0f766e", 1.8, "exit: skipped", 580, 498);
+        drawDashedArrow(ctx, 482, 450, 508, 465, "#dc2626", 1.5);
+        drawPathArrow(ctx, [[640, 415], [665, 415], [665, 440], [698, 440]], "#94a3b8", 2);
+        drawArrow(ctx, 860, 450, 908, 450, "#94a3b8", 2);
+        drawArrow(ctx, 1060, 450, 1118, 450, "#0f766e", 2.5);
+      }
+      ctx.restore();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width, label, lx, ly) {
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      var angle = Math.atan2(y2 - y1, x2 - x1);
+      drawArrowHead(ctx, x2, y2, angle, color);
+
+      if (label && lx && ly) {
+        drawBadge(ctx, label, lx, ly, "#f0fdfa", "#0f766e", "#99f6e4");
+      }
+    }
+
+    function drawDashedArrow(ctx, x1, y1, x2, y2, color, width, label, lx, ly) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.restore();
+
+      var angle = Math.atan2(y2 - y1, x2 - x1);
+      drawArrowHead(ctx, x2, y2, angle, color);
+
+      if (label && lx && ly) {
+        drawBadge(ctx, label, lx, ly, "#fee2e2", "#991b1b", "#fca5a5");
+      }
+    }
+
+    function drawPathArrow(ctx, points, color, width, label, lx, ly) {
+      if (points.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (var i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i][0], points[i][1]);
+      }
+      ctx.stroke();
+
+      var pLast = points[points.length - 1];
+      var pPrev = points[points.length - 2];
+      var angle = Math.atan2(pLast[1] - pPrev[1], pLast[0] - pPrev[0]);
+      drawArrowHead(ctx, pLast[0], pLast[1], angle, color);
+
+      if (label && lx && ly) {
+        drawBadge(ctx, label, lx, ly, "#f0fdfa", "#0f766e", "#99f6e4");
+      }
+    }
+
+    function drawArrowHead(ctx, x, y, angle, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-7, -4);
+      ctx.lineTo(-7, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBadge(ctx, text, x, y, bg, fg, border) {
+      ctx.save();
+      ctx.font = "bold 8px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      var m = ctx.measureText(text);
+      var w = m.width + 10;
+      var h = 15;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      roundRect(ctx, x - w / 2, y - h / 2, w, h, 3, true, true);
+      ctx.fillStyle = fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawCircleNode(ctx, node, isHovered, isSelected) {
+      ctx.save();
+      if (isSelected) {
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 4;
+        ctx.shadowColor = "rgba(15, 118, 110, 0.4)";
+        ctx.shadowBlur = 8;
+      } else if (isHovered) {
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 3.5;
+      } else {
+        ctx.strokeStyle = node.stroke;
+        ctx.lineWidth = 2.5;
+      }
+      ctx.fillStyle = node.fill;
+      ctx.beginPath();
+      ctx.arc(node.cx, node.cy, node.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Play triangle icon
+      ctx.fillStyle = node.stroke;
+      ctx.beginPath();
+      ctx.moveTo(node.cx - 4, node.cy - 7);
+      ctx.lineTo(node.cx + 8, node.cy);
+      ctx.lineTo(node.cx - 4, node.cy + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Label below
+      ctx.fillStyle = node.stroke;
+      ctx.font = "bold 9px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(node.text, node.cx, node.cy + node.r + 5);
+      if (node.sub) {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "7px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(node.sub, node.cx, node.cy + node.r + 17);
+      }
+      ctx.restore();
+    }
+
+    function drawDoubleCircleNode(ctx, node, isHovered, isSelected) {
+      ctx.save();
+      ctx.fillStyle = node.fill;
+      ctx.strokeStyle = isSelected ? "#0f766e" : (isHovered ? "#16a34a" : node.stroke);
+      ctx.lineWidth = isSelected ? 4 : 3;
+      ctx.beginPath();
+      ctx.arc(node.cx, node.cy, node.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = node.stroke;
+      ctx.beginPath();
+      ctx.arc(node.cx, node.cy, node.innerR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = node.stroke;
+      ctx.font = "bold 9px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(node.text, node.cx, node.cy + node.r + 5);
+      ctx.restore();
+    }
+
+    function drawDiamondNode(ctx, node, isHovered, isSelected) {
+      ctx.save();
+      ctx.fillStyle = isSelected ? "#ede9fe" : (isHovered ? "#f5f3ff" : "#faf5ff");
+      ctx.strokeStyle = isSelected ? "#6d28d9" : (isHovered ? "#7c3aed" : "#7c3aed");
+      ctx.lineWidth = isSelected ? 3.5 : (isHovered ? 2.8 : 2.2);
+
+      ctx.beginPath();
+      ctx.moveTo(node.cx, node.cy - node.ry);
+      ctx.lineTo(node.cx + node.rx, node.cy);
+      ctx.lineTo(node.cx, node.cy + node.ry);
+      ctx.lineTo(node.cx - node.rx, node.cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Diamond symbol inside
+      ctx.fillStyle = "#6d28d9";
+      ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("◇", node.cx, node.cy + 1);
+
+      // Decision prompt above
+      if (node.prompt) {
+        ctx.fillStyle = "#6d28d9";
+        ctx.font = "bold 8px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(node.prompt, node.cx, node.cy - node.ry - 8);
+      }
+      // Condition below
+      if (node.sub) {
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 7.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(node.sub, node.cx, node.cy + node.ry + 10);
+      }
+      ctx.restore();
+    }
+
+    function drawRectNode(ctx, node, isHovered, isSelected) {
+      ctx.save();
+      var fill = node.fill || "#ffffff";
+      var stroke = node.stroke || "#cbd5e1";
+      var strokeW = node.strokeWidth || 2;
+      var textFill = node.textFill || "#0f172a";
+
+      if (isSelected) {
+        stroke = "#0f766e";
+        strokeW = 3.2;
+        fill = node.fill === "#fef2f2" ? "#fee2e2" : "#f0fdfa";
+        ctx.shadowColor = "rgba(15, 118, 110, 0.35)";
+        ctx.shadowBlur = 8;
+      } else if (isHovered) {
+        stroke = "#0f766e";
+        strokeW = 2.8;
+      }
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = strokeW;
+      if (node.strokeDash) {
+        ctx.setLineDash(node.strokeDash);
+      }
+      roundRect(ctx, node.x, node.y, node.w, node.h, 6, true, true);
+      ctx.setLineDash([]);
+
+      // Title
+      ctx.fillStyle = textFill;
+      ctx.font = "bold 10px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(node.title, node.x + node.w / 2, node.y + (node.sub ? 16 : node.h / 2));
+
+      // Subtitle
+      if (node.sub) {
+        ctx.fillStyle = node.stroke === "#0f766e" ? "#0f766e" : "#64748b";
+        ctx.font = "7.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.fillText(node.sub, node.x + node.w / 2, node.y + 30);
+      }
+
+      // Call Activity Expander Box [+] (Click to navigate to ztranscribe)
+      if (node.callActivity && node.expander) {
+        var exp = node.expander;
+        var expHovered = (hoveredExpanderId === node.id);
+        ctx.fillStyle = expHovered ? "#115e59" : "#0f766e";
+        ctx.strokeStyle = expHovered ? "#ffffff" : "#0f766e";
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, exp.x, exp.y, exp.w, exp.h, 2, true, true);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 9.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("+", exp.x + exp.w / 2, exp.y + exp.h / 2);
+      }
+
+      // Subprocess Return Button (← Parent)
+      if (node.returnButton) {
+        var ret = node.returnButton;
+        var retHovered = hoveredReturnButton;
+        ctx.fillStyle = retHovered ? "#115e59" : "#0f766e";
+        ctx.strokeStyle = retHovered ? "#ffffff" : "#0f766e";
+        ctx.lineWidth = 1.2;
+        roundRect(ctx, ret.x, ret.y, ret.w, ret.h, 3, true, true);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 8px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ret.text, ret.x + ret.w / 2, ret.y + ret.h / 2);
+      }
+
+      // Health badge circle
+      if (node.healthBadge) {
+        ctx.fillStyle = node.healthBadge.color;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(node.healthBadge.cx, node.healthBadge.cy, node.healthBadge.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    // =========================================================================
+    // HIT TESTING & MOUSE INTERACTION ON CANVAS
+    // =========================================================================
+    function getCanvasCoords(event) {
+      if (!canvas) return { x: 0, y: 0 };
+      var rect = canvas.getBoundingClientRect();
+      var clientX = event.clientX;
+      var clientY = event.clientY;
+      var x = (clientX - rect.left) * (canvas.width / rect.width) / (window.devicePixelRatio || 1);
+      var y = (clientY - rect.top) * (canvas.height / rect.height) / (window.devicePixelRatio || 1);
+
+      // Account for pan and zoom
+      x = (x - canvasPanX) / canvasScale;
+      y = (y - canvasPanY) / canvasScale;
+      return { x: x, y: y, clientX: clientX, clientY: clientY };
+    }
+
+    function hitTest(coords) {
+      var hit = { node: null, expander: false, returnBtn: false };
+      var keys = Object.keys(currentLayout.nodes);
+      for (var i = 0; i < keys.length; i++) {
+        var node = currentLayout.nodes[keys[i]];
+
+        // Test Call Activity expander button first
+        if (node.callActivity && node.expander) {
+          var exp = node.expander;
+          if (coords.x >= exp.x - 3 && coords.x <= exp.x + exp.w + 3 &&
+              coords.y >= exp.y - 3 && coords.y <= exp.y + exp.h + 3) {
+            hit.node = node;
+            hit.expander = true;
+            return hit;
+          }
+        }
+
+        // Test Return button on exit node
+        if (node.returnButton) {
+          var ret = node.returnButton;
+          if (coords.x >= ret.x - 2 && coords.x <= ret.x + ret.w + 2 &&
+              coords.y >= ret.y - 2 && coords.y <= ret.y + ret.h + 2) {
+            hit.node = node;
+            hit.returnBtn = true;
+            return hit;
+          }
+        }
+
+        if (node.type === 'circle' || node.type === 'double-circle') {
+          var dx = coords.x - node.cx;
+          var dy = coords.y - node.cy;
+          if (dx * dx + dy * dy <= (node.r + 4) * (node.r + 4)) {
+            hit.node = node;
+            return hit;
+          }
+        } else if (node.type === 'diamond') {
+          var ddx = Math.abs(coords.x - node.cx);
+          var ddy = Math.abs(coords.y - node.cy);
+          if ((ddx / (node.rx + 4) + ddy / (node.ry + 4)) <= 1.0) {
+            hit.node = node;
+            return hit;
+          }
+        } else if (node.type === 'rect') {
+          if (coords.x >= node.x && coords.x <= node.x + node.w &&
+              coords.y >= node.y && coords.y <= node.y + node.h) {
+            hit.node = node;
+            return hit;
+          }
+        }
+      }
+      return hit;
+    }
+
+    if (canvas) {
+      canvas.addEventListener('mousemove', function(e) {
+        if (isDragging) {
+          var dx = e.clientX - startDragX;
+          var dy = e.clientY - startDragY;
+          canvasPanX += dx / canvasScale;
+          canvasPanY += dy / canvasScale;
+          startDragX = e.clientX;
+          startDragY = e.clientY;
+          renderBpmnCanvas();
+          return;
+        }
+
+        var coords = getCanvasCoords(e);
+        var hit = hitTest(coords);
+
+        var prevHoveredNode = hoveredNodeId;
+        var prevHoveredExpander = hoveredExpanderId;
+        var prevHoveredReturn = hoveredReturnButton;
+
+        hoveredNodeId = hit.node ? hit.node.id : null;
+        hoveredExpanderId = (hit.node && hit.expander) ? hit.node.id : null;
+        hoveredReturnButton = (hit.node && hit.returnBtn);
+
+        if (hit.expander) {
+          canvas.style.cursor = 'pointer';
+          showCanvasTooltip(e, "⚡ Click [+] to expand ztranscribe Subprocess BPMN");
+        } else if (hit.returnBtn) {
+          canvas.style.cursor = 'pointer';
+          showCanvasTooltip(e, "← Click to return to Parent Media Pipeline BPMN");
+        } else if (hit.node) {
+          canvas.style.cursor = 'pointer';
+          var desc = hit.node.title || hit.node.id;
+          if (hit.node.callActivity) desc += " (Call Activity - Click [+] to expand)";
+          showCanvasTooltip(e, desc);
+        } else {
+          canvas.style.cursor = 'grab';
+          hideCanvasTooltip();
+        }
+
+        if (prevHoveredNode !== hoveredNodeId || prevHoveredExpander !== hoveredExpanderId || prevHoveredReturn !== hoveredReturnButton) {
+          renderBpmnCanvas();
+        }
+      });
+
+      canvas.addEventListener('mousedown', function(e) {
+        var coords = getCanvasCoords(e);
+        var hit = hitTest(coords);
+        if (!hit.node && !hit.expander && !hit.returnBtn) {
+          isDragging = true;
+          startDragX = e.clientX;
+          startDragY = e.clientY;
+          canvas.style.cursor = 'grabbing';
+        }
+      });
+
+      window.addEventListener('mouseup', function() {
+        if (isDragging) {
+          isDragging = false;
+          if (canvas) canvas.style.cursor = 'grab';
+        }
+      });
+
+      canvas.addEventListener('click', function(e) {
+        var coords = getCanvasCoords(e);
+        var hit = hitTest(coords);
+
+        if (hit.expander) {
+          // DIRECT NAVIGATION ON EXPANDING BOX CLICK
+          window.location.href = '/panoramic/ztranscribe';
+          return;
+        }
+
+        if (hit.returnBtn) {
+          // DIRECT NAVIGATION ON RETURN BUTTON CLICK
+          window.location.href = '/panoramic/diagram';
+          return;
+        }
+
+        if (hit.node) {
+          window.inspectBpmnNode(hit.node.id);
+        }
+      });
+
+      canvas.addEventListener('dblclick', function(e) {
+        var coords = getCanvasCoords(e);
+        var hit = hitTest(coords);
+        if (hit.node && hit.node.callActivity) {
+          window.location.href = '/panoramic/ztranscribe';
+        } else if (hit.node && hit.node.id === 'exit_fast_stt') {
+          window.location.href = '/panoramic/diagram';
+        }
+      });
+
+      canvas.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        var factor = e.deltaY < 0 ? 1.08 : 0.92;
+        zoomBpmnCanvas(factor);
+      }, { passive: false });
+    }
+
+    function showCanvasTooltip(e, text) {
+      if (!tooltip || !canvas) return;
+      var rect = canvas.getBoundingClientRect();
+      var x = e.clientX - rect.left + 14;
+      var y = e.clientY - rect.top + 14;
+      tooltip.innerText = text;
+      tooltip.style.left = x + 'px';
+      tooltip.style.top = y + 'px';
+      tooltip.style.display = 'block';
+    }
+
+    function hideCanvasTooltip() {
+      if (tooltip) tooltip.style.display = 'none';
+    }
+
+    // Zoom Controls
+    window.zoomBpmnCanvas = function(factor) {
+      canvasScale = Math.max(0.4, Math.min(3.0, canvasScale * factor));
+      renderBpmnCanvas();
+
+      // Also sync SVG inner if SVG view is visible
+      var inner = document.getElementById('bpmn-canvas-inner');
+      if (inner) inner.style.transform = 'scale(' + canvasScale + ')';
+    };
+
+    window.resetBpmnCanvasZoom = function() {
+      canvasScale = 1.0;
+      canvasPanX = 0;
+      canvasPanY = 0;
+      renderBpmnCanvas();
+
+      var inner = document.getElementById('bpmn-canvas-inner');
+      if (inner) inner.style.transform = 'scale(1.0)';
+    };
+
     window.simulateBpmnExecution = function() {
-      var isSubprocess = <%= is_subprocess ? "true" : "false" %>;
       var steps = isSubprocess ? [
         'start_canonical_url',
         'input_routing_gate',
@@ -450,7 +1206,8 @@
           clearInterval(timer);
           return;
         }
-        window.inspectBpmnNode(steps[idx]);
+        var nodeId = steps[idx];
+        window.inspectBpmnNode(nodeId);
         idx++;
       }, 550);
     };
@@ -503,16 +1260,8 @@
       });
     };
 
-    var bpmnScale = 1.0;
-    window.zoomBpmnCanvas = function(factor) {
-      bpmnScale = Math.max(0.5, Math.min(2.5, bpmnScale * factor));
-      var inner = document.getElementById('bpmn-canvas-inner');
-      if (inner) inner.style.transform = 'scale(' + bpmnScale + ')';
-    };
-    window.resetBpmnCanvasZoom = function() {
-      bpmnScale = 1.0;
-      var inner = document.getElementById('bpmn-canvas-inner');
-      if (inner) inner.style.transform = 'scale(1.0)';
-    };
+    // Initial Render
+    setTimeout(renderBpmnCanvas, 50);
+    window.addEventListener('resize', renderBpmnCanvas);
   })();
 </script>

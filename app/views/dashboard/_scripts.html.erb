@@ -45,6 +45,9 @@
     if (tabName === 'map' && spatialMap) {
       setTimeout(function() { spatialMap.invalidateSize(); }, 150);
     }
+    if (tabName === 'bpmn' && window.renderBpmnCanvas) {
+      setTimeout(function() { window.renderBpmnCanvas(); }, 50);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function() {
@@ -67,7 +70,7 @@
 
   function handleHashTab() {
     var hash = window.location.hash.replace('#', '');
-    if (['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'map', 'bpmn', 'architecture'].includes(hash)) {
+    if (['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'reports', 'map', 'bpmn', 'architecture'].includes(hash)) {
       switchYtTab(hash);
     }
   }
