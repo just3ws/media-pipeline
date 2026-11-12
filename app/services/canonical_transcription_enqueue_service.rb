@@ -2,15 +2,13 @@
 
 require "open3"
 require "uri"
+require "json"
 
 class CanonicalTranscriptionEnqueueService
   def self.enqueue(asset)
     return :dry_run if ENV["PIPELINE_DRY_RUN"] == "true" || asset.sidecar_data.to_h.dig("dry_run") == true
     return :missing_video_id unless asset.video_id.present? && !asset.video_id.start_with?("sim_")
     return :invalid_video_id unless asset.video_id.match?(/\A[A-Za-z0-9_-]{11}\z/)
-
-    binary = ingestion_binary
-    return :missing_binary unless binary
 
     target = asset.media_target
     primer = [target.publication_context, ("Transcription vocabulary: #{target.transcription_prompt}" if target.transcription_prompt.present?)].compact_blank.join("\n\n")
@@ -19,10 +17,65 @@ class CanonicalTranscriptionEnqueueService
       path: "/watch",
       query: URI.encode_www_form("v" => asset.video_id)
     ).to_s
-    command = ["nice", "-n", "15", binary, video_url]
+
     run = if asset.respond_to?(:media_asset_events)
       PanoramicRun.find_by(id: PanoramicTrailService.latest_run_id(asset))
     end
+
+    brain_bin = brain_binary
+    if brain_bin
+      return enqueue_via_brain(asset, brain_bin, video_url, primer, target, run)
+    end
+
+    binary = ingestion_binary
+    return :missing_binary unless binary
+
+    enqueue_via_script(binary, video_url, primer, target, run)
+  rescue StandardError => e
+    Rails.logger.warn("Canonical transcription enqueue failed (#{e.class}): #{e.message}")
+    :failed
+  end
+
+  def self.enqueue_via_brain(asset, brain_bin, video_url, primer, target, run)
+    payload = {
+      source_type: "youtube",
+      source_uri: video_url,
+      source_id: asset.video_id,
+      title: asset.respond_to?(:title) ? asset.title : nil,
+      duration_sec: asset.respond_to?(:duration_seconds) ? (asset.duration_seconds || 0) : 0,
+      profile: "standard",
+      force: false,
+      primer_text: primer,
+      tags: Array(target.tags),
+      panoramic_journey_id: run&.journey_id,
+      panoramic_run_id: run&.id.to_s,
+      panoramic_correlation_id: run&.correlation_id,
+      panoramic_workflow_id: run&.workflow_id,
+      panoramic_flow_id: run&.flow_id,
+      panoramic_run_class: run&.run_class,
+      panoramic_started_at: run&.started_at&.iso8601(3),
+      source_snapshot: {
+        captured_by: "media-pipeline/local-authoring",
+        webpage_url: video_url,
+        duration_sec: asset.respond_to?(:duration_seconds) ? (asset.duration_seconds || 0) : 0
+      }
+    }
+
+    child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
+    command = ["nice", "-n", "15", brain_bin, "ingest-media"]
+    output, _error, status = Open3.capture3(child_env, *command, stdin_data: payload.to_json, chdir: File.dirname(brain_bin))
+    unless status.success?
+      exit_status = status.exitstatus
+      return exit_status ? "failed_exit_#{exit_status}".to_sym : :failed_abnormally
+    end
+    return :already_registered if output.include?("[skip]") || output.include?("already queued")
+
+    :submitted
+  end
+  private_class_method :enqueue_via_brain
+
+  def self.enqueue_via_script(binary, video_url, primer, target, run)
+    command = ["nice", "-n", "15", binary, video_url]
     if run
       command.concat(["--journey-id", run.journey_id, "--run-id", run.id.to_s,
         "--correlation-id", run.correlation_id, "--workflow-id", run.workflow_id,
@@ -32,9 +85,6 @@ class CanonicalTranscriptionEnqueueService
     command.concat(["--primer-text", primer]) if primer.present?
     command.concat(["--tags", Array(target.tags).join(",")]) if Array(target.tags).any?
 
-    # The transcription CLI owns a different Ruby bundle. Inheriting Rails'
-    # BUNDLE_GEMFILE/RUBYOPT makes the child resolve against this app's lock,
-    # so it may fail before its own pinned-Ruby launcher can take over.
     child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
     output, _error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
     unless status.success?
@@ -44,10 +94,17 @@ class CanonicalTranscriptionEnqueueService
     return :already_registered if output.include?("[skip]") || output.include?("already queued")
 
     :submitted
-  rescue StandardError => e
-    Rails.logger.warn("Canonical transcription enqueue failed (#{e.class}).")
-    :failed
   end
+  private_class_method :enqueue_via_script
+
+  def self.brain_binary
+    PipelineConfigService.transcription_binaries.each do |transcriber|
+      candidate = File.expand_path("../sbin/zdots-brain", File.dirname(transcriber))
+      return candidate if File.file?(candidate) && File.executable?(candidate)
+    end
+    nil
+  end
+  private_class_method :brain_binary
 
   def self.ingestion_binary
     PipelineConfigService.transcription_binaries.each do |transcriber|

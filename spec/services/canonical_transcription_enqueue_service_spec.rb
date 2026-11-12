@@ -5,8 +5,9 @@ require "tmpdir"
 
 RSpec.describe CanonicalTranscriptionEnqueueService do
   let(:directory) { Dir.mktmpdir("canonical-transcription-") }
-  let(:transcriber) { File.join(directory, "ztranscribe") }
-  let(:enqueue_binary) { File.join(directory, "zdots-ingest-media") }
+  let(:bin_dir) { File.join(directory, "bin") }
+  let(:transcriber) { File.join(bin_dir, "ztranscribe") }
+  let(:enqueue_binary) { File.join(bin_dir, "zdots-ingest-media") }
   let(:target) do
     instance_double(
       MediaTarget,
@@ -20,6 +21,7 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
   end
 
   before do
+    FileUtils.mkdir_p(bin_dir)
     File.write(transcriber, "")
     File.write(enqueue_binary, "#!/bin/sh\nprintf '%s\\n' \"$@\"\nprintf 'zdots-ingest-media: ingested test\\n'\n")
     FileUtils.chmod(0o755, enqueue_binary)
@@ -36,7 +38,7 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
       "https://www.youtube.com/watch?v=abcdefghijk",
       "--primer-text", primer,
       "--tags", "ramblin-amblin,field-notes",
-      chdir: directory
+      chdir: bin_dir
     ).and_return(["zdots-ingest-media: ingested test\n", "", double(success?: true)])
     expect(described_class.enqueue(asset)).to eq(:submitted)
   end
@@ -61,5 +63,29 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
     allow(Open3).to receive(:capture3).and_return(["", "private child output", failed_status])
 
     expect(described_class.enqueue(asset)).to eq(:failed_exit_23)
+  end
+
+  it "submits directly via zdots-brain with full JSON payload when brain binary is available" do
+    sbin_dir = File.join(directory, "sbin")
+    FileUtils.mkdir_p(sbin_dir)
+    brain_bin = File.join(sbin_dir, "zdots-brain")
+    File.write(brain_bin, "#!/bin/sh\nexit 0\n")
+    FileUtils.chmod(0o755, brain_bin)
+
+    allow(asset).to receive(:title).and_return("Test Title")
+    allow(asset).to receive(:duration_seconds).and_return(120)
+
+    expect(Open3).to receive(:capture3) do |env, *cmd, opts|
+      expect(env).to eq({ "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil })
+      expect(cmd).to eq(["nice", "-n", "15", brain_bin, "ingest-media"])
+      payload = JSON.parse(opts[:stdin_data])
+      expect(payload["source_id"]).to eq("abcdefghijk")
+      expect(payload["title"]).to eq("Test Title")
+      expect(payload["duration_sec"]).to eq(120)
+      expect(payload["tags"]).to eq(["ramblin-amblin", "field-notes"])
+      ["zdots-ingest-media: ingested test (Test Title)\n", "", double(success?: true)]
+    end
+
+    expect(described_class.enqueue(asset)).to eq(:submitted)
   end
 end
