@@ -25,6 +25,9 @@ Run these read-only checks before recording, publishing, or investigating a queu
 mp service status
 mp service doctor
 mp status --check --stale-after 300
+mp query --summary
+mp query --failed
+mp query --blocked
 mp reconcile videos
 mp recover source 290 --verify
 mp titles review --target ramblin-amblin
@@ -32,6 +35,35 @@ mp titles reconcile --target ramblin-amblin
 ```
 
 `mp service status` reports launchd, port binding, and the local `/up` endpoint. It bypasses configured HTTP proxies for loopback requests. `mp service doctor` checks host dependencies, intake roots, and live web/queue health. `mp status` reports web health separately from queue state and flags stale or repeatedly deferred in-flight assets. Failed assets are review work, not evidence that Puma is down.
+
+### Queue Queries and Intelligent Recovery CLI
+
+The pipeline provides dedicated domain commands for diagnosing issues and recovering assets:
+
+```bash
+# Query complete queue state, worker health, and detailed failure/blocked breakdowns
+mp query
+mp queue
+
+# Targeted queue inspection
+mp query --summary     # Quick counts across all lifecycle lanes
+mp query --failed      # List failed assets, root causes, and recommended recovery
+mp query --blocked     # List blocked assets (title reviews, duplicate conflicts, quota)
+mp query --workers     # List active Solid Queue workers and lane subscriptions
+mp query --json        # Output full diagnostic telemetry as machine-readable JSON
+
+# Intelligently retry or resume assets
+mp retry <ASSET_ID>    # Automatically selects optimal strategy:
+                       # 1. Resumes interrupted YouTube upload if session URL exists
+                       # 2. Enqueues publication if asset was already enriched
+                       # 3. Queues on-demand hydration if raw intake failed
+mp retry 408           # Resumes publication for asset 408 without re-transcribing
+mp retry 330 --force   # Force retry past non-fatal editorial or duplicate review holds
+mp retry --all-failed  # Batch retry all failed assets using optimal strategies
+
+# Resume paused queues and dispatch publication
+mp resume              # Resumes Solid Queue lanes and enqueues PublishDispatchJob
+```
 
 To compare local records against YouTube and configured active/vault playlists, run:
 

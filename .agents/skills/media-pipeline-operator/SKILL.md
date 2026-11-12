@@ -33,14 +33,29 @@ mp-scan
 # Sync media targets from canonical media_intake_targets.yml
 mp-sync
 
-# Query queue breakdown, quota cooldown, and recent activity
-mp query --queues
-mp query --quota
-mp query --worker
-mp query --activity 15
+# Query queue breakdown, failed root causes, and blocked holds
+mp query
+mp query --summary
+mp query --failed
+mp query --blocked
+mp query --workers
+mp query --json
+
+# Intelligently retry or resume assets
+mp retry <ASSET_ID>
+mp retry <ASSET_ID> --force
+mp retry --all-failed
+
+# Resume paused Solid Queue lanes and dispatch publications
+mp resume
+
+# Inspect daily activity reports and rate limit timeline
+mp report
+mp report -t 7
 
 # Verify complete subsystem health and API authentication
 mp-verify
+mp service doctor
 
 # Trigger automated database and Maildir state backup
 mp-backup

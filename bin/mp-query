@@ -1,0 +1,123 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+
+options = {
+  view: :all,
+  json: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp query [options]"
+  opts.separator ""
+  opts.separator "Query pipeline queues, failed assets, blocked holds, and background workers."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-s", "--summary", "Show compact queue summary counts") do
+    options[:view] = :summary
+  end
+
+  opts.on("-f", "--failed", "Inspect failed assets, error causes, and recovery strategies") do
+    options[:view] = :failed
+  end
+
+  opts.on("-b", "--blocked", "Inspect blocked assets and editorial/duplicate hold causes") do
+    options[:view] = :blocked
+  end
+
+  opts.on("-w", "--workers", "Inspect background Solid Queue workers and lane subscriptions") do
+    options[:view] = :workers
+  end
+
+  opts.on("-a", "--all", "Inspect full queue diagnostic report (default)") do
+    options[:view] = :all
+  end
+
+  opts.on("-j", "--json", "Output response in machine-readable JSON format") do
+    options[:json] = true
+  end
+
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+report = PipelineOperationsService.queue_report
+
+if options[:json]
+  case options[:view]
+  when :summary
+    puts JSON.pretty_generate(report[:counts])
+  when :failed
+    puts JSON.pretty_generate(report[:failed])
+  when :blocked
+    puts JSON.pretty_generate(report[:blocked])
+  when :workers
+    puts JSON.pretty_generate(report[:workers])
+  else
+    puts JSON.pretty_generate(report)
+  end
+  exit 0
+end
+
+puts "=========================================================================="
+puts "MEDIA PIPELINE OPERATIONS & QUEUE QUERY"
+puts "=========================================================================="
+c = report[:counts]
+puts "Queue Summary: #{c[:staged]} staged | #{c[:pending]} pending | #{c[:processing]} processing | #{c[:enriched]} enriched | #{c[:publishing]} publishing | #{c[:blocked]} blocked | #{c[:failed]} failed | #{c[:processed]} processed"
+
+if %i[all workers].include?(options[:view])
+  puts "\nACTIVE WORKERS (#{report[:workers].count})"
+  puts "--------------------------------------------------------------------------"
+  if report[:workers].empty?
+    puts "  No active Solid Queue workers detected. (Run 'mp service doctor')"
+  else
+    report[:workers].each do |w|
+      status_label = w[:alive] ? "ALIVE" : "STALE"
+      puts "  [#{status_label}] PID #{w[:id]} (#{w[:name]}): queues [#{w[:queues].join(', ')}]"
+      puts "          Heartbeat: #{w[:last_heartbeat_at]}"
+    end
+  end
+end
+
+if %i[all failed].include?(options[:view])
+  puts "\nFAILED ASSETS (#{report[:failed].count})"
+  puts "--------------------------------------------------------------------------"
+  if report[:failed].empty?
+    puts "  Zero failed assets. Pipeline is clean."
+  else
+    report[:failed].each do |f|
+      puts "  Asset ##{f[:id]}: #{f[:filename]} (#{f[:target_slug]})"
+      puts "    Error:    #{f[:error_message]}"
+      puts "    Session:  #{f[:has_upload_session] ? 'Active resumable URL preserved' : 'None'}"
+      puts "    Action:   #{f[:suggested_command]}"
+      puts ""
+    end
+  end
+end
+
+if %i[all blocked].include?(options[:view])
+  puts "\nBLOCKED ASSETS (#{report[:blocked].count})"
+  puts "--------------------------------------------------------------------------"
+  if report[:blocked].empty?
+    puts "  Zero blocked assets."
+  else
+    report[:blocked].each do |b|
+      puts "  Asset ##{b[:id]}: #{b[:filename]} (#{b[:target_slug]})"
+      puts "    Category: #{b[:reason_category].to_s.upcase}"
+      puts "    Reason:   #{b[:error_message]}"
+      puts "    Action:   #{b[:suggested_command]}"
+      puts ""
+    end
+  end
+end
+
+puts "=========================================================================="

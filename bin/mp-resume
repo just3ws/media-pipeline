@@ -1,0 +1,44 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+
+options = {
+  json: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp resume [options]"
+  opts.separator ""
+  opts.separator "Resume paused queues and dispatch in-flight publication jobs."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-j", "--json", "Output response in machine-readable JSON format") do
+    options[:json] = true
+  end
+
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+res = PipelineOperationsService.resume_publishing
+
+if options[:json]
+  puts JSON.pretty_generate(res)
+else
+  puts "=========================================================================="
+  puts "MEDIA PIPELINE QUEUES RESUMED"
+  puts "=========================================================================="
+  puts "Status:   #{res[:status].to_s.upcase}"
+  puts "Queues:   #{res[:queues].join(', ')}"
+  puts "Dispatched PublishDispatchJob for available enriched assets."
+  puts "=========================================================================="
+end

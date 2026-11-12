@@ -1,0 +1,114 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+
+options = {
+  force: false,
+  from_scratch: false,
+  all_failed: false,
+  json: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp retry [ASSET_ID_OR_FILENAME] [options]"
+  opts.separator ""
+  opts.separator "Intelligently retry, resume, or re-hydrate media pipeline assets."
+  opts.separator "When an interrupted YouTube upload session exists, resumes upload directly."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-a", "--all-failed", "Retry all failed assets using their optimal recovery strategy") do
+    options[:all_failed] = true
+  end
+
+  opts.on("-f", "--force", "Force retry past non-fatal editorial or duplicate review holds") do
+    options[:force] = true
+  end
+
+  opts.on("-s", "--from-scratch", "Discard partial artifacts and re-hydrate/re-process from raw source") do
+    options[:from_scratch] = true
+  end
+
+  opts.on("-j", "--json", "Output response in machine-readable JSON format") do
+    options[:json] = true
+  end
+
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+if options[:all_failed]
+  result = PipelineOperationsService.retry_all_failed(force: options[:force])
+  if options[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "=========================================================================="
+    puts "BATCH RETRY SUMMARY"
+    puts "=========================================================================="
+    puts "Total Retried: #{result[:total_retried]}"
+    result[:results].each do |res|
+      if res[:status] == :error
+        puts "  Asset ##{res[:asset_id]} (#{res[:filename]}): ERROR - #{res[:error]}"
+      else
+        puts "  Asset ##{res[:asset].id} (#{res[:asset].filename}): #{res[:status].to_s.upcase} - #{res[:message]}"
+      end
+    end
+    puts "=========================================================================="
+  end
+  exit 0
+end
+
+identifier = ARGV.shift
+unless identifier && !identifier.strip.empty?
+  warn "Error: Please specify an asset filename or ID, or pass --all-failed."
+  warn parser.banner
+  exit 1
+end
+
+begin
+  res = PipelineOperationsService.retry_asset(
+    identifier,
+    force: options[:force],
+    from_scratch: options[:from_scratch]
+  )
+
+  if options[:json]
+    puts JSON.pretty_generate({
+      status: res[:status],
+      asset_id: res[:asset].id,
+      filename: res[:asset].filename,
+      message: res[:message]
+    })
+  else
+    puts "=========================================================================="
+    puts "MEDIA ASSET RECOVERY"
+    puts "=========================================================================="
+    puts "Asset ID:   #{res[:asset].id}"
+    puts "Filename:   #{res[:asset].filename}"
+    puts "Status:     #{res[:status].to_s.upcase}"
+    puts "Action:     #{res[:message]}"
+    puts "=========================================================================="
+  end
+rescue ArgumentError => e
+  if options[:json]
+    puts JSON.pretty_generate({ error: e.message })
+  else
+    warn "Error: #{e.message}"
+  end
+  exit 1
+rescue StandardError => e
+  if options[:json]
+    puts JSON.pretty_generate({ error: e.message, backtrace: e.backtrace&.take(5) })
+  else
+    warn "Unexpected error: #{e.message}"
+  end
+  exit 1
+end

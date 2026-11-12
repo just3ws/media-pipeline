@@ -17,6 +17,10 @@ Media Publication Pipeline (mp) management CLI.
 Commands:
   service      Manage launchd service lifecycle (status, restart, start, stop, logs, doctor)
   status       Display real-time queue metrics, worker status, and quota
+  query        Query queues, inspect failed assets, and explain hold reasons
+  queue        Alias for query (inspect queue breakdown and worker health)
+  retry        Intelligently retry or resume failed, interrupted, or blocked assets
+  resume       Resume paused queues and dispatch pending publication jobs
   assets       Query, inspect, and export media assets in TSV or JSON format
   inventory    Audit catalog manifest, check source videos, and retry corrupt files
   reconcile    Compare records or resolve an ambiguous upload outcome
