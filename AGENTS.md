@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-06
+     CURRENT FOCUS - last updated 2026-11-12
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,35 @@
      handoff, never here.
 
        In flight:
+       - PANORAMIC CANVAS WATERFALL & NEST ARCHITECTURE (2026-11-12):
+         Introduced PanoramicRunVisualizer to render interactive SVG process
+         flow waterfalls and hierarchical nested architecture diagrams for
+         Panoramic View runs. The waterfall canvas visualizes stage duration,
+         queue wait latency, and handoff overhead across each observed
+         checkpoint with interactive scrubbing and inspection drawer. The nest
+         diagram maps run containment: parent run enclosure, ztranscribe.v1
+         call activity subprocess (Apple Silicon Metal GPU, CoreML, pgvector),
+         cognitive insight analyzer (affective tone, tempo, mindfulness review,
+         pinnable takeaways), and gate decisions. Main BPMN canvas received
+         pan/zoom controls. Verification: 406 RSpec examples passed (0 failures),
+         bin/mp-lint clean with zero em dashes.
+
+       - DAILY ACTIVITY REPORTS & TIMELINE (2026-11-12):
+         Implemented automated daily activity reports and historical timeline
+         tracking (DailyActivityReport model, DailyActivityReportService,
+         DailyActivityReportJob, bin/mp-report CLI, and Web Cockpit reports tab).
+         Tracks 24-hour morning observation windows (06:00 CT to 06:00 CT),
+         production YouTube deliveries, rate limit cooldown timestamps, quota
+         consumption breakdown, failures, and queue snapshots. Dual persistence
+         in database and local disk state (~/.local/state/just3ws/daily_reports/).
+         Backfilled past 7 days history.
+
+       - STAGED AIRLOCK CURATION & BATCH PREP (2026-11-12):
+         Hardened StagingPromotionService to prune redundant staged copies of
+         previously processed assets without touching archived cloud masters,
+         promoted candidate recordings into the pending pipeline, and cleared
+         legacy failed Solid Queue executions.
+
        - OPERATOR DUPLICATE RESOLUTION (2026-11-06):
          Asset detail pages can mark a reviewed video private, link it to a
          canonical asset in the same target, and record operator and Panoramic

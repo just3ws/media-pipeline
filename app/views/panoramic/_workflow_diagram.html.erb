@@ -55,6 +55,12 @@
       <button type="button" onclick="resetBpmnNodes()" style="background: #ffffff; color: #475569; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer;">
         Reset
       </button>
+      <div style="display: inline-flex; gap: 0.25rem; align-items: center; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.2rem 0.45rem; background: #ffffff;">
+        <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">Zoom:</span>
+        <button type="button" onclick="zoomBpmnCanvas(1.15)" style="background: none; border: none; font-size: 0.85rem; font-weight: bold; cursor: pointer; color: #334155; padding: 0 0.25rem;" title="Zoom In">+</button>
+        <button type="button" onclick="zoomBpmnCanvas(0.85)" style="background: none; border: none; font-size: 0.85rem; font-weight: bold; cursor: pointer; color: #334155; padding: 0 0.25rem;" title="Zoom Out">-</button>
+        <button type="button" onclick="resetBpmnCanvasZoom()" style="background: none; border: none; font-size: 0.72rem; font-weight: 600; cursor: pointer; color: #0f766e; padding: 0 0.25rem;" title="Reset Zoom">Fit</button>
+      </div>
       <%= link_to "Download BPMN 2.0 XML ↗", panoramic_flow_bpmn_path(flow_id: current_def.flow_id), style: "background: #f8fafc; color: #0f766e; border: 1px solid #99f6e4; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center;" %>
     </div>
   </div>
@@ -119,7 +125,9 @@
   <!-- View 1: Authoritative Interactive SVG Canvas -->
   <div id="bpmn-view-canvas" style="display: block;">
     <div style="overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; background: #faf8f5; padding: 1.25rem; margin-bottom: 1.5rem;">
-      <%= raw renderer.to_svg %>
+      <div id="bpmn-canvas-inner" style="transform-origin: 0 0; transition: transform 0.15s ease;">
+        <%= raw renderer.to_svg %>
+      </div>
     </div>
   </div>
 
@@ -493,6 +501,18 @@
           }
         }
       });
+    };
+
+    var bpmnScale = 1.0;
+    window.zoomBpmnCanvas = function(factor) {
+      bpmnScale = Math.max(0.5, Math.min(2.5, bpmnScale * factor));
+      var inner = document.getElementById('bpmn-canvas-inner');
+      if (inner) inner.style.transform = 'scale(' + bpmnScale + ')';
+    };
+    window.resetBpmnCanvasZoom = function() {
+      bpmnScale = 1.0;
+      var inner = document.getElementById('bpmn-canvas-inner');
+      if (inner) inner.style.transform = 'scale(1.0)';
     };
   })();
 </script>

@@ -41,6 +41,7 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include('id="tab-pane-live"')
       expect(response.body).to include('id="tab-pane-workshop"')
       expect(response.body).to include('id="tab-pane-analytics"')
+      expect(response.body).to include('id="tab-pane-reports"')
       expect(response.body).to include('id="tab-pane-bpmn"')
       expect(response.body).to include('id="tab-pane-architecture"')
 
@@ -90,6 +91,38 @@ RSpec.describe "Dashboard", type: :request do
       expect(json["requests"]).to be_an(Array)
       expect(json["requests"].first["operation"]).to eq("get_video")
       expect(json["summary"]["total_requests"]).to be >= 1
+    end
+  end
+
+  describe "GET /api/reports" do
+    it "returns list of daily activity reports in JSON format" do
+      DailyActivityReport.create!(
+        report_date: Date.current,
+        window_started_at: 24.hours.ago,
+        window_ended_at: Time.current,
+        status: "nominal",
+        published_count: 2,
+        quota_spent_units: 2400,
+        summary_markdown: "# Activity Report"
+      )
+
+      get "/api/reports"
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json).to have_key("reports")
+      expect(json["reports"]).to be_an(Array)
+      expect(json["reports"].first["published_count"]).to eq(2)
+    end
+  end
+
+  describe "POST /operations/generate_report" do
+    it "triggers report generation and redirects or responds with JSON" do
+      post "/operations/generate_report", headers: { "ACCEPT" => "application/json" }
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["status"]).to eq("generated")
+      expect(json["report"]).to be_present
+      expect(json["report"]["report_date"]).to eq(Date.current.to_s)
     end
   end
 end

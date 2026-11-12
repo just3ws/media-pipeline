@@ -1,0 +1,257 @@
+<section id="tab-pane-reports" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-reports" tabindex="0" aria-label="Daily Activity Reports &amp; Timeline" hidden>
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.25rem;">
+          <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0;">Daily Activity Reports &amp; Overnight Timeline</h2>
+          <% if @latest_report %>
+            <span style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 9999px; <%= @latest_report.status == "clean" ? "background: #dcfce7; color: #166534; border: 1px solid #86efac;" : (@latest_report.status == "rate_limited" ? "background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;" : "background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;") %>">
+              <%= @latest_report.status.upcase %>
+            </span>
+          <% end %>
+        </div>
+        <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
+          24-hour observation windows (06:00 CT to 06:00 CT): overnight YouTube production deliveries, rate limit cooldown timestamps, quota consumption, and queue transitions.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; align-items: center;">
+        <form action="<%= operations_generate_report_path %>" method="post" style="margin: 0;">
+          <button type="submit" style="background: #0f766e; color: #ffffff; border: none; padding: 0.45rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; cursor: pointer;">
+            ⚡ Generate Today's Report
+          </button>
+        </form>
+        <a href="/api/reports" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">
+          JSON API ↗
+        </a>
+      </div>
+    </div>
+
+    <% if @latest_report %>
+      <%# Rate Limit Alert Banner if Hit %>
+      <% if @latest_report.rate_limit_hit? %>
+        <div style="background: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+            <div style="font-size: 1.5rem; line-height: 1;">⏱️</div>
+            <div>
+              <div style="font-size: 0.95rem; font-weight: 700; color: #92400e; margin-bottom: 0.25rem;">
+                YouTube Quota Limit Exceeded: Cooldown Active
+              </div>
+              <div style="font-size: 0.85rem; color: #78350f; line-height: 1.4;">
+                Rate limit was hit at <strong><%= @latest_report.rate_limit_hit_at.in_time_zone("America/Chicago").strftime("%B %d, %Y at %H:%M:%S %Z") %></strong>.
+                <%= @latest_report.rate_limit_reason %>
+                Quota resets daily at <strong>02:00 CT</strong> (00:00 PT). Publication workers automatically stand down until the reset window opens.
+              </div>
+            </div>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- Key Metric Strip -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.25rem;">
+            Production Deliveries
+          </div>
+          <div style="font-size: 1.75rem; font-weight: 800; color: #0f766e;">
+            <%= @latest_report.published_count %>
+          </div>
+          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">
+            Videos live on YouTube in window
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.25rem;">
+            Rate Limit Cooldown
+          </div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: <%= @latest_report.rate_limit_hit? ? "#b45309" : "#166534" %>; padding-top: 0.4rem;">
+            <%= @latest_report.rate_limit_hit? ? @latest_report.rate_limit_hit_at.in_time_zone("America/Chicago").strftime("%H:%M:%S %Z") : "None (Clean)" %>
+          </div>
+          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">
+            <%= @latest_report.rate_limit_hit? ? "Exceeded daily quota limit" : "No 403 quota exhaustion events" %>
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.25rem;">
+            Quota Consumed
+          </div>
+          <div style="font-size: 1.75rem; font-weight: 800; color: #1e293b;">
+            <%= number_with_delimiter(@latest_report.quota_spent_units) %>
+            <span style="font-size: 0.9rem; font-weight: 500; color: #64748b;">units</span>
+          </div>
+          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">
+            Tracked in quota ledger &amp; telemetry
+          </div>
+        </div>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.25rem;">
+            Failures &amp; Blocked
+          </div>
+          <div style="font-size: 1.75rem; font-weight: 800; color: <%= @latest_report.failed_count.positive? ? "#dc2626" : "#64748b" %>;">
+            <%= @latest_report.failed_count %>
+            <span style="font-size: 0.9rem; font-weight: 500; color: #64748b;">failed / <%= @latest_report.blocked_count %> blocked</span>
+          </div>
+          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.25rem;">
+            Requires operator attention
+          </div>
+        </div>
+      </div>
+
+      <!-- Published Production Deliveries Table -->
+      <div style="margin-bottom: 1.75rem;">
+        <h3 style="font-size: 1rem; font-weight: 700; color: #1e293b; margin: 0 0 0.75rem 0; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🚀 Delivered to Production (<%= @latest_report.published_count %> videos)</span>
+          <span style="font-size: 0.75rem; color: #64748b; font-weight: 400;">
+            Window: <%= @latest_report.window_started_at.in_time_zone("America/Chicago").strftime("%b %d %H:%M") %> to <%= @latest_report.window_ended_at.in_time_zone("America/Chicago").strftime("%b %d %H:%M %Z") %>
+          </span>
+        </h3>
+
+        <% published_assets = @latest_report.published_assets %>
+        <% if published_assets.empty? %>
+          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 1.5rem; text-align: center; color: #64748b; font-size: 0.85rem;">
+            No videos published to YouTube during this 24-hour observation window.
+          </div>
+        <% else %>
+          <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+              <thead>
+                <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569; font-weight: 700;">
+                  <th style="padding: 0.6rem 0.75rem;">ID</th>
+                  <th style="padding: 0.6rem 0.75rem;">Target Series</th>
+                  <th style="padding: 0.6rem 0.75rem;">Title / Filename</th>
+                  <th style="padding: 0.6rem 0.75rem;">Published (CT)</th>
+                  <th style="padding: 0.6rem 0.75rem;">Duration</th>
+                  <th style="padding: 0.6rem 0.75rem;">YouTube Link</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% published_assets.each do |item| %>
+                  <tr style="border-bottom: 1px solid #f1f5f9;">
+                    <td style="padding: 0.6rem 0.75rem; font-weight: 700; color: #0f766e;">
+                      <a href="<%= media_asset_path(item["id"]) %>" style="color: #0f766e; text-decoration: none;">
+                        #<%= item["id"] %>
+                      </a>
+                    </td>
+                    <td style="padding: 0.6rem 0.75rem;">
+                      <span style="background: #e0f2fe; color: #0369a1; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.75rem; font-weight: 600;">
+                        <%= item["series_name"] || item["target_slug"] %>
+                      </span>
+                    </td>
+                    <td style="padding: 0.6rem 0.75rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                      <a href="<%= media_asset_path(item["id"]) %>" style="color: #1e293b; text-decoration: none; font-weight: 600;">
+                        <%= item["title"] %>
+                      </a>
+                      <div style="font-size: 0.75rem; color: #94a3b8;"><%= item["filename"] %></div>
+                    </td>
+                    <td style="padding: 0.6rem 0.75rem; color: #475569; white-space: nowrap;">
+                      <% if item['published_at'] %>
+                        <%= Time.parse(item["published_at"]).in_time_zone("America/Chicago").strftime("%b %d, %H:%M:%S") %>
+                      <% else %>
+                        N/A
+                      <% end %>
+                    </td>
+                    <td style="padding: 0.6rem 0.75rem; color: #64748b; white-space: nowrap;">
+                      <%= item["duration_formatted"] || "N/A" %>
+                    </td>
+                    <td style="padding: 0.6rem 0.75rem; white-space: nowrap;">
+                      <% if item['video_id'].present? %>
+                        <a href="https://www.youtube.com/watch?v=<%= item["video_id"] %>" target="_blank" rel="noopener" style="color: #b91c1c; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem;">
+                          <span>▶ <%= item["video_id"] %></span> ↗
+                        </a>
+                      <% else %>
+                        <span style="color: #94a3b8;">Pending sync</span>
+                      <% end %>
+                    </td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        <% end %>
+      </div>
+
+    <% else %>
+      <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 2rem; text-align: center; color: #64748b;">
+        No daily activity reports generated yet. Click <strong>Generate Today's Report</strong> above or run <code>bin/mp report --backfill</code> to populate history.
+      </div>
+    <% end %>
+
+    <!-- Historical Timeline Table -->
+    <div style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding-top: 1.5rem;">
+      <h3 style="font-size: 1rem; font-weight: 700; color: #1e293b; margin: 0 0 0.75rem 0;">
+        📅 Historical Timeline (Past 14 Days)
+      </h3>
+
+      <% if @daily_reports.present? && @daily_reports.any? %>
+        <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left;">
+            <thead>
+              <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569; font-weight: 700;">
+                <th style="padding: 0.6rem 0.75rem;">Report Date</th>
+                <th style="padding: 0.6rem 0.75rem;">Status</th>
+                <th style="padding: 0.6rem 0.75rem;">Published</th>
+                <th style="padding: 0.6rem 0.75rem;">Quota Spent</th>
+                <th style="padding: 0.6rem 0.75rem;">Rate Limit Hit (CT)</th>
+                <th style="padding: 0.6rem 0.75rem;">Failures</th>
+                <th style="padding: 0.6rem 0.75rem;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @daily_reports.each do |rep| %>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.6rem 0.75rem; font-weight: 700; color: #1e293b;">
+                    <%= rep.report_date.strftime("%A, %b %d, %Y") %>
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem;">
+                    <span style="font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 4px; <%= rep.status == "clean" ? "background: #dcfce7; color: #166534;" : (rep.status == "rate_limited" ? "background: #fef3c7; color: #92400e;" : "background: #fee2e2; color: #991b1b;") %>">
+                      <%= rep.status.upcase %>
+                    </span>
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem; font-weight: 600; color: #0f766e;">
+                    <%= rep.published_count %> videos
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem; color: #475569;">
+                    <%= number_with_delimiter(rep.quota_spent_units) %> units
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem; color: <%= rep.rate_limit_hit? ? "#b45309" : "#64748b" %>;">
+                    <%= rep.rate_limit_hit? ? rep.rate_limit_hit_at.in_time_zone("America/Chicago").strftime("%H:%M:%S %Z") : "None" %>
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem; color: <%= rep.failed_count.positive? ? "#dc2626" : "#64748b" %>;">
+                    <%= rep.failed_count %> failed
+                  </td>
+                  <td style="padding: 0.6rem 0.75rem;">
+                    <a href="/api/reports/<%= rep.report_date %>" target="_blank" rel="noopener" style="font-size: 0.75rem; color: #0f766e; text-decoration: none; font-weight: 600;">
+                      Raw JSON ↗
+                    </a>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% else %>
+        <div style="color: #64748b; font-size: 0.85rem;">
+          No historical timeline reports found.
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Latest Markdown Report Dossier Accordion -->
+    <% if @latest_report && @latest_report.summary_markdown.present? %>
+      <div style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding-top: 1.5rem;">
+        <details>
+          <summary style="font-size: 0.9rem; font-weight: 700; color: #475569; cursor: pointer; user-select: none;">
+            📄 View Full Markdown Report Dossier (<%= @latest_report.report_date %>)
+          </summary>
+          <div style="margin-top: 1rem; background: #0f172a; color: #f8fafc; border-radius: 8px; padding: 1.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8rem; line-height: 1.5; overflow-x: auto; white-space: pre-wrap;">
+<%= @latest_report.summary_markdown %>
+          </div>
+        </details>
+      </div>
+    <% end %>
+
+  </div>
+</section>

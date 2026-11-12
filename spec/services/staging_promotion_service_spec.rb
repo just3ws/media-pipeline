@@ -97,6 +97,29 @@ RSpec.describe StagingPromotionService do
       expect { described_class.promote(filename: video_filename, target_slug: target.slug) }
         .not_to have_enqueued_job(HydrateMediaAssetJob)
     end
+
+    it "removes redundant staged copy when asset is already processed and archived" do
+      archive_dir = File.join(tmp_dir, target.slug, "processed", "2026-11")
+      FileUtils.mkdir_p(archive_dir)
+      archived_video = File.join(archive_dir, video_filename)
+      File.write(archived_video, "archived content")
+
+      MediaAsset.create!(
+        media_target: target,
+        filename: video_filename,
+        file_path: archived_video,
+        status: "processed",
+        video_id: "yt_test_123"
+      )
+
+      expect(File.exist?(video_path)).to be true
+      result = described_class.promote(filename: video_filename, target_slug: target.slug)
+
+      expect(result[:already_promoted]).to be true
+      expect(File.exist?(video_path)).to be false
+      expect(File.exist?(sidecar_path)).to be false
+      expect(File.exist?(archived_video)).to be true
+    end
   end
 
   describe ".inspect_file" do

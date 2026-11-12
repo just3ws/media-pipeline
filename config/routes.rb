@@ -52,6 +52,8 @@ Rails.application.routes.draw do
   get "live/stream" => "live_stream#stream"
   get "api/status" => "api#status"
   get "api/youtube_requests" => "api#youtube_requests"
+  get "api/reports" => "api#reports"
+  get "api/reports/:date" => "api#report_detail"
   get "api/search" => "intelligence#search"
   match "api/ask" => "intelligence#ask", via: [:get, :post]
 
@@ -59,6 +61,7 @@ Rails.application.routes.draw do
   post "operations/scan" => "operations#scan"
   post "operations/pause" => "operations#pause"
   post "operations/resume" => "operations#resume"
+  post "operations/generate_report" => "operations#generate_report", as: :operations_generate_report
   post "operations/requeue/:id" => "operations#requeue", as: :operations_requeue
   post "operations/requeue_all_failed" => "operations#requeue_all_failed", as: :operations_requeue_all_failed
   post "operations/enqueue_staged" => "operations#enqueue_staged", as: :operations_enqueue_staged

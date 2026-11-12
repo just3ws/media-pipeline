@@ -1,0 +1,76 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe DailyActivityReportService do
+  let(:target_date) { Date.new(2026, 11, 10) }
+  let(:test_reports_dir) { Rails.root.join("tmp/test_daily_reports") }
+
+  before do
+    FileUtils.rm_rf(test_reports_dir)
+    allow(PipelineConfigService).to receive(:daily_reports_dir).and_return(test_reports_dir.to_s)
+  end
+
+  after do
+    FileUtils.rm_rf(test_reports_dir)
+  end
+
+  describe ".generate_report" do
+    it "creates and persists a daily activity report in database and disk" do
+      report = described_class.generate_report(target_date)
+
+      expect(report).to be_persisted
+      expect(report.report_date).to eq(target_date)
+      expect(report.window_started_at).to be_present
+      expect(report.window_ended_at).to be_present
+      expect(report.summary_markdown).to include("Daily Activity Report")
+
+      # Disk persistence
+      md_path = test_reports_dir.join("report-2026-11-10.md")
+      json_path = test_reports_dir.join("report-2026-11-10.json")
+      expect(File.exist?(md_path)).to be true
+      expect(File.exist?(json_path)).to be true
+    end
+
+    it "identifies published assets within the 24-hour observation window" do
+      target = MediaTarget.create!(
+        slug: "ramblin-amblin",
+        series_name: "Ramblin' & Amblin'",
+        playlist_id: "PL123"
+      )
+
+      window_start = Time.find_zone("America/Chicago").local(2026, 11, 9, 6, 0, 0)
+      published_time = window_start + 4.hours
+
+      asset = MediaAsset.create!(
+        filename: "VID_20261109_100000.mp4",
+        title: "Test Episode | R&A",
+        media_target: target,
+        status: :processed,
+        video_id: "yt_test_123",
+        duration_seconds: 300,
+        published_at: published_time
+      )
+
+      report = described_class.generate_report(target_date)
+      expect(report.published_count).to eq(1)
+      expect(report.published_assets.first["id"]).to eq(asset.id)
+      expect(report.published_assets.first["video_id"]).to eq("yt_test_123")
+    end
+
+    it "updates an existing report rather than duplicating when regenerated" do
+      described_class.generate_report(target_date)
+      expect do
+        described_class.generate_report(target_date)
+      end.not_to change(DailyActivityReport, :count)
+    end
+  end
+
+  describe ".backfill" do
+    it "generates reports for multiple days" do
+      reports = described_class.backfill(days: 3, end_date: target_date)
+      expect(reports.size).to eq(4) # 3 days back + target date
+      expect(DailyActivityReport.count).to be >= 4
+    end
+  end
+end

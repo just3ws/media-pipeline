@@ -297,7 +297,7 @@ when "retry", "requeue"
   file_to_check = asset.file_path
   unless file_to_check && File.exist?(file_to_check)
     # Check if a replacement exists in pending, corrupt, or staged
-    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.map { |p| File.realpath(p) rescue p }.uniq
     candidate = nil
     bases.each do |b|
       %w[pending corrupt staged failed].each do |stage|
@@ -344,7 +344,7 @@ when "stage", "promote"
 
   require_relative "../config/environment"
 
-  bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+  bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.map { |p| File.realpath(p) rescue p }.uniq
   staged_files = []
   MediaTarget.find_each do |target|
     bases.each do |base|

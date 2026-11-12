@@ -84,6 +84,8 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("Observed system trail", "Transcription local ztranscribe", "No evidence")
     expect(response.body).to include("Emitting component", "horizontally through checkpoints", "Canonical ztranscribe process")
     expect(response.body).to include("panoramic-matrix", "panoramic-event-")
+    expect(response.body).to include("panoramic-waterfall-svg", "panoramic-nest-svg")
+    expect(response.body).to include("Execution Latency &amp; Handoff Waterfall")
     expect(response.body).to include("Open canonical ztranscribe entry", "Canonical ztranscribe process", "No canonical source currently matches")
     expect(response.body).not_to include("private transcript")
   end

@@ -1,0 +1,155 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-report: Daily Activity Report & Historical Timeline CLI
+# Inspect overnight activity, YouTube production deliveries, rate limit cooldowns,
+# quota usage, and queue transitions.
+
+require "optparse"
+require "json"
+
+options = {
+  mode: :show,
+  date: nil,
+  days: 7,
+  limit: 14,
+  format: :human
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp report [options] or bin/mp-report [options]"
+  opts.separator ""
+  opts.separator "Daily Activity Report Options:"
+  opts.separator ""
+
+  opts.on("-t", "--timeline [LIMIT]", Integer, "Show historical timeline of reports (default: 14)") do |lim|
+    options[:mode] = :timeline
+    options[:limit] = lim if lim
+  end
+
+  opts.on("-d", "--date DATE", String, "Show report for specific date (YYYY-MM-DD)") do |d|
+    options[:mode] = :show
+    options[:date] = d
+  end
+
+  opts.on("-g", "--generate [DATE]", String, "Generate or refresh report for date (defaults to today)") do |d|
+    options[:mode] = :generate
+    options[:date] = d
+  end
+
+  opts.on("-b", "--backfill [DAYS]", Integer, "Backfill reports for the past N days (default: 7)") do |days|
+    options[:mode] = :backfill
+    options[:days] = days if days
+  end
+
+  opts.on("-j", "--json", "Output in JSON format") do
+    options[:format] = :json
+  end
+
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+
+require_relative "../config/environment"
+
+case options[:mode]
+when :timeline
+  reports = DailyActivityReport.recent_first.limit(options[:limit])
+
+  if options[:format] == :json
+    payload = reports.map do |r|
+      {
+        date: r.report_date.to_s,
+        status: r.status,
+        published_count: r.published_count,
+        quota_spent_units: r.quota_spent_units,
+        rate_limit_hit_at: r.rate_limit_hit_at&.in_time_zone("America/Chicago")&.strftime("%Y-%m-%d %H:%M:%S %Z"),
+        rate_limit_reason: r.rate_limit_reason,
+        failed_count: r.failed_count,
+        blocked_count: r.blocked_count,
+        window: {
+          start: r.window_started_at.in_time_zone("America/Chicago").strftime("%Y-%m-%d %H:%M:%S %Z"),
+          end: r.window_ended_at.in_time_zone("America/Chicago").strftime("%Y-%m-%d %H:%M:%S %Z")
+        }
+      }
+    end
+    puts JSON.pretty_generate(payload)
+  else
+    puts "=" * 90
+    puts " DAILY ACTIVITY REPORTS TIMELINE (America/Chicago)"
+    puts "=" * 90
+    printf "%-12s | %-10s | %-9s | %-11s | %-22s | %-6s\n",
+           "Date", "Status", "Published", "Quota Spent", "Rate Limit Hit (CT)", "Failed"
+    puts "-" * 90
+
+    if reports.empty?
+      puts "No daily activity reports found. Run 'mp report --backfill' to populate history."
+    else
+      reports.each do |r|
+        hit_str = if r.rate_limit_hit_at
+                    r.rate_limit_hit_at.in_time_zone("America/Chicago").strftime("%H:%M:%S %Z")
+                  else
+                    "none"
+                  end
+        status_badge = case r.status
+                       when "clean" then "[CLEAN]"
+                       when "rate_limited" then "[RATE-LMT]"
+                       when "degraded" then "[DEGRADED]"
+                       when "failed" then "[FAILED]"
+                       else "[#{r.status.upcase}]"
+                       end
+
+        printf "%-12s | %-10s | %-9d | %-11s | %-22s | %-6d\n",
+               r.report_date.to_s,
+               status_badge,
+               r.published_count,
+               "#{r.quota_spent_units} units",
+               hit_str,
+               r.failed_count
+      end
+    end
+    puts "=" * 90
+  end
+
+when :generate
+  target_date = options[:date].present? ? Date.parse(options[:date]) : Date.current
+  report = DailyActivityReportService.generate_report(target_date)
+
+  if options[:format] == :json
+    puts JSON.pretty_generate(report.as_json)
+  else
+    puts "Generated daily activity report for #{report.report_date}."
+    puts "Status: #{report.status.upcase} | Published: #{report.published_count} | Quota: #{report.quota_spent_units} units"
+    puts ""
+    puts report.summary_markdown
+  end
+
+when :backfill
+  days = options[:days] || 7
+  reports = DailyActivityReportService.backfill(days: days)
+  if options[:format] == :json
+    puts JSON.pretty_generate({ count: reports.size, dates: reports.map { |r| r.report_date.to_s } })
+  else
+    puts "Backfilled #{reports.size} daily activity reports for past #{days} days:"
+    reports.each do |r|
+      puts "  - #{r.report_date}: status=#{r.status}, published=#{r.published_count}, quota=#{r.quota_spent_units} units"
+    end
+  end
+
+when :show
+  target_date = options[:date].present? ? Date.parse(options[:date]) : Date.current
+  report = DailyActivityReport.find_by(report_date: target_date)
+
+  # Auto-generate if viewing today and report doesn't exist yet
+  report ||= DailyActivityReportService.generate_report(target_date)
+
+  if options[:format] == :json
+    puts JSON.pretty_generate(report.as_json)
+  else
+    puts report.summary_markdown
+  end
+end

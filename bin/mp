@@ -29,6 +29,7 @@ Commands:
   metadata     Inspect, edit, and propagate video titles, descriptions, and tags
   sentiment    Classify affective tone (mindfulness review) and extract pinnable insights
   classify     Alias for sentiment (classify affective tone and pinnable takeaways)
+  report       Inspect daily activity reports, overnight production, and rate limit timeline
   youtube      Inspect, analyze, and optimize outbound YouTube API requests and quota
   playlists    Preview or synchronize configured YouTube playlist descriptions
   languages    Audit or backfill configured spoken-language metadata

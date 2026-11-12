@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_04_121500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_12_014037) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -56,6 +56,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_04_121500) do
     t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
     t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
+  end
+
+  create_table "daily_activity_reports", force: :cascade do |t|
+    t.date "report_date", null: false
+    t.datetime "window_started_at", null: false
+    t.datetime "window_ended_at", null: false
+    t.integer "published_count", default: 0, null: false
+    t.integer "failed_count", default: 0, null: false
+    t.integer "blocked_count", default: 0, null: false
+    t.integer "quota_spent_units", default: 0, null: false
+    t.datetime "rate_limit_hit_at"
+    t.string "rate_limit_reason"
+    t.string "status", default: "nominal", null: false
+    t.text "summary_markdown", null: false
+    t.jsonb "details", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["report_date"], name: "index_daily_activity_reports_on_report_date", unique: true
+    t.index ["status"], name: "index_daily_activity_reports_on_status"
+    t.index ["window_started_at"], name: "index_daily_activity_reports_on_window_started_at"
   end
 
   create_table "media_asset_chunks", force: :cascade do |t|

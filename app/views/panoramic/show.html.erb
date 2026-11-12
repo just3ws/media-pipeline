@@ -39,7 +39,7 @@
     </div>
   </section>
 
-  <section aria-labelledby="flow-conformance-heading" style="margin-bottom: 1rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #ffffff; padding: 1rem 1.25rem;">
+  <section aria-labelledby="flow-conformance-heading" style="margin-bottom: 1.25rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #ffffff; padding: 1rem 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;">
       <div>
         <h2 id="flow-conformance-heading" style="margin: 0; color: #0f172a; font-size: 1.05rem;">Observed evidence against the ideal flow</h2>
@@ -58,9 +58,103 @@
     </div>
   </section>
 
-  <section aria-labelledby="trail-overview" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
+  <!-- Interactive Canvas & Evidence View Selector -->
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; margin-bottom: 1.25rem; padding-bottom: 0.5rem; flex-wrap: wrap; gap: 0.75rem;">
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button type="button" onclick="switchTrailView('waterfall')" id="btn-trail-waterfall" class="trail-nav-btn active" style="background: #0f766e; color: #ffffff; border: 1px solid #0f766e; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
+        🌊 Process Flow Waterfall Canvas
+      </button>
+      <button type="button" onclick="switchTrailView('nest')" id="btn-trail-nest" class="trail-nav-btn" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
+        🪆 Nested Architecture &amp; Insights
+      </button>
+      <button type="button" onclick="switchTrailView('matrix')" id="btn-trail-matrix" class="trail-nav-btn" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
+        📋 Checkpoint Evidence Matrix
+      </button>
+      <button type="button" onclick="switchTrailView('journey')" id="btn-trail-journey" class="trail-nav-btn" style="background: #f8fafc; color: #475569; border: 1px solid #cbd5e1; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
+        📜 Journey History Log
+      </button>
+    </div>
+
+    <div id="canvas-zoom-controls" style="display: flex; gap: 0.35rem; align-items: center;">
+      <span style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-right: 0.25rem;">Canvas Zoom:</span>
+      <button type="button" onclick="zoomCurrentCanvas(1.15)" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.25rem 0.55rem; font-size: 0.85rem; font-weight: bold; cursor: pointer;" title="Zoom In">+</button>
+      <button type="button" onclick="zoomCurrentCanvas(0.85)" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.25rem 0.55rem; font-size: 0.85rem; font-weight: bold; cursor: pointer;" title="Zoom Out">-</button>
+      <button type="button" onclick="resetCurrentCanvasZoom()" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 0.25rem 0.55rem; font-size: 0.75rem; font-weight: 600; cursor: pointer;" title="Reset Zoom">Fit 100%</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: PROCESS FLOW WATERFALL CANVAS -->
+  <section id="trail-view-waterfall" class="trail-pane" style="display: block; margin-bottom: 1.5rem;">
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden; padding: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
+        <div>
+          <h2 style="margin: 0; color: #0f172a; font-size: 1.15rem; font-weight: 800;">Execution Latency &amp; Handoff Waterfall</h2>
+          <p style="margin: 0.25rem 0 0; color: #64748b; font-size: 0.82rem;">
+            Scrub horizontally through stage execution duration, queue wait latency, and handoff overhead across each observed checkpoint. Click any checkpoint row to inspect parameters.
+          </p>
+        </div>
+      </div>
+
+      <!-- Scrollable Waterfall Container -->
+      <div id="waterfall-canvas-wrapper" style="overflow-x: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+        <div id="waterfall-canvas-inner" style="transform-origin: 0 0; transition: transform 0.15s ease;">
+          <%= raw @visualizer.waterfall_svg %>
+        </div>
+      </div>
+
+      <!-- Interactive Checkpoint Inspector Drawer -->
+      <div id="waterfall-inspector-drawer" style="display: none; margin-top: 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <h3 id="wf-inspect-title" style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #0f172a;"></h3>
+          <button type="button" onclick="closeWaterfallInspector()" style="background: none; border: none; font-size: 0.8rem; font-weight: 700; color: #64748b; cursor: pointer;">✕ Close</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; font-size: 0.8rem; margin-bottom: 0.75rem;">
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+            <span style="color: #64748b; font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">Duration</span><br>
+            <strong id="wf-inspect-duration" style="color: #0f766e; font-size: 0.95rem;"></strong>
+          </div>
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+            <span style="color: #64748b; font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">Queue Wait Latency</span><br>
+            <strong id="wf-inspect-queue" style="color: #d97706; font-size: 0.95rem;"></strong>
+          </div>
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+            <span style="color: #64748b; font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">Handoff Latency</span><br>
+            <strong id="wf-inspect-handoff" style="color: #6366f1; font-size: 0.95rem;"></strong>
+          </div>
+          <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem;">
+            <span style="color: #64748b; font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">Component &amp; Outcome</span><br>
+            <strong id="wf-inspect-comp" style="color: #0f172a; font-size: 0.95rem;"></strong>
+          </div>
+        </div>
+        <div id="wf-inspect-details" style="font-size: 0.78rem; color: #334155; font-family: monospace; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem; overflow-x: auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: NESTED ARCHITECTURE & INSIGHTS CANVAS -->
+  <section id="trail-view-nest" class="trail-pane" style="display: none; margin-bottom: 1.5rem;">
+    <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden; padding: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem;">
+        <div>
+          <h2 style="margin: 0; color: #0f172a; font-size: 1.15rem; font-weight: 800;">Hierarchical Nested Architecture &amp; Cognitive Insights</h2>
+          <p style="margin: 0.25rem 0 0; color: #64748b; font-size: 0.82rem;">
+            Interactive nested containment: Run Enclosure &rarr; ztranscribe Subprocess (Metal GPU, CoreML, pgvector) &rarr; Cognitive Insights (Affective Tone &amp; Pinnable Heuristics) &rarr; Gate Decisions.
+          </p>
+        </div>
+      </div>
+
+      <div id="nest-canvas-wrapper" style="overflow-x: auto; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+        <div id="nest-canvas-inner" style="transform-origin: 0 0; transition: transform 0.15s ease;">
+          <%= raw @visualizer.nest_diagram_svg %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CHECKPOINT EVIDENCE MATRIX (PRESERVED) -->
+  <section id="trail-view-matrix" class="trail-pane" aria-labelledby="trail-matrix-heading" style="display: none; background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem;">
     <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
-      <h2 id="trail-overview" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Observed system trail</h2>
+      <h2 id="trail-matrix-heading" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Observed system trail</h2>
       <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">Read left to right for the expected process order and top to bottom for the component that emitted each marker. Repeated markers show retries or separate entry and exit evidence. Empty cells preserve an explicit evidence gap.</p>
     </div>
 
@@ -119,7 +213,8 @@
     </div>
   </section>
 
-  <section aria-labelledby="journey-history-heading" style="margin-top: 1rem; border: 1px solid #dbe3ec; border-radius: 10px; background: #fff; padding: 1rem 1.25rem;">
+  <!-- VIEW 4: CHRONOLOGICAL JOURNEY LOG -->
+  <section id="trail-view-journey" class="trail-pane" aria-labelledby="journey-history-heading" style="display: none; border: 1px solid #dbe3ec; border-radius: 10px; background: #fff; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
     <h2 id="journey-history-heading" style="margin: 0; color: #0f172a; font-size: 1.1rem;">Journey history and route decisions</h2>
     <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.82rem;">Walk backward from a hold, error, or exit using the preceding markers and linked source events. Inter-marker time includes queue and operator wait; handoff latency is shown separately from checkpoint execution.</p>
     <ol style="padding-left: 1.4rem;">
@@ -137,6 +232,7 @@
     </ol>
   </section>
 
+  <!-- Canonical Status Section -->
   <section aria-labelledby="canonical-status-heading" style="margin-top: 1rem; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; padding: 1rem; color: #075985;">
     <h2 id="canonical-status-heading" style="margin: 0; font-size: 1rem;">Canonical ztranscribe process</h2>
     <% if @canonical_point.present? %>
@@ -174,6 +270,83 @@
   </section>
 </main>
 
+<script>
+  window.PANORAMIC_WATERFALL_DATA = <%= raw @visualizer.waterfall_rows.to_json %>;
+  var currentCanvasScale = 1.0;
+  var currentActiveView = 'waterfall';
+
+  function switchTrailView(viewName) {
+    currentActiveView = viewName;
+    document.querySelectorAll('.trail-pane').forEach(function(pane) {
+      pane.style.display = 'none';
+    });
+    document.querySelectorAll('.trail-nav-btn').forEach(function(btn) {
+      btn.style.background = '#f8fafc';
+      btn.style.color = '#475569';
+      btn.style.borderColor = '#cbd5e1';
+      btn.classList.remove('active');
+    });
+
+    var activePane = document.getElementById('trail-view-' + viewName);
+    var activeBtn = document.getElementById('btn-trail-' + viewName);
+    if (activePane) activePane.style.display = 'block';
+    if (activeBtn) {
+      activeBtn.style.background = '#0f766e';
+      activeBtn.style.color = '#ffffff';
+      activeBtn.style.borderColor = '#0f766e';
+      activeBtn.classList.add('active');
+    }
+
+    var zoomControls = document.getElementById('canvas-zoom-controls');
+    if (zoomControls) {
+      zoomControls.style.display = (viewName === 'waterfall' || viewName === 'nest') ? 'flex' : 'none';
+    }
+  }
+
+  function zoomCurrentCanvas(factor) {
+    currentCanvasScale = Math.max(0.5, Math.min(2.5, currentCanvasScale * factor));
+    applyCurrentCanvasZoom();
+  }
+
+  function resetCurrentCanvasZoom() {
+    currentCanvasScale = 1.0;
+    applyCurrentCanvasZoom();
+  }
+
+  function applyCurrentCanvasZoom() {
+    var wfInner = document.getElementById('waterfall-canvas-inner');
+    var nestInner = document.getElementById('nest-canvas-inner');
+    if (wfInner) wfInner.style.transform = 'scale(' + currentCanvasScale + ')';
+    if (nestInner) nestInner.style.transform = 'scale(' + currentCanvasScale + ')';
+  }
+
+  function inspectWaterfallRow(index) {
+    var data = window.PANORAMIC_WATERFALL_DATA[index];
+    if (!data) return;
+
+    var drawer = document.getElementById('waterfall-inspector-drawer');
+    if (!drawer) return;
+
+    document.getElementById('wf-inspect-title').textContent = '#' + data.step_num + ' Checkpoint: ' + data.point_id;
+    document.getElementById('wf-inspect-duration').textContent = data.duration_ms ? (data.duration_ms + ' ms') : '0 ms';
+    document.getElementById('wf-inspect-queue').textContent = data.queue_wait_ms ? (data.queue_wait_ms + ' ms') : '0 ms';
+    document.getElementById('wf-inspect-handoff').textContent = data.handoff_latency_ms ? (data.handoff_latency_ms + ' ms') : '0 ms';
+    document.getElementById('wf-inspect-comp').textContent = data.component + ' (' + data.outcome + ')';
+
+    var detailsText = JSON.stringify(data.details || {}, null, 2);
+    if (data.trace_id) {
+      detailsText += '\nTrace ID: ' + data.trace_id + (data.span_id ? (' (Span: ' + data.span_id + ')') : '');
+    }
+    document.getElementById('wf-inspect-details').textContent = detailsText;
+    drawer.style.display = 'block';
+  }
+
+  function closeWaterfallInspector() {
+    var drawer = document.getElementById('waterfall-inspector-drawer');
+    if (drawer) drawer.style.display = 'none';
+  }
+</script>
+
 <style>
   .panoramic-scroll { max-height: 72vh; overflow: auto; overscroll-behavior: contain; }
   .panoramic-matrix { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
@@ -188,4 +361,5 @@
   .panoramic-marker { display: grid; gap: 0.25rem; margin-bottom: 0.4rem; border-left: 3px solid; border-radius: 4px; background: #f8fafc; padding: 0.55rem; color: #475569; font-size: 0.7rem; overflow-wrap: anywhere; }
   .panoramic-marker time, .panoramic-identifiers { color: #64748b; font-size: 0.65rem; }
   .panoramic-gap { display: inline-block; border: 1px dashed #cbd5e1; border-radius: 4px; padding: 0.4rem; color: #64748b; font-size: 0.68rem; }
+  .waterfall-row:hover rect:first-child { fill: #f1f5f9 !important; }
 </style>

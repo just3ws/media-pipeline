@@ -148,6 +148,15 @@ class StagingPromotionService
     end
 
     if asset && !asset.staged? && !asset.hydrating?
+      if asset.processed? && resolved_path && File.exist?(resolved_path) && resolved_path != asset.file_path && File.exist?(asset.file_path)
+        FileUtils.rm_f(resolved_path)
+        stem = File.basename(fname, ".*")
+        COMPANION_EXTENSIONS.each do |ext|
+          sidecar = File.join(staged_dir, "#{stem}#{ext}")
+          FileUtils.rm_f(sidecar) if File.exist?(sidecar)
+        end
+        Rails.logger.info("[StagingPromotionService] Cleaned up redundant staged copy of already-processed asset ##{asset.id} (#{fname})") if defined?(Rails)
+      end
       return promotion_result(asset, dest_path: asset.file_path, already_promoted: true)
     end
 

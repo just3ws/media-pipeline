@@ -45,6 +45,8 @@ class DashboardController < ApplicationController
     @total_transcripts = MediaAsset.where.not(transcript_text: [nil, ""]).count
     @youtube_summary = YoutubeRequestLoggerService.summary(days: 7)
     @recent_youtube_requests = YoutubeRequestLoggerService.read_entries(limit: 10)
+    @daily_reports = DailyActivityReport.recent_first.limit(14)
+    @latest_report = @daily_reports.first
 
     # Content & Best Practices Quality Audit
     dash = "%\u2014%"

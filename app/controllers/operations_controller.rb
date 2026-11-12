@@ -3,7 +3,8 @@
 class OperationsController < ApplicationController
   skip_before_action :verify_authenticity_token, only: [
     :scan, :pause, :resume, :requeue, :requeue_all_failed,
-    :enqueue_staged, :enqueue_all_staged, :sync_targets, :verify_all_sync
+    :enqueue_staged, :enqueue_all_staged, :sync_targets, :verify_all_sync,
+    :generate_report
   ]
 
   def scan
@@ -31,6 +32,19 @@ class OperationsController < ApplicationController
     respond_to do |format|
       format.html { redirect_to root_path, notice: "Processing and publishing queues resumed." }
       format.json { render json: { status: "resumed", queues: PipelineConfigService.lane_queues } }
+    end
+  end
+
+  def generate_report
+    target_date = if params[:date].present?
+                    Date.parse(params[:date].to_s) rescue Date.current
+    else
+                    Date.current
+    end
+    report = DailyActivityReportService.generate_report(target_date)
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "reports"), notice: "Daily activity report for #{report.report_date} generated." }
+      format.json { render json: { status: "generated", report: report.as_json } }
     end
   end
 

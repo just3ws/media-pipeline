@@ -102,6 +102,13 @@ class PanoramicController < ApplicationController
     @canonical_point = @points.reverse.find { |point| point["stage"] == "canonical_transcription" }
     @canonical_status = CanonicalTranscriptionStatusService.fetch(@asset.video_id)
     @status = run_status
+    @visualizer = PanoramicRunVisualizer.new(
+      points: @points,
+      asset: @asset,
+      flow_definition: @flow_definition,
+      canonical_status: @canonical_status,
+      run_id: @run_id
+    )
   end
 
   private
