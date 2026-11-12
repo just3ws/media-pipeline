@@ -11,6 +11,26 @@
      handoff, never here.
 
        In flight:
+       - PIPELINE OPERATIONS SERVICE & OPERATOR CLI RECOVERY SUITE (2026-11-12):
+         Implemented domain services and first-class CLI commands for repeated
+         queue diagnosis and intelligent asset recovery:
+         - Created PipelineOperationsService: encapsulates queue_report,
+           retry_asset, retry_all_failed, and resume_publishing.
+         - Created CLI tools:
+           - bin/mp-query and bin/mp-queue: inspects queue breakdowns, worker
+             heartbeats, failed asset error details, and blocked hold causes.
+           - bin/mp-retry: automatically selects optimal recovery strategy:
+             Strategy A (resumes interrupted YouTube upload from session URL
+             without re-transcribing), Strategy B (dispatches publication for
+             enriched assets), and Strategy C (re-hydrates raw sources).
+           - bin/mp-resume: unpauses Solid Queue lanes and enqueues publish jobs.
+         - Successfully executed mp retry 408: recovered interrupted upload,
+           preserved 613 VTT cues and transcripts, and cleanly transitioned asset
+           to enriched buffer awaiting quota reset.
+         - Updated docs/operations.md and .agents/skills/media-pipeline-operator/SKILL.md.
+         - Verification: 415 RSpec examples passed (0 failures); bin/mp-lint 100% clean
+           with zero em dashes.
+
        - DIRECT SOVEREIGN DATALAKE SEEDING & SOURCE ID PRESERVATION (2026-11-12):
          Eliminated fragile yt-dlp re-scraping and resolved cross-system source
          ID and Panoramic run correlation loss:
