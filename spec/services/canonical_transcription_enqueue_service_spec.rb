@@ -78,7 +78,7 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
     allow(asset).to receive(:transcript_vtt).and_return("WEBVTT\n\n00:00.000 --> 00:05.000\nTest transcript text")
 
     expect(Open3).to receive(:capture3) do |env, *cmd, opts|
-      expect(env).to eq({ "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil })
+      expect(env).to include("BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil)
       expect(cmd).to eq(["nice", "-n", "15", brain_bin, "ingest-media"])
       payload = JSON.parse(opts[:stdin_data])
       expect(payload["source_id"]).to eq("abcdefghijk")
@@ -91,5 +91,32 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
     end
 
     expect(described_class.enqueue(asset)).to eq(:submitted)
+  end
+
+  it "propagates W3C traceparent and OTel span IDs into zdots-brain payload and child env when tracing is active" do
+    sbin_dir = File.join(directory, "sbin")
+    FileUtils.mkdir_p(sbin_dir)
+    brain_bin = File.join(sbin_dir, "zdots-brain")
+    File.write(brain_bin, "#!/bin/sh\nexit 0\n")
+    FileUtils.chmod(0o755, brain_bin)
+
+    tracer = OpenTelemetry.tracer_provider.tracer("spec")
+    tracer.in_span("panoramic.transcription.canonical_enqueue") do |span|
+      expected_tid = span.context.hex_trace_id
+      expected_sid = span.context.hex_span_id
+
+      expect(Open3).to receive(:capture3) do |env, *_cmd, opts|
+        expect(env["TRACEPARENT"]).to eq("00-#{expected_tid}-#{expected_sid}-01")
+        expect(env["ZDOTS_TRACE_ID"]).to eq(expected_tid)
+        expect(env["ZDOTS_PARENT_SPAN_ID"]).to eq(expected_sid)
+        payload = JSON.parse(opts[:stdin_data])
+        expect(payload["traceparent"]).to eq("00-#{expected_tid}-#{expected_sid}-01")
+        expect(payload["trace_id"]).to eq(expected_tid)
+        expect(payload["parent_span_id"]).to eq(expected_sid)
+        ["zdots-ingest-media: ingested test\n", "", double(success?: true)]
+      end
+
+      expect(described_class.enqueue(asset)).to eq(:submitted)
+    end
   end
 end

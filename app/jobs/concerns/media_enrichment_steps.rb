@@ -30,7 +30,8 @@ module MediaEnrichmentSteps
     return wav_path if File.exist?(wav_path) && File.size(wav_path).positive?
 
     cmd = ["nice", "-n", "15", "ffmpeg", "-i", video_path, "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav_path, "-y", "-loglevel", "error"]
-    _out, err, status = Open3.capture3(*cmd)
+    otel_env = PanoramicTrailService.subprocess_otel_env
+    _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
     raise "ffmpeg audio extraction failed: #{err}" unless status.success? && File.exist?(wav_path)
 
     wav_path
@@ -48,7 +49,8 @@ module MediaEnrichmentSteps
     ].compact.map(&:strip).reject(&:blank?).join(", ")
 
     cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
-    _out, err, status = Open3.capture3(*cmd)
+    otel_env = PanoramicTrailService.subprocess_otel_env
+    _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
     raise "ztranscribe failed: #{err}" unless status.success?
 
     # ztranscribe outputs to out_dir/stem/stem.txt or out_dir/stem.txt

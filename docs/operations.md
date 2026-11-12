@@ -140,8 +140,9 @@ Use `mp titles reconcile --target ramblin-amblin` to compare approved local titl
 
 ### Publication batch preflight
 
-`PublishDispatchJob` uses one global publication queue. It selects the first
-`MediaAsset.publish_ready` record across every target, ordered by
+`PublishDispatchJob` uses `RoundRobinPublishSelectorService` across configured
+production targets in ring priority order, selecting the oldest
+`MediaAsset.publish_ready` candidate within the winning target queue ordered by
 `recorded_at`, then `created_at`. It does not know which assets a user meant
 by a named batch. The intake queue's filesystem order is a separate process.
 
@@ -257,9 +258,9 @@ sudo authentication.
 When either YouTube quota bucket is exhausted (10,000 other-endpoint units or
 100 video insert calls per day):
 
-- Assets transition to the `blocked` state.
-- Solid Queue pauses automatic processing until daily quota reset (2:00 AM CT / 00:00 PT).
-- Blocked assets resume automatically once quota resets.
+- Assets in the publish lane defer safely back to the `enriched` buffer (legacy records in `blocked` are drained by `YoutubeQuotaService.unblock_expired_assets!`).
+- Local `ztranscribe` enrichment continues independently without calling YouTube.
+- Publication pauses until daily quota reset (2:00 AM CT / 00:00 PT) and resumes automatically once quota resets.
 
 ### 2. Retrying Failed Jobs
 
@@ -307,7 +308,7 @@ Read run and journey evidence without starting processing work:
 mp panoramic runs 20
 mp panoramic journey <journey-uuid>
 mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>
-mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
+mp panoramic calibrate media-publication --flow media-publication.v3 --class operational
 ```
 
 Calibration reports sample counts alongside checkpoint and path distributions.

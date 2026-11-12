@@ -79,11 +79,11 @@ operational compatibility.
 
 ## Key Capabilities
 
-1. **Clean Architectural Boundaries**: Separates media ingestion, audio extraction, Whisper transcription, and YouTube Data API publishing from the static personal portfolio site (`just3ws.github.io`).
+1. **Clean Architectural Boundaries**: Separates media ingestion, audio extraction, `ztranscribe` transcription, and YouTube Data API publishing from the static personal portfolio site (`just3ws.github.io`).
 2. **Safe Array Execution**: Invokes `ffmpeg`, `ztranscribe`, and external utilities via direct argument arrays (`Open3.capture3(*args)`). Zero shell string interpolation or escaping failures on filenames with quotes, spaces, or symbols.
 3. **Redress via Mission Control**: Built-in web cockpit at `/jobs` to view queued, in-flight, failed, and blocked jobs. Inspect backtraces, edit metadata inline, and retry failed jobs with a single click.
 4. **OpenTelemetry Telemetry**: Emits spans and traces directly to the zdots-managed `opentelemetry-collector` on port 4318, streaming to OpenObserve (5080) and Jaeger (14318).
-5. **Unified `$HOME/ai/media-pipeline` Storage Topology**: Operates on `/Users/mike/ai/media-pipeline`, a native local APFS directory synced bidirectionally with Google Drive Computer Backup (`My Drive/ai/media-pipeline`), eliminating macOS `CloudStorage` FileProvider (`com.apple.macl`) `Errno::EPERM` sandbox blocks in `launchd` while preserving seamless mobile and cloud intake.
+5. **Unified `$HOME/ai/media-pipeline` Storage Topology**: Operates on `/Users/mike/ai/media-pipeline`, a symbolic link to Google Drive's native Apple FileProvider stream (`My Drive/ai/media-pipeline`), using `NSFileCoordinator` on-demand reads and local NVMe staging (`tmp/staging/`) while preserving seamless mobile and cloud intake.
 6. **Centralized Configuration (`PipelineConfigService`)**: All working directories, storage roots, companion repository paths, service ports, host URLs, and launchd daemon identifiers live in `config/pipeline_stages.yml` and resolve through `PipelineConfigService` with environment variable overrides.
 7. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
 8. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
@@ -93,10 +93,20 @@ operational compatibility.
 All command-line operations use the `mp` dispatcher or standalone `mp-*` utilities:
 
 - `mp status` (`mp-status`): Real-time queue metrics, worker status, and quota.
+- `mp query` (`mp-query`, `mp-queue`): Detailed queue breakdown, worker heartbeats, failed asset recovery strategies, and blocked holds.
+- `mp retry` (`mp-retry`): Intelligently retry or resume failed, interrupted, or blocked assets (Strategy A: resumable upload, Strategy B: publish enriched, Strategy C: re-hydrate).
+- `mp resume` (`mp-resume`): Unpause Solid Queue lanes and dispatch pending publications.
 - `mp panoramic` (`mp-panoramic`): Inspect durable journey evidence, compare executions, calibrate operational/control cohorts, and evaluate versioned SLO policies. Read commands do not start workers.
+- `mp report` (`mp-report`): Inspect daily activity reports, 24-hour production deliveries, and rate-limit cooldown timelines.
+- `mp sentiment` (`mp-sentiment`, `mp-classify`): Inspect affective tone classifications, mindfulness flags, and pinnable takeaways.
+- `mp youtube` (`mp-youtube`): Audit outbound YouTube Data API v3 request logs, latency, and quota patterns.
+- `mp titles` (`mp-titles`): Review and reconcile transcript-grounded YouTube titles via Apfel / local LLM.
+- `mp reconcile` (`mp-reconcile`): Compare local and YouTube records or resolve ambiguous upload outcomes.
+- `mp recover` (`mp-recover`): Inspect File Provider source hydration and container integrity without starting workers.
+- `mp inventory` (`mp-inventory`): Export catalog manifests, check external video folders, and promote staged recordings.
 - `mp scan` (`mp-scan`): Trigger immediate scan of Maildir ingress queues.
 - `mp sync` (`mp-sync`): Synchronize target series from canonical definitions.
-- `mp backup` (`mp-backup`): Create or list timestamped, gzip SQLite snapshots.
+- `mp backup` (`mp-backup`): Create or list timestamped, gzip database snapshots.
 - `mp mcp` (`mp-mcp`): Run Model Context Protocol stdio server for AI agents.
 - `mp swiftbar` (`mp-swiftbar`): Output status pulse for macOS SwiftBar menu bar.
 - `mp verify` (`mp-verify`): Run complete quality gates, tests, and security audits.
@@ -159,18 +169,17 @@ bundle exec overcommit --sign
 
 - [Owner's Manual](docs/owners-manual.md): topology, service map, channel and
   playlist setup, recovery, and moving the pipeline to another Mac.
-- [Operations](docs/operations.md): launchd and host service procedures.
-- [Panoramic View](docs/panoramic-view.md): workflow instrumentation and evidence.
-- [CLI reference](docs/cli.md): command-line interfaces and options.
-
+- [Operations and Runbooks](docs/operations.md): launchd, queue diagnosis, intelligent asset recovery, and host service procedures.
+- [Panoramic View](docs/panoramic-view.md): workflow instrumentation, subprocess cartography, and evidence.
 - [Panoramic View observability plan and operating model](docs/plans/panoramic-observability.md)
 - [Panoramic View public synthetic tracer](docs/panoramic-view-tracer.md)
-- [Panoramic CLI](docs/cli.md#11-mp-panoramic)
+- [Workflow Map](docs/workflow-map.md): end-to-end state transitions, sequence diagrams, and duplicate/cancellation handling.
+- [Enrich / Publish Partition Specification](docs/enrich-publish-partition-specification.md): decoupled two-lane conveyor and hydration gate.
 - [Architecture and Design](docs/architecture.md)
+- [Purpose Specification](docs/purpose-specification.md)
 - [Entity-Relationship Diagram](docs/erd.md)
 - [CLI Reference](docs/cli.md)
 - [API and GraphQL Reference](docs/api.md)
-- [Operations and Runbooks](docs/operations.md)
 - [OpenAPI Specification](docs/openapi.yaml)
 - [GraphQL Schema SDL](docs/schema.graphql)
 - [Man Page (mandoc)](docs/man/mp.1)

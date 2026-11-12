@@ -70,7 +70,9 @@ class PanoramicTrailService
         }
         pv["code_location"] = origin["code_location"]
         pv.merge!(consume_job_context) if job_context_available?
-        attach_trace_context(pv, run_id)
+        with_active_or_root_span("panoramic.intake.detected", run_id: run_id) do
+          attach_trace_context(pv, run_id)
+        end
         persist_event!(asset, "panoramic_trail_started", { "pv" => pv })
       end
       run_id
@@ -173,18 +175,17 @@ class PanoramicTrailService
       result_outcome: nil, result_details: nil, exception_outcome: "error")
       run_id = ensure_run!(asset: asset, run_id: run_id)
       started_at = monotonic_time
-      checkpoint!(
-        asset: asset,
-        run_id: run_id,
-        point_id: point_id,
-        stage: stage,
-        component: component,
-        outcome: "entry",
-        details: details
-      )
 
-      tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline.panoramic")
-      tracer.in_span("panoramic.#{point_id}", attributes: span_attributes(run_id, point_id, stage, component)) do |span|
+      with_run_span(run_id, "panoramic.#{point_id}", attributes: span_attributes(run_id, point_id, stage, component)) do |span|
+        checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: point_id,
+          stage: stage,
+          component: component,
+          outcome: "entry",
+          details: details
+        )
         begin
           result = yield
           outcome = result_outcome ? result_outcome.call(result) : "exit"
@@ -223,6 +224,82 @@ class PanoramicTrailService
           raise
         end
       end
+    end
+
+    def with_run_span(run_id, span_name, tracer_name: "media-pipeline.panoramic", attributes: {})
+      tracer = OpenTelemetry.tracer_provider.tracer(tracer_name)
+      origin = run_trace_context(run_id)
+      current_span = OpenTelemetry::Trace.current_span
+
+      if current_span&.context&.valid? && (origin[:trace_id].blank? || current_span.context.hex_trace_id == origin[:trace_id])
+        return tracer.in_span(span_name, attributes: attributes.compact) { |span| yield span }
+      end
+
+      if origin[:trace_id].present? && origin[:span_id].present?
+        traceparent = "00-#{origin[:trace_id]}-#{origin[:span_id]}-01"
+        parent_ctx = OpenTelemetry.propagation.extract({ "traceparent" => traceparent })
+        links = current_span&.context&.valid? ? [OpenTelemetry::Trace::Link.new(current_span.context)] : nil
+        return OpenTelemetry::Context.with_current(parent_ctx) do
+          tracer.in_span(span_name, attributes: attributes.compact, links: links) { |span| yield span }
+        end
+      end
+
+      tracer.in_span(span_name, attributes: attributes.compact) { |span| yield span }
+    end
+
+    def run_trace_context(run_id)
+      return {} if run_id.blank?
+
+      event = MediaAssetEvent.where(event_type: "panoramic_trail_started")
+        .where("details -> 'pv' ->> 'run_id' = ?", run_id.to_s)
+        .order(:created_at, :id).first
+      trace_id = event&.details&.dig("pv", "trace_id")
+      span_id = event&.details&.dig("pv", "span_id")
+
+      if trace_id.blank? || span_id.blank?
+        obs = PanoramicObservation.where(panoramic_run_id: run_id).order(:observed_at, :id).first
+        obs_pv = obs&.media_asset_event&.details&.dig("pv").to_h
+        trace_id ||= obs_pv["trace_id"]
+        span_id ||= obs_pv["span_id"]
+      end
+
+      return {} if trace_id.blank? || span_id.blank?
+
+      { trace_id: trace_id, span_id: span_id }
+    end
+
+    def trace_metadata(run_id: nil)
+      span = OpenTelemetry::Trace.current_span
+      origin = run_trace_context(run_id)
+      if span&.context&.valid?
+        trace_id = origin[:trace_id].presence || span.context.hex_trace_id
+        span_id = span.context.hex_span_id
+        {
+          traceparent: "00-#{trace_id}-#{span_id}-01",
+          trace_id: trace_id,
+          parent_span_id: span_id
+        }
+      elsif origin[:trace_id].present? && origin[:span_id].present?
+        {
+          traceparent: "00-#{origin[:trace_id]}-#{origin[:span_id]}-01",
+          trace_id: origin[:trace_id],
+          parent_span_id: origin[:span_id]
+        }
+      else
+        {}
+      end
+    end
+
+    def subprocess_otel_env(run_id: nil)
+      meta = trace_metadata(run_id: run_id)
+      return {} if meta.empty?
+
+      {
+        "TRACEPARENT" => meta[:traceparent],
+        "ZDOTS_TRACE_ID" => meta[:trace_id],
+        "ZDOTS_PARENT_SPAN_ID" => meta[:parent_span_id],
+        "ZDOTS_SPAN_ID" => meta[:parent_span_id]
+      }
     end
 
     private
@@ -478,16 +555,29 @@ class PanoramicTrailService
       attributes.compact
     end
 
+    def with_active_or_root_span(span_name, run_id: nil)
+      span = OpenTelemetry::Trace.current_span
+      return yield(span) if span&.context&.valid?
+
+      tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline.panoramic")
+      attrs = run_id ? { "pv.run_id" => run_id } : {}
+      tracer.in_span(span_name, attributes: attrs) { |root_span| yield(root_span) }
+    end
+
     def attach_trace_context(pv, run_id)
       span = OpenTelemetry::Trace.current_span
-      return unless span&.context&.valid?
-
-      definition = definition_for_run(run_id)
-      span.set_attribute("pv.run_id", run_id)
-      span.set_attribute("pv.workflow_id", definition.workflow_id)
-      span.set_attribute("pv.flow_id", definition.flow_id)
-      pv["trace_id"] = span.context.hex_trace_id
-      pv["span_id"] = span.context.hex_span_id
+      origin = run_trace_context(run_id)
+      if span&.context&.valid?
+        definition = definition_for_run(run_id)
+        span.set_attribute("pv.run_id", run_id)
+        span.set_attribute("pv.workflow_id", definition.workflow_id)
+        span.set_attribute("pv.flow_id", definition.flow_id)
+        pv["trace_id"] = origin[:trace_id].presence || span.context.hex_trace_id
+        pv["span_id"] = span.context.hex_span_id
+      elsif origin[:trace_id].present?
+        pv["trace_id"] = origin[:trace_id]
+        pv["span_id"] = origin[:span_id]
+      end
     end
 
     def persist_event(asset, event_type, details, duration_ms: nil)

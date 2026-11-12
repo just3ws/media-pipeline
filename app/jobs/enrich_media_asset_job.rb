@@ -56,8 +56,7 @@ class EnrichMediaAssetJob < ApplicationJob
     end
 
     run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "enrichment_job_received")
-    tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
-    tracer.in_span("media.enrich_asset", attributes: {
+    PanoramicTrailService.with_run_span(run_id, "media.enrich_asset", tracer_name: "media-pipeline", attributes: {
       "asset.id" => asset.id,
       "asset.filename" => asset.filename,
       "target.slug" => target.slug,

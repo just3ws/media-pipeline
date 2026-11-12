@@ -1,4 +1,4 @@
-.Dd November 2, 2026
+.Dd November 12, 2026
 .Dt MP 1
 .Os
 .Sh NAME
@@ -10,6 +10,29 @@
 .Op Ar options
 .Nm mp-status
 .Op Fl -compact | Fl -json
+.Nm mp-query
+.Op Fl -summary | Fl -failed | Fl -blocked | Fl -workers | Fl -json
+.Nm mp-queue
+.Op Ar options
+.Nm mp-retry
+.Op Ar id_or_filename
+.Op Fl -force | Fl -from-scratch | Fl -all-failed | Fl -json
+.Nm mp-resume
+.Op Fl -json
+.Nm mp-report
+.Op Fl -date Ar date | Fl -timeline Op Ar days
+.Nm mp-sentiment
+.Op Fl -flagged | Fl -insights | Fl -backfill
+.Nm mp-classify
+.Op Ar options
+.Nm mp-youtube
+.Op Fl -stats | Fl -recent | Fl -errors | Fl -tail
+.Nm mp-playlists
+.Op Fl -apply
+.Nm mp-languages
+.Op Fl -apply
+.Nm mp-quota
+.Op Fl -reconcile-ledger | Fl -json
 .Nm mp-scan
 .Nm mp-sync
 .Nm mp-backup
@@ -59,6 +82,31 @@ logs, doctor, install, and uninstall.
 Displays real-time queue states, active concurrency locks,
 quota cooldown timers, and target playlist mappings.
 Supports human-readable, compact pulse, and structured JSON output.
+.It Cm query , queue
+Queries live queue counts, Solid Queue worker heartbeats, failed asset recovery
+strategies, and blocked holds.
+.It Cm retry
+Intelligently retries or resumes failed, interrupted, or blocked media assets
+using Strategy A (resumable upload), Strategy B (publish enriched), or
+Strategy C (on-demand hydration).
+.It Cm resume
+Resumes paused Solid Queue lanes and dispatches pending publication jobs.
+.It Cm report
+Generates and inspects 24-hour daily activity reports, YouTube delivery counts,
+and quota cooldown timelines.
+.It Cm sentiment , classify
+Inspects affective tone classifications (mindfulness review) and pinnable
+insights extracted from transcripts.
+.It Cm youtube
+Audits outbound YouTube Data API v3 request logs, latency percentiles, and
+quota usage patterns.
+.It Cm playlists
+Audits and synchronizes configured YouTube playlist descriptions.
+.It Cm languages
+Audits and backfills configured spoken-language metadata across target videos.
+.It Cm quota
+Calculates planned YouTube API quota against the separate daily endpoint-unit
+and video-insert buckets.
 .It Cm assets
 Queries, inspects, and exports media assets in TSV or JSON format
 with filtering by status, target, and limit.

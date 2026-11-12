@@ -166,8 +166,10 @@ class PipelineOperationsService
       case strategy
       when :resume_upload, :dispatch_publish
         asset.with_lock do
-          asset.update!(error_message: nil, error_context: nil)
-          asset.record_event!("publication_retry_enqueued", details: {
+          asset.transition_queue_dir!("enriched")
+          cleanup_failure_sidecars!(asset)
+          asset.update!(status: :enriched, error_message: nil, error_context: nil)
+          asset.record_event!("publication_retry_enqueued", from_status: "failed", to_status: "enriched", details: {
             "strategy" => strategy.to_s,
             "session_url_present" => asset.youtube_upload_session_url.present?
           })
@@ -196,7 +198,9 @@ class PipelineOperationsService
       when :title_review
         raise ArgumentError, "Asset ##{asset.id} requires editorial title review. Run 'mp titles review' or pass force: true." unless force
 
-        asset.update!(error_message: nil, error_context: nil)
+        asset.transition_queue_dir!("enriched")
+        cleanup_failure_sidecars!(asset)
+        asset.update!(status: :enriched, error_message: nil, error_context: nil)
         PublishMediaAssetJob.perform_later(asset.id)
         { status: :publish_dispatched, asset: asset, message: "Forced publication past title review hold." }
       when :duplicate_conflict
@@ -210,7 +214,9 @@ class PipelineOperationsService
         if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish)
           raise ArgumentError, "YouTube quota is still exhausted or in cooldown until 2:00 AM CT." unless force
         end
-        asset.update!(error_message: nil, error_context: nil)
+        asset.transition_queue_dir!("enriched")
+        cleanup_failure_sidecars!(asset)
+        asset.update!(status: :enriched, error_message: nil, error_context: nil)
         PublishMediaAssetJob.perform_later(asset.id)
         { status: :publish_dispatched, asset: asset, message: "Resumed publication after quota availability." }
       else
@@ -221,6 +227,18 @@ class PipelineOperationsService
         ScanIntakeQueuesJob.perform_later
         { status: :requeued_to_pending, asset: asset, message: "Forced blocked asset into pending queue." }
       end
+    end
+
+    def cleanup_failure_sidecars!(asset)
+      return unless asset.file_path.present?
+
+      base_target_dir = File.dirname(File.dirname(asset.file_path))
+      FileUtils.rm_f(File.join(base_target_dir, "failed", "#{asset.filename}.error.log"))
+      FileUtils.rm_f(File.join(base_target_dir, "failed", "#{asset.filename}.state.json"))
+      FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{asset.filename}.blocked.json"))
+      FileUtils.rm_f(File.join(base_target_dir, "blocked", "#{asset.filename}.state.json"))
+    rescue StandardError => e
+      Rails.logger.warn("cleanup_failure_sidecars! error for asset #{asset.id}: #{e.message}")
     end
 
     def rehydrate_from_scratch!(asset, force: false)

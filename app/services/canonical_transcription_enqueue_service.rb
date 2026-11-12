@@ -37,6 +37,7 @@ class CanonicalTranscriptionEnqueueService
   end
 
   def self.enqueue_via_brain(asset, brain_bin, video_url, primer, target, run)
+    trace_meta = PanoramicTrailService.trace_metadata(run_id: run&.id)
     payload = {
       source_type: "youtube",
       source_uri: video_url,
@@ -56,14 +57,18 @@ class CanonicalTranscriptionEnqueueService
       panoramic_flow_id: run&.flow_id,
       panoramic_run_class: run&.run_class,
       panoramic_started_at: run&.started_at&.iso8601(3),
+      traceparent: trace_meta[:traceparent],
+      trace_id: trace_meta[:trace_id],
+      parent_span_id: trace_meta[:parent_span_id],
       source_snapshot: {
         captured_by: "media-pipeline/local-authoring",
         webpage_url: video_url,
         duration_sec: asset.respond_to?(:duration_seconds) ? (asset.duration_seconds || 0) : 0
       }
-    }
+    }.compact
 
     child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
+      .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
     command = ["nice", "-n", "15", brain_bin, "ingest-media"]
     output, _error, status = Open3.capture3(child_env, *command, stdin_data: payload.to_json, chdir: File.dirname(brain_bin))
     unless status.success?
@@ -88,6 +93,7 @@ class CanonicalTranscriptionEnqueueService
     command.concat(["--tags", Array(target.tags).join(",")]) if Array(target.tags).any?
 
     child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
+      .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
     output, _error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
     unless status.success?
       exit_status = status.exitstatus

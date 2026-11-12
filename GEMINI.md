@@ -42,11 +42,14 @@ Do not treat this repository as an isolated web application. Its installed local
 ### How to Get Help & Diagnostics
 - **Automated Preflight**: Run `bin/mp service doctor` for immediate health diagnostics across all 10 subsystems.
 - **Queue & Quota Status**: Run `bin/mp status` or `bin/mp status --tsv`.
+- **Queue Diagnosis & Intelligent Recovery**: Run `bin/mp query` (`bin/mp queue`), `bin/mp retry <ID>`, or `bin/mp resume`.
+- **Daily Activity Reports & Timeline**: Run `bin/mp report` or `bin/mp report -t 7`.
+- **Affective Tone & Pinnable Insights**: Run `bin/mp sentiment --flagged` or `bin/mp sentiment --insights`.
 - **YouTube API Telemetry & Optimization**: Run `bin/mp youtube --stats` or `bin/mp youtube --recent`.
 - **System Inventory**: Run `bin/mp inventory manifest` or `bin/mp inventory check <path>`.
 - **Mission Control Jobs**: Browse `https://media-pipeline.localhost/jobs` to inspect, retry, or redress failed background jobs.
 - **PgHero**: Browse `https://media-pipeline.localhost/pghero` for database metrics and query profiling.
-- **MCP Stdio Server**: Run `bin/mp mcp` (`bin/mcp_server.rb`) for native AI tool calling (`status`, `inventory`, `quarantine`, `scan`).
+- **MCP Stdio Server**: Run `bin/mp mcp` (`bin/mcp_server.rb`) for native AI tool calling (`media_pipeline_status`, `media_pipeline_query_queues`, `media_pipeline_retry_asset`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_trigger_scan`).
 
 ---
 
@@ -57,8 +60,8 @@ Do not treat this repository as an isolated web application. Its installed local
   - Channel Root: strictly `whoistechcmty`.
   - Local Ingress Symlink: `~/ai/media-pipeline` is a symbolic link pointing to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
   - Cloud Base Pattern: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
-  - Target Series Slugs: `ramblin-amblin`, `the-sound-above`, `errata`, `phalanx-duel`, `marginalia`, `studio-workbench`.
-  - Lifecycle Queues: `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
+  - Target Series Slugs: `ramblin-amblin`, `the-sound-above`, `errata`, `phalanx-duel`, `marginalia`, `studio-workbench` (plus isolated synthetic test target `panoramic-view-tracer`).
+  - Lifecycle Queues: `staged/`, `hydrating/`, `pending/`, `processing/`, `enriched/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
   - Invariant: Mobile phone and desktop uploads into Google Drive land in `My Drive/ai/media-pipeline/whoistechcmty/<target>/staged/`. The cloud path MUST target the `ai/` namespace.
   - Invariant: `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
 
@@ -87,6 +90,6 @@ Running `git grep -n "ponytail:"` must always yield a living inventory of every 
 
 To ensure complete stability:
 1. **Linters and Static Analysis**: Run `bin/mp-lint` (RuboCop, ERB Lint, Prettier, mdl, YAML, JSON, Mandoc, Brakeman with 0 warnings, zero em dashes).
-2. **Deterministic Automated Tests**: Run `bundle exec rspec` (197 examples, 0 failures).
+2. **Deterministic Automated Tests**: Run `bundle exec rspec` (415 examples, 0 failures).
 3. **Diagnostics & Doctor Preflight**: Run `bin/mp service doctor` to verify system health, database connectivity, and Section 10 storage conventions.
 4. **Maintain 100% Em-Dash-Free Compliance**: Never use `\u2014` in any code, templates, documentation, or commit messages.

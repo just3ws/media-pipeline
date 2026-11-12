@@ -264,6 +264,7 @@
               <strong><%= stage_run["stage"].to_s.humanize %></strong>: <%= stage_run["status"].to_s.humanize %>
               <% if stage_run["duration_ms"].present? %> · <%= number_with_precision(stage_run["duration_ms"], precision: 0) %> ms<% end %>
               <% if stage_run["panoramic_run_id"].present? %><span style="display: block; color: <%= stage_run["panoramic_run_id"] == @run_id ? "#0f766e" : "#64748b" %>;">Panoramic <%= stage_run["panoramic_run_id"] == @run_id ? "run matched" : "different run" %></span><% else %><span style="display: block; color: #64748b;">Stage run has no Panoramic correlation</span><% end %>
+              <% if stage_run["trace_id"].present? %><span style="display: block; color: #475569; font-size: 0.7rem;">trace <code><%= stage_run["trace_id"][0, 16] %>…</code><% if stage_run["span_id"].present? %> · span <code><%= stage_run["span_id"] %></code><% end %></span><% end %>
             </div>
           <% end %>
         </div>

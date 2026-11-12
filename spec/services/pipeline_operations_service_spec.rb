@@ -60,12 +60,20 @@ RSpec.describe PipelineOperationsService do
   end
 
   describe ".retry_asset" do
-    it "resumes publication directly when a failed asset has an upload session URL" do
+    it "resumes publication directly, moves master to enriched/, and sets status to enriched when a failed asset has an upload session URL" do
+      base_dir = Dir.mktmpdir("ops-spec")
+      failed_dir = File.join(base_dir, "ramblin-amblin", "failed")
+      FileUtils.mkdir_p(failed_dir)
+      video_file = File.join(failed_dir, "failed_upload.mp4")
+      err_log = File.join(failed_dir, "failed_upload.mp4.error.log")
+      File.write(video_file, "video content bytes")
+      File.write(err_log, "error details")
+
       asset = MediaAsset.create!(
         media_target: target,
         filename: "failed_upload.mp4",
-        file_path: temp_file.path,
-        file_size_bytes: 1000,
+        file_path: video_file,
+        file_size_bytes: 19,
         status: :failed,
         error_message: "SSL_read: (null)",
         youtube_upload_session_url: "https://upload.example.com/session/456",
@@ -76,8 +84,15 @@ RSpec.describe PipelineOperationsService do
       expect { described_class.retry_asset(asset.id) }
         .to have_enqueued_job(PublishMediaAssetJob).with(asset.id)
 
-      expect(asset.reload.error_message).to be_nil
+      asset.reload
+      expect(asset.status).to eq("enriched")
+      expect(asset.error_message).to be_nil
+      expect(asset.file_path).to end_with("/ramblin-amblin/enriched/failed_upload.mp4")
+      expect(File.exist?(asset.file_path)).to be true
+      expect(File.exist?(err_log)).to be false
       expect(asset.media_asset_events.where(event_type: "publication_retry_enqueued")).to exist
+    ensure
+      FileUtils.rm_rf(base_dir) if base_dir
     end
 
     it "dispatches publication when asset is already enriched" do

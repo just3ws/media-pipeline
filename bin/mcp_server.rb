@@ -59,6 +59,23 @@ class MediaPipelineMcpServer
       name: "media_pipeline_trigger_scan",
       description: "Trigger an immediate background scan of all Maildir ingress queues.",
       inputSchema: { type: "object", properties: {} }
+    },
+    {
+      name: "media_pipeline_query_queues",
+      description: "Query detailed queue breakdown, Solid Queue worker heartbeats, failed asset recovery strategies, and blocked holds.",
+      inputSchema: { type: "object", properties: {} }
+    },
+    {
+      name: "media_pipeline_retry_asset",
+      description: "Intelligently retry or resume an asset using Strategy A (resumable upload), Strategy B (publish enriched), or Strategy C (re-hydrate).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          asset_id: { type: "integer" },
+          force: { type: "boolean", default: false }
+        },
+        required: ["asset_id"]
+      }
     }
   ].freeze
 
@@ -138,6 +155,16 @@ class MediaPipelineMcpServer
                   when "media_pipeline_trigger_scan"
                     ScanIntakeQueuesJob.perform_later
                     "ScanIntakeQueuesJob scheduled successfully."
+                  when "media_pipeline_query_queues"
+                    JSON.pretty_generate(PipelineOperationsService.queue_report)
+                  when "media_pipeline_retry_asset"
+                    res = PipelineOperationsService.retry_asset(args["asset_id"], force: args["force"] == true)
+                    JSON.pretty_generate({
+                      status: res[:status],
+                      asset_id: res[:asset]&.id,
+                      filename: res[:asset]&.filename,
+                      message: res[:message]
+                    })
                   else
                     "Unknown tool: #{name}"
                   end

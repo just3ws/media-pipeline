@@ -364,6 +364,10 @@ pause dispatch and reconcile before re-uploading.
 
 ## Recovery and maintenance
 
+- `mp query` (or `mp queue`) reports live queue counts, worker heartbeats, failed asset recovery strategies, and blocked holds.
+- `mp retry <ID>` automatically selects Strategy A (resumable upload), Strategy B (publish enriched), or Strategy C (re-hydrate).
+- `mp resume` unpauses Solid Queue lanes and dispatches pending publication jobs.
+- `mp report` generates and inspects 24-hour daily activity reports (`06:00 CT` to `06:00 CT`) and multi-day timelines.
 - `mp recover` reports hydration and media integrity without starting workers.
 - `mp reconcile videos --youtube` checks local records against YouTube.
 - `mp backup` creates or lists database backups.

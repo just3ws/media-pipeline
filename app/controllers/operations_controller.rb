@@ -50,18 +50,33 @@ class OperationsController < ApplicationController
 
   def requeue
     asset = MediaAsset.find(params[:id])
+    res = PipelineOperationsService.retry_asset(asset.id)
+    unless [:publish_resumed, :publish_dispatched].include?(res[:status])
+      asset.restore_to_pending!
+      asset.update!(status: :pending, error_message: nil, error_context: nil)
+      asset.record_event!("requeued", from_status: "failed", to_status: "pending")
+      if !MediaAsset.where(status: :processing).exists? && !SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
+        ProcessMediaAssetJob.perform_later(asset.id)
+      else
+        ScanIntakeQueuesJob.perform_later
+      end
+    end
+
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "queue"), notice: "Asset #{asset.filename} requeued (#{res[:message]})." }
+      format.json { render json: { status: "requeued", strategy: res[:status], id: asset.id, filename: asset.filename } }
+    end
+  rescue ArgumentError => e
     asset.restore_to_pending!
     asset.update!(status: :pending, error_message: nil, error_context: nil)
     asset.record_event!("requeued", from_status: "failed", to_status: "pending")
-
     if !MediaAsset.where(status: :processing).exists? && !SolidQueue::Job.where(queue_name: "media_processing", finished_at: nil).exists?
       ProcessMediaAssetJob.perform_later(asset.id)
     else
       ScanIntakeQueuesJob.perform_later
     end
-
     respond_to do |format|
-      format.html { redirect_to root_path(anchor: "queue"), notice: "Asset #{asset.filename} requeued to pending." }
+      format.html { redirect_to root_path(anchor: "queue"), notice: "Asset #{asset.filename} requeued to pending (#{e.message})." }
       format.json { render json: { status: "requeued", id: asset.id, filename: asset.filename } }
     end
   end
@@ -69,13 +84,16 @@ class OperationsController < ApplicationController
   def requeue_all_failed
     count = MediaAsset.where(status: :failed).count
     MediaAsset.where(status: :failed).find_each do |asset|
+      res = PipelineOperationsService.retry_asset(asset.id) rescue nil
+      next if res && [:publish_resumed, :publish_dispatched].include?(res[:status])
+
       asset.restore_to_pending!
       asset.update!(status: :pending, error_message: nil, error_context: nil)
       asset.record_event!("requeued", from_status: "failed", to_status: "pending")
     end
     ScanIntakeQueuesJob.perform_later if count.positive?
     respond_to do |format|
-      format.html { redirect_to root_path(anchor: "queue"), notice: "#{count} failed asset(s) requeued to pending." }
+      format.html { redirect_to root_path(anchor: "queue"), notice: "#{count} failed asset(s) requeued." }
       format.json { render json: { status: "requeued_all", count: count } }
     end
   end

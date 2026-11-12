@@ -1,14 +1,24 @@
 ---
 title: Media Pipeline CLI Reference (mp-*)
 slug: cli-reference
-version: 1.0.0
-last_updated: "2026-11-04T16:00:00Z"
+version: 1.1.0
+last_updated: "2026-11-12T14:00:00Z"
 namespace: "mp-*"
 subcommands:
   - mp-status
+  - mp-query
+  - mp-queue
+  - mp-retry
+  - mp-resume
   - mp-reconcile
   - mp-recover
   - mp-titles
+  - mp-sentiment
+  - mp-classify
+  - mp-report
+  - mp-youtube
+  - mp-inventory
+  - mp-metadata
   - mp-scan
   - mp-sync
   - mp-backup
@@ -16,6 +26,9 @@ subcommands:
   - mp-swiftbar
   - mp-verify
   - mp-panoramic
+  - mp-playlists
+  - mp-languages
+  - mp-quota
 ---
 
 # Media Pipeline CLI Reference (`mp-*`)
@@ -35,6 +48,17 @@ Examples:
 mp status --compact
 mp status --check
 mp status --stale-after 300
+mp query
+mp query --failed
+mp query --blocked
+mp retry 408
+mp retry 330 --force
+mp retry --all-failed
+mp resume
+mp report
+mp report -t 7
+mp sentiment --flagged
+mp youtube --stats
 mp reconcile videos
 mp reconcile videos --youtube
 mp reconcile upload <ID> --video-id <YOUTUBE_ID>
@@ -47,7 +71,7 @@ mp languages
 mp quota --video-updates 223
 mp scan
 mp panoramic runs 20
-mp panoramic calibrate media-publication --flow media-publication.v1 --class operational
+mp panoramic calibrate media-publication --flow media-publication.v3 --class operational
 mp backup --list
 mp verify
 ```
@@ -184,3 +208,83 @@ Calculates planned YouTube API quota from the canonical costs in `config/pipelin
 - `mp quota --reconcile-ledger`: Rebuild today's local ledger from a request log that covers the quota reset. Refuses to write when coverage is incomplete.
 
 The estimate uses the local pipeline ledger. YouTube Studio and other API clients can spend quota outside that ledger; treat the result as a planning estimate, not an authoritative YouTube balance. Ledger reconciliation is an explicit write and only covers API usage recorded in this machine's request log.
+
+### 15. `mp-query` (alias: `mp-queue`)
+
+Queries live queue counts, Solid Queue worker heartbeats and lane subscriptions, failed asset recovery strategies, and blocked asset holds.
+
+- `mp query` (or `mp queue`): Displays the complete operational report.
+- `--summary`, `-s`: Prints only the queue breakdown summary line.
+- `--failed`, `-f`: Displays only failed assets, their error context, and detected recovery strategy (`:resume_upload`, `:dispatch_publish`, `:rehydrate`).
+- `--blocked`, `-b`: Displays only blocked assets categorized by hold reason (`:title_review`, `:duplicate_conflict`, `:quota`).
+- `--workers`, `-w`: Displays active Solid Queue worker processes, queue subscriptions, and heartbeat liveness.
+- `--json`, `-j`: Emits the complete diagnostic report as JSON.
+
+### 16. `mp-retry`
+
+Intelligently retries or resumes failed, interrupted, or blocked media assets using `PipelineOperationsService`.
+
+- `mp retry <ID_OR_FILENAME>`: Automatically selects and executes the optimal recovery strategy (`:resume_upload` to resume from `youtube_upload_session_url` without re-transcribing, `:dispatch_publish` to dispatch `PublishMediaAssetJob` when verified `ztranscribe` transcripts exist, or `:rehydrate` to queue on-demand hydration when raw intake failed).
+- `--force`, `-f`: Forces retry past editorial title review holds or legacy content-identity review holds.
+- `--from-scratch`: Discards intermediate enrichment state and forces full re-hydration from the source file.
+- `--all-failed`, `-a`: Batch retries all failed assets using their optimal per-asset strategy.
+- `--json`, `-j`: Outputs the recovery result as JSON.
+
+### 17. `mp-resume`
+
+Unpauses all configured Solid Queue pipeline lanes (`media_hydrate`, `media_processing`, `media_publish`) and enqueues `PublishDispatchJob`.
+
+- `mp resume`: Resumes lanes and triggers publication dispatch.
+- `--json`, `-j`: Emits the resumed queue status as JSON.
+
+### 18. `mp-report`
+
+Generates and inspects automated 24-hour daily activity reports (`06:00 CT` to `06:00 CT`) tracking YouTube deliveries, quota consumption, cooldown timestamps, and queue snapshots.
+
+- `mp report`: Displays today's activity report.
+- `--date YYYY-MM-DD`, `-d`: Displays the report for a specific date.
+- `--timeline [DAYS]`, `-t`: Shows a multi-day historical timeline table (default: 7 days).
+- `--generate [DATE]`, `-g`: Recomputes and persists the report in PostgreSQL and `~/.local/state/just3ws/daily_reports/`.
+- `--backfill [DAYS]`, `-b`: Backfills historical daily reports.
+- `--json`, `-j`: Emits report data as JSON.
+
+### 19. `mp-sentiment` (alias: `mp-classify`)
+
+Inspects the two-pronged cognitive analyzer (`SentimentInsightClassifierService`) for affective tone (mindfulness review) and pinnable takeaway insights.
+
+- `mp sentiment`: Summary overview across transcribed assets.
+- `--flagged`, `-f`: Lists assets flagged for mindfulness review (frustration, agitation, or high cognitive friction).
+- `--insights`, `-i`: Lists assets with extracted pinnable insights and social hooks.
+- `mp sentiment <ID_OR_FILENAME>`: Deep-dive inspection of an asset's tone scores, delivery tempo (WPM), friction excerpts, and ready-to-pin YouTube comment.
+- `--backfill`, `-b`: Backfills cognitive analysis across transcribed assets.
+- `--json`, `-j`: Outputs analysis in JSON format.
+
+### 20. `mp-youtube`
+
+Audits outbound YouTube Data API v3 request logs (`~/.local/state/just3ws/youtube_requests.jsonl`), latency distributions, and quota consumption patterns.
+
+- `mp youtube`: Displays 7-day summary, quota breakdown, and recent requests.
+- `--stats [DAYS]`, `-s`: Detailed statistical breakdown and bottleneck analysis.
+- `--recent [LIMIT]`, `-r`: Tabular log of recent outbound API calls.
+- `--errors`, `-e`: Filters to failed or HTTP 403 quota-blocked requests.
+- `--operation OP`, `-o`: Filters by specific operation (`upload_video`, `upload_caption`, `add_playlist_item`, `update_video`, `get_video`).
+- `--tail`, `-f`: Streams live outbound YouTube API requests.
+- `--json`, `-j`: Outputs telemetry as JSON.
+
+### 21. `mp-inventory`
+
+Audits the catalog manifest across database and storage tiers, cross-references external video folders, and promotes staged recordings.
+
+- `mp inventory manifest [--tsv|--csv|--json] [--status STATUS] [--target SLUG]`: Exports or displays the full system catalog.
+- `mp inventory check <SOURCE_DIR> [--unseen-only] [--tsv|--csv|--json]`: Compares a directory of recordings against the pipeline catalog (`unseen`, `in_pipeline`, `processed`, `collision`, `errored`).
+- `mp inventory stage [FILENAME|--all]`: Promotes verified recordings from `staged/` into `hydrating/` via `StagingPromotionService`.
+- `mp inventory retry <FILENAME_OR_ID>`: Queues a failed or blocked asset for on-demand hydration.
+
+### 22. `mp-metadata`
+
+Inspects, edits, and propagates local sidecar metadata (`title`, `description`, `tags`, `privacy`, `evergreen`) to YouTube without re-uploading video bytes.
+
+- `mp metadata show <ID_OR_FILENAME>`: Displays current metadata and sidecar path.
+- `mp metadata edit <ID_OR_FILENAME>`: Opens metadata in `$EDITOR`, validates constraints, and saves locally (with `--push` to update YouTube immediately).
+- `mp metadata push <ID_OR_FILENAME>`: Pushes local metadata to YouTube via `videos.update`.
+- `mp metadata pull <ID_OR_FILENAME>`: Refreshes local metadata from the remote YouTube snippet.

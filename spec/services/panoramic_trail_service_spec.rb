@@ -82,9 +82,48 @@ RSpec.describe PanoramicTrailService do
       points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").order(:created_at).map { |event| event.details.fetch("pv") }
       expect(result[:vtt]).to eq("WEBVTT")
       expect(points.map { |point| point["outcome"] }).to eq(%w[entry exit])
+      expect(points.first["trace_id"]).to match(/\A[0-9a-f]{32}\z/)
+      expect(points.first["span_id"]).to match(/\A[0-9a-f]{16}\z/)
+      expect(points.last["trace_id"]).to eq(points.first["trace_id"])
+      expect(points.last["span_id"]).to eq(points.first["span_id"])
       expect(points.last).to include("words" => 8, "engine" => "ztranscribe")
       expect(points.last).to have_key("duration_ms")
       expect(points.to_json).not_to include("test transcript")
+    end
+
+    it "propagates unified run trace_id and W3C traceparent across disconnected job contexts" do
+      run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "test_fixture"
+      )
+      start_pv = asset.media_asset_events.find_by!(event_type: "panoramic_trail_started").details.fetch("pv")
+      origin_trace_id = start_pv.fetch("trace_id")
+
+      # Simulate a separate Solid Queue job running inside its own root span
+      other_tracer = OpenTelemetry.tracer_provider.tracer("solid_queue.test")
+      captured_env = nil
+      other_tracer.in_span("unrelated_job_root") do
+        described_class.with_run_span(run_id, "media.enrich_asset") do
+          described_class.measure(
+            asset: asset,
+            run_id: run_id,
+            point_id: "transcription.local.ztranscribe",
+            stage: "local_transcription",
+            component: "ztranscribe"
+          ) do
+            captured_env = described_class.subprocess_otel_env(run_id: run_id)
+            "done"
+          end
+        end
+      end
+
+      points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").order(:created_at).map { |event| event.details.fetch("pv") }
+      expect(points.map { |p| p["trace_id"] }.uniq).to eq([origin_trace_id])
+      expect(captured_env["ZDOTS_TRACE_ID"]).to eq(origin_trace_id)
+      expect(captured_env["ZDOTS_PARENT_SPAN_ID"]).to eq(points.last["span_id"])
+      expect(captured_env["TRACEPARENT"]).to eq("00-#{origin_trace_id}-#{points.last['span_id']}-01")
     end
 
     it "records only the exception class when a checkpoint fails" do

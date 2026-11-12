@@ -138,10 +138,12 @@ graph TD
 
 | Series Target | Slug | Publishing Mode | Auto Hook Title | Ephemerality Policy | Primary Playlist |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Ramblin' & Amblin'** | `ramblin-amblin` | Unscripted field notes | Enabled (first spoken thought) | Rolling 3-day / 2 public active videos, older rolled to Vault | `PLNtb969T2-l0` |
-| **The Sound Above** | `the-sound-above` | Studio oral history | Dossier-driven (35 curriculum episodes) | Permanent public curriculum | `PLYCKmHMYvC7s` |
+| **Ramblin' & Amblin'** | `ramblin-amblin` | Unscripted field notes | Enabled (Apfel / local LLM grounded) | Rolling 3-day / 2 public active videos, older rolled to Vault (`PLYCKmHMYvC7s`) | `PLNtb969T2-l0` |
+| **The Sound Above** | `the-sound-above` | Studio oral history | Dossier-driven (35 curriculum episodes) | Permanent public curriculum | `PLVcmLmfz2uyA` |
 | **Studio Workbench** | `studio-workbench` | Process cinema & live investigation | Auto-titled with date and topic | Unlisted by default | `PL_STUDIO_WORKBENCH_PENDING` |
-| **Errata** | `errata` | Screencasts / Post-mortems | Auto-titled with date and topic | Unlisted by default | Ad-hoc playlists |
+| **Errata** | `errata` | Screencasts / Post-mortems | Auto-titled with date and topic | Unlisted by default | `PLKPAHha6I990` |
+| **Phalanx Duel** | `phalanx-duel` | Game demonstrations & design retrospectives | Auto-titled with date and topic | Public / Unlisted | `PLHenvAZhJjHo` |
+| **UGtastic Marginalia** | `marginalia` | Historical channel artifacts | Dossier / sidecar-driven | Public archive | `PLCun5kLIQkSQ` |
 
 ---
 

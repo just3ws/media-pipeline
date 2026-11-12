@@ -201,11 +201,13 @@ participant Archive as Google Drive archive
 | --- | --- | --- |
 | Detect pending sources and enforce intake WIP | `ScanIntakeQueuesJob` | Create/update asset, enter `hydrating`, enqueue hydrate |
 | Promote staged sources | `StagingPromotionService` | Move source and sidecars to `hydrating/`, enter `hydrating` |
+| Diagnose queues and execute intelligent recovery | `PipelineOperationsService`, `bin/mp-query`, `bin/mp-retry`, `bin/mp-resume` | Resumes upload session, dispatches enriched publish, or queues hydration |
 | Retry failed or blocked source | `MediaRecoveryService.queue_hydration!` via `bin/mp inventory retry` | Enter `hydrating`, keep upload session reference, enqueue hydrate |
 | Materialize and verify Drive source | `HydrateMediaAssetJob`, `MediaStaging` | Local staged copy, `ffprobe`, then `pending` or deferred/failed |
 | Enrich and gate weak titles | `EnrichMediaAssetJob`, `MediaEnrichmentSteps`, `VideoTitleCurationService` | `enriched` or `blocked` with title review reason |
 | Select next publication via inter-playlist round-robin FIFO | `PublishDispatchJob`, `RoundRobinPublishSelectorService`, `YoutubeQuotaService` | Evaluates targets in ring priority order, records NOOP absence proof on empty targets, selects oldest candidate (intra-playlist FIFO), enqueues one eligible asset |
 | Upload and complete publication | `PublishMediaAssetJob`, `YoutubeClient` | Session URL, video ID, captions, playlist, archive, `processed` |
+| Seed canonical transcription to Context Engine | `CanonicalTranscriptionEnqueueService` | Direct JSON STDIN seeding to `zdots-brain ingest-media` with local transcripts and Panoramic tuples |
 | Reconcile an expired upload outcome | `YoutubeUploadReconciliationService`, `mp reconcile upload` | Operator links an existing video for completion or confirms absence before dispatching a new upload |
 | Reconcile linked video and playlist state | `VideoReconciliationService`, `bin/mp reconcile videos` | Read-only report; YouTube reads are grouped in batches |
 | Surface state | `PipelineStatusService`, dashboard, API, SwiftBar | Read from persisted statuses and events |

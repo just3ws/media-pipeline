@@ -98,13 +98,13 @@ sequenceDiagram
 ## 4. Failure and Recovery Invariants
 
 1. **YouTube Quota Exhaustion (403 quotaExceeded)**:
-   - When upstream quota is exhausted, workers catch the error and transition the affected asset to `blocked`.
-   - The queue scanner pauses ingestion of new heavy videos until the daily reset at 2:00 AM CT (00:00 PT).
-   - Once the reset timestamp passes, `blocked` assets auto-resume processing.
+   - When upstream quota is exhausted or below the publish reserve, `PublishMediaAssetJob` catches the error (or preflight gate) and returns the asset to `enriched`.
+   - Local `ztranscribe` enrichment continues independently during quota cooldowns; only YouTube publishing waits until the daily reset at 2:00 AM CT (00:00 PT).
+   - Once the reset timestamp passes, `PublishDispatchJob` automatically resumes publication from the `enriched` buffer.
 2. **Sidecar Precedence**:
    - Structured YAML sidecars (`.yml`, `.yaml`) take precedence over raw `.txt` transcription transcripts to prevent description overflow past YouTube's 5,000 character limit.
 3. **Idempotent Central Editing**:
-   - Edits made via `/media_assets/:id/edit` save immediately to SQLite and update disk sidecars.
+   - Edits made via `/media_assets/:id/edit` save immediately to PostgreSQL and update disk sidecars.
    - If a YouTube video ID exists, changes propagate live to YouTube with rollback safeguards if the API rejects the payload.
 
 ## Cancellation contract rollout
@@ -183,8 +183,8 @@ checkpoint as `not_observed_in_baseline` or `not_observed_in_candidate`.
 
 The media publication pipeline coordinates across explicit domain boundaries by leveraging standard BPMN 2.0 Call Activities rather than hardcoded internal subroutines:
 
-- **Local Fast STT (Lane 2)**: Calls `ztranscribe.v1` at entry point `raw` with an ephemeral 16kHz WAV slice, routes through `input_routing_gate` exit A, evaluates on Apple Silicon Metal GPU compute, and exits at `exit_fast_stt` back to parent Lane 2 `enrichment`.
-- **Canonical Distillation (Lane 4)**: Calls `ztranscribe.v1` at entry point `queued` with a canonical YouTube URL and primer vocabulary, routes through `input_routing_gate` exit B, converges on `raw`, and executes the full 10-stage pipeline (lexical cleansing, acoustic boundaries, knowledge distillation, diarization, pgvector embeddings) before terminating at `end_canonical`.
+- **Local Authoring STT (Lane 2)**: Calls `ztranscribe.v1` at entry point `raw` with an ephemeral 16kHz WAV slice, routes through `input_routing_gate` exit A, evaluates on Apple Silicon Metal GPU compute, and exits at `exit_fast_stt` back to parent Lane 2 `enrichment`. `PublishMediaAssetJob` enforces a hard fail-closed gate requiring verified `ztranscribe` `transcript_text` and `transcript_vtt` prior to upload.
+- **Canonical Datalake Seeding & Distillation (Lane 4)**: Calls `ztranscribe.v1` / `zdots-brain ingest-media` via `CanonicalTranscriptionEnqueueService` directly over JSON STDIN with local authoring metadata (`source_id`, title, duration, `transcript_text`, `transcript_vtt`, primer vocabulary, and complete Panoramic correlation tuples). This bypasses fragile internet `yt-dlp` re-scraping on private/unlisted videos and executes downstream knowledge distillation and indexing before terminating at `end_canonical`.
 
 ### The Six-Layer Subsystem Health Audit
 

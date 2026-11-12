@@ -1,22 +1,25 @@
 ---
 title: Media Pipeline Entity-Relationship Diagram & State Lifecycle
 slug: erd
-version: 1.1.0
-last_updated: "2026-10-26T09:00:00-05:00"
-schema_version: 2026_10_26_133259
+version: 1.2.0
+last_updated: "2026-11-12T14:00:00Z"
+schema_version: 2026_11_12_000001
 models:
   - MediaTarget
   - MediaAsset
   - MediaAssetChunk
   - MediaAssetEvent
   - MediaAssetVersion
+  - DailyActivityReport
+  - PanoramicRun
+  - PanoramicObservation
   - Ahoy::Visit
   - Ahoy::Event
 state_machine:
   gem: aasm
   column: status
   initial: pending
-  states: [staged, pending, processing, uploaded, processed, failed, blocked]
+  states: [staged, hydrating, pending, enriching, enriched, publishing, processing, uploaded, processed, failed, blocked, duplicate, canceled]
 ---
 
 # Media Pipeline Entity-Relationship Diagram
@@ -124,16 +127,26 @@ erDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> staged
-    [*] --> pending: Ingress
-    staged --> pending: Queue for Ingest
-    pending --> processing: Worker Claim
-    processing --> uploaded: Video Upload Complete
-    uploaded --> processed: Metadata & Playlist Set
-    processing --> processed: Fast Path Complete
-    processing --> blocked: YouTube Quota Cooldown
-    processing --> failed: Unrecoverable Error
-    blocked --> pending: Daily Quota Reset
-    failed --> pending: Manual Redress
+    [*] --> staged: Mobile / Desktop Drop
+    [*] --> pending: Direct Ingress
+    staged --> hydrating: Operator Promote
+    pending --> hydrating: Hydration Guard
+    hydrating --> pending: Verified Size & ffprobe
+    hydrating --> duplicate: Matching SHA-256 Digest
+    hydrating --> blocked: Legacy Unverified Identity
+    pending --> processing: Enrich Lane Claim
+    processing --> enriched: ztranscribe STT + Metadata + Vectors
+    processing --> blocked: Human Title Review Hold
+    enriched --> publishing: Publish Dispatch (Quota Available)
+    publishing --> enriched: Quota Exhausted / Cooldown Deferral
+    publishing --> uploaded: Resumable Video Upload Complete
+    uploaded --> processed: Captions + Playlist + Archive + Site Sync
+    processing --> failed: Unrecoverable Enrich Error
+    publishing --> failed: Unrecoverable Publish / Ambiguous Session Error
+    blocked --> enriched: Title Approved
+    failed --> enriched: Resumable Upload / Enriched Retry (mp retry)
+    failed --> hydrating: Source Recovery (mp retry / mp inventory retry)
     processed --> [*]
+    duplicate --> [*]
+    canceled --> [*]
 ```

@@ -65,16 +65,18 @@ mp-backup
 
 Queues exist across both local NVMe SSD (`~/ai/media-pipeline/whoistechcmty/<target>/`) and Google Drive cloud storage (`My Drive/ai/media-pipeline/whoistechcmty/<target>/`):
 
-1. `staged/`: Initial drop folder from phone or recording device.
-2. `pending/`: Verified intact media files awaiting processing.
-3. `processing/`: Actively running audio DSP, speech-to-text, or YouTube upload.
-4. `processed/YYYY-MM/`: Bit-for-bit mirrored master stored in cloud archive; local NVMe SSD bytes are released.
-5. `blocked/`: Quota-deferred uploads safely parked awaiting 2:00 AM CT reset.
-6. `failed/`: Errored jobs with backtraces captured in `MediaAsset#error_context`.
+1. `staged/`: Initial drop folder from phone or recording device (explicit operator hold).
+2. `hydrating/`: Promoted recording undergoing coordinated File Provider materialization and `ffprobe` validation.
+3. `pending/`: Verified intact media files awaiting local enrichment.
+4. `processing/`: Actively running audio DSP and `ztranscribe` Metal GPU speech-to-text.
+5. `enriched/`: Transcribed and classified masters awaiting YouTube quota and publication dispatch.
+6. `processed/YYYY-MM/`: Bit-for-bit mirrored master stored in cloud archive; local NVMe SSD bytes are released.
+7. `blocked/`: Editorial title review or legacy content-identity review holds.
+8. `failed/`: Errored jobs with backtraces captured in `MediaAsset#error_context`.
 
 ## Daily YouTube Quota Cooldown Handling
 
 - The YouTube Data API v3 daily upload quota resets at **2:00 AM CT (00:00 PT)**.
-- When daily quota is exhausted, workers transition assets to `status: :blocked`.
-- Large video files are quarantined in Google Drive, releasing local NVMe space.
-- The background daemon (`ScanIntakeQueuesJob` and `com.just3ws.media-pipeline`) automatically resumes ingestion upon quota reset.
+- When daily quota is exhausted or below the publish reserve (501 units), `PublishMediaAssetJob` defers assets to `status: :enriched`.
+- Local `ztranscribe` enrichment continues independently during quota cooldowns.
+- `PublishDispatchJob` and `ScanIntakeQueuesJob` automatically resume publication from the `enriched` buffer upon quota reset.

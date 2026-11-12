@@ -11,6 +11,29 @@
      handoff, never here.
 
        In flight:
+       - END-TO-END OTEL W3C TRACEPARENT & SPAN PROPAGATION (2026-11-12):
+         Unified OpenTelemetry trace and span propagation across Solid Queue job
+         boundaries, CLI subprocesses (ztranscribe, ffmpeg, zdots-brain), and
+         downstream Context Engine stage runs:
+         - PanoramicTrailService.with_run_span restores the run's origin W3C
+           traceparent across asynchronous Solid Queue jobs (HydrateMediaAssetJob,
+           EnrichMediaAssetJob, PublishMediaAssetJob) so all checkpoints of a
+           single run share one unified 32-hex trace_id, and wraps both entry
+           and exit observations inside the active checkpoint span.
+         - PanoramicTrailService.subprocess_otel_env and trace_metadata inject
+           TRACEPARENT, ZDOTS_TRACE_ID, and ZDOTS_PARENT_SPAN_ID into subprocess
+           environments (ffmpeg, ztranscribe, zdots-brain) and JSON payloads.
+         - Upgraded zdots (lib/svc-health.bash, recipes/yt-transcribe, bin/ai-query,
+           lib/zdots/bounded_run.rb, lib/zdots/jobs/base.rb, lib/zdots/jobs/ingest_media.rb,
+           sbin/zdots-brain) and context-engine to propagate parentSpanId, emit
+           stage child spans, and expose stage trace_id/span_id on Panoramic views.
+         - Audited PipelineOperationsService to physically move recovered assets
+           into enriched/, scrub stale .error.log/.state.json sidecars, and wire
+           Web Cockpit requeue actions and MCP tools to PipelineOperationsService.
+         - Polished and aligned all 12 documentation and man-page surfaces.
+         - Verification: 420 RSpec examples passed (0 failures); bin/mp-lint 100%
+           clean with zero em dashes.
+
        - SWIFTBAR OWNERSHIP & STATUS AUDIT (2026-11-12):
          Corrected the hardcoded Patreon creator link to just3ws, aligned
          transcription with ztranscribe, and corrected asset-count, hold,
@@ -322,7 +345,7 @@ UGtastic and WHOIS Tech Community are the same community and oral-history projec
                                      v
 +-------------------------------------------------------------------------+
 |                       media-pipeline (This System)                      |
-|  - Sole engine for video intake, Whisper Metal STT, pgvector indexing   |
+|  - Sole engine for video intake, ztranscribe STT, pgvector indexing     |
 |  - Manages two-lane workflow: Quota-free enrich vs quota-gated publish  |
 |  - Publishes to the configured @whoistechcmty YouTube channel           |
 |    as a Mike Hall / just3ws-owned project integration                   |
@@ -390,15 +413,33 @@ When working in `media-pipeline`, do not guess or perform blind filesystem searc
 ```bash
 bin/mp service doctor
 ```
-Verifies launchd plist, Ruby shims, storage conventions across all 5 series targets, PostgreSQL 18, OpenTelemetry on port 4318, port 32000 bindings, and disk space.
+Verifies launchd plist, Ruby shims, storage conventions across all series targets, PostgreSQL 18, OpenTelemetry on port 4318, port 32000 bindings, and disk space.
 
-### Status & Inventory Inspection
+### Status, Queue Diagnosis & Intelligent Recovery
 ```bash
 # Check queue counts, worker state, and YouTube quota units remaining
 bin/mp status
 bin/mp status --tsv
 
-# Full manifest of all 281 assets across database and disk queues
+# Query detailed queue breakdowns, worker heartbeats, failed root causes, and blocked holds
+bin/mp query
+bin/mp queue
+bin/mp query --failed
+bin/mp query --blocked
+
+# Intelligently retry or resume assets (Strategy A: resume upload, B: publish enriched, C: re-hydrate)
+bin/mp retry <ID>
+bin/mp retry <ID> --force
+bin/mp retry --all-failed
+
+# Resume paused queues and dispatch pending publications
+bin/mp resume
+
+# Daily activity reports and 24-hour observation window timeline
+bin/mp report
+bin/mp report -t 7
+
+# Full manifest of all assets across database and disk queues
 bin/mp inventory manifest
 bin/mp inventory manifest --tsv
 
@@ -437,7 +478,7 @@ bin/mp service logs
 
 ### AI Agent stdio Protocol (MCP)
 - Stdio MCP server registered in `mcp.json` and executable at `bin/mp mcp` (`bin/mcp_server.rb`).
-- Tools exposed: `status`, `inventory`, `quarantine`, `scan`.
+- Tools exposed: `media_pipeline_status`, `media_pipeline_query_queues`, `media_pipeline_retry_asset`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_trigger_scan`.
 
 ---
 
@@ -469,7 +510,7 @@ bin/mp service logs
     production series. It must remain `test_only: true`, public, and bound to
     its dedicated tracer playlist. Only generated fixtures may enter its queues.
 - **Lifecycle Queues**:
-  `staged/`, `pending/`, `processing/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
+  `staged/`, `hydrating/`, `pending/`, `processing/`, `enriched/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
 - **On-Demand Archive Residency**: Raw video uses local NVMe staging during active processing. Masters move into `processed/YYYY-MM/` in the Google Drive tree after publication verification. The move alone does not prove macOS has released local file data. Confirm the files are `dataless` and check free space before claiming storage was reclaimed. Never manually delete queue or archive masters as a space-recovery shortcut.
 
 ### Storage Triage & Incident Runbook
@@ -501,24 +542,23 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
 
 1. **Quota-Free Enrichment Lane (`EnrichMediaAssetJob`)**:
    - Audio extraction to 16kHz WAV mono.
-   - Apple Silicon Metal GPU Whisper transcription (RTF < 0.15).
+   - `ztranscribe` Apple Silicon Metal GPU transcription (RTF < 0.15).
    - Metadata generation following Kent Beck rules and zero em dashes.
-   - Cadence tempo (WPM) and archetype classification.
+   - Cadence tempo (WPM), archetype, affective tone, and pinnable insight classification.
    - Vector chunking and pgvector embeddings.
    - Promotes master video to cloud `enriched/` buffer with 0 bytes left on host SSD.
 2. **Quota-Gated Publishing Lane (`PublishMediaAssetJob`)**:
-   - Supervised by `PublishDispatchJob` which checks `YoutubeQuotaService.can_afford?(:publish)` (2,101 units reserved for retry-safe playlist lookup and a possible title correction).
-   - Resumable video upload (1,600 units) and WebVTT captions upload (400 units).
-   - Series playlist insertion (50 units).
+   - Supervised by `PublishDispatchJob` and `RoundRobinPublishSelectorService`, which checks `YoutubeQuotaService.can_afford?(:publish)` (501 endpoint units + 1 video insert call from the 100-call daily bucket).
+   - Hard fail-closed transcription invariant: requires verified `ztranscribe` `transcript_text` and `transcript_vtt` prior to upload.
+   - Resumable video upload (1,600 units / 1 insert call) and WebVTT captions upload (400 units).
+   - Series playlist insertion (50 units) with membership lookup (1 unit) and title reconciliation (50 units).
    - Scheduled ephemerality sweep and duplicate playlist item removal (`EphemeralityService`).
    - Mirror master to cloud archive `processed/YYYY-MM/` and evict staging copy.
-   - Synchronize `_data/video_assets.yml` to `just3ws.github.io` via `SiteSyncService`.
+   - Synchronize `_data/video_assets.yml` to `just3ws.github.io` via `SiteSyncService`, and directly seed `zdots-brain` via `CanonicalTranscriptionEnqueueService`.
 
 ### Agent guardrails for user-directed publication
 
-- `PublishDispatchJob` selects the oldest globally enriched asset by
-  `recorded_at`, then `created_at`. It is not scoped to a dashboard selection,
-  source folder, or the assets in a title-review batch.
+- `PublishDispatchJob` uses `RoundRobinPublishSelectorService` across active targets in ring priority order, selecting the oldest candidate within the winning target queue (`recorded_at`, then `created_at`). It is not scoped to a dashboard selection, source folder, or the assets in a title-review batch.
 - Before dispatching or resuming a user-directed batch, inspect the full
   `MediaAsset.publish_ready` list in FIFO order, including asset IDs and title
   review states. A status count is not enough. The read-only command and
@@ -527,7 +567,7 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
   current publisher. `review_required` is the title state that causes a hold.
   Approval applies only to the specific IDs reviewed by the user.
 - If the global list includes assets outside the requested group, do not
-  assume that “all” means the whole database. Show the ordered candidates and
+  assume that "all" means the whole database. Show the ordered candidates and
   ask which scope the user intends before allowing further dispatch. If an
   unrelated upload is already claimed, do not terminate or reset it. The
   operations pause control stops future claims across all lanes but does not
@@ -544,7 +584,7 @@ Strictly zero em dashes (`\u2014`) allowed in any code, templates, documentation
 
 Before every commit, run:
 1. `bin/mp-lint`: Runs RuboCop, ERB Lint, Prettier, mdl, YAML validation, JSON validation, Mandoc lint, Brakeman (0 warnings), and zero em dashes check.
-2. `bundle exec rspec`: 197 examples, 0 failures.
+2. `bundle exec rspec`: 415 examples, 0 failures.
 3. `bin/mp service doctor`: All 10 preflight categories passing.
 
 @RTK.md

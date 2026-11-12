@@ -47,48 +47,47 @@ class PublishMediaAssetJob < ApplicationJob
       raise "Panoramic View tracer runs may only publish through a test-only target"
     end
 
-    # Quota Pre-flight Check: Proactive check via ledger & cooldown
-    upload_required = asset.video_id.blank? && asset.youtube_upload_session_url.blank?
-    if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish, upload_required: upload_required)
-      PanoramicTrailService.checkpoint!(
-        asset: asset,
-        run_id: run_id,
-        point_id: "publication.quota_gate",
-        stage: "publication",
-        component: "youtube_quota",
-        outcome: "deferred",
-        details: { "component_status" => "quota_gate" }
-      )
-      PanoramicTrailService.checkpoint!(
-        asset: asset,
-        run_id: run_id,
-        point_id: "publication.execute",
-        stage: "publication",
-        component: "media-pipeline",
-        outcome: "deferred",
-        details: { "component_status" => "quota_gate" }
-      )
-      defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
-      return
-    end
-    PanoramicTrailService.checkpoint!(
-      asset: asset,
-      run_id: run_id,
-      point_id: "publication.quota_gate",
-      stage: "publication",
-      component: "youtube_quota",
-      outcome: "released",
-      details: { "component_status" => "quota_available" }
-    )
-
-    tracer = OpenTelemetry.tracer_provider.tracer("media-pipeline")
-    tracer.in_span("media.publish_asset", attributes: {
+    PanoramicTrailService.with_run_span(run_id, "media.publish_asset", tracer_name: "media-pipeline", attributes: {
       "asset.id" => asset.id,
       "asset.filename" => asset.filename,
       "target.slug" => target.slug,
       "pv.run_id" => run_id,
       "pv.flow_id" => PanoramicTrailService::FLOW_ID
     }) do |span|
+      # Quota Pre-flight Check: Proactive check via ledger & cooldown
+      upload_required = asset.video_id.blank? && asset.youtube_upload_session_url.blank?
+      if YoutubeQuotaService.in_cooldown? || !YoutubeQuotaService.can_afford?(:publish, upload_required: upload_required)
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "publication.quota_gate",
+          stage: "publication",
+          component: "youtube_quota",
+          outcome: "deferred",
+          details: { "component_status" => "quota_gate" }
+        )
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "publication.execute",
+          stage: "publication",
+          component: "media-pipeline",
+          outcome: "deferred",
+          details: { "component_status" => "quota_gate" }
+        )
+        defer_due_to_quota!(asset, "Daily YouTube API quota exhausted or in cooldown until 2:00 AM CT")
+        return
+      end
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.quota_gate",
+        stage: "publication",
+        component: "youtube_quota",
+        outcome: "released",
+        details: { "component_status" => "quota_available" }
+      )
+
       # Stage working file locally for upload in publish lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
 
