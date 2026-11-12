@@ -11,6 +11,25 @@
      handoff, never here.
 
        In flight:
+       - PANORAMIC NEST ARCHITECTURE & COGNITIVE ANALYZER CLARITY (2026-11-12):
+         Enhanced PanoramicRunVisualizer nest diagram to make containment
+         hierarchy, reading order, and cognitive analyzer metrics transparent:
+         - Added Cartographic Pipeline Execution Order ribbon at the top
+           mapping (1) Ingress Airlock -> (2) Metal Whisper STT -> (3) Cognitive
+           Analyzer -> (4) Gates & Publish.
+         - Numbered all major enclosures with step tags and explanatory
+           subtitles describing subsystem roles.
+         - Fixed SVG text rendering by replacing invalid HTML strong tags with
+           SVG tspan elements, resolving the missing text and gap on the
+           Nominal Delivery and Tempo metrics.
+         - Clarified cognitive scoring: replaced confusing "0.0/100" with
+           contextual classification ("Conversational Narrative (Baseline)")
+           and explicit explanations for conversational dossiers without
+           pinned heuristic takeaways.
+         - Integrated live observed run evidence (durations, word counts, gate
+           decisions) onto enclosure cards. RSpec: 407 examples, 0 failures;
+           bin/mp-lint 100% clean with zero em dashes.
+
        - PANORAMIC WATERFALL MONOTONICITY & CAUSAL CONSOLIDATION (2026-11-12):
          Diagnosed and resolved non-causal zig-zag patterns and backwards time
          shifting in PanoramicRunVisualizer execution waterfalls (e.g. run

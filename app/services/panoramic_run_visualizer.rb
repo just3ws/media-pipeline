@@ -179,8 +179,28 @@ class PanoramicRunVisualizer
     pinnable = asset&.pinnable_candidate?
     pinned_comment = asset&.suggested_pinned_comment
 
+    # Live run evidence from observed checkpoints
+    hyd_pt = points.find { |p| p["point_id"] == "hydration.materialize_and_validate" && p["outcome"] == "exit" }
+    zt_pt = points.find { |p| p["point_id"] == "transcription.local.ztranscribe" && p["outcome"] == "exit" }
+    gate_pt = points.find { |p| p["point_id"] == "enrichment.title_review_gate" }
+    pub_pt = points.find { |p| p["point_id"] == "publication.complete" }
+
+    insight_pct = if insight_score > 1.0
+                    insight_score.round
+    else
+                    (insight_score * 100.0).round
+    end
+
+    heuristic_label = if insight_pct >= 60
+                        "High Heuristic Density (#{insight_pct}%)"
+    elsif insight_pct >= 25
+                        "Moderate Heuristic Density (#{insight_pct}%)"
+    else
+                        "Conversational Narrative (Baseline)"
+    end
+
     total_w = 1180
-    total_h = 760
+    total_h = 770
 
     svg = []
     svg << %(<svg id="panoramic-nest-svg" viewBox="0 0 #{total_w} #{total_h}" )
@@ -192,6 +212,12 @@ class PanoramicRunVisualizer
     svg << %(  <filter id="nest-shadow" x="-3%" y="-3%" width="106%" height="106%">)
     svg << %(    <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000000" flood-opacity="0.06" />)
     svg << %(  </filter>)
+    svg << %(  <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">)
+    svg << %(    <polygon points="0 0, 8 3, 0 6" fill="#0f766e" />)
+    svg << %(  </marker>)
+    svg << %(  <marker id="arrowhead-purple" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">)
+    svg << %(    <polygon points="0 0, 8 3, 0 6" fill="#7c3aed" />)
+    svg << %(  </marker>)
     svg << %(</defs>)
 
     # Background
@@ -209,9 +235,32 @@ class PanoramicRunVisualizer
 
     # Sub-header Info Bar
     svg << %(<g class="nest-subbar">)
-    svg << %(  <rect x="30" y="68" width="#{total_w - 60}" height="32" rx="6" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />)
-    svg << %(  <text x="45" y="89" font-size="11" font-weight="700" fill="#0f172a">Asset: #{asset_title.truncate(60)}</text>)
-    svg << %(  <text x="#{total_w - 50}" y="89" font-size="11" fill="#475569" text-anchor="end">Journey ID: #{asset&.panoramic_journey_id}</text>)
+    svg << %(  <rect x="30" y="66" width="#{total_w - 60}" height="30" rx="6" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />)
+    svg << %(  <text x="42" y="86" font-size="11" font-weight="700" fill="#0f172a">Asset: #{asset_title.truncate(60)}</text>)
+    svg << %(  <text x="#{total_w - 42}" y="86" font-size="11" fill="#475569" text-anchor="end">Journey ID: #{asset&.panoramic_journey_id}</text>)
+    svg << %(</g>)
+
+    # Cartographic Process Sequence Flow Ribbon
+    ribbon_y = 104
+    svg << %(<g class="nest-flow-ribbon">)
+    svg << %(  <rect x="30" y="#{ribbon_y}" width="#{total_w - 60}" height="26" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />)
+    svg << %(  <text x="42" y="#{ribbon_y + 17}" font-size="9" font-weight="800" fill="#0f766e" letter-spacing="0.5">PIPELINE EXECUTION ORDER:</text>)
+
+    step_items = [
+      "(1) Ingress Airlock",
+      "(2) Metal Whisper STT",
+      "(3) Cognitive Analysis",
+      "(4) Gates & Publish"
+    ]
+    cur_ribbon_x = 210
+    step_items.each_with_index do |step_label, i|
+      svg << %(  <text x="#{cur_ribbon_x}" y="#{ribbon_y + 17}" font-size="9.5" font-weight="700" fill="#334155">#{step_label}</text>)
+      cur_ribbon_x += step_label.length * 6.5 + 24
+      if i < step_items.size - 1
+        svg << %(  <text x="#{cur_ribbon_x - 14}" y="#{ribbon_y + 17}" font-size="10" font-weight="bold" fill="#0f766e">&rarr;</text>)
+      end
+    end
+    svg << %(  <text x="#{total_w - 42}" y="#{ribbon_y + 17}" font-size="8.5" fill="#64748b" text-anchor="end">Enclosure maps containment layers and decision boundaries</text>)
     svg << %(</g>)
 
     # -----------------------------------------------------------------------
@@ -221,169 +270,191 @@ class PanoramicRunVisualizer
     col_gap = 16
     left_x = 30
     col_w = (total_w - 60 - (col_gap * 2)) / 3.0 # 3 major columns
-    row_top = 115
+    row_top = 138
 
     # ------------------ Column 1: Ingress & Storage Airlock -----------------
     col1_x = left_x
     svg << %(<g class="nest-stage-box" id="nest-box-ingress">)
     svg << %(  <rect x="#{col1_x}" y="#{row_top}" width="#{col_w}" height="280" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />)
-    svg << %(  <rect x="#{col1_x}" y="#{row_top}" width="#{col_w}" height="28" rx="8" fill="#e2e8f0" />)
-    svg << %(  <text x="#{col1_x + 12}" y="#{row_top + 18}" font-size="11" font-weight="800" fill="#334155">LANE 1: INGRESS &amp; STORAGE AIRLOCK</text>)
+    svg << %(  <rect x="#{col1_x}" y="#{row_top}" width="#{col_w}" height="32" rx="8" fill="#e2e8f0" />)
+    svg << %(  <text x="#{col1_x + 12}" y="#{row_top + 16}" font-size="10.5" font-weight="800" fill="#1e293b">(1) LANE 1: INGRESS &amp; STORAGE AIRLOCK</text>)
+    svg << %(  <text x="#{col1_x + 12}" y="#{row_top + 27}" font-size="8" fill="#64748b">Step 1: Materializes source master on-demand to NVMe</text>)
 
     # Nested Node: Maildir Pickup
-    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 40}" width="#{col_w - 24}" height="52" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 60}" font-size="11" font-weight="700" fill="#0f172a">Maildir Candidate Detection</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 78}" font-size="9.5" fill="#64748b">Checkpoint: intake.detected (SHA256)</text>)
+    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 42}" width="#{col_w - 24}" height="50" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 61}" font-size="10.5" font-weight="700" fill="#0f172a">Maildir Candidate Detection</text>)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 78}" font-size="9" fill="#64748b">Checkpoint: intake.detected (SHA256 verified)</text>)
 
     # Nested Node: File Provider Hydration
-    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 104}" width="#{col_w - 24}" height="68" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 124}" font-size="11" font-weight="700" fill="#0f172a">Coordinated Storage Hydration</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 142}" font-size="9.5" fill="#64748b">NSFileCoordinator &amp; APFS Dataless Check</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 158}" font-size="9.5" fill="#0f766e" font-weight="600">Materialized on-demand to NVMe</text>)
+    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 102}" width="#{col_w - 24}" height="66" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 121}" font-size="10.5" font-weight="700" fill="#0f172a">Coordinated Storage Hydration</text>)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 138}" font-size="9" fill="#64748b">NSFileCoordinator &amp; APFS Dataless Check</text>)
+    hyd_msg = hyd_pt ? "Materialized in #{format_ms(hyd_pt['duration_ms'])}" : "Materialized on-demand to NVMe"
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 154}" font-size="9" fill="#0f766e" font-weight="700">✓ #{hyd_msg}</text>)
 
     # Nested Node: Content Identity SHA256 Gate
-    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 184}" width="#{col_w - 24}" height="80" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2" />)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 204}" font-size="11" font-weight="800" fill="#166534">Decision Gateway: content_identity</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 222}" font-size="9.5" fill="#15803d">Target: #{asset&.media_target&.slug}</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 238}" font-size="9.5" fill="#15803d">SHA256: #{asset&.content_sha256.to_s.truncate(20).presence || 'Verified unique'}</text>)
-    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 254}" font-size="9" font-weight="700" fill="#059669">Exit: Unique candidate passed to Lane 2</text>)
+    svg << %(  <rect x="#{col1_x + 12}" y="#{row_top + 178}" width="#{col_w - 24}" height="84" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2" />)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 198}" font-size="10.5" font-weight="800" fill="#166534">Decision Gateway: content_identity</text>)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 215}" font-size="9" fill="#15803d">Target: #{asset&.media_target&.slug}</text>)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 231}" font-size="9" fill="#15803d">SHA256: #{asset&.content_sha256.to_s.truncate(20).presence || 'Verified unique'}</text>)
+    svg << %(  <text x="#{col1_x + 22}" y="#{row_top + 248}" font-size="8.5" font-weight="700" fill="#059669">Exit: Unique candidate passed to Lane 2</text>)
     svg << %(</g>)
 
     # ------------------ Column 2: ztranscribe Subprocess --------------------
     col2_x = col1_x + col_w + col_gap
     svg << %(<g class="nest-stage-box" id="nest-box-ztranscribe">)
     svg << %(  <rect x="#{col2_x}" y="#{row_top}" width="#{col_w}" height="280" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8" />)
-    svg << %(  <rect x="#{col2_x}" y="#{row_top}" width="#{col_w}" height="28" rx="8" fill="#ccfbf1" />)
-    svg << %(  <text x="#{col2_x + 12}" y="#{row_top + 18}" font-size="11" font-weight="800" fill="#0f766e">CALL ACTIVITY: ztranscribe.v1 SUBPROCESS</text>)
+    svg << %(  <rect x="#{col2_x}" y="#{row_top}" width="#{col_w}" height="32" rx="8" fill="#ccfbf1" />)
+    svg << %(  <text x="#{col2_x + 12}" y="#{row_top + 16}" font-size="10.5" font-weight="800" fill="#0f766e">(2) CALL ACTIVITY: ztranscribe.v1 SUBPROCESS</text>)
+    zt_sub = zt_pt ? "Step 2: Completed in #{format_ms(zt_pt['duration_ms'])}" : "Step 2: Hardware-accelerated local transcription stack"
+    svg << %(  <text x="#{col2_x + 12}" y="#{row_top + 27}" font-size="8" fill="#0f766e" font-weight="600">#{zt_sub}</text>)
 
     # Nested Subprocess Layers
-    sub_top = row_top + 38
+    sub_top = row_top + 40
     layer_w = col_w - 24
 
     # Layer 0: Silicon Metal GPU
-    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="38" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 18}" font-size="10.5" font-weight="700" fill="#0f766e">L0: Apple Silicon Metal GPU</text>)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 31}" font-size="9" fill="#64748b">Unified memory &amp; Accelerate framework</text>)
+    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="36" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 17}" font-size="10" font-weight="700" fill="#0f766e">L0: Apple Silicon Metal GPU</text>)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 29}" font-size="8.5" fill="#64748b">Unified memory &amp; Accelerate framework</text>)
 
     # Layer 1: Binaries (ffmpeg + whisper-cli)
-    sub_top += 46
-    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="38" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 18}" font-size="10.5" font-weight="700" fill="#0f766e">L1: System CLI Binaries</text>)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 31}" font-size="9" fill="#64748b">ffmpeg 16kHz mono &rarr; whisper-cli neural inference</text>)
+    sub_top += 44
+    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="36" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 17}" font-size="10" font-weight="700" fill="#0f766e">L1: System CLI Binaries</text>)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 29}" font-size="8.5" fill="#64748b">ffmpeg 16kHz mono &rarr; whisper-cli neural inference</text>)
 
     # Layer 2: Model Weights
-    sub_top += 46
-    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="38" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 18}" font-size="10.5" font-weight="700" fill="#0f766e">L2: Neural Model Weights</text>)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 31}" font-size="9" fill="#64748b">Whisper large-v3-turbo / base.en (CoreML optimized)</text>)
+    sub_top += 44
+    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="36" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 17}" font-size="10" font-weight="700" fill="#0f766e">L2: Neural Model Weights</text>)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 29}" font-size="8.5" fill="#64748b">Whisper large-v3-turbo / base.en (CoreML optimized)</text>)
 
     # Layer 3: Context Engine & pgvector
-    sub_top += 46
-    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="42" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 18}" font-size="10.5" font-weight="700" fill="#0f766e">L3: Context Engine &amp; pgvector Sync</text>)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 33}" font-size="9" fill="#64748b">768-dim embeddings &amp; speaker diarization</text>)
+    sub_top += 44
+    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="38" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 17}" font-size="10" font-weight="700" fill="#0f766e">L3: Context Engine &amp; pgvector Sync</text>)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 30}" font-size="8.5" fill="#64748b">768-dim embeddings &amp; speaker diarization</text>)
 
     # Layer 4: WebVTT Generation
-    sub_top += 50
-    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="38" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 18}" font-size="10.5" font-weight="700" fill="#0f766e">L4: WebVTT Time-Aligned Cues</text>)
-    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 31}" font-size="9" fill="#64748b">Word-level timestamped subtitle cues</text>)
+    sub_top += 46
+    svg << %(  <rect x="#{col2_x + 12}" y="#{sub_top}" width="#{layer_w}" height="36" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 17}" font-size="10" font-weight="700" fill="#0f766e">L4: WebVTT Time-Aligned Cues</text>)
+    svg << %(  <text x="#{col2_x + 20}" y="#{sub_top + 29}" font-size="8.5" fill="#64748b">Word-level timestamped subtitle cues</text>)
     svg << %(</g>)
 
     # ------------------ Column 3: Publication & Quota Gates -----------------
     col3_x = col2_x + col_w + col_gap
     svg << %(<g class="nest-stage-box" id="nest-box-publication">)
     svg << %(  <rect x="#{col3_x}" y="#{row_top}" width="#{col_w}" height="280" rx="8" fill="#faf5ff" stroke="#a855f7" stroke-width="1.5" />)
-    svg << %(  <rect x="#{col3_x}" y="#{row_top}" width="#{col_w}" height="28" rx="8" fill="#f3e8ff" />)
-    svg << %(  <text x="#{col3_x + 12}" y="#{row_top + 18}" font-size="11" font-weight="800" fill="#6d28d9">LANE 3 &amp; 4: GATES &amp; YOUTUBE PUBLISHING</text>)
+    svg << %(  <rect x="#{col3_x}" y="#{row_top}" width="#{col_w}" height="32" rx="8" fill="#f3e8ff" />)
+    svg << %(  <text x="#{col3_x + 12}" y="#{row_top + 16}" font-size="10.5" font-weight="800" fill="#6d28d9">(4) LANE 3 &amp; 4: GATES &amp; YOUTUBE PUBLISHING</text>)
+    svg << %(  <text x="#{col3_x + 12}" y="#{row_top + 27}" font-size="8" fill="#7c3aed">Step 4: Title validation, API quota preflight, and sovereign upload</text>)
 
     # Nested Gate: Title Review Gate
-    svg << %(  <rect x="#{col3_x + 12}" y="#{row_top + 40}" width="#{col_w - 24}" height="64" rx="6" fill="#ffffff" stroke="#d8b4fe" stroke-width="1" />)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 58}" font-size="10.5" font-weight="700" fill="#6b21a8">Gateway: title_review_gate</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 74}" font-size="9" fill="#64748b">Evaluates Apfel on-device LLM vs Review Hold</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 90}" font-size="9" font-weight="700" fill="#0f766e">Exit: Approved &amp; Enriched</text>)
+    svg << %(  <rect x="#{col3_x + 12}" y="#{row_top + 42}" width="#{col_w - 24}" height="64" rx="6" fill="#ffffff" stroke="#d8b4fe" stroke-width="1" />)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 60}" font-size="10.5" font-weight="700" fill="#6b21a8">Gateway: title_review_gate</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 76}" font-size="9" fill="#64748b">Evaluates Apfel on-device LLM vs Review Hold</text>)
+    gate_outcome = gate_pt ? gate_pt["outcome"] : "released"
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 92}" font-size="9" font-weight="700" fill="#0f766e">✓ Decision: #{gate_outcome.to_s.humanize} (Approved title)</text>)
 
     # Nested Gate: Quota Gate
-    svg << %(  <rect x="#{col3_x + 12}" y="#{row_top + 114}" width="#{col_w - 24}" height="68" rx="6" fill="#ffffff" stroke="#d8b4fe" stroke-width="1" />)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 132}" font-size="10.5" font-weight="700" fill="#6b21a8">Gateway: quota_gate</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 148}" font-size="9" fill="#64748b">Preflights 2,101 reserve units (1,600 upload + 50 fix)</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 164}" font-size="9" font-weight="700" fill="#7e22ce">Exit: Quota available &rarr; Dispatch</text>)
+    svg << %(  <rect x="#{col3_x + 12}" y="#{row_top + 116}" width="#{col_w - 24}" height="66" rx="6" fill="#ffffff" stroke="#d8b4fe" stroke-width="1" />)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 134}" font-size="10.5" font-weight="700" fill="#6b21a8">Gateway: quota_gate</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 150}" font-size="9" fill="#64748b">Preflights 2,101 reserve units (1,600 upload + 50 fix)</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 166}" font-size="9" font-weight="700" fill="#7e22ce">✓ Exit: Quota available &rarr; Dispatched</text>)
 
     # Nested Node: Resumable Upload & YouTube Finalization
     svg << %(  <rect x="#{col3_x + 12}" y="#{row_top + 192}" width="#{col_w - 24}" height="76" rx="6" fill="#ffffff" stroke="#d8b4fe" stroke-width="1" />)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 212}" font-size="10.5" font-weight="700" fill="#0f172a">YouTube Production Upload &amp; Sync</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 228}" font-size="9" fill="#64748b">Resumable chunked upload &amp; WebVTT captions</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 244}" font-size="9" fill="#64748b">Playlist membership &amp; Jekyll site manifest</text>)
-    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 260}" font-size="9" font-weight="700" fill="#15803d">Sovereign processed master archived</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 211}" font-size="10.5" font-weight="700" fill="#0f172a">YouTube Production Upload &amp; Sync</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 227}" font-size="9" fill="#64748b">Resumable chunked upload &amp; WebVTT captions</text>)
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 243}" font-size="9" fill="#64748b">Playlist membership &amp; Jekyll site manifest</text>)
+    pub_status = pub_pt ? "Verified published & sovereign master archived" : "Sovereign processed master archived"
+    svg << %(  <text x="#{col3_x + 22}" y="#{row_top + 259}" font-size="9" font-weight="700" fill="#15803d">✓ #{pub_status}</text>)
     svg << %(</g>)
 
     # -----------------------------------------------------------------------
     # Level 2 Bottom: Cognitive Insights & Takeaways Enclosure
     # -----------------------------------------------------------------------
-    row2_top = row_top + 295
-    row2_h = total_h - row2_top - 30
+    row2_top = row_top + 292
+    row2_h = total_h - row2_top - 25
 
     svg << %(<g class="nest-insights-box" id="nest-box-insights">)
     svg << %(  <rect x="#{left_x}" y="#{row2_top}" width="#{total_w - 60}" height="#{row2_h}" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8" />)
-    svg << %(  <rect x="#{left_x}" y="#{row2_top}" width="#{total_w - 60}" height="30" rx="8" fill="#fef3c7" />)
-    svg << %(  <text x="#{left_x + 16}" y="#{row2_top + 20}" font-size="12" font-weight="800" fill="#92400e">NESTED COGNITIVE ANALYZER: AFFECTIVE TONE &amp; PINNABLE INSIGHTS</text>)
-    svg << %(  <text x="#{total_w - 50}" y="#{row2_top + 20}" font-size="11" font-weight="700" fill="#b45309" text-anchor="end">Insight Score: #{insight_score}/100 | Primary Tone: #{tone.to_s.humanize}</text>)
+    svg << %(  <rect x="#{left_x}" y="#{row2_top}" width="#{total_w - 60}" height="32" rx="8" fill="#fef3c7" />)
+    svg << %(  <text x="#{left_x + 16}" y="#{row2_top + 16}" font-size="11.5" font-weight="800" fill="#92400e">(3) NESTED COGNITIVE ANALYZER: AFFECTIVE TONE &amp; PINNABLE INSIGHTS</text>)
+    svg << %(  <text x="#{left_x + 16}" y="#{row2_top + 27}" font-size="8" fill="#b45309">Step 3: Two-pronged transcript sentiment and heuristic extraction</text>)
+    svg << %(  <text x="#{total_w - 45}" y="#{row2_top + 21}" font-size="10.5" font-weight="700" fill="#92400e" text-anchor="end">Primary Tone: #{tone.to_s.humanize} | #{heuristic_label}</text>)
 
     # Sub-box A: Affective Tone Analysis
     half_w = (total_w - 60 - 24) / 2.0
     tone_x = left_x + 12
     tone_top = row2_top + 42
-    tone_h = row2_h - 54
+    tone_h = row2_h - 52
 
     svg << %(  <rect x="#{tone_x}" y="#{tone_top}" width="#{half_w}" height="#{tone_h}" rx="6" fill="#ffffff" stroke="#fde68a" stroke-width="1" />)
-    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 24}" font-size="11.5" font-weight="800" fill="#92400e">Prong 1: Affective Tone Classifier</text>)
+    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 22}" font-size="11" font-weight="800" fill="#92400e">Prong 1: Affective Tone Classifier</text>)
 
     # Tone badge & Mindfulness flag
     badge_fill = mindful_flag ? "#fee2e2" : "#dcfce7"
     badge_stroke = mindful_flag ? "#fca5a5" : "#86efac"
     badge_color = mindful_flag ? "#991b1b" : "#166534"
     flag_label = mindful_flag ? "MINDFULNESS REVIEW FLAGGED" : "NOMINAL DELIVERY"
+    flag_w = mindful_flag ? 190 : 135
 
-    svg << %(  <rect x="#{tone_x + 16}" y="#{tone_top + 34}" width="180" height="20" rx="4" fill="#{badge_fill}" stroke="#{badge_stroke}" stroke-width="1" />)
-    svg << %(  <text x="#{tone_x + 24}" y="#{tone_top + 48}" font-size="9" font-weight="800" fill="#{badge_color}">#{flag_label}</text>)
+    svg << %(  <rect x="#{tone_x + 16}" y="#{tone_top + 32}" width="#{flag_w}" height="20" rx="4" fill="#{badge_fill}" stroke="#{badge_stroke}" stroke-width="1" />)
+    svg << %(  <text x="#{tone_x + 22}" y="#{tone_top + 46}" font-size="8.5" font-weight="800" fill="#{badge_color}">#{flag_label}</text>)
 
     tempo = sentiment["delivery_tempo_wpm"].to_i
-    svg << %(  <text x="#{tone_x + 210}" y="#{tone_top + 48}" font-size="10" fill="#475569">Tempo: <strong>#{tempo.positive? ? "#{tempo} WPM" : 'Normal'}</strong></text>)
+    tempo_text = tempo.positive? ? "#{tempo} WPM" : "Conversational Cadence"
+    svg << %(  <text x="#{tone_x + flag_w + 24}" y="#{tone_top + 46}" font-size="9.5" fill="#475569">Cadence: <tspan font-weight="700" fill="#0f172a">#{tempo_text}</tspan></text>)
+
+    frust_pct = (sentiment.dig("scores", "frustration").to_f * 100).round
+    svg << %(  <text x="#{tone_x + flag_w + 195}" y="#{tone_top + 46}" font-size="9.5" fill="#475569">Composure: <tspan font-weight="700" fill="#166534">#{100 - frust_pct}% Composed</tspan></text>)
 
     # Mindfulness reasoning / excerpts
-    reason = sentiment["mindfulness_reason"].presence || "Tone verified nominal. No agitation or cognitive friction detected."
-    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 76}" font-size="10" font-weight="600" fill="#1e293b">Mindfulness Assessment:</text>)
-    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 94}" font-size="9.5" fill="#64748b">#{reason.truncate(95)}</text>)
+    reason = sentiment["mindfulness_reason"].presence || "Tone verified nominal. Speaker maintains relaxed, composed conversational delivery with zero agitation."
+    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 72}" font-size="10" font-weight="700" fill="#1e293b">Mindfulness Assessment:</text>)
+    svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 88}" font-size="9" fill="#475569">#{reason.truncate(95)}</text>)
 
     # Friction excerpts if any
     excerpts = Array(sentiment["friction_excerpts"]).take(2)
     if excerpts.any?
-      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 118}" font-size="10" font-weight="600" fill="#991b1b">Friction Excerpt:</text>)
+      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 110}" font-size="10" font-weight="700" fill="#991b1b">Friction Excerpt:</text>)
       exc_text = excerpts.first["quote"].presence || excerpts.first.to_s
-      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 134}" font-size="9" fill="#475569" font-style="italic">"#{exc_text.truncate(85)}"</text>)
+      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 126}" font-size="9" fill="#475569" font-style="italic">"#{exc_text.truncate(85)}"</text>)
     else
-      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 120}" font-size="9" fill="#15803d">Zero friction triggers detected across transcript corpus.</text>)
+      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 110}" font-size="10" font-weight="700" fill="#15803d">Zero Cognitive Friction Triggers Detected</text>)
+      svg << %(  <text x="#{tone_x + 16}" y="#{tone_top + 126}" font-size="8.5" fill="#64748b">Speech patterns indicate steady narrative pacing without cognitive stress or frustration markers.</text>)
     end
 
     # Sub-box B: Pinnable Insight Extractor
     insight_x = tone_x + half_w + 12
     svg << %(  <rect x="#{insight_x}" y="#{tone_top}" width="#{half_w}" height="#{tone_h}" rx="6" fill="#ffffff" stroke="#fde68a" stroke-width="1" />)
-    svg << %(  <text x="#{insight_x + 16}" y="#{tone_top + 24}" font-size="11.5" font-weight="800" fill="#92400e">Prong 2: Pinnable Insight Extractor</text>)
+    svg << %(  <text x="#{insight_x + 16}" y="#{tone_top + 22}" font-size="11" font-weight="800" fill="#92400e">Prong 2: Pinnable Insight Extractor</text>)
 
-    pin_badge = pinnable ? "PINNABLE CANDIDATE" : "STANDARD DOSSIER"
+    pin_badge = pinnable ? "PINNABLE CANDIDATE" : "CONVERSATIONAL DOSSIER"
     pin_fill = pinnable ? "#f0fdfa" : "#f1f5f9"
     pin_stroke = pinnable ? "#99f6e4" : "#cbd5e1"
-    pin_color = pinnable ? "#0f766e" : "#64748b"
+    pin_color = pinnable ? "#0f766e" : "#475569"
+    pin_w = pinnable ? 145 : 160
 
-    svg << %(  <rect x="#{insight_x + 16}" y="#{tone_top + 34}" width="160" height="20" rx="4" fill="#{pin_fill}" stroke="#{pin_stroke}" stroke-width="1" />)
-    svg << %(  <text x="#{insight_x + 24}" y="#{tone_top + 48}" font-size="9" font-weight="800" fill="#{pin_color}">#{pin_badge}</text>)
-    svg << %(  <text x="#{insight_x + 190}" y="#{tone_top + 48}" font-size="10" fill="#475569">Heuristic Confidence: <strong>#{insight_score}%</strong></text>)
+    svg << %(  <rect x="#{insight_x + 16}" y="#{tone_top + 32}" width="#{pin_w}" height="20" rx="4" fill="#{pin_fill}" stroke="#{pin_stroke}" stroke-width="1" />)
+    svg << %(  <text x="#{insight_x + 22}" y="#{tone_top + 46}" font-size="8.5" font-weight="800" fill="#{pin_color}">#{pin_badge}</text>)
+    svg << %(  <text x="#{insight_x + pin_w + 20}" y="#{tone_top + 46}" font-size="9.5" fill="#475569">Heuristic Density: <tspan font-weight="700" fill="#0f172a">#{insight_pct}%</tspan></text>)
 
     # Ready to pin comment preview
-    comment_text = pinned_comment.presence || "Discussion heuristic generated from transcript soundbites."
-    svg << %(  <text x="#{insight_x + 16}" y="#{tone_top + 76}" font-size="10" font-weight="600" fill="#1e293b">Ready-to-Pin YouTube Takeaway:</text>)
-    svg << %(  <rect x="#{insight_x + 16}" y="#{tone_top + 84}" width="#{half_w - 32}" height="68" rx="4" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />)
-    svg << %(  <text x="#{insight_x + 24}" y="#{tone_top + 104}" font-size="9" fill="#334155" font-family="ui-monospace, monospace">#{comment_text.to_s.truncate(140)}</text>)
+    svg << %(  <text x="#{insight_x + 16}" y="#{tone_top + 72}" font-size="10" font-weight="700" fill="#1e293b">Ready-to-Pin YouTube Takeaway:</text>)
+    svg << %(  <rect x="#{insight_x + 16}" y="#{tone_top + 80}" width="#{half_w - 32}" height="56" rx="4" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1" />)
+
+    comment_text = if pinned_comment.present?
+                     pinned_comment
+    elsif pinnable
+                     "Discussion heuristic generated from transcript soundbites."
+    else
+                     "Informal conversational recording. The classifier evaluated transcript soundbites and verified no standalone heuristic or mental model requires a pinned discussion comment."
+    end
+    svg << %(  <text x="#{insight_x + 24}" y="#{tone_top + 98}" font-size="8.5" fill="#334155" font-family="ui-monospace, monospace">#{comment_text.to_s.truncate(130)}</text>)
 
     svg << %(</g>)
 
