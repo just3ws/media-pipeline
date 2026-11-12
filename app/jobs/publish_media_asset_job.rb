@@ -113,6 +113,12 @@ class PublishMediaAssetJob < ApplicationJob
         outcome: "entry"
       )
 
+      # Invariant: ztranscribe transcription is strictly required for publication.
+      # If transcription failed or produced empty outputs, publication must fail closed.
+      if asset.video_id.blank? && (asset.transcript_text.blank? || asset.transcript_vtt.blank?)
+        raise "ztranscribe transcription is required to succeed before publication: missing transcript text or WebVTT"
+      end
+
       # 1. Video Upload (or simulation if dry run or already uploaded)
       video_id = asset.video_id
       is_dry_run = ENV["PIPELINE_DRY_RUN"] == "true" || asset.sidecar_data&.dig("dry_run") == true

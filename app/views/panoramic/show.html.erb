@@ -234,7 +234,13 @@
 
   <!-- Canonical Status Section -->
   <section aria-labelledby="canonical-status-heading" style="margin-top: 1rem; border: 1px solid #bae6fd; border-radius: 8px; background: #f0f9ff; padding: 1rem; color: #075985;">
-    <h2 id="canonical-status-heading" style="margin: 0; font-size: 1rem;">Canonical ztranscribe process</h2>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+      <h2 id="canonical-status-heading" style="margin: 0; font-size: 1rem; font-weight: 700;">CareerOS Datalake Ingestion (Canonical ztranscribe process)</h2>
+      <span style="font-size: 0.76rem; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; padding: 0.2rem 0.55rem; border-radius: 4px; font-weight: 600;">Downstream Context Engine</span>
+    </div>
+    <p style="margin: 0.5rem 0 0; font-size: 0.82rem; color: #0c4a6e;">
+      <strong>Data Provenance:</strong> The authoritative video transcript and WebVTT captions were generated on-device by <code>ztranscribe</code> prior to publication. This section monitors secondary, post-publication background synchronization into the centralized CareerOS datalake via Context Engine.
+    </p>
     <% if @canonical_point.present? %>
       <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Media Pipeline enqueue: <strong><%= @canonical_point["component_status"].to_s.humanize.presence || @canonical_point["outcome"].to_s.humanize %></strong>.</p>
     <% end %>

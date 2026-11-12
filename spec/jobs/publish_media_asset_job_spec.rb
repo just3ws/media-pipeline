@@ -253,6 +253,8 @@ RSpec.describe PublishMediaAssetJob, type: :job do
         file_size_bytes: File.size(asset_source_path),
         status: :failed,
         title: "Ready For YouTube",
+        transcript_text: "Transcript",
+        transcript_vtt: "WEBVTT\n",
         youtube_upload_session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=expired"
       )
       job = described_class.new
@@ -301,16 +303,37 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(client).not_to have_received(:add_playlist_item)
     end
 
+    it "fails closed if ztranscribe transcription is missing or empty" do
+      asset = MediaAsset.create!(
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        title: "Missing Transcript",
+        transcript_text: nil,
+        transcript_vtt: nil
+      )
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:release_working_file)
+
+      expect { job.perform(asset.id) }.to raise_error(/ztranscribe transcription is required/)
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.error_message).to include("ztranscribe transcription is required")
+    end
+
     it "synchronizes a title edited during upload before completing publication" do
       asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path),
         file_path: asset_source_path, status: :enriched, title: "Old title",
-        description: "Local description", tags: ["local"])
+        description: "Local description", tags: ["local"],
+        transcript_text: "Transcript", transcript_vtt: "WEBVTT\n")
       job = described_class.new
       allow(job).to receive(:stage_working_file).and_return(temp_video.path)
       allow(job).to receive(:mirror_and_release)
       allow(job).to receive(:release_working_file)
       client = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:upload_caption)
       allow(client).to receive(:upload_video) do
         asset.update!(title: "Libraries must remain public spaces")
         { "id" => "yt_published_456", "snippet" => { "title" => "Old title", "description" => "Upload description", "categoryId" => "28" } }

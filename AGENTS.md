@@ -11,6 +11,21 @@
      handoff, never here.
 
        In flight:
+       - ZTRANSCRIBE AS CANONICAL SOVEREIGN STT & MANDATORY PUBLISH GATE (2026-11-12):
+         Unified transcription cartography and enforced strict pipeline failure
+         invariants around ztranscribe:
+         - Established ztranscribe as the sole canonical STT engine across
+           all diagrams, views, visualizers, and state charts, replacing
+           fragmented "Metal Whisper STT" labels with canonical ztranscribe.
+         - Enforced hard fail-closed publication invariant: PublishMediaAssetJob
+           strictly requires verified ztranscribe transcript_text and transcript_vtt
+           prior to video upload. If missing or failed, publication fails immediately.
+         - Clarified downstream Context Engine boundary in Panoramic trail view,
+           distinguishing local on-device ztranscribe master authoring from
+           secondary background datalake ingestion.
+         - Verification: 408 RSpec examples passed (0 failures); bin/mp-lint
+           100% clean with zero em dashes.
+
        - PANORAMIC NEST ARCHITECTURE & COGNITIVE ANALYZER CLARITY (2026-11-12):
          Enhanced PanoramicRunVisualizer nest diagram to make containment
          hierarchy, reading order, and cognitive analyzer metrics transparent:

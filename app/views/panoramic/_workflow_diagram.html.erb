@@ -226,7 +226,7 @@
   <div id="bpmn-inspector-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
       <h3 id="bpmn-step-title" style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">
-        <%= is_subprocess ? "2. Apple Metal GPU Whisper STT" : "4. Metal Whisper STT (Call Activity)" %>
+        <%= is_subprocess ? "2. ztranscribe (Apple Metal GPU STT)" : "4. ztranscribe (Call Activity)" %>
       </h3>
       <span id="bpmn-step-badge" style="font-size: 0.75rem; font-weight: 700; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; padding: 0.2rem 0.6rem; border-radius: 9999px;">
         Service Task
@@ -237,7 +237,7 @@
         <strong>Node ID:</strong> <code><%= is_subprocess ? "raw" : "local_transcription" %></code><br>
         <strong>BPMN Element:</strong> task<br>
         <strong>Stage:</strong> local transcription<br>
-        <strong>Purpose:</strong> Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars.
+        <strong>Purpose:</strong> Sovereign Apple Silicon Metal GPU transcription via ztranscribe producing VTT, TXT, and JSON sidecars.
       </div>
       <div id="bpmn-step-col2">
         <strong>Expected Checkpoints:</strong><br>
@@ -490,7 +490,7 @@
         worker_interrupt: { id: "worker_interrupt", type: "rect", x: 850, y: 48, w: 140, h: 44, title: "Worker Interrupt", sub: "POSIX signal recovery", fill: "#fef2f2", stroke: "#dc2626", textFill: "#991b1b" },
         audio_extract: { id: "audio_extract", type: "rect", x: 95, y: 168, w: 130, h: 44, title: "3. Extract Audio", sub: "16kHz Mono WAV" },
         local_transcription: {
-          id: "local_transcription", type: "rect", x: 255, y: 168, w: 145, h: 44, title: "4. Metal Whisper STT", sub: "Subprocess: Path A",
+          id: "local_transcription", type: "rect", x: 255, y: 168, w: 145, h: 44, title: "4. ztranscribe", sub: "Apple Metal GPU STT",
           stroke: "#0f766e", strokeWidth: 2.5,
           callActivity: true, expander: { x: 318, y: 198, w: 18, h: 13, text: "+" },
           healthBadge: { cx: 390, cy: 176, r: 4.5, color: badgeColor }

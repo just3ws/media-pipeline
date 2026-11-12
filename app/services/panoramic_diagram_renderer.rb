@@ -216,8 +216,8 @@ class PanoramicDiagramRenderer
         <!-- Task: local_transcription (Call Activity Subprocess) -->
         <g id="node-local_transcription" class="bpmn-node" onclick="inspectBpmnNode('local_transcription')" style="cursor: pointer;">
           <rect x="255" y="168" width="145" height="44" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="2.5" class="node-box" />
-          <text x="327" y="184" font-size="10" font-weight="700" fill="#0f172a" text-anchor="middle">4. Metal Whisper STT</text>
-          <text x="327" y="196" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Subprocess: Path A</text>
+          <text x="327" y="184" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle">4. ztranscribe</text>
+          <text x="327" y="196" font-size="7.5" fill="#0f766e" font-weight="600" text-anchor="middle">Apple Metal GPU STT</text>
           <!-- BPMN Call Activity Marker [+] (Interactive Expanding Box to ztranscribe Subprocess) -->
           <g class="bpmn-call-activity-expander" onclick="event.stopPropagation(); window.location.href='/panoramic/ztranscribe';" style="cursor: pointer;" role="button" aria-label="Expand ztranscribe subprocess" tabindex="0">
             <title>Expand Subprocess: Navigate to ztranscribe BPMN (Call Activity)</title>

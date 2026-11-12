@@ -248,7 +248,7 @@ class PanoramicRunVisualizer
 
     step_items = [
       "(1) Ingress Airlock",
-      "(2) Metal Whisper STT",
+      "(2) ztranscribe STT",
       "(3) Cognitive Analysis",
       "(4) Gates & Publish"
     ]
@@ -644,7 +644,7 @@ class PanoramicRunVisualizer
     when "hydration.materialize_and_validate" then "Storage Hydration & ffprobe"
     when "enrichment.process" then "Media Enrichment & AI Processing"
     when "transcription.audio.extract" then "Ephemeral Audio Extraction (WAV)"
-    when "transcription.local.ztranscribe" then "Apple Metal Whisper STT"
+    when "transcription.local.ztranscribe" then "ztranscribe (Apple Metal STT)"
     when "enrichment.title_review_gate" then "Title Review Decision Gate"
     when "publication.quota_gate" then "YouTube API Quota Gate"
     when "publication.execute" then "YouTube Resumable Upload & Publish"
