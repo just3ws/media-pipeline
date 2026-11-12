@@ -11,6 +11,21 @@
      handoff, never here.
 
        In flight:
+       - DIRECT SOVEREIGN DATALAKE SEEDING & SOURCE ID PRESERVATION (2026-11-12):
+         Eliminated fragile yt-dlp re-scraping and resolved cross-system source
+         ID and Panoramic run correlation loss:
+         - Diagnosed root cause of Context Engine 404: CanonicalTranscriptionEnqueueService
+           was invoking zdots-ingest-media with public YouTube URLs, which triggered
+           yt-dlp over the internet to rediscover metadata for videos authored locally.
+           For private/unlisted videos, yt-dlp failed, aborting before database entry.
+         - Upgraded CanonicalTranscriptionEnqueueService to directly seed zdots-brain
+           via JSON over STDIN with local authoring metadata (source ID, title, duration,
+           tags, publication context, and complete Panoramic correlation tuples).
+         - Fixed PanoramicController checkpoint lookup bug where post_publish.complete
+           outcome exit masked transcription.canonical_enqueue failure.
+         - Verification: 409 RSpec examples passed (0 failures); bin/mp-lint 100% clean
+           with zero em dashes; pre-commit and pre-push verified.
+
        - ZTRANSCRIBE AS CANONICAL SOVEREIGN STT & MANDATORY PUBLISH GATE (2026-11-12):
          Unified transcription cartography and enforced strict pipeline failure
          invariants around ztranscribe:
