@@ -8963,7 +8963,7 @@
       "file_type": "code",
       "norm_label": ".defer_due_to_quota!()",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L322"
+      "source_location": "L328"
     },
     {
       "id": "app_jobs_publish_media_asset_job_publishmediaassetjob_mirror_and_release",
@@ -8975,7 +8975,7 @@
       "file_type": "code",
       "norm_label": ".mirror_and_release()",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L331"
+      "source_location": "L337"
     },
     {
       "id": "app_jobs_publish_media_asset_job_publishmediaassetjob_perform",
@@ -8999,7 +8999,7 @@
       "file_type": "code",
       "norm_label": ".record_panoramic_outcome()",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L307"
+      "source_location": "L313"
     },
     {
       "id": "app_services_canonical_transcription_enqueue_service_canonicaltranscriptionenqueueservice_enqueue",
@@ -14493,7 +14493,7 @@
       "node_kind": "heading",
       "norm_label": "1. place in the ecosystem",
       "source_file": "AGENTS.md",
-      "source_location": "L241"
+      "source_location": "L256"
     },
     {
       "id": "agents_2_where_to_find_information_context",
@@ -14505,7 +14505,7 @@
       "node_kind": "heading",
       "norm_label": "2. where to find information & context",
       "source_file": "AGENTS.md",
-      "source_location": "L294"
+      "source_location": "L309"
     },
     {
       "id": "agents_3_how_to_get_help_diagnostics",
@@ -14517,7 +14517,7 @@
       "node_kind": "heading",
       "norm_label": "3. how to get help & diagnostics",
       "source_file": "AGENTS.md",
-      "source_location": "L328"
+      "source_location": "L343"
     },
     {
       "id": "agents_4_required_invariants_ground_truth",
@@ -14529,7 +14529,7 @@
       "node_kind": "heading",
       "norm_label": "4. required invariants & ground truth",
       "source_file": "AGENTS.md",
-      "source_location": "L385"
+      "source_location": "L400"
     },
     {
       "id": "agents_5_background_jobs_two_lane_decoupled_workflow",
@@ -14541,7 +14541,7 @@
       "node_kind": "heading",
       "norm_label": "5. background jobs & two-lane decoupled workflow",
       "source_file": "AGENTS.md",
-      "source_location": "L441"
+      "source_location": "L456"
     },
     {
       "id": "agents_6_pre_commit_verification_contract",
@@ -14553,7 +14553,7 @@
       "node_kind": "heading",
       "norm_label": "6. pre-commit verification contract",
       "source_file": "AGENTS.md",
-      "source_location": "L484"
+      "source_location": "L499"
     },
     {
       "id": "agents_agent_guardrails_for_user_directed_publication",
@@ -14565,7 +14565,7 @@
       "node_kind": "heading",
       "norm_label": "agent guardrails for user-directed publication",
       "source_file": "AGENTS.md",
-      "source_location": "L458"
+      "source_location": "L473"
     },
     {
       "id": "agents_agents_md_media_pipeline_agent_profile_architecture",
@@ -14577,7 +14577,7 @@
       "node_kind": "heading",
       "norm_label": "agents.md: media pipeline agent profile & architecture",
       "source_file": "AGENTS.md",
-      "source_location": "L235"
+      "source_location": "L250"
     },
     {
       "id": "agents_ai_agent_stdio_protocol_mcp",
@@ -14589,7 +14589,7 @@
       "node_kind": "heading",
       "norm_label": "ai agent stdio protocol (mcp)",
       "source_file": "AGENTS.md",
-      "source_location": "L379"
+      "source_location": "L394"
     },
     {
       "id": "agents_canonical_entity_naming",
@@ -14601,7 +14601,7 @@
       "node_kind": "heading",
       "norm_label": "canonical entity naming",
       "source_file": "AGENTS.md",
-      "source_location": "L387"
+      "source_location": "L402"
     },
     {
       "id": "agents_careeros_datalake_historical_content_transcripts_dossiers",
@@ -14613,7 +14613,7 @@
       "node_kind": "heading",
       "norm_label": "careeros datalake & historical content (transcripts & dossiers)",
       "source_file": "AGENTS.md",
-      "source_location": "L311"
+      "source_location": "L326"
     },
     {
       "id": "agents_centralized_pipeline_configuration_pipelineconfigservice",
@@ -14625,7 +14625,7 @@
       "node_kind": "heading",
       "norm_label": "centralized pipeline configuration (`pipelineconfigservice`)",
       "source_file": "AGENTS.md",
-      "source_location": "L319"
+      "source_location": "L334"
     },
     {
       "id": "agents_companion_repositories_their_roles",
@@ -14637,7 +14637,7 @@
       "node_kind": "heading",
       "norm_label": "companion repositories & their roles",
       "source_file": "AGENTS.md",
-      "source_location": "L283"
+      "source_location": "L298"
     },
     {
       "id": "agents_cross_tool_handoffs_immediate_working_context",
@@ -14649,7 +14649,7 @@
       "node_kind": "heading",
       "norm_label": "cross-tool handoffs (immediate working context)",
       "source_file": "AGENTS.md",
-      "source_location": "L298"
+      "source_location": "L313"
     },
     {
       "id": "agents_fast_diagnostic_doctor",
@@ -14661,7 +14661,7 @@
       "node_kind": "heading",
       "norm_label": "fast diagnostic doctor",
       "source_file": "AGENTS.md",
-      "source_location": "L330"
+      "source_location": "L345"
     },
     {
       "id": "agents_panoramic_view_instrumentation",
@@ -14673,7 +14673,7 @@
       "node_kind": "heading",
       "norm_label": "panoramic view instrumentation",
       "source_file": "AGENTS.md",
-      "source_location": "L493"
+      "source_location": "L508"
     },
     {
       "id": "agents_status_inventory_inspection",
@@ -14685,7 +14685,7 @@
       "node_kind": "heading",
       "norm_label": "status & inventory inspection",
       "source_file": "AGENTS.md",
-      "source_location": "L336"
+      "source_location": "L351"
     },
     {
       "id": "agents_storage_conventions_on_demand_invariants",
@@ -14697,7 +14697,7 @@
       "node_kind": "heading",
       "norm_label": "storage conventions & on-demand invariants",
       "source_file": "AGENTS.md",
-      "source_location": "L394"
+      "source_location": "L409"
     },
     {
       "id": "agents_storage_triage_incident_runbook",
@@ -14709,7 +14709,7 @@
       "node_kind": "heading",
       "norm_label": "storage triage & incident runbook",
       "source_file": "AGENTS.md",
-      "source_location": "L416"
+      "source_location": "L431"
     },
     {
       "id": "agents_system_architecture_knowledge_graphs_graphify",
@@ -14721,7 +14721,7 @@
       "node_kind": "heading",
       "norm_label": "system & architecture knowledge graphs (`graphify`)",
       "source_file": "AGENTS.md",
-      "source_location": "L302"
+      "source_location": "L317"
     },
     {
       "id": "agents_the_ponytail_principle",
@@ -14733,7 +14733,7 @@
       "node_kind": "heading",
       "norm_label": "the ponytail principle",
       "source_file": "AGENTS.md",
-      "source_location": "L428"
+      "source_location": "L443"
     },
     {
       "id": "agents_web_cockpits_observability_endpoints",
@@ -14745,7 +14745,7 @@
       "node_kind": "heading",
       "norm_label": "web cockpits & observability endpoints",
       "source_file": "AGENTS.md",
-      "source_location": "L370"
+      "source_location": "L385"
     },
     {
       "id": "agents_zero_em_dashes",
@@ -14757,7 +14757,7 @@
       "node_kind": "heading",
       "norm_label": "zero em dashes",
       "source_file": "AGENTS.md",
-      "source_location": "L436"
+      "source_location": "L451"
     },
     {
       "id": "docs_api",
@@ -22676,7 +22676,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L326",
+      "source_location": "L332",
       "weight": 1.0
     },
     {
@@ -22688,7 +22688,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L332",
+      "source_location": "L338",
       "weight": 1.0
     },
     {
@@ -22700,7 +22700,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L129",
+      "source_location": "L135",
       "weight": 1.0
     },
     {
@@ -22712,7 +22712,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L145",
+      "source_location": "L151",
       "weight": 1.0
     },
     {
@@ -22724,7 +22724,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L165",
+      "source_location": "L171",
       "weight": 1.0
     },
     {
@@ -22736,7 +22736,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L180",
+      "source_location": "L186",
       "weight": 1.0
     },
     {
@@ -22748,7 +22748,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L187",
+      "source_location": "L193",
       "weight": 1.0
     },
     {
@@ -22760,7 +22760,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L188",
+      "source_location": "L194",
       "weight": 1.0
     },
     {
@@ -22772,7 +22772,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L197",
+      "source_location": "L203",
       "weight": 1.0
     },
     {
@@ -22784,7 +22784,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L204",
+      "source_location": "L210",
       "weight": 1.0
     },
     {
@@ -22796,7 +22796,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L208",
+      "source_location": "L214",
       "weight": 1.0
     },
     {
@@ -22820,7 +22820,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L231",
+      "source_location": "L237",
       "weight": 1.0
     },
     {
@@ -22832,7 +22832,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L259",
+      "source_location": "L265",
       "weight": 1.0
     },
     {
@@ -22844,7 +22844,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L265",
+      "source_location": "L271",
       "weight": 1.0
     },
     {
@@ -22856,7 +22856,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L289",
+      "source_location": "L295",
       "weight": 1.0
     },
     {
@@ -22916,7 +22916,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L311",
+      "source_location": "L317",
       "weight": 1.0
     },
     {
@@ -32698,7 +32698,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L235",
+      "source_location": "L250",
       "weight": 1.0
     },
     {
@@ -32709,7 +32709,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L283",
+      "source_location": "L298",
       "weight": 1.0
     },
     {
@@ -32720,7 +32720,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L298",
+      "source_location": "L313",
       "weight": 1.0
     },
     {
@@ -32731,7 +32731,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L302",
+      "source_location": "L317",
       "weight": 1.0
     },
     {
@@ -32742,7 +32742,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L311",
+      "source_location": "L326",
       "weight": 1.0
     },
     {
@@ -32753,7 +32753,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L319",
+      "source_location": "L334",
       "weight": 1.0
     },
     {
@@ -32764,7 +32764,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L330",
+      "source_location": "L345",
       "weight": 1.0
     },
     {
@@ -32775,7 +32775,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L336",
+      "source_location": "L351",
       "weight": 1.0
     },
     {
@@ -32786,7 +32786,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L370",
+      "source_location": "L385",
       "weight": 1.0
     },
     {
@@ -32797,7 +32797,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L379",
+      "source_location": "L394",
       "weight": 1.0
     },
     {
@@ -32808,7 +32808,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L387",
+      "source_location": "L402",
       "weight": 1.0
     },
     {
@@ -32819,7 +32819,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L394",
+      "source_location": "L409",
       "weight": 1.0
     },
     {
@@ -32830,7 +32830,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L416",
+      "source_location": "L431",
       "weight": 1.0
     },
     {
@@ -32841,7 +32841,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L428",
+      "source_location": "L443",
       "weight": 1.0
     },
     {
@@ -32852,7 +32852,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L436",
+      "source_location": "L451",
       "weight": 1.0
     },
     {
@@ -32863,7 +32863,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L458",
+      "source_location": "L473",
       "weight": 1.0
     },
     {
@@ -32874,7 +32874,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L241",
+      "source_location": "L256",
       "weight": 1.0
     },
     {
@@ -32885,7 +32885,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L294",
+      "source_location": "L309",
       "weight": 1.0
     },
     {
@@ -32896,7 +32896,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L328",
+      "source_location": "L343",
       "weight": 1.0
     },
     {
@@ -32907,7 +32907,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L385",
+      "source_location": "L400",
       "weight": 1.0
     },
     {
@@ -32918,7 +32918,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L441",
+      "source_location": "L456",
       "weight": 1.0
     },
     {
@@ -32929,7 +32929,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L484",
+      "source_location": "L499",
       "weight": 1.0
     },
     {
@@ -32940,7 +32940,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L493",
+      "source_location": "L508",
       "weight": 1.0
     },
     {
@@ -44809,7 +44809,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L307",
+      "source_location": "L313",
       "weight": 1.0
     },
     {
@@ -44820,7 +44820,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L322",
+      "source_location": "L328",
       "weight": 1.0
     },
     {
@@ -44831,7 +44831,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L331",
+      "source_location": "L337",
       "weight": 1.0
     },
     {
@@ -48935,7 +48935,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L270",
+      "source_location": "L276",
       "weight": 1.0
     },
     {
@@ -48947,7 +48947,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L301",
+      "source_location": "L307",
       "weight": 1.0
     },
     {
@@ -48959,7 +48959,7 @@
       "confidence_score": 0.85,
       "context": "call",
       "source_file": "app/jobs/publish_media_asset_job.rb",
-      "source_location": "L302",
+      "source_location": "L308",
       "weight": 1.0
     },
     {
@@ -49036,5 +49036,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f67009fa7273e97ede6aaf5251548994229ace54"
+  "built_at_commit": "6dfd7326c5881e77a75a5d8816131a5bc98617cb"
 }

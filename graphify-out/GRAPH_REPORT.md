@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-11-12)
 
 ## Corpus Check
-- 342 files · ~177,375 words
+- 342 files · ~177,587 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f67009fa`
+- Built from commit: `6dfd7326`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -679,11 +679,11 @@ Nodes (3): minimum, type, pending
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MediaAsset` connect `MediaAsset` to `round_robin_publish_selector_service.rb`, `YoutubeClient`, `MediaTarget`, `PipelineStatusService`, `ValidateSyncStateJob`, `ApplicationJob`, `.perform`, `SiteSyncService`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `Mutations::RetryAsset`, `MediaRecoveryService`, `index_asset!`, `PublishDispatchJob`, `DashboardController`, `.call`, `.payload`, `ephemerality_service.rb`, `VideoTitleCurationService`, `.handle_tool_call`, `MediaAssetsController`, `mp-status`, `GeolocationBackfillService`, `panoramic_trail_service.rb`, `PipelineConfigService`, `.perform`, `YoutubeUploadReconciliationService`, `Mutations::UpdateMediaAsset`, `DailyActivityReportService`, `MediaIdentityBackfillService`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `round_robin_publish_selector_service.rb`, `YoutubeClient`, `MediaTarget`, `PipelineStatusService`, `GoogleDriveClient`, `MediaAsset`, `MediaStaging`, `pipeline_config_service.rb`, `.perform`, `ScanIntakeQueuesJob`, `PipelineInventoryService`, `ztranscribe_subsystem_health_service.rb`, `MediaEnrichmentSteps`, `PublishDispatchJob`, `.call`, `.payload`, `VideoTitleCurationService`, `.handle_tool_call`, `panoramic_trail_service.rb`, `youtube_request_logger_service.rb`, `Admin::OperationsController`, `DailyActivityReportService`, `.call`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
 - **Why does `MediaAssetEvent` connect `MediaAssetEvent` to `PipelineStatusService`, `PanoramicController`, `MediaAssetsController`, `mp-status`, `DailyActivityReportService`, `panoramic_trail_service.rb`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **What connects `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)` to the rest of the system?**
   _324 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Panoramic View: Media Publication Pipeline Cartography` be split into smaller, more focused modules?**
