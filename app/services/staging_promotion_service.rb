@@ -140,24 +140,30 @@ class StagingPromotionService
     end
 
     fname = File.basename(resolved_path)
-    dest_path = File.join(hydrating_dir, fname)
-    asset = MediaAsset.find_by(media_target: target, filename: fname)
+    sz = (File.size(resolved_path) rescue 0)
 
-    if asset&.hydrating? && File.exist?(asset.file_path)
-      return promotion_result(asset, dest_path: asset.file_path, already_promoted: true)
+    # If promoting a "(1)" copy while the clean canonical sibling of the same byte size sits in staged/,
+    # prune the redundant copy and promote the clean canonical file instead.
+    if MediaContentIdentityService.duplicate_copy_filename?(fname) && sz.positive?
+      canonical_fname = MediaContentIdentityService.canonical_filename(fname)
+      clean_staged_path = File.join(staged_dir, canonical_fname)
+      if clean_staged_path != resolved_path && File.exist?(clean_staged_path) && (File.size(clean_staged_path) rescue 0) == sz
+        remove_staged_file_and_sidecars!(resolved_path)
+        Rails.logger.info("[StagingPromotionService] Pruned redundant staged duplicate '#{fname}' in favor of '#{canonical_fname}'") if defined?(Rails)
+        resolved_path = clean_staged_path
+        fname = canonical_fname
+      end
     end
 
-    if asset && !asset.staged? && !asset.hydrating?
-      if asset.processed? && resolved_path && File.exist?(resolved_path) && resolved_path != asset.file_path && File.exist?(asset.file_path)
-        FileUtils.rm_f(resolved_path)
-        stem = File.basename(fname, ".*")
-        COMPANION_EXTENSIONS.each do |ext|
-          sidecar = File.join(staged_dir, "#{stem}#{ext}")
-          FileUtils.rm_f(sidecar) if File.exist?(sidecar)
-        end
-        Rails.logger.info("[StagingPromotionService] Cleaned up redundant staged copy of already-processed asset ##{asset.id} (#{fname})") if defined?(Rails)
+    dest_path = File.join(hydrating_dir, fname)
+    asset = find_existing_or_canonical_asset(target, fname, sz, resolved_path)
+
+    if asset && !asset.staged?
+      if resolved_path && File.exist?(resolved_path) && resolved_path != asset.file_path && asset.file_path.present? && File.exist?(asset.file_path)
+        remove_staged_file_and_sidecars!(resolved_path)
+        Rails.logger.info("[StagingPromotionService] Cleaned up redundant staged copy of asset ##{asset.id} (#{fname})") if defined?(Rails)
       end
-      return promotion_result(asset, dest_path: asset.file_path, already_promoted: true)
+      return promotion_result(asset, dest_path: asset.file_path, already_promoted: true, duplicate_filtered: asset.filename != fname)
     end
 
     FileUtils.mkdir_p(hydrating_dir)
@@ -211,7 +217,13 @@ class StagingPromotionService
     staged_items = PipelineStatusService.staged_card_payloads
     staged_items = staged_items.select { |i| i[:target_slug] == @target_slug } if @target_slug.present?
 
+    # Ensure clean canonical filenames are promoted before "(1)" copy suffixes
+    staged_items = staged_items.sort_by do |item|
+      [MediaContentIdentityService.duplicate_copy_filename?(item[:filename]) ? 1 : 0, item[:recorded_at].to_s]
+    end
+
     promoted = []
+    skipped_duplicates = []
     errors = []
 
     staged_items.each do |item|
@@ -220,15 +232,22 @@ class StagingPromotionService
         file_path: item[:file_path],
         target_slug: item[:target_slug] == "unassigned" ? (@target_slug || MediaTarget.first&.slug) : item[:target_slug]
       )
-      promoted << res
+      if res[:duplicate_filtered]
+        skipped_duplicates << res
+      else
+        promoted << res
+      end
     rescue StandardError => e
       errors << { filename: item[:filename], error: e.message }
     end
+
+    pruned_count = prune_redundant_staged_duplicates!
 
     {
       total: staged_items.size,
       promoted_count: promoted.size,
       promoted: promoted,
+      skipped_duplicates_count: skipped_duplicates.size + pruned_count,
       errors: errors
     }
   end
@@ -276,10 +295,11 @@ class StagingPromotionService
 
   private
 
-  def promotion_result(asset, dest_path:, already_promoted: false)
+  def promotion_result(asset, dest_path:, already_promoted: false, duplicate_filtered: false)
     {
       status: asset.status,
       already_promoted: already_promoted,
+      duplicate_filtered: duplicate_filtered,
       asset_id: asset.id,
       filename: asset.filename,
       target_slug: asset.media_target&.slug,
@@ -289,6 +309,81 @@ class StagingPromotionService
       recorded_date_formatted: asset.recorded_at&.strftime("%B %-d, %Y"),
       file_size_formatted: self.class.format_size(asset.file_size_bytes.to_i)
     }
+  end
+
+  def find_existing_or_canonical_asset(target, fname, sz, resolved_path)
+    exact = MediaAsset.find_by(media_target: target, filename: fname)
+    return exact if exact && !exact.staged?
+
+    if sz.to_i.positive?
+      canonical_fname = MediaContentIdentityService.canonical_filename(fname)
+      same_size_assets = MediaAsset.where(file_size_bytes: sz)
+                                   .where.not(status: %w[canceled duplicate staged])
+                                   .order(:id)
+                                   .to_a
+
+      stem_match = same_size_assets.find do |m|
+        MediaContentIdentityService.canonical_filename(m.filename) == canonical_fname ||
+          MediaContentIdentityService.canonical_filename(m.original_filename) == canonical_fname
+      end
+      return stem_match if stem_match
+
+      if same_size_assets.any? && MediaContentIdentityService.local_file_readable?(resolved_path, expected_size: sz)
+        digest = Digest::SHA256.file(resolved_path).hexdigest
+        sha_match = MediaAsset.where(content_sha256: digest).where.not(status: %w[canceled duplicate staged]).first
+        return sha_match if sha_match
+
+        same_size_assets.each do |m|
+          next unless MediaContentIdentityService.local_file_readable?(m.file_path, expected_size: sz)
+
+          m_digest = m.content_sha256.presence || Digest::SHA256.file(m.file_path).hexdigest
+          m.update_column(:content_sha256, m_digest) if m.content_sha256.blank?
+          return m if m_digest == digest
+        end
+      end
+    end
+
+    exact
+  end
+
+  def remove_staged_file_and_sidecars!(staged_file_path)
+    return unless staged_file_path.present? && File.exist?(staged_file_path)
+
+    staged_dir = File.dirname(staged_file_path)
+    fname = File.basename(staged_file_path)
+    stem = File.basename(fname, ".*")
+    FileUtils.rm_f(staged_file_path)
+    COMPANION_EXTENSIONS.each do |ext|
+      sidecar = File.join(staged_dir, "#{stem}#{ext}")
+      FileUtils.rm_f(sidecar) if File.exist?(sidecar)
+    end
+  end
+
+  def prune_redundant_staged_duplicates!
+    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    targets = @target_slug.present? ? MediaTarget.where(slug: @target_slug) : MediaTarget.all
+    pruned = 0
+
+    targets.find_each do |target|
+      bases.each do |base|
+        staged_dir = File.join(base, target.slug, "staged")
+        next unless Dir.exist?(staged_dir) rescue false
+
+        Dir.glob(File.join(staged_dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+          fname = File.basename(path)
+          sz = (File.size(path) rescue 0)
+          next unless sz.positive?
+
+          existing = find_existing_or_canonical_asset(target, fname, sz, path)
+          next unless existing && !existing.staged? && existing.file_path.present? && File.exist?(existing.file_path) && path != existing.file_path
+
+          remove_staged_file_and_sidecars!(path)
+          pruned += 1
+        end
+      end
+    end
+
+    pruned
   end
 
   def resolve_staged_path

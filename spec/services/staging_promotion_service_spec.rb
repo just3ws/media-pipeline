@@ -120,6 +120,44 @@ RSpec.describe StagingPromotionService do
       expect(File.exist?(sidecar_path)).to be false
       expect(File.exist?(archived_video)).to be true
     end
+
+    it "prunes redundant (1) staged copy when clean canonical sibling sits in staged with identical byte size" do
+      canonical_path = File.join(staged_dir, "VID_20261109_120000.mp4")
+      duplicate_path = File.join(staged_dir, "VID_20261109_120000 (1).mp4")
+      File.write(canonical_path, "identical bytes")
+      File.write(duplicate_path, "identical bytes")
+
+      result = described_class.promote(filename: "VID_20261109_120000 (1).mp4", target_slug: target.slug)
+
+      expect(File.exist?(duplicate_path)).to be false
+      expect(result[:filename]).to eq("VID_20261109_120000.mp4")
+      expect(result[:dest_path]).to include("VID_20261109_120000.mp4")
+      expect(File.exist?(result[:dest_path])).to be true
+    end
+
+    it "filters redundant staged duplicate when canonical asset is already in enriched" do
+      enriched_dir = File.join(tmp_dir, target.slug, "enriched")
+      FileUtils.mkdir_p(enriched_dir)
+      enriched_video = File.join(enriched_dir, video_filename)
+      File.write(enriched_video, "enriched content bytes")
+
+      MediaAsset.create!(
+        media_target: target,
+        filename: video_filename,
+        original_filename: video_filename,
+        file_path: enriched_video,
+        file_size_bytes: File.size(enriched_video),
+        status: "enriched"
+      )
+
+      duplicate_staged = File.join(staged_dir, "VID_20261026_121418509 (1).mp4")
+      File.write(duplicate_staged, "enriched content bytes")
+
+      result = described_class.promote(filename: "VID_20261026_121418509 (1).mp4", target_slug: target.slug)
+      expect(result[:already_promoted]).to be true
+      expect(result[:duplicate_filtered]).to be true
+      expect(File.exist?(duplicate_staged)).to be false
+    end
   end
 
   describe ".inspect_file" do

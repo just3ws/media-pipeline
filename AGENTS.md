@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-12
+     CURRENT FOCUS - last updated 2026-11-13
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,26 @@
      handoff, never here.
 
        In flight:
+       - AUTOMATED INTAKE DEDUPLICATION & CANONICAL STAGING PROMOTION (2026-11-13):
+         Hardened staging promotion and content identity registration against
+         redundant mobile copy uploads:
+         - Added pre-promotion staged duplicate pruning in StagingPromotionService:
+           detects and prunes "(1)" and "copy" file suffixes when a clean
+           canonical sibling sits in staged/ with identical byte size.
+         - Added find_existing_or_canonical_asset in StagingPromotionService to
+           reconcile matching stem, byte size, and SHA candidates before
+           creating duplicate records.
+         - Hardened MediaContentIdentityService with canonical ranking to
+           prioritize clean filenames over copy suffixes, promote clean originals
+           to canonical when arriving second, and resolve same-size candidates
+           via SHA-256 fingerprinting instead of deadlocking in blocked review.
+         - Promoted and cleared 8 staged files; verified conveyor hydration,
+           processing, and YouTube resumable upload completion for asset #408.
+         - Added unit test coverage across MediaContentIdentityService and
+           StagingPromotionService.
+         - Verification: 425 RSpec examples passed (0 failures); bin/mp-lint
+           100% clean with zero em dashes.
+
        - FFMPEG-FULL CANONICAL CODEC & FILTER ALIGNMENT (2026-11-12):
          Aligned media-pipeline, ztranscribe, zdots daemons, and dehum to prefer
          keg-only Homebrew ffmpeg-full (/opt/homebrew/opt/ffmpeg-full/bin) ahead
