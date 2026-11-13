@@ -42,14 +42,27 @@ RSpec.describe ZtranscribeSubsystemHealthService do
         status: :error,
         whisper_cli: "missing",
         ztranscribe: "missing",
-        ffmpeg: "/opt/homebrew/bin/ffmpeg",
-        ffprobe: "/opt/homebrew/bin/ffprobe"
+        ffmpeg: "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
+        ffprobe: "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
       })
 
       result = described_class.check
 
       expect(result[:status]).to eq(:unhealthy)
       expect(result[:reasons].first).to include("Required transcription binaries missing")
+    end
+
+    it "prefers keg-only ffmpeg-full binaries over core homebrew binaries when present" do
+      allow(File).to receive(:exist?).and_call_original
+      allow(File).to receive(:executable?).and_call_original
+      allow(File).to receive(:exist?).with("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg").and_return(true)
+      allow(File).to receive(:executable?).with("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg").and_return(true)
+      allow(File).to receive(:exist?).with("/opt/homebrew/opt/ffmpeg-full/bin/ffprobe").and_return(true)
+      allow(File).to receive(:executable?).with("/opt/homebrew/opt/ffmpeg-full/bin/ffprobe").and_return(true)
+
+      binaries = described_class.send(:check_binaries)
+      expect(binaries[:ffmpeg]).to eq("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
+      expect(binaries[:ffprobe]).to eq("/opt/homebrew/opt/ffmpeg-full/bin/ffprobe")
     end
   end
 

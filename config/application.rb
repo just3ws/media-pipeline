@@ -2,6 +2,16 @@ require_relative "boot"
 
 require "rails/all"
 
+# Prioritize keg-only ffmpeg-full ahead of core Homebrew ffmpeg/ffprobe across
+# all media-pipeline jobs, container probes, and ztranscribe subprocesses.
+%w[/opt/homebrew/opt/ffmpeg-full/bin /usr/local/opt/ffmpeg-full/bin].each do |ff_bin|
+  next unless File.directory?(ff_bin)
+
+  path_entries = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
+  ENV["PATH"] = ([ff_bin] + (path_entries - [ff_bin])).join(File::PATH_SEPARATOR)
+  break
+end
+
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)

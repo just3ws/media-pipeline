@@ -328,7 +328,7 @@ resumed safely.
 | Audio repair | `~/github.com/just3ws/dehum` |
 
 The app pins Ruby `4.0.9` in `.ruby-version`; `Brewfile` declares PostgreSQL
-18, vips, ffmpeg, and libyaml. `Gemfile.lock` pins Ruby gems. Transcription
+18, vips, ffmpeg-full, and libyaml. `Gemfile.lock` pins Ruby gems. Transcription
 tooling is supplied by zdots, and the `dehum` repository supplies audio repair.
 These tracked files plus the target YAML are the portable setup source; OAuth,
 Keychain, Drive mount state, database contents, and runtime sidecars must be

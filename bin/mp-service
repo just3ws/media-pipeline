@@ -126,7 +126,12 @@ stop_service() {
   local user_id
   user_id="$(get_uid)"
   launchctl bootout "gui/$user_id/$SERVICE_NAME" 2>/dev/null || launchctl unload "$PLIST_DEST" 2>/dev/null || true
-  sleep 1
+  for _ in {1..15}; do
+    if ! launchctl print "gui/$user_id/$SERVICE_NAME" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 1
+  done
   echo "Stopped."
 }
 
@@ -269,6 +274,24 @@ run_doctor() {
   else
     echo "[FAIL] Swift File Provider copy helper or macOS SDK is unavailable"
     errors=$((errors + 1))
+  fi
+
+  # 3a-2. ffmpeg-full / ffprobe binary resolution
+  local ffmpeg_path ffprobe_path
+  if [[ -x /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg && -x /opt/homebrew/opt/ffmpeg-full/bin/ffprobe ]]; then
+    ffmpeg_path="/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
+    ffprobe_path="/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+    echo "[PASS] Keg-only ffmpeg-full active: $ffmpeg_path & $ffprobe_path"
+  else
+    ffmpeg_path="$(command -v ffmpeg 2>/dev/null || true)"
+    ffprobe_path="$(command -v ffprobe 2>/dev/null || true)"
+    if [[ -n "$ffmpeg_path" && -n "$ffprobe_path" ]]; then
+      echo "[PASS] Media binaries reachable: $ffmpeg_path & $ffprobe_path (install ffmpeg-full for complete codec/filter support)"
+    else
+      echo "[FAIL] ffmpeg or ffprobe missing from PATH"
+      echo "       Remedy: run 'brew install ffmpeg-full'"
+      errors=$((errors + 1))
+    fi
   fi
 
   # 3b. Full Disk Access (TCC grant is bound to the exact ruby binary; breaks on ruby upgrade)
@@ -482,11 +505,14 @@ run_doctor() {
 
 install_service() {
   mkdir -p "$USER_LAUNCH_AGENTS" "$LOG_DIR"
+  local user_id
+  user_id="$(get_uid)"
+  if launchctl print "gui/$user_id/$SERVICE_NAME" >/dev/null 2>&1; then
+    stop_service
+  fi
   cp "$PLIST_SRC" "$PLIST_DEST"
   chmod 644 "$PLIST_DEST"
   echo "Installed $PLIST_DEST"
-  local user_id
-  user_id="$(get_uid)"
   launchctl bootstrap "gui/$user_id" "$PLIST_DEST" 2>/dev/null || launchctl load "$PLIST_DEST" 2>/dev/null || true
   echo "Service bootstrapped into launchd."
 }

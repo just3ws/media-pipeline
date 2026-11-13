@@ -88,15 +88,19 @@ class ZtranscribeSubsystemHealthService
       ztranscribe_bin = ztranscribe_candidates.find { |p| File.exist?(p) && File.executable?(p) }
 
       ffmpeg_bin = [
+        "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
+        "/usr/local/opt/ffmpeg-full/bin/ffmpeg",
+        `which ffmpeg 2>/dev/null`.strip,
         "/opt/homebrew/bin/ffmpeg",
-        "/usr/local/bin/ffmpeg",
-        `which ffmpeg 2>/dev/null`.strip
+        "/usr/local/bin/ffmpeg"
       ].find { |p| p.present? && File.exist?(p) && File.executable?(p) }
 
       ffprobe_bin = [
+        "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe",
+        "/usr/local/opt/ffmpeg-full/bin/ffprobe",
+        `which ffprobe 2>/dev/null`.strip,
         "/opt/homebrew/bin/ffprobe",
-        "/usr/local/bin/ffprobe",
-        `which ffprobe 2>/dev/null`.strip
+        "/usr/local/bin/ffprobe"
       ].find { |p| p.present? && File.exist?(p) && File.executable?(p) }
 
       all_present = whisper_bin.present? && ztranscribe_bin.present? && ffmpeg_bin.present? && ffprobe_bin.present?

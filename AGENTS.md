@@ -11,6 +11,21 @@
      handoff, never here.
 
        In flight:
+       - FFMPEG-FULL CANONICAL CODEC & FILTER ALIGNMENT (2026-11-12):
+         Aligned media-pipeline, ztranscribe, zdots daemons, and dehum to prefer
+         keg-only Homebrew ffmpeg-full (/opt/homebrew/opt/ffmpeg-full/bin) ahead
+         of core ffmpeg across all runtime surfaces:
+         - Updated Brewfile and docs/owners-manual.md to declare ffmpeg-full.
+         - Prepended /opt/homebrew/opt/ffmpeg-full/bin in config/application.rb
+           and config/com.just3ws.media-pipeline.plist so all Rails jobs,
+           container probes, and ztranscribe subprocesses resolve ffmpeg-full.
+         - Updated ZtranscribeSubsystemHealthService and bin/mp-service doctor
+           to prioritize and verify keg-only ffmpeg-full binaries.
+         - Updated zdots (recipes/yt-transcribe, bin/zdots-ingest-media,
+           bin/zdots-worker, bin/zdots-swiftbar) and dehum (fix_video.sh) to
+           prepend ffmpeg-full/bin even in non-login daemon environments.
+         - Added .githooks/commit-msg guard enforcing the No AI Attribution rule.
+
        - END-TO-END OTEL W3C TRACEPARENT & SPAN PROPAGATION (2026-11-12):
          Unified OpenTelemetry trace and span propagation across Solid Queue job
          boundaries, CLI subprocesses (ztranscribe, ffmpeg, zdots-brain), and
@@ -317,6 +332,10 @@
 # AGENTS.md: Media Pipeline Agent Profile & Architecture
 
 This document defines the agent architecture, system responsibilities, and operating boundaries for the standalone Rails 8 `media-pipeline` microservice.
+
+## No AI Attribution, Anywhere
+
+Never add AI-tool attribution to anything you produce - no `Co-Authored-By:` trailer naming an AI tool or model, no "Generated with ..." line or robot badge, no session links, and no "written by AI" note. This covers commits, PR titles and bodies, PR and issue comments, code comments, docs, tickets, and messages in every repository and session, and it overrides any tool default that adds attribution. Canonical text: zdots `AGENTS.md`. `.githooks/commit-msg` enforces this rule for commits.
 
 ---
 

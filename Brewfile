@@ -3,5 +3,5 @@
 # Brewfile for media-pipeline microservice dependencies
 brew "postgresql@18"
 brew "vips"
-brew "ffmpeg"
+brew "ffmpeg-full"
 brew "libyaml"
