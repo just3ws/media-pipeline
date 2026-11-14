@@ -55,6 +55,7 @@ storage:
     - "~/github.com/just3ws/media-pipeline/.credentials/youtube_oauth.json"
     - "~/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
   transcription_binaries:
+    - "~/github.com/just3ws/ztranscribe/bin/ztranscribe"
     - "~/.config/zsh/bin/ztranscribe"
     - "~/.config/zsh/recipes/yt-transcribe"
   dehum_root: "~/github.com/just3ws/dehum"

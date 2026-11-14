@@ -81,9 +81,11 @@ class ZtranscribeSubsystemHealthService
       ].find { |p| p.present? && File.exist?(p) && File.executable?(p) }
 
       ztranscribe_candidates = [
+        ENV["ZTRANSCRIBE_BIN"].presence,
+        File.expand_path("~/github.com/just3ws/ztranscribe/bin/ztranscribe"),
         File.expand_path("~/.config/zsh/bin/ztranscribe"),
         *PipelineConfigService.transcription_binaries
-      ].uniq
+      ].compact.uniq
 
       ztranscribe_bin = ztranscribe_candidates.find { |p| File.exist?(p) && File.executable?(p) }
 
