@@ -80,7 +80,7 @@ gem "opentelemetry-exporter-otlp", "~> 0.37.0"
 
 gem "signet", "~> 0.22.1"
 
-gem "ruby_llm", "~> 2.1"
+gem "ruby_llm", "~> 2.2"
 gem "aasm", "~> 6.0"
 gem "lograge", "~> 0.15.1"
 gem "oj", "~> 3.17"
