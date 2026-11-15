@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `52dab196`
+- Built from commit: `f57062c9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -242,14 +242,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `render_menu()` --references--> `PipelineConfigService`  [EXTRACTED]
   spec/services/media_pipeline_swiftbar_spec.rb → app/services/pipeline_config_service.rb
+- `quota_metrics()` --references--> `YoutubeQuotaService`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/services/youtube_quota_service.rb
+- `fallback_target_id()` --references--> `MediaAsset`  [EXTRACTED]
+  app/services/round_robin_publish_selector_service.rb → app/models/media_asset.rb
 - `queue_metrics()` --references--> `PipelineConfigService`  [EXTRACTED]
   app/services/operations_health_service.rb → app/services/pipeline_config_service.rb
 - `state_file()` --references--> `PipelineConfigService`  [EXTRACTED]
   app/services/round_robin_publish_selector_service.rb → app/services/pipeline_config_service.rb
-- `log_file()` --references--> `PipelineConfigService`  [EXTRACTED]
-  app/services/youtube_request_logger_service.rb → app/services/pipeline_config_service.rb
-- `check_binaries()` --references--> `PipelineConfigService`  [EXTRACTED]
-  app/services/ztranscribe_subsystem_health_service.rb → app/services/pipeline_config_service.rb
 
 ## Import Cycles
 - None detected.
@@ -829,7 +829,7 @@ Cohesion: 0.67
 Nodes (3): staged, minimum, type
 
 ## Knowledge Gaps
-- **591 isolated node(s):** `No AI Attribution, Anywhere`, `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)`, `CareerOS Datalake & Historical Content (Transcripts & Dossiers)` (+586 more)
+- **591 isolated node(s):** `CadenceAnalyzerService`, `ApplicationHelper`, `RetroactiveEnrichmentService`, `PanoramicSubprocessVerifier`, `Before exploring, read these` (+586 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1204 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **68 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -837,12 +837,12 @@ Nodes (3): staged, minimum, type
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MediaAsset` connect `MediaAsset` to `panoramic_trail_service.rb`, `YoutubeClient`, `VideoTitleCurationService`, `DashboardController`, `PipelineConfigService`, `PatreonCompanionPostService`, `round_robin_publish_selector_service.rb`, `MediaAssetsController`, `MediaTarget`, `ScanIntakeQueuesJob`, `MediaIdentityBackfillService`, `.index`, `.perform`, `pipeline_operations_service.rb`, `PipelineInventoryService`, `.payload`, `MediaAssetEvent`, `DailyActivityReportService`, `.perform`, `transcript_chunker_service.rb`, `media_content_identity_service.rb`, `ValidateSyncStateJob`, `.call`, `PublishDispatchJob`, `PublishMediaAssetJob`, `ephemerality_service.rb`, `GeolocationBackfillService`, `Mutations::UpdateMediaAsset`, `MediaRecoveryService`, `.handle_tool_call`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `YoutubeClient`, `pipeline_config_service.rb`, `VideoTitleCurationService`, `MediaAsset`, `MediaStaging`, `PanoramicFlowDefinition`, `round_robin_publish_selector_service.rb`, `MediaTarget`, `ScanIntakeQueuesJob`, `.index`, `.perform`, `pipeline_operations_service.rb`, `youtube_request_logger_service.rb`, `GoogleDriveClient`, `PipelineInventoryService`, `Admin::OperationsController`, `.payload`, `.call`, `DailyActivityReportService`, `ztranscribe_subsystem_health_service.rb`, `PanoramicTrailService`, `operations_health_service.rb`, `.call`, `PublishDispatchJob`, `.handle_tool_call`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
-- **Why does `PanoramicTrailService` connect `PanoramicTrailService` to `panoramic_trail_service.rb`, `MediaAsset`, `media_content_identity_service.rb`, `PatreonCompanionPostService`, `MediaAssetsController`, `ScanIntakeQueuesJob`, `PublishMediaAssetJob`, `.perform`, `.perform`?**
-  _High betweenness centrality (0.023) - this node is a cross-community bridge._
-- **What connects `No AI Attribution, Anywhere`, `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)` to the rest of the system?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `ApplicationController` connect `ApplicationController` to `transcript_chunker_service.rb`, `PanoramicController`, `MediaAssetsController`, `Admin::OperationsController`, `MediaTarget`, `DailyActivityReportService`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **What connects `CadenceAnalyzerService`, `ApplicationHelper`, `RetroactiveEnrichmentService` to the rest of the system?**
   _591 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `panoramic_trail_service.rb` be split into smaller, more focused modules?**
   _Cohesion score 0.09990749306197964 - nodes in this community are weakly interconnected._

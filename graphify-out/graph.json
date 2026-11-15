@@ -34150,6 +34150,54 @@
       "weight": 1.0
     },
     {
+      "source": "app_services_video_reconciliation_service_videoreconciliationservice_call",
+      "target": "app_services_youtube_client_youtubeclient",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_reconciliation_service.rb",
+      "source_location": "L14",
+      "weight": 1.0
+    },
+    {
+      "source": "app_services_video_reconciliation_service_videoreconciliationservice_call",
+      "target": "app_models_media_asset_mediaasset",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_reconciliation_service.rb",
+      "source_location": "L9",
+      "weight": 1.0
+    },
+    {
+      "source": "app_services_video_reconciliation_service_videoreconciliationservice_configured_playlists",
+      "target": "app_models_media_target_mediatarget",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_reconciliation_service.rb",
+      "source_location": "L175",
+      "weight": 1.0
+    },
+    {
+      "source": "app_services_video_reconciliation_service_videoreconciliationservice_local_report",
+      "target": "app_models_media_asset_mediaasset",
+      "relation": "calls",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "context": "call",
+      "source_file": "app/services/video_reconciliation_service.rb",
+      "source_location": "L41",
+      "weight": 1.0
+    },
+    {
       "source": "app_services_video_reconciliation_service_videoreconciliationservice_youtube_report",
       "target": "app_services_video_reconciliation_service_videoreconciliationservice_likely_duplicate_upload_candidates",
       "relation": "calls",
@@ -39271,54 +39319,6 @@
       "context": "call",
       "source_file": "app/services/target_sync_service.rb",
       "source_location": "L24",
-      "weight": 1.0
-    },
-    {
-      "source": "app_services_video_reconciliation_service_videoreconciliationservice_call",
-      "target": "app_services_youtube_client_youtubeclient",
-      "relation": "references",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_reconciliation_service.rb",
-      "source_location": "L14",
-      "weight": 1.0
-    },
-    {
-      "source": "app_services_video_reconciliation_service_videoreconciliationservice_call",
-      "target": "app_models_media_asset_mediaasset",
-      "relation": "references",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_reconciliation_service.rb",
-      "source_location": "L9",
-      "weight": 1.0
-    },
-    {
-      "source": "app_services_video_reconciliation_service_videoreconciliationservice_configured_playlists",
-      "target": "app_models_media_target_mediatarget",
-      "relation": "references",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_reconciliation_service.rb",
-      "source_location": "L175",
-      "weight": 1.0
-    },
-    {
-      "source": "app_services_video_reconciliation_service_videoreconciliationservice_local_report",
-      "target": "app_models_media_asset_mediaasset",
-      "relation": "references",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "context": "call",
-      "source_file": "app/services/video_reconciliation_service.rb",
-      "source_location": "L41",
       "weight": 1.0
     },
     {
@@ -62985,5 +62985,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "52dab19658b6930c7a20a15711b07d957722115f"
+  "built_at_commit": "f57062c9f648ae20a2fd22f824f90bb208736912"
 }
