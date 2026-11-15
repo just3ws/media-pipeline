@@ -52,8 +52,11 @@
          and editorial review, supporting analysis, provenance, and lifecycle
          history are progressively disclosed. The asset template and styles pass
          static analysis; the local app was restarted and `/up` returned 200.
-         Follow-up changes remain uncommitted on `codex/ui-activity-first`
-         pending operator review.
+         Follow-up cockpit and Patreon policy changes, refreshed Graphify maps,
+         and deterministic YouTube reconciliation ordering are committed and
+         pushed on `codex/ui-activity-first`. Full verification passed: 505
+         RSpec examples, 36 RBS contract examples, static analysis, and
+         pre-push checks. The local service restarted healthy.
 
        - ANALYSIS SIGNAL INTEGRATION (2026-11-15):
          Replaced inactive Overcommit configuration with one native hook path and
