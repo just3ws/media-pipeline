@@ -1238,6 +1238,7 @@
     var qi = data.queue_items;
 
     if (data.queues) {
+      updateOperatorGlance(data.queues);
       var colCountStaged = document.getElementById('col-count-staged');
       var colCountHydrating = document.getElementById('col-count-hydrating');
       var colCountPending = document.getElementById('col-count-pending');
@@ -1532,6 +1533,30 @@
         }).join('');
       }
     }
+  }
+
+  function updateOperatorGlance(queues) {
+    ['staged', 'blocked', 'failed'].forEach(function(key) {
+      var item = document.getElementById('operator-action-' + key);
+      var count = item && item.querySelector('[data-queue-count="' + key + '"]');
+      var value = Number(queues[key] || 0);
+      if (count) count.textContent = value;
+      if (item) item.hidden = value === 0;
+    });
+
+    var activity = ['hydrating', 'pending', 'processing', 'enriched', 'publishing'].reduce(function(total, key) {
+      return total + Number(queues[key] || 0);
+    }, 0);
+    var activityItem = document.getElementById('operator-pipeline-activity');
+    var activityCount = activityItem && activityItem.querySelector('[data-queue-count="activity"]');
+    if (activityCount) activityCount.textContent = activity;
+    if (activityItem) activityItem.hidden = activity === 0;
+
+    var hasAttention = ['staged', 'blocked', 'failed'].some(function(key) {
+      return Number(queues[key] || 0) > 0;
+    });
+    var allClear = document.getElementById('operator-attention-empty');
+    if (allClear) allClear.hidden = hasAttention;
   }
 
   // =========================================================================

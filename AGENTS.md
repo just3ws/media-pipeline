@@ -11,6 +11,14 @@
      handoff, never here.
 
        In flight:
+       - OPERATOR COCKPIT HUMAN-FACTORS PASS (2026-11-15):
+         Reworked the dashboard landing hierarchy for Mike's daily workflow:
+         plain-language title and navigation, primary find/scan/system-health
+         actions, infrequent diagnostics under Tools, and a live attention panel
+         linking to staged, held, failed, and active queue lanes. The panel uses
+         the existing queue payload and updates with live telemetry. Static
+         analysis passes; RSpec was not run for this view-layer change.
+
        - ANALYSIS SIGNAL INTEGRATION (2026-11-15):
          Replaced inactive Overcommit configuration with one native hook path and
          added bin/mp-analyze profiles for static, dependency, contract, Bullet,

@@ -29,8 +29,9 @@ RSpec.describe "Dashboard", type: :request do
       expect(response).to have_http_status(:ok)
 
       # Header and KPI
-      expect(response.body).to include("YouTube Operations &amp; Media Pipeline Cockpit")
-      expect(response.body).to include("Strict 1-Item WIP Limit")
+      expect(response.body).to include("Media Pipeline</h1>")
+      expect(response.body).to include("What needs your attention")
+      expect(response.body).to include("One video at a time")
       expect(response.body).to include("The Sound Above")
 
       # All 9 tab panes
