@@ -79,7 +79,7 @@ class VideoReconciliationService
     }
     remote_videos = []
 
-    video_ids = assets.map(&:video_id).uniq.select { |video_id| video_id.match?(YOUTUBE_ID_PATTERN) }
+    video_ids = assets.map(&:video_id).uniq.select { |video_id| video_id.match?(YOUTUBE_ID_PATTERN) }.sort
     remote[:checked] = video_ids.size
     videos_by_id, errors_by_id = load_youtube_videos(video_ids, client)
     remote[:errors].concat(errors_by_id.map { |video_id, message| { video_id: video_id, message: message } })
