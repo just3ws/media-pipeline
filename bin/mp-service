@@ -487,9 +487,11 @@ run_doctor() {
     local queue_attention
     queue_attention="$(ruby -r "$REPO_DIR/config/environment" -e '
       blocked = MediaAsset.where(status: :blocked).count
-      title_review = MediaAsset.where(status: :blocked).where("error_message LIKE ?", "Title review required:%").count
+      title_review = MediaAsset.where(status: :blocked).where("error_message ILIKE ?", "Title review required%").count
+      editorial_review = MediaAsset.where(status: :blocked).where("error_message ILIKE ?", "Editorial review required%").count
       failed = MediaAsset.where(status: :failed).count
-      puts "#{title_review} editorial title holds; #{blocked - title_review} other blocked; #{failed} failed assets requiring reconciliation"
+      other_blocked = blocked - title_review - editorial_review
+      puts "#{title_review} title review holds; #{editorial_review} editorial publication holds; #{other_blocked} other blocked; #{failed} failed assets requiring reconciliation"
     ' 2>/dev/null || true)"
     echo "[WARN] Live web is up; pipeline queue needs operator review: ${queue_attention:-queue detail unavailable}. ${pipeline_pulse:-status unavailable}"
     warnings=$((warnings + 1))

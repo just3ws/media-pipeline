@@ -69,7 +69,9 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
 `MediaPublicationContract` validates transcript presence, upload metadata, and
 the upload response before those values authorize the next publication step.
 `PostPublishResult` distinguishes staged drafts, failed hooks, and skipped
-hooks. A staged Patreon draft explicitly awaits manual publication.
+hooks. Configured structured series can stage local Patreon companion drafts;
+Ramblin' & Amblin' gets a weekly digest of public YouTube activity. Both paths
+await manual publication, and no remote Patreon post is claimed.
 
 `EditorialReview` records the operator's publication decision and quality,
 consent, rights, sensitive-content, and metadata checks. New assets cannot enter

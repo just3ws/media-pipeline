@@ -5,6 +5,7 @@ class PipelineStatusService
     counts = MediaAsset.group(:status).count
     target_counts = MediaAsset.group(:media_target_id).count
     staged_cards = staged_card_payloads
+    enriched_cards = enriched_card_payloads
 
     targets = MediaTarget.all.map do |t|
       {
@@ -51,6 +52,7 @@ class PipelineStatusService
         processing: (counts["processing"] || 0) + (counts["enriching"] || 0),
         enriching: counts["enriching"] || 0,
         enriched: counts["enriched"] || 0,
+        quota_wait: enriched_cards.count { |asset| asset[:quota_wait] },
         publishing: (counts["publishing"] || 0) + (counts["uploaded"] || 0),
         blocked: counts["blocked"] || 0,
         failed: counts["failed"] || 0,
@@ -63,7 +65,7 @@ class PipelineStatusService
         hydrating: hydrating_card_payloads,
         pending: pending_card_payloads,
         processing: processing_card_payloads,
-        enriched: enriched_card_payloads,
+        enriched: enriched_cards,
         publishing: publishing_card_payloads,
         processed: processed_card_payloads,
         blocked: blocked_card_payloads,
@@ -237,9 +239,23 @@ class PipelineStatusService
   end
 
   def self.enriched_card_payloads
-    assets = MediaAsset.includes(:media_target).where(status: :enriched).order(recorded_at: :asc, created_at: :asc)
+    assets = MediaAsset.includes(:media_target).where(status: :enriched).order(recorded_at: :asc, created_at: :asc).to_a
     next_candidate = RoundRobinPublishSelectorService.peek_candidate
+    quota_cooldown = YoutubeQuotaService.in_cooldown?
+    remaining_units = YoutubeQuotaService.remaining_units
+    remaining_upload_calls = YoutubeQuotaService.remaining_video_upload_calls
+    publish_cost = PipelineConfigService.publish_unit_cost
+    quota_resets_at = YoutubeQuotaService.next_reset_time.iso8601
     assets.each_with_index.map do |a, idx|
+      upload_required = a.video_id.blank? && a.youtube_upload_session_url.blank?
+      quota_wait_reason =
+        if quota_cooldown
+          "YouTube API quota cooldown is active"
+        elsif remaining_units < publish_cost
+          "Daily YouTube publish quota is depleted"
+        elsif upload_required && remaining_upload_calls < 1
+          "Daily YouTube upload-call limit is reached"
+        end
       {
         id: a.id,
         status: a.status,
@@ -253,6 +269,9 @@ class PipelineStatusService
         has_transcript: a.transcript_text.present?,
         fifo_index: idx + 1,
         is_next: (next_candidate&.id == a.id),
+        quota_wait: quota_wait_reason.present?,
+        quota_wait_reason: quota_wait_reason,
+        quota_resets_at: (quota_resets_at if quota_wait_reason.present?),
         summary_badges: build_substate_badges(a)
       }
     end

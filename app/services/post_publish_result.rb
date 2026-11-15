@@ -4,7 +4,7 @@ class PostPublishResult
   class Staged < Data.define(:path, :post)
     def initialize(path:, post:)
       raise ArgumentError, "A staged post requires a nonblank file path" unless path.is_a?(String) && !path.strip.empty?
-      string_fields = %w[title slug series status publication_status publication_method creator_url audience created_at body]
+      string_fields = %w[title slug series status publication_status publication_method creator_url audience audience_recommendation created_at body]
       valid_post = post.is_a?(Hash) && string_fields.all? { |key| post[key].is_a?(String) } &&
         %w[video_id video_url].all? { |key| post[key].nil? || post[key].is_a?(String) } &&
         post["tags"].is_a?(Array) && post["tags"].all? { |tag| tag.is_a?(String) }

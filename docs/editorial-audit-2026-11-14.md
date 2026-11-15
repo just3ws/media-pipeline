@@ -34,9 +34,11 @@ additional write was needed to resolve the discrepancy.
 
 ## Patreon finding
 
-`PostPublishDispatcher` calls `PatreonCompanionPostService.stage_post!`. That
-method writes local Markdown and JSON drafts and optionally mirrors public
-recording drafts to the site. It does not create a remote Patreon post.
+`PostPublishDispatcher` calls `PatreonCompanionPostService.stage_post!` only
+for configured structured series. The service writes local Markdown and JSON
+drafts and does not create a remote Patreon post or mirror member-oriented
+copy to the public site. Ramblin' & Amblin' receives a weekly public-video
+activity digest instead of per-recording drafts.
 The initial audit counted 31 assets with generation events and 43 local JSON
 draft files; neither number establishes remote publication.
 
@@ -50,15 +52,40 @@ The implementation now:
 - Labels drafts `awaiting_manual_publish` with `publication_method: manual`.
 - Uses typed staged, failed, and skipped results rather than ambiguous hook hashes.
 - Leaves audience selection to the creator instead of asserting an unverified tier.
+- Adds an audience recommendation as editorial guidance, while keeping actual
+  tier selection manual.
 - Grounds copy in the asset's description and lessons instead of appending
   unsupported hardware, runtime, storage, and platform claims.
-- Keeps private and unlisted recording drafts out of future public-site mirrors.
+- Keeps Patreon companion drafts local so member-oriented copy cannot enter a
+  public-site mirror.
 - Directs curriculum and episode support links to `patreon.com/just3ws`.
 
 A refreshed companion draft for the evergreen dependency-validation recording
 was staged locally. No remote Patreon publication is claimed. Existing drafts
 were not bulk republished or rewritten, and historical site mirrors were not
 certified by this audit.
+
+## Follow-up policy and correction (2026-11-15)
+
+Companion drafts are now limited to The Sound Above, Errata, Marginalia,
+Phalanx Duel, and Studio Workbench. Panoramic View Tracer remains excluded.
+Ramblin' & Amblin' is digest-only: a weekly local draft reports public videos
+published during the seven days ending Sunday at 8:00 AM Chicago time and links
+to the YouTube feed items. It uses publication timestamps when present and falls
+back to `completed` lifecycle events for older assets without one. The digest
+is idempotent by ISO week and recommends public or free audience review. A
+quiet week produces no draft. The current local digest includes three public
+videos. All drafts remain manual and local; no member-tier claims or remote
+Patreon publication are made.
+
+Asset 405's operator-confirmed “Folkbrook” typo was corrected to “Oak Brook”
+in its local description, transcript text, and WebVTT. A version snapshot and
+an audit event record fields, occurrence counts, and before/after hashes without
+copying transcript content into the event. The sidecar was refreshed and the
+private asset's site sync path ran. YouTube metadata sync was deferred because
+the quota ledger showed no remaining daily units. Caption sync remains local:
+the existing YouTube adapter inserts tracks and does not safely update an
+existing caption track.
 
 ## Evidence and validation
 

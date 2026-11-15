@@ -11,14 +11,49 @@
      handoff, never here.
 
        In flight:
+       - SERIES-AWARE PATREON DRAFTS & EDITORIAL CORRECTION (2026-11-15):
+         Post-publish drafts now use an explicit target policy: structured
+         series may stage local manual-publication companion drafts, while
+         Ramblin' & Amblin' is digest-only and receives a weekly summary of
+         public YouTube feed activity. Drafts are no longer mirrored into the
+         public-site data tree. The digest covers the seven days ending Sunday
+         at 8:00 AM Chicago time, falls back to completion-event timestamps when
+         `published_at` is absent, and is idempotent by ISO week. It recommends
+         public/free audience review without publishing remotely. The current
+         local digest includes three public videos. Asset 405's confirmed
+         Folkbrook -> Oak Brook typo was corrected locally in description,
+         transcript text, and WebVTT with version and hash/count audit records.
+         YouTube description sync was deferred because the daily quota ledger
+         has no remaining units; remote caption updates remain unavailable
+         through the current insert-only caption integration.
+
+       - EDITORIAL HOLD REPORTING SAFETY (2026-11-15):
+         Queue reports and service health separate mandatory publication review
+         holds from title review and other blocked causes. `mp retry --force`
+         cannot bypass the editorial publication gate. New staged assets can
+         finish hydration, transcription, and enrichment before awaiting the
+         required operator decision. Patreon companion drafts remain a manual
+         publication handoff; the pipeline does not claim remote Patreon posts.
+
        - OPERATOR COCKPIT HUMAN-FACTORS PASS (2026-11-15):
-         Reworked the dashboard landing hierarchy for Mike's daily workflow:
-         plain-language title and navigation, primary find/scan/system-health
-         actions, infrequent diagnostics under Tools, and a live attention panel
-         linking to staged, held, failed, and active queue lanes. The panel uses
-         the existing queue payload and updates with live telemetry. Static
-         analysis passed; the pre-push gate passed 502 RSpec examples and 36
-         publication contract examples. No browser screenshot pass was run.
+         Streamlined the queue view around video activity: plain-language title
+         and navigation, primary find/scan/system-health actions, infrequent
+         diagnostics under Tools and More, and a compact directional flow map
+         linking into the swimlanes. The swimlanes now follow staged, pending,
+         hydration, processing, ready, publishing, and published order, with
+         quota waits, other holds, and failures separated. Quota-wait counts
+         use the same cooldown, daily-unit, and upload-call gates as publish
+         dispatch; enriched cards show the reason and reset time. The status
+         API schema includes the quota-wait count. Flow counts update from live
+         telemetry. Static analysis passed; headless browser inspection
+         confirmed separate quota and other-hold indicators with no JavaScript
+         errors. Extended the human-factors pass to asset detail pages: metadata
+         editing is the primary action, recovery and external tools are grouped,
+         and editorial review, supporting analysis, provenance, and lifecycle
+         history are progressively disclosed. The asset template and styles pass
+         static analysis; the local app was restarted and `/up` returned 200.
+         Follow-up changes remain uncommitted on `codex/ui-activity-first`
+         pending operator review.
 
        - ANALYSIS SIGNAL INTEGRATION (2026-11-15):
          Replaced inactive Overcommit configuration with one native hook path and

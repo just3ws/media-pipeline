@@ -1,35 +1,20 @@
-<nav id="yt-dashboard-nav" class="cockpit-tabs" role="tablist" aria-label="Cockpit Sections" aria-orientation="horizontal" style="display: flex; gap: 0.5rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0;">
-  <button type="button" role="tab" aria-selected="true" aria-controls="tab-pane-queue" tabindex="0" class="yt-tab-btn active" onclick="switchYtTab('queue')" id="tab-btn-queue" style="background: none; border: none; border-bottom: 3px solid #0f766e; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 700; color: #0f766e; cursor: pointer; white-space: nowrap;">
-    Queue
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-teleprompter" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('teleprompter')" id="tab-btn-teleprompter" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Read-aloud scripts
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-status" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('status')" id="tab-btn-status" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Videos &amp; sync
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-audit" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('audit')" id="tab-btn-audit" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Content review
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-live" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('live')" id="tab-btn-live" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Live stream
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-workshop" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('workshop')" id="tab-btn-workshop" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Episode prep
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-analytics" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('analytics')" id="tab-btn-analytics" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Insights
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-reports" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('reports')" id="tab-btn-reports" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Daily reports
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-map" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('map')" id="tab-btn-map" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Recording locations
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-bpmn" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('bpmn')" id="tab-btn-bpmn" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    Workflow map
-  </button>
-  <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-architecture" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('architecture')" id="tab-btn-architecture" style="background: none; border: none; border-bottom: 3px solid transparent; padding: 0.75rem 1rem; font-size: 0.9rem; font-weight: 600; color: #64748b; cursor: pointer; white-space: nowrap;">
-    System map
-  </button>
-</nav>
+<div class="cockpit-section-nav">
+  <nav id="yt-dashboard-nav" class="cockpit-tabs" role="tablist" aria-label="Main cockpit sections" aria-orientation="horizontal">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tab-pane-queue" tabindex="0" class="yt-tab-btn active" onclick="switchYtTab('queue')" id="tab-btn-queue">Queue</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-status" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('status')" id="tab-btn-status">Videos &amp; sync</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-audit" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('audit')" id="tab-btn-audit">Content review</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-analytics" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('analytics')" id="tab-btn-analytics">Insights</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tab-pane-reports" tabindex="-1" class="yt-tab-btn" onclick="switchYtTab('reports')" id="tab-btn-reports">Reports</button>
+  </nav>
+  <details id="cockpit-more-tabs" class="cockpit-more-tabs" data-active-tab="false">
+    <summary id="cockpit-more-tabs-summary">More</summary>
+    <nav id="yt-dashboard-more-nav" class="cockpit-more-tabs-menu" role="tablist" aria-label="More cockpit sections" aria-orientation="vertical">
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-teleprompter" aria-controls="tab-pane-teleprompter" aria-selected="false" tabindex="-1" data-tab-name="teleprompter" data-tab-label="Read-aloud scripts" onclick="switchYtMoreTab('teleprompter')">Read-aloud scripts</button>
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-live" aria-controls="tab-pane-live" aria-selected="false" tabindex="-1" data-tab-name="live" data-tab-label="Live stream" onclick="switchYtMoreTab('live')">Live stream</button>
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-workshop" aria-controls="tab-pane-workshop" aria-selected="false" tabindex="-1" data-tab-name="workshop" data-tab-label="Episode prep" onclick="switchYtMoreTab('workshop')">Episode prep</button>
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-map" aria-controls="tab-pane-map" aria-selected="false" tabindex="-1" data-tab-name="map" data-tab-label="Recording locations" onclick="switchYtMoreTab('map')">Recording locations</button>
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-bpmn" aria-controls="tab-pane-bpmn" aria-selected="false" tabindex="-1" data-tab-name="bpmn" data-tab-label="Workflow map" onclick="switchYtMoreTab('bpmn')">Workflow map</button>
+      <button type="button" role="tab" class="yt-tab-btn cockpit-more-tab-btn" id="tab-btn-architecture" aria-controls="tab-pane-architecture" aria-selected="false" tabindex="-1" data-tab-name="architecture" data-tab-label="System map" onclick="switchYtMoreTab('architecture')">System map</button>
+    </nav>
+  </details>
+</div>

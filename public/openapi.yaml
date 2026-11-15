@@ -110,6 +110,8 @@ components:
           required:
             - pending
             - processing
+            - enriched
+            - quota_wait
             - blocked
             - failed
             - processed
@@ -119,6 +121,13 @@ components:
               example: 2
             processing:
               type: integer
+              example: 0
+            enriched:
+              type: integer
+              example: 0
+            quota_wait:
+              type: integer
+              description: Enriched videos waiting because YouTube publish quota is unavailable.
               example: 0
             blocked:
               type: integer

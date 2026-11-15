@@ -48,6 +48,18 @@ RSpec.describe PostPublishDispatcher do
       expect(asset.media_asset_events.where(event_type: "post_publish_hook_failed")).to exist
     end
 
+    it "records a policy skip without reporting a hook failure" do
+      allow(PatreonCompanionPostService).to receive(:stage_post!).and_return(
+        PostPublishResult::Skipped.new(reason: "Series is digest-only")
+      )
+
+      results = described_class.dispatch!(asset)
+
+      expect(results[:patreon].status).to eq(:skipped)
+      expect(asset.media_asset_events.where(event_type: "post_publish_hook_skipped")).to exist
+      expect(asset.media_asset_events.where(event_type: "post_publish_hook_failed")).not_to exist
+    end
+
     it "rejects a hook's unsupported published result without claiming completion" do
       allow(PatreonCompanionPostService).to receive(:stage_post!).and_return({ status: :published })
 

@@ -127,6 +127,8 @@ class PipelineOperationsService
       msg = error_message.to_s
       if msg.match?(/Title review required/i)
         :title_review
+      elsif msg.match?(/Editorial review required/i)
+        :editorial_review
       elsif msg.match?(/Content identity review required|fingerprint/i)
         :duplicate_conflict
       elsif msg.match?(/quota/i)
@@ -151,6 +153,8 @@ class PipelineOperationsService
       case category
       when :title_review
         "mp titles review (or mp retry #{asset.id} --force)"
+      when :editorial_review
+        "Complete editorial review in the cockpit (/media_assets/#{asset.id})"
       when :duplicate_conflict
         "mp inventory inspect #{asset.id} (or mp retry #{asset.id} --force)"
       when :quota
@@ -203,6 +207,8 @@ class PipelineOperationsService
         asset.update!(status: :enriched, error_message: nil, error_context: nil)
         PublishMediaAssetJob.perform_later(asset.id)
         { status: :publish_dispatched, asset: asset, message: "Forced publication past title review hold." }
+      when :editorial_review
+        raise ArgumentError, "Asset ##{asset.id} requires a completed editorial review in the cockpit; force retry cannot bypass this gate."
       when :duplicate_conflict
         raise ArgumentError, "Asset ##{asset.id} requires content identity review. Run 'mp inventory inspect #{asset.id}' or pass force: true." unless force
 

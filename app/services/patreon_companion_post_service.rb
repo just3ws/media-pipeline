@@ -6,7 +6,14 @@ require "yaml"
 
 class PatreonCompanionPostService
   LOCAL_POSTS_DIR = File.join(Dir.home, ".local", "share", "just3ws", "patreon", "posts")
-  SITE_POSTS_DIR = File.join(Dir.home, "github.com", "just3ws", "just3ws.github.io", "_data", "patreon_posts")
+  PUBLICATION_POLICY = {
+    "the-sound-above" => { "mode" => "companion_draft", "audience_recommendation" => "paid_members" },
+    "errata" => { "mode" => "companion_draft", "audience_recommendation" => "paid_members" },
+    "marginalia" => { "mode" => "companion_draft", "audience_recommendation" => "paid_members" },
+    "phalanx-duel" => { "mode" => "companion_draft", "audience_recommendation" => "paid_members" },
+    "studio-workbench" => { "mode" => "companion_draft", "audience_recommendation" => "paid_members" },
+    "ramblin-amblin" => { "mode" => "activity_digest" }
+  }.freeze
 
   class << self
     def generate_post(asset)
@@ -24,6 +31,9 @@ class PatreonCompanionPostService
   end
 
   def generate_post
+    policy = publication_policy
+    return PostPublishResult::Skipped.new(reason: "Patreon companion drafts are disabled for this series") unless policy&.fetch("mode") == "companion_draft"
+
     title = format_post_title
     slug = format_slug
     series = @target&.series_name || "Studio Workbench"
@@ -42,6 +52,7 @@ class PatreonCompanionPostService
       "publication_method" => "manual",
       "creator_url" => "https://www.patreon.com/just3ws",
       "audience" => "creator_selects",
+      "audience_recommendation" => policy.fetch("audience_recommendation"),
       "created_at" => Time.current.iso8601,
       "tags" => format_tags,
       "body" => body
@@ -50,6 +61,7 @@ class PatreonCompanionPostService
 
   def stage_post!(run_id: nil)
     post = generate_post
+    return post if post.is_a?(PostPublishResult::Skipped)
     filename = "#{Time.current.strftime('%Y-%m-%d')}-#{post['slug']}.md"
     json_filename = "#{Time.current.strftime('%Y-%m-%d')}-#{post['slug']}.json"
 
@@ -68,6 +80,7 @@ class PatreonCompanionPostService
       "publication_method" => post["publication_method"],
       "creator_url" => post["creator_url"],
       "audience" => post["audience"],
+      "audience_recommendation" => post["audience_recommendation"],
       "created_at" => post["created_at"],
       "tags" => post["tags"]
     }
@@ -75,12 +88,6 @@ class PatreonCompanionPostService
     content = "#{frontmatter.to_yaml}---\n\n#{post['body']}\n"
     File.write(primary_path, content)
     File.write(File.join(primary_dir, json_filename), JSON.pretty_generate(post))
-
-    # Only public recordings may have draft copy mirrored to the public site.
-    if @asset.privacy == "public" && Dir.exist?(File.dirname(SITE_POSTS_DIR))
-      FileUtils.mkdir_p(SITE_POSTS_DIR)
-      File.write(File.join(SITE_POSTS_DIR, filename), content)
-    end
 
     @asset.record_event!("patreon_post_generated", details: {
       "post_title" => post["title"],
@@ -107,14 +114,19 @@ class PatreonCompanionPostService
 
   private
 
+  def publication_policy
+    PUBLICATION_POLICY[@target&.slug]
+  end
+
   def format_post_title
     clean_title = @asset.title.to_s.strip
-    clean_title.present? ? "[Workbench Note] #{clean_title}" : "[Workbench Note] Video Publication ##{@asset.id}"
+    prefix = @target&.slug == "the-sound-above" ? "[Sound Above Field Note]" : "[#{@target&.series_name || 'Workbench'} Note]"
+    clean_title.present? ? "#{prefix} #{clean_title}" : "#{prefix} Video Publication ##{@asset.id}"
   end
 
   def format_slug
     raw = @asset.title.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/^-|-$/, "")
-    raw.presence || "asset-#{@asset.id}"
+    "asset-#{@asset.id}-#{raw.presence || 'video'}"
   end
 
   def format_tags
@@ -137,7 +149,7 @@ class PatreonCompanionPostService
 
     lines << "# #{format_post_title}"
     lines << ""
-    lines << "A window into the work between finished pieces for members and supporters."
+    lines << "A companion note for #{series}, prepared as a draft for Mike to review and publish manually."
     lines << ""
     if video_url
       lines << "### Broadcast Recording"
@@ -165,9 +177,7 @@ class PatreonCompanionPostService
 
     lines << "## Join the Conversation"
     lines << ""
-    lines << "Thank you for supporting this work. Explore the community archive and related projects at [just3ws.com](https://www.just3ws.com/), and support their preservation at [Patreon](https://www.patreon.com/just3ws)."
-    lines << ""
-    lines << "Keep your feedback loops fast, and your code humane."
+    lines << "Thank you for supporting this work. Explore the community archive and related projects at [just3ws.com](https://www.just3ws.com/)."
 
     lines.join("\n")
   end
@@ -175,7 +185,7 @@ class PatreonCompanionPostService
   def publish_bus_notification(title, path)
     return unless system("which", "zdots-ctx", out: File::NULL, err: File::NULL)
 
-    message = "Patreon companion post staged for '#{title}': #{path}"
+    message = "Patreon companion draft staged for '#{title}': #{path}"
     pid = spawn("zdots-ctx", "bus-publish", "--channel", "general", "--topic", "patreon-post-ready", message,
                 out: File::NULL, err: File::NULL)
     Process.detach(pid)

@@ -44,6 +44,7 @@ class PostPublishResult
     "publication_method" => "manual",
     "creator_url" => String,
     "audience" => String,
+    "audience_recommendation" => String,
     "created_at" => String,
     "body" => String,
     "video_id" => String?,

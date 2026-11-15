@@ -1,176 +1,70 @@
 <section id="tab-pane-queue" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-queue" tabindex="0" aria-label="Live Ingress and Publishing Funnel">
   <div id="queue-live-summary" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-  <% attention_counts = { staged: @counts["staged"].to_i, blocked: @counts["blocked"].to_i, failed: @counts["failed"].to_i } %>
-  <% attention_needed = attention_counts.values.sum.positive? %>
-  <% pipeline_activity = %w[hydrating pending processing enriched publishing].sum { |status| @counts[status].to_i } %>
-  <section class="operator-glance" aria-labelledby="operator-glance-title">
-    <div class="operator-glance-heading">
-      <div>
-        <p class="operator-eyebrow">Operator overview</p>
-        <h2 id="operator-glance-title">What needs your attention</h2>
-      </div>
-      <p id="operator-attention-empty" class="operator-all-clear" <%= "hidden" if attention_needed %>>All caught up. No staged, held, or failed videos need a decision.</p>
-    </div>
-    <div class="operator-glance-items">
-      <a id="operator-action-staged" class="operator-glance-item operator-glance-item-neutral" href="#queue-lane-staged" <%= "hidden" unless attention_counts[:staged].positive? %>>
-        <span class="operator-glance-count" data-queue-count="staged"><%= attention_counts[:staged] %></span>
-        <span><strong>Staged recordings</strong><small>Review and start intake</small></span>
-        <span class="operator-glance-link">Review →</span>
-      </a>
-      <a id="operator-action-blocked" class="operator-glance-item operator-glance-item-warning" href="#queue-lane-blocked" <%= "hidden" unless attention_counts[:blocked].positive? %>>
-        <span class="operator-glance-count" data-queue-count="blocked"><%= attention_counts[:blocked] %></span>
-        <span><strong>Videos on hold</strong><small>Review the reason before release</small></span>
-        <span class="operator-glance-link">Review →</span>
-      </a>
-      <a id="operator-action-failed" class="operator-glance-item operator-glance-item-danger" href="#queue-lane-failed" <%= "hidden" unless attention_counts[:failed].positive? %>>
-        <span class="operator-glance-count" data-queue-count="failed"><%= attention_counts[:failed] %></span>
-        <span><strong>Failed videos</strong><small>Inspect the report before retry</small></span>
-        <span class="operator-glance-link">Inspect →</span>
-      </a>
-      <a id="operator-pipeline-activity" class="operator-glance-item operator-glance-item-active" href="#queue-lanes" <%= "hidden" unless pipeline_activity.positive? %>>
-        <span class="operator-glance-count" data-queue-count="activity"><%= pipeline_activity %></span>
-        <span><strong>In the pipeline</strong><small>Waiting, processing, or publishing</small></span>
-        <span class="operator-glance-link">View →</span>
-      </a>
-    </div>
-  </section>
 
-  <!-- Ingress Guide Banner -->
-  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 6px; padding: 0.85rem 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: #334155; flex-wrap: wrap; gap: 0.75rem;">
-    <div>
-      <strong style="color: #0f172a;">Ingress Workflow:</strong>
-      Drop recordings into <code><%= PipelineConfigService.storage["local_root"] %>/<%= PipelineConfigService.channel_dir %>/&lt;target&gt;/pending/</code> (synced with Google Drive <code>My Drive/ai/media-pipeline</code>). Workers auto-detect media every 2 minutes with a strict 1-item WIP limit.
+  <% flow_nodes = [
+    { key: "staged", title: "Staged", lane: "staged" },
+    { key: "pending", title: "Pending", lane: "pending" },
+    { key: "hydrating", title: "Downloading", lane: "hydrating" },
+    { key: "processing", title: "Processing", lane: "processing" },
+    { key: "enriched", title: "Ready to publish", lane: "enriched" },
+    { key: "publishing", title: "Publishing", lane: "publishing" },
+    { key: "processed", title: "Published", lane: "processed" }
+  ] %>
+  <nav class="queue-flow-canvas" aria-label="Video flow. Select a stage to jump to its swimlane.">
+    <div class="queue-flow-scroll" tabindex="0" aria-label="Scroll horizontally to follow the complete video flow">
+      <svg class="queue-flow-map" viewBox="0 0 1800 164" role="group" aria-labelledby="queue-flow-title queue-flow-description">
+        <title id="queue-flow-title">Video flow</title>
+        <desc id="queue-flow-description">Videos move from staged to pending, downloading, processing, ready to publish, publishing, and published. Quota waits, other holds, and failures appear in separate review paths.</desc>
+        <defs>
+          <marker id="queue-flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"></path>
+          </marker>
+        </defs>
+        <text class="queue-flow-label" x="12" y="15">PROCESSING FLOW</text>
+        <% flow_nodes.each_with_index do |node, index| %>
+          <% x = 12 + (index * 256) %>
+          <% count = node[:key] == "enriched" ? [(@counts["enriched"] || 0).to_i - (@counts["quota_wait"] || 0).to_i, 0].max : (@counts[node[:key]] || 0).to_i %>
+          <% if index < flow_nodes.length - 1 %>
+            <path class="queue-flow-connector" d="M <%= x + 220 %> 52 H <%= x + 249 %>" marker-end="url(#queue-flow-arrow)"></path>
+          <% end %>
+          <a class="queue-flow-node queue-flow-node-<%= node[:key] %>" href="#queue-lane-<%= node[:lane] %>" aria-label="<%= node[:title] %>: <%= count %> videos. Jump to swimlane.">
+            <rect x="<%= x %>" y="28" width="220" height="48" rx="8"></rect>
+            <text class="queue-flow-node-title" x="<%= x + 12 %>" y="47"><%= node[:title] %></text>
+            <text class="queue-flow-node-count" id="flow-count-<%= node[:key] %>" x="<%= x + 206 %>" y="61" text-anchor="end"><%= count %></text>
+          </a>
+        <% end %>
+        <text class="queue-flow-label" x="12" y="101">REVIEW AND RECOVERY</text>
+        <% [
+          { key: "quota_wait", title: "Quota wait", lane: "enriched" },
+          { key: "blocked", title: "Other hold", lane: "blocked" },
+          { key: "failed", title: "Failed", lane: "failed" }
+        ].each_with_index do |node, index| %>
+          <% x = 12 + ((index + 4) * 256) %>
+          <% count = (@counts[node[:key]] || 0).to_i %>
+          <a class="queue-flow-node queue-flow-node-<%= node[:key] %>" href="#queue-lane-<%= node[:lane] %>" aria-label="<%= node[:title] %>: <%= count %> videos. Jump to swimlane.">
+            <rect x="<%= x %>" y="111" width="220" height="42" rx="8"></rect>
+            <text class="queue-flow-node-title" x="<%= x + 12 %>" y="137"><%= node[:title] %></text>
+            <text class="queue-flow-node-count" id="flow-count-<%= node[:key] %>" x="<%= x + 206 %>" y="138" text-anchor="end"><%= count %></text>
+          </a>
+        <% end %>
+      </svg>
     </div>
-    <div style="display: flex; gap: 0.75rem; align-items: center;">
-      <a href="/api/status" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">JSON Status</a>
-      <span style="color: #cbd5e1;" aria-hidden="true">|</span>
-      <a href="/openapi.yaml" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">OpenAPI 3.1</a>
-      <span style="color: #cbd5e1;" aria-hidden="true">|</span>
-      <a href="/jobs" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Mission Control Jobs</a>
-    </div>
-  </div>
-
-  <!-- Live Pulse Metric Cards -->
-  <div role="group" aria-label="Pipeline Queue Metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Pending Ingress</div>
-      <div id="count-pending" style="font-size: 2.25rem; font-weight: 800; color: #0f172a;"><%= @counts["pending"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting worker pickup</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #075985; margin-bottom: 0.25rem;">Hydrating</div>
-      <div id="count-hydrating" style="font-size: 2.25rem; font-weight: 800; color: #075985;"><%= @counts["hydrating"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #475569; margin-top: 0.25rem;">Materializing and verifying source</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">In-Flight Processing</div>
-      <div id="count-processing" style="font-size: 2.25rem; font-weight: 800; color: #2563eb;"><%= @counts["processing"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">WIP Limit: 1 active job</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Enriched Ready</div>
-      <div id="count-enriched" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["enriched"] || 0) > 0 ? "#7c3aed" : "#475569" %>;"><%= @counts["enriched"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Awaiting quota dispatch</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Publishing</div>
-      <div id="count-publishing" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["publishing"] || 0) > 0 ? "#c2410c" : "#475569" %>;"><%= @counts["publishing"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Upload and finalization in flight</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Blocked / Hold</div>
-      <div id="count-blocked" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["blocked"] || 0) > 0 ? "#b45309" : "#475569" %>;"><%= @counts["blocked"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Waiting for recovery</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Failed / Redress</div>
-      <div id="count-failed" style="font-size: 2.25rem; font-weight: 800; color: <%= (@counts["failed"] || 0) > 0 ? "#dc2626" : "#475569" %>;"><%= @counts["failed"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Actionable in Mission Control</div>
-    </div>
-
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-      <div style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 0.25rem;">Processed &amp; Mirrored</div>
-      <div id="count-processed" style="font-size: 2.25rem; font-weight: 800; color: #16a34a;"><%= @counts["processed"] || 0 %></div>
-      <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;">Live on YouTube &amp; Drive</div>
-    </div>
-  </div>
-
-  <!-- BPMN-Style Linear Pipeline Step Bar & Introspection Strip -->
-  <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.625rem; padding: 1.25rem 1.5rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-      <div>
-        <span style="background: rgba(15, 118, 110, 0.1); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.25); font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; text-transform: uppercase;">
-          Configuration-Driven Pipeline Steps
-        </span>
-        <h3 style="margin: 0.35rem 0 0 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">
-          End-to-End Media Processing Stages &amp; Task Introspection
-        </h3>
-      </div>
-      <div style="font-size: 0.78rem; color: #64748b;">
-        Click any stage to inspect active task state, SLO metrics, and self-healing runbooks
-      </div>
-    </div>
-
-    <!-- Linear Step Chain -->
-    <div id="bpmn-funnel-step-chain" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem;">
-      <% @pipeline_stages.each_with_index do |stage, idx| %>
-        <button type="button" class="bpmn-funnel-step <%= "active" if idx.zero? %>" aria-pressed="<%= idx.zero? %>" onclick="inspectFunnelStep('<%= stage["key"] %>', this)" style="background: #faf8f5; border: 1px solid <%= idx.zero? ? "#0f766e" : "#cbd5e1" %>; border-radius: 0.375rem; padding: 0.55rem 0.45rem; cursor: pointer; text-align: center; transition: all 0.15s ease;">
-          <span style="display: block; font-size: 0.68rem; font-weight: 700; color: <%= idx.zero? ? "#0f766e" : "#64748b" %>; text-transform: uppercase;"><%= stage["short_title"] %></span>
-          <span style="display: block; font-size: 0.78rem; font-weight: 800; color: #0f172a; margin: 0.2rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= stage["task_name"] %></span>
-          <span style="display: block; font-size: 0.68rem; color: #15803d; font-weight: 600;"><%= stage["slo"] %></span>
-        </button>
-      <% end %>
-    </div>
-
-    <!-- Introspection Detail Drawer -->
-    <% first_stage = @pipeline_stages.first || {} %>
-    <div id="funnel-step-introspection" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.375rem; padding: 1rem 1.25rem;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-        <div style="font-weight: 800; font-size: 0.95rem; color: #0f172a;" id="introspect-step-title">
-          Step 1: <%= first_stage["name"] %> (<%= first_stage["task_name"] %>)
-        </div>
-        <span style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 9999px;" id="introspect-step-badge">
-          SLO: <%= first_stage["slo"] %>
-        </span>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; font-size: 0.8rem; color: #475569;" id="introspect-step-content">
-        <div>
-          <strong>Service Task:</strong> <code><%= first_stage["service_task"] %></code><br>
-          <strong>Lock Requirement:</strong> <%= first_stage["lock_type"] %><br>
-          <strong>Disk Overhead:</strong> <%= first_stage["disk_overhead"] %>
-        </div>
-        <div>
-          <strong>Quota Cost:</strong> <%= first_stage["quota_units"] %> units<br>
-          <strong>Description:</strong> <%= first_stage["description"] %>
-        </div>
-        <div>
-          <strong>Self-Healing Runbook:</strong><br>
-          <%= first_stage["runbook"] %>
-        </div>
-      </div>
-    </div>
-  </div>
+  </nav>
 
   <!-- Lifecycle Swimlanes Grid -->
   <div style="margin-bottom: 2rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
       <div>
-        <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Active Queue Swimlanes</h2>
+        <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 0.25rem 0;">Video activity</h2>
         <p style="margin: 0; font-size: 0.85rem; color: #64748b;">
-          Single video serialization protecting CPU, RAM, and Neural Engine with strict FIFO execution.
+          Work moves from intake through publication. Select a video card to review its status or next step.
         </p>
       </div>
 
       <!-- Quick Action Controls -->
       <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
         <button type="button" onclick="refreshDashboardTelemetry(this)" style="display: inline-flex; align-items: center; gap: 0.3rem; background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; padding: 0.4rem 0.75rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">
-          🔄 Refresh Pulse
+          Refresh status
         </button>
       </div>
     </div>
@@ -233,11 +127,11 @@
         </div>
       </section>
 
-      <!-- Col 2: Hydrating (Materialization and Verification) -->
-      <section aria-labelledby="lane-title-hydrating" style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <!-- Col 3: Hydrating (Materialization and Verification) -->
+      <section id="queue-lane-hydrating" aria-labelledby="lane-title-hydrating" style="background: #ffffff; border: 1px solid #bae6fd; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #f0f9ff; border-bottom: 2px solid #7dd3fc; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <h3 id="lane-title-hydrating" style="font-weight: 800; font-size: 0.875rem; color: #075985; margin: 0;">2. Hydrating (Verify)</h3>
+            <h3 id="lane-title-hydrating" style="font-weight: 800; font-size: 0.875rem; color: #075985; margin: 0;">3. Hydrating (Verify)</h3>
             <div style="font-size: 0.72rem; color: #0369a1;">Cloud download and media integrity gate</div>
           </div>
           <span id="col-count-hydrating" style="background: #e0f2fe; color: #075985; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["hydrating"] || 0 %></span>
@@ -261,11 +155,11 @@
         </div>
       </section>
 
-      <!-- Col 3: Pending (FIFO) -->
+      <!-- Col 2: Pending (FIFO) -->
       <div id="queue-lane-pending" role="region" aria-label="Pending FIFO queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fffbeb; border-bottom: 2px solid #fde68a; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">3. Pending (FIFO)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">2. Pending (FIFO)</div>
             <div style="font-size: 0.72rem; color: #b45309;">Strict arrival order</div>
           </div>
           <span id="col-count-pending" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["pending"] || 0 %></span>
@@ -308,7 +202,7 @@
       </div>
 
       <!-- Col 4: Processing (In Flight) -->
-      <div role="region" aria-label="Processing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <div id="queue-lane-processing" role="region" aria-label="Processing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #eff6ff; border-bottom: 2px solid #bfdbfe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <div style="font-weight: 800; font-size: 0.875rem; color: #1e40af;">4. Processing (In Flight)</div>
@@ -354,27 +248,33 @@
         </div>
       </div>
 
-      <!-- Col 4: Enriched (Ready to Publish) -->
-      <div role="region" aria-label="Enriched queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <!-- Col 5: Enriched (Ready to Publish or Waiting for Quota) -->
+      <div id="queue-lane-enriched" role="region" aria-label="Enriched queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #faf5ff; border-bottom: 2px solid #ddd6fe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #6d28d9;">4. Enriched (Ready)</div>
-            <div style="font-size: 0.72rem; color: #7c3aed;">Waiting for publish dispatch</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #6d28d9;">5. Ready / quota wait</div>
+            <div style="font-size: 0.72rem; color: #7c3aed;">Prepared videos, split by publish eligibility</div>
           </div>
-          <span id="col-count-enriched" style="background: #ede9fe; color: #6d28d9; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["enriched"] || 0 %></span>
+          <div style="display: flex; align-items: center; gap: 0.3rem;">
+            <span id="col-count-enriched" aria-label="Ready to publish" style="background: #ede9fe; color: #6d28d9; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= [(@counts["enriched"] || 0).to_i - (@counts["quota_wait"] || 0).to_i, 0].max %> ready</span>
+            <span id="col-count-quota-wait" aria-label="Waiting for quota" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["quota_wait"] || 0 %> quota</span>
+          </div>
         </div>
         <div id="col-cards-enriched" style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; min-height: 220px;">
           <% if @queue_items[:enriched].empty? %>
             <div style="text-align: center; color: #15803d; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">No enriched assets waiting to publish.</div>
           <% else %>
             <% @queue_items[:enriched].each do |item| %>
-              <div style="background: #faf5ff; border: 1px solid #ddd6fe; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">
+              <div class="<%= item[:quota_wait] ? "quota-wait-card" : "" %>" style="background: <%= item[:quota_wait] ? "#fffbeb" : "#faf5ff" %>; border: 1px solid <%= item[:quota_wait] ? "#fcd34d" : "#ddd6fe" %>; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                  <span style="background: #ede9fe; color: #6d28d9; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">READY <%= item[:fifo_index] ? "##{item[:fifo_index]}" : "" %></span>
+                  <span style="background: <%= item[:quota_wait] ? "#fef3c7" : "#ede9fe" %>; color: <%= item[:quota_wait] ? "#92400e" : "#6d28d9" %>; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;"><%= item[:quota_wait] ? "QUOTA WAIT" : "READY ##{item[:fifo_index]}" %></span>
                   <a href="<%= media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #6d28d9; font-weight: 700; text-decoration: underline;">Details</a>
                 </div>
                 <div style="font-family: ui-monospace, monospace; font-weight: 700; color: #4c1d95; word-break: break-all;"><%= item[:filename] %></div>
                 <div style="font-size: 0.72rem; color: #7c3aed; margin-top: 0.3rem;"><%= item[:target_series_name] %></div>
+                <% if item[:quota_wait] %>
+                  <div class="quota-wait-reason"><%= item[:quota_wait_reason] %>. Reset <%= Time.zone.parse(item[:quota_resets_at]).strftime("%b %-d, %-I:%M %p %Z") %>.</div>
+                <% end %>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.45rem;">
                   <% (item[:summary_badges] || []).each do |badge| %>
                     <span style="font-size: 0.65rem; padding: 0.05rem 0.35rem; border-radius: 3px; font-weight: 600; background: <%= badge[:status] == "completed" ? "#f0fdf4" : "#f8fafc" %>; color: <%= badge[:status] == "completed" ? "#166534" : "#64748b" %>; border: 1px solid <%= badge[:status] == "completed" ? "#bbf7d0" : "#e2e8f0" %>;">
@@ -388,11 +288,11 @@
         </div>
       </div>
 
-      <!-- Col 5: Publishing (In Flight) -->
-      <div role="region" aria-label="Publishing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <!-- Col 6: Publishing (In Flight) -->
+      <div id="queue-lane-publishing" role="region" aria-label="Publishing queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fff7ed; border-bottom: 2px solid #fed7aa; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #9a3412;">5. Publishing (In Flight)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #9a3412;">6. Publishing (In Flight)</div>
             <div style="font-size: 0.72rem; color: #c2410c;">YouTube upload and finalization</div>
           </div>
           <span id="col-count-publishing" style="background: #ffedd5; color: #9a3412; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["publishing"] || 0 %></span>
@@ -418,11 +318,11 @@
         </div>
       </div>
 
-      <!-- Col 6: Processed (Deployed) -->
-      <div role="region" aria-label="Processed archive lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+      <!-- Col 7: Processed (Deployed) -->
+      <div id="queue-lane-processed" role="region" aria-label="Processed archive lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #f0fdf4; border-bottom: 2px solid #bbf7d0; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #166534;">6. Processed (Deployed)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #166534;">7. Processed (Deployed)</div>
             <div style="font-size: 0.72rem; color: #15803d;">Latest 12, count is full archive</div>
           </div>
           <span id="col-count-processed" style="background: #dcfce7; color: #166534; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["processed"] || 0 %></span>
@@ -475,11 +375,11 @@
         </div>
       </div>
 
-      <!-- Col 7: Blocked (Hold) -->
+      <!-- Review path: Blocked (Hold) -->
       <div id="queue-lane-blocked" role="region" aria-label="Blocked queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #faf5ff; border-bottom: 2px solid #ddd6fe; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">7. Blocked (Hold)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #92400e;">8. Blocked (Hold)</div>
             <div style="font-size: 0.72rem; color: #b45309;">Paused for recovery</div>
           </div>
           <span id="col-count-blocked" style="background: #fef3c7; color: #92400e; font-size: 0.75rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px;"><%= @counts["blocked"] || 0 %></span>
@@ -494,7 +394,7 @@
               <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
                   <span style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">
-                    BLOCKED
+                    OTHER HOLD
                   </span>
                   <div style="display: flex; gap: 0.35rem; align-items: center;">
                     <a href="<%= edit_media_asset_path(item[:id]) %>" style="font-size: 0.72rem; color: #9a3412; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>
@@ -513,11 +413,11 @@
         </div>
       </div>
 
-      <!-- Col 8: Failed (Quarantine) -->
+      <!-- Recovery path: Failed (Quarantine) -->
       <div id="queue-lane-failed" role="region" aria-label="Failed queue lane" style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
         <div style="background: #fef2f2; border-bottom: 2px solid #fecaca; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-weight: 800; font-size: 0.875rem; color: #991b1b;">8. Failed (Quarantine)</div>
+            <div style="font-weight: 800; font-size: 0.875rem; color: #991b1b;">9. Failed (Quarantine)</div>
             <div style="font-size: 0.72rem; color: #dc2626;">Isolated for operator review</div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.4rem;">
@@ -566,6 +466,89 @@
 
     </div>
   </div>
+
+  <details class="queue-guidance">
+    <summary>Where to put videos and technical links</summary>
+    <div class="queue-guidance-content">
+  <!-- Ingress Guide Banner -->
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 6px; padding: 0.85rem 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: #334155; flex-wrap: wrap; gap: 0.75rem;">
+    <div>
+      <strong style="color: #0f172a;">Ingress Workflow:</strong>
+      Drop recordings into <code><%= PipelineConfigService.storage["local_root"] %>/<%= PipelineConfigService.channel_dir %>/&lt;target&gt;/pending/</code> (synced with Google Drive <code>My Drive/ai/media-pipeline</code>). Workers auto-detect media every 2 minutes with a strict 1-item WIP limit.
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+      <a href="/api/status" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">JSON Status</a>
+      <span style="color: #cbd5e1;" aria-hidden="true">|</span>
+      <a href="/openapi.yaml" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">OpenAPI 3.1</a>
+      <span style="color: #cbd5e1;" aria-hidden="true">|</span>
+      <a href="/jobs" target="_blank" rel="noopener" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Mission Control Jobs</a>
+    </div>
+  </div>
+
+    </div>
+  </details>
+
+  <details class="queue-reference">
+    <summary>Pipeline stages, service details, and runbooks</summary>
+    <div class="queue-reference-content">
+  <!-- BPMN-Style Linear Pipeline Step Bar & Introspection Strip -->
+  <div style="background: #ffffff; border: 1px solid #e3dfd7; border-radius: 0.625rem; padding: 1.25rem 1.5rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+      <div>
+        <span style="background: rgba(15, 118, 110, 0.1); color: #0f766e; border: 1px solid rgba(15, 118, 110, 0.25); font-size: 0.72rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 9999px; text-transform: uppercase;">
+          Configuration-Driven Pipeline Steps
+        </span>
+        <h3 style="margin: 0.35rem 0 0 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">
+          End-to-End Media Processing Stages &amp; Task Introspection
+        </h3>
+      </div>
+      <div style="font-size: 0.78rem; color: #64748b;">
+        Click any stage to inspect active task state, SLO metrics, and self-healing runbooks
+      </div>
+    </div>
+
+    <!-- Linear Step Chain -->
+    <div id="bpmn-funnel-step-chain" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem;">
+      <% @pipeline_stages.each_with_index do |stage, idx| %>
+        <button type="button" class="bpmn-funnel-step <%= "active" if idx.zero? %>" aria-pressed="<%= idx.zero? %>" onclick="inspectFunnelStep('<%= stage["key"] %>', this)" style="background: #faf8f5; border: 1px solid <%= idx.zero? ? "#0f766e" : "#cbd5e1" %>; border-radius: 0.375rem; padding: 0.55rem 0.45rem; cursor: pointer; text-align: center; transition: all 0.15s ease;">
+          <span style="display: block; font-size: 0.68rem; font-weight: 700; color: <%= idx.zero? ? "#0f766e" : "#64748b" %>; text-transform: uppercase;"><%= stage["short_title"] %></span>
+          <span style="display: block; font-size: 0.78rem; font-weight: 800; color: #0f172a; margin: 0.2rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= stage["task_name"] %></span>
+          <span style="display: block; font-size: 0.68rem; color: #15803d; font-weight: 600;"><%= stage["slo"] %></span>
+        </button>
+      <% end %>
+    </div>
+
+    <!-- Introspection Detail Drawer -->
+    <% first_stage = @pipeline_stages.first || {} %>
+    <div id="funnel-step-introspection" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.375rem; padding: 1rem 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="font-weight: 800; font-size: 0.95rem; color: #0f172a;" id="introspect-step-title">
+          Step 1: <%= first_stage["name"] %> (<%= first_stage["task_name"] %>)
+        </div>
+        <span style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 9999px;" id="introspect-step-badge">
+          SLO: <%= first_stage["slo"] %>
+        </span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; font-size: 0.8rem; color: #475569;" id="introspect-step-content">
+        <div>
+          <strong>Service Task:</strong> <code><%= first_stage["service_task"] %></code><br>
+          <strong>Lock Requirement:</strong> <%= first_stage["lock_type"] %><br>
+          <strong>Disk Overhead:</strong> <%= first_stage["disk_overhead"] %>
+        </div>
+        <div>
+          <strong>Quota Cost:</strong> <%= first_stage["quota_units"] %> units<br>
+          <strong>Description:</strong> <%= first_stage["description"] %>
+        </div>
+        <div>
+          <strong>Self-Healing Runbook:</strong><br>
+          <%= first_stage["runbook"] %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    </div>
+  </details>
 
   <!-- Operational Health & Subsystems -->
   <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">

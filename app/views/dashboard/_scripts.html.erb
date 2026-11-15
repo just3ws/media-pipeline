@@ -22,19 +22,33 @@
       var selected = btn.id === 'tab-btn-' + tabName;
       btn.setAttribute('aria-selected', selected ? 'true' : 'false');
       btn.tabIndex = selected ? 0 : -1;
-      btn.style.borderBottomColor = 'transparent';
-      btn.style.color = '#64748b';
-      btn.style.fontWeight = '600';
+      if (btn.closest('#yt-dashboard-nav')) {
+        btn.style.borderBottomColor = 'transparent';
+        btn.style.color = '#64748b';
+        btn.style.fontWeight = '600';
+      }
     });
+    var activeMoreTab = null;
+    document.querySelectorAll('.cockpit-more-tab-btn').forEach(function(btn) {
+      var selected = btn.dataset.tabName === tabName;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      if (selected) activeMoreTab = btn;
+    });
+    var moreTabs = document.getElementById('cockpit-more-tabs');
+    var moreSummary = document.getElementById('cockpit-more-tabs-summary');
+    if (moreTabs) moreTabs.dataset.activeTab = activeMoreTab ? 'true' : 'false';
+    if (moreSummary) moreSummary.textContent = activeMoreTab ? 'More · ' + activeMoreTab.dataset.tabLabel : 'More';
 
     var targetPane = document.getElementById('tab-pane-' + tabName);
     var targetBtn = document.getElementById('tab-btn-' + tabName);
 
     if (targetPane) targetPane.hidden = false;
     if (targetBtn) {
-      targetBtn.style.borderBottomColor = '#0f766e';
-      targetBtn.style.color = '#0f766e';
-      targetBtn.style.fontWeight = '700';
+      if (targetBtn.closest('#yt-dashboard-nav')) {
+        targetBtn.style.borderBottomColor = '#0f766e';
+        targetBtn.style.color = '#0f766e';
+        targetBtn.style.fontWeight = '700';
+      }
       if (shouldFocus) targetBtn.focus();
     }
 
@@ -47,6 +61,16 @@
     }
     if (tabName === 'bpmn' && window.renderBpmnCanvas) {
       setTimeout(function() { window.renderBpmnCanvas(); }, 50);
+    }
+  }
+
+  function switchYtMoreTab(tabName) {
+    switchYtTab(tabName);
+    trackCockpitTab(tabName);
+    var moreTabs = document.getElementById('cockpit-more-tabs');
+    if (moreTabs) {
+      moreTabs.open = false;
+      moreTabs.querySelector('summary').focus();
     }
   }
 
@@ -71,6 +95,23 @@
       var next = index;
       if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
       else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      var tabName = tabs[next].id.replace('tab-btn-', '');
+      switchYtTab(tabName, true);
+      trackCockpitTab(tabName);
+    });
+
+    var moreTablist = document.getElementById('yt-dashboard-more-nav');
+    if (moreTablist) moreTablist.addEventListener('keydown', function(event) {
+      var tabs = Array.from(moreTablist.querySelectorAll('[role="tab"]'));
+      var index = tabs.indexOf(document.activeElement);
+      if (index < 0) return;
+      var next = index;
+      if (event.key === 'ArrowDown') next = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length;
       else if (event.key === 'Home') next = 0;
       else if (event.key === 'End') next = tabs.length - 1;
       else return;
@@ -1238,12 +1279,12 @@
     var qi = data.queue_items;
 
     if (data.queues) {
-      updateOperatorGlance(data.queues);
       var colCountStaged = document.getElementById('col-count-staged');
       var colCountHydrating = document.getElementById('col-count-hydrating');
       var colCountPending = document.getElementById('col-count-pending');
       var colCountProcessing = document.getElementById('col-count-processing');
       var colCountEnriched = document.getElementById('col-count-enriched');
+      var colCountQuotaWait = document.getElementById('col-count-quota-wait');
       var colCountPublishing = document.getElementById('col-count-publishing');
       var colCountBlocked = document.getElementById('col-count-blocked');
       var colCountFailed = document.getElementById('col-count-failed');
@@ -1253,14 +1294,25 @@
       if (colCountHydrating) colCountHydrating.innerText = data.queues.hydrating || 0;
       if (colCountPending) colCountPending.innerText = data.queues.pending || 0;
       if (colCountProcessing) colCountProcessing.innerText = data.queues.processing || 0;
-      if (colCountEnriched) colCountEnriched.innerText = data.queues.enriched || 0;
+      var quotaWaitCount = Number(data.queues.quota_wait || 0);
+      var readyCount = Math.max(Number(data.queues.enriched || 0) - quotaWaitCount, 0);
+      if (colCountEnriched) colCountEnriched.innerText = readyCount + ' ready';
+      if (colCountQuotaWait) colCountQuotaWait.innerText = quotaWaitCount + ' quota';
       if (colCountPublishing) colCountPublishing.innerText = data.queues.publishing || 0;
       if (colCountBlocked) colCountBlocked.innerText = data.queues.blocked || 0;
       if (colCountFailed) colCountFailed.innerText = data.queues.failed || 0;
       if (colCountProcessed) colCountProcessed.innerText = data.queues.processed || 0;
+      ['staged', 'pending', 'hydrating', 'processing', 'publishing', 'blocked', 'failed', 'processed'].forEach(function(key) {
+        var flowCount = document.getElementById('flow-count-' + key);
+        if (flowCount) flowCount.textContent = data.queues[key] || 0;
+      });
+      var readyFlowCount = document.getElementById('flow-count-enriched');
+      var quotaFlowCount = document.getElementById('flow-count-quota_wait');
+      if (readyFlowCount) readyFlowCount.textContent = readyCount;
+      if (quotaFlowCount) quotaFlowCount.textContent = quotaWaitCount;
       var liveSummary = document.getElementById('queue-live-summary');
       if (liveSummary) {
-        var summaryText = 'Pipeline counts: ' + ['staged', 'hydrating', 'pending', 'processing', 'enriched', 'publishing', 'blocked', 'failed', 'processed'].map(function(key) {
+        var summaryText = 'Pipeline counts: ' + ['staged', 'hydrating', 'pending', 'processing', 'enriched', 'quota_wait', 'publishing', 'blocked', 'failed', 'processed'].map(function(key) {
           return key + ' ' + (data.queues[key] || 0);
         }).join(', ') + '.';
         if (liveSummary.textContent !== summaryText) liveSummary.textContent = summaryText;
@@ -1412,13 +1464,25 @@
         enrichedCardsEl.innerHTML = '<div style="text-align: center; color: #15803d; font-size: 0.8rem; padding: 2rem 0.5rem; background: #f0fdf4; border-radius: 0.375rem; border: 1px dashed #bbf7d0;">No enriched assets waiting to publish.</div>';
       } else {
         enrichedCardsEl.innerHTML = qi.enriched.map(function(item) {
-          return '<div style="background: #faf5ff; border: 1px solid #ddd6fe; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
+          var statusLabel = item.quota_wait ? 'QUOTA WAIT' : 'READY #' + item.fifo_index;
+          var statusBackground = item.quota_wait ? '#fef3c7' : '#ede9fe';
+          var statusColor = item.quota_wait ? '#92400e' : '#6d28d9';
+          var cardClass = item.quota_wait ? 'quota-wait-card' : '';
+          var cardBackground = item.quota_wait ? '#fffbeb' : '#faf5ff';
+          var cardBorder = item.quota_wait ? '#fcd34d' : '#ddd6fe';
+          var quotaWaitDetails = '';
+          if (item.quota_wait) {
+            var resetLabel = item.quota_resets_at ? new Date(item.quota_resets_at).toLocaleString() : 'the next quota window';
+            quotaWaitDetails = '<div class="quota-wait-reason">' + escapeHtml(item.quota_wait_reason || 'YouTube publish quota is unavailable') + '. Reset ' + escapeHtml(resetLabel) + '.</div>';
+          }
+          return '<div class="' + cardClass + '" style="background: ' + cardBackground + '; border: 1px solid ' + cardBorder + '; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
             '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
-              '<span style="background: #ede9fe; color: #6d28d9; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">READY #' + item.fifo_index + '</span>' +
+              '<span style="background: ' + statusBackground + '; color: ' + statusColor + '; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">' + statusLabel + '</span>' +
               '<a href="/media_assets/' + item.id + '" style="font-size: 0.72rem; color: #6d28d9; font-weight: 700; text-decoration: underline;">Details</a>' +
             '</div>' +
             '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #4c1d95; word-break: break-all;">' + item.filename + '</div>' +
             '<div style="font-size: 0.72rem; color: #7c3aed; margin-top: 0.3rem;">' + (item.target_series_name || '') + '</div>' +
+            quotaWaitDetails +
             renderSubstateBadges(item.summary_badges) +
           '</div>';
         }).join('');
@@ -1454,7 +1518,7 @@
         blockedCardsEl.innerHTML = qi.blocked.map(function(item) {
           return '<div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 0.375rem; padding: 0.75rem; font-size: 0.8rem;">' +
             '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">' +
-              '<span style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">BLOCKED</span>' +
+              '<span style="background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">OTHER HOLD</span>' +
               '<div style="display: flex; gap: 0.35rem; align-items: center;">' +
                 '<a href="/media_assets/' + item.id + '/edit" style="font-size: 0.72rem; color: #92400e; font-weight: 700; text-decoration: underline;">⚙️ Edit</a>' +
                 '<span style="font-size: 0.72rem; color: #92400e;">Held</span>' +
@@ -1533,30 +1597,6 @@
         }).join('');
       }
     }
-  }
-
-  function updateOperatorGlance(queues) {
-    ['staged', 'blocked', 'failed'].forEach(function(key) {
-      var item = document.getElementById('operator-action-' + key);
-      var count = item && item.querySelector('[data-queue-count="' + key + '"]');
-      var value = Number(queues[key] || 0);
-      if (count) count.textContent = value;
-      if (item) item.hidden = value === 0;
-    });
-
-    var activity = ['hydrating', 'pending', 'processing', 'enriched', 'publishing'].reduce(function(total, key) {
-      return total + Number(queues[key] || 0);
-    }, 0);
-    var activityItem = document.getElementById('operator-pipeline-activity');
-    var activityCount = activityItem && activityItem.querySelector('[data-queue-count="activity"]');
-    if (activityCount) activityCount.textContent = activity;
-    if (activityItem) activityItem.hidden = activity === 0;
-
-    var hasAttention = ['staged', 'blocked', 'failed'].some(function(key) {
-      return Number(queues[key] || 0) > 0;
-    });
-    var allClear = document.getElementById('operator-attention-empty');
-    if (allClear) allClear.hidden = hasAttention;
   }
 
   // =========================================================================
@@ -1910,23 +1950,6 @@
     fetch('/api/status')
       .then(function(res) { return res.json(); })
       .then(function(data) {
-        if (data.queues) {
-          var pendingEl = document.getElementById('count-pending');
-          var procEl = document.getElementById('count-processing');
-          var enrichedEl = document.getElementById('count-enriched');
-          var publishingEl = document.getElementById('count-publishing');
-          var blockEl = document.getElementById('count-blocked');
-          var failEl = document.getElementById('count-failed');
-          var doneEl = document.getElementById('count-processed');
-
-          if (pendingEl) pendingEl.innerText = data.queues.pending || 0;
-          if (procEl) procEl.innerText = data.queues.processing || 0;
-          if (enrichedEl) enrichedEl.innerText = data.queues.enriched || 0;
-          if (publishingEl) publishingEl.innerText = data.queues.publishing || 0;
-          if (blockEl) blockEl.innerText = data.queues.blocked || 0;
-          if (failEl) failEl.innerText = data.queues.failed || 0;
-          if (doneEl) doneEl.innerText = data.queues.processed || 0;
-        }
         renderSwimlanesFromPayload(data);
         if (btn) {
           btn.style.opacity = '1';
@@ -1949,24 +1972,6 @@
     source.addEventListener('pulse', function(e) {
       try {
         var data = JSON.parse(e.data);
-        if (data.queues) {
-          var pendingEl = document.getElementById('count-pending');
-          var procEl = document.getElementById('count-processing');
-          var enrichedEl = document.getElementById('count-enriched');
-          var publishingEl = document.getElementById('count-publishing');
-          var blockEl = document.getElementById('count-blocked');
-          var failEl = document.getElementById('count-failed');
-          var doneEl = document.getElementById('count-processed');
-
-          if (pendingEl) pendingEl.innerText = data.queues.pending || 0;
-          if (procEl) procEl.innerText = data.queues.processing || 0;
-          if (enrichedEl) enrichedEl.innerText = data.queues.enriched || 0;
-          if (publishingEl) publishingEl.innerText = data.queues.publishing || 0;
-          if (blockEl) blockEl.innerText = data.queues.blocked || 0;
-          if (failEl) failEl.innerText = data.queues.failed || 0;
-          if (doneEl) doneEl.innerText = data.queues.processed || 0;
-        }
-
         renderSwimlanesFromPayload(data);
 
         if (data.quota && data.quota.in_cooldown) {

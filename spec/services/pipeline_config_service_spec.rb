@@ -21,7 +21,7 @@ RSpec.describe PipelineConfigService do
       swimlanes = described_class.swimlanes
       expect(swimlanes.size).to eq(9)
       expect(swimlanes.map { |s| s["key"] }).to eq(%w[
-        staged hydrating pending processing enriched publishing processed blocked failed
+        staged pending hydrating processing enriched publishing processed blocked failed
       ])
     end
 

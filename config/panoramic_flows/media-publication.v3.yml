@@ -165,12 +165,12 @@ nodes:
     runbook: Track progress via Panoramic View run details
   - id: post_publish_hooks
     kind: task
-    name: Execute post-publish hooks (Patreon companion post & notifications)
+    name: Stage series-aware Patreon drafts
     stage: canonical_transcription
     checkpoint_ids: [post_publish.patreon, post_publish.complete]
-    description: Generates companion Patreon article explaining video themes and Panoramic View methodology, updates catalog, and notifies bus
+    description: Stages local manual-publication drafts for configured structured series; Ramblin' & Amblin' receives a separate weekly public-feed activity digest
     service_task: PostPublishDispatcher#dispatch!
-    sli: Draft article generated and zdots notification emitted
+    sli: Eligible structured-series draft staged locally; other series are explicitly skipped
     runbook: Inspect generated drafts in ~/.local/share/just3ws/patreon/posts
   - id: end
     kind: endEvent

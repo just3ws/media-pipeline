@@ -32,12 +32,14 @@
     },
     "queues": {
       "type": "object",
-      "required": ["staged", "hydrating", "pending", "processing", "blocked", "failed", "processed"],
+      "required": ["staged", "hydrating", "pending", "processing", "enriched", "quota_wait", "blocked", "failed", "processed"],
       "properties": {
         "staged": { "type": "integer", "minimum": 0 },
         "hydrating": { "type": "integer", "minimum": 0 },
         "pending": { "type": "integer", "minimum": 0 },
         "processing": { "type": "integer", "minimum": 0 },
+        "enriched": { "type": "integer", "minimum": 0 },
+        "quota_wait": { "type": "integer", "minimum": 0 },
         "blocked": { "type": "integer", "minimum": 0 },
         "failed": { "type": "integer", "minimum": 0 },
         "processed": { "type": "integer", "minimum": 0 }

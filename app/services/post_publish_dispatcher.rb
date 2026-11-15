@@ -42,9 +42,14 @@ class PostPublishDispatcher
   def execute_hook(name)
     Rails.logger.info("PostPublishDispatcher: Executing hook '#{name}' for asset ##{@asset.id}")
     result = yield
-    raise TypeError, "Unsupported post-publish hook result" unless result.is_a?(PostPublishResult::Staged)
+    unless result.is_a?(PostPublishResult::Staged) || result.is_a?(PostPublishResult::Skipped)
+      raise TypeError, "Unsupported post-publish hook result"
+    end
 
-    @asset.record_event!("post_publish_hook_completed", details: { "hook" => name, "result" => result.status })
+    event_type = result.is_a?(PostPublishResult::Skipped) ? "post_publish_hook_skipped" : "post_publish_hook_completed"
+    details = { "hook" => name, "result" => result.status }
+    details["reason"] = result.reason if result.is_a?(PostPublishResult::Skipped)
+    @asset.record_event!(event_type, details: details)
     result
   rescue StandardError => e
     Rails.logger.error("PostPublishDispatcher: Hook '#{name}' failed for asset ##{@asset.id}: #{e.message}")

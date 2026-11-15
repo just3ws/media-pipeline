@@ -26,6 +26,9 @@ development:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  patreon_activity_digest:
+    class: PatreonActivityDigestJob
+    schedule: every sunday at 8am America/Chicago
 
 production:
   clear_solid_queue_finished_jobs:
@@ -55,3 +58,6 @@ production:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  patreon_activity_digest:
+    class: PatreonActivityDigestJob
+    schedule: every sunday at 8am America/Chicago

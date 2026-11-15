@@ -7,7 +7,8 @@ RSpec.describe PostPublishResult do
     { "title" => "Studio note", "slug" => "studio-note", "series" => "Studio Workbench",
       "status" => "staged", "publication_status" => "awaiting_manual_publish",
       "publication_method" => "manual", "creator_url" => "https://www.patreon.com/just3ws",
-      "audience" => "creator_selects", "created_at" => "2026-11-14T00:00:00Z",
+      "audience" => "creator_selects", "audience_recommendation" => "paid_members",
+      "created_at" => "2026-11-14T00:00:00Z",
       "body" => +"The companion note", "video_id" => "video123", "video_url" => "https://youtu.be/video123",
       "tags" => [+"studio-notes"] }
   end

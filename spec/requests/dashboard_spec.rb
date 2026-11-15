@@ -29,8 +29,10 @@ RSpec.describe "Dashboard", type: :request do
       expect(response).to have_http_status(:ok)
 
       # Header and KPI
-      expect(response.body).to include("Media Pipeline</h1>")
-      expect(response.body).to include("What needs your attention")
+      expect(response.body).to include("Video queue</h1>")
+      expect(response.body).to include("Quota wait")
+      expect(response.body).to include("Other hold")
+      expect(response.body).to include('id="cockpit-more-tabs"')
       expect(response.body).to include("One video at a time")
       expect(response.body).to include("The Sound Above")
 
@@ -58,7 +60,8 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include("Outbound YouTube Data API v3 Telemetry &amp; Optimization")
       expect(response.body).to include("Total Requests")
       expect(response.body).to include("Quota Spent")
-      expect(response.body).to include("Active Queue Swimlanes")
+      expect(response.body).to include("Video activity")
+      expect(response.body).to include('class="queue-flow-canvas"')
       expect(response.body).to include("repeat(9, minmax(250px, 1fr))")
       expect(response.body).to include('id="col-cards-hydrating"')
       expect(response.body).to include('id="col-cards-enriched"')

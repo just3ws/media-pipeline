@@ -36,6 +36,7 @@ class DashboardController < ApplicationController
       blocked: PipelineStatusService.blocked_card_payloads,
       failed: PipelineStatusService.failed_card_payloads
     }
+    @counts["quota_wait"] = @queue_items[:enriched].count { |item| item[:quota_wait] }
 
     # Analytics & Distributions
     @assets_by_target = @targets.to_h { |t| [t.series_name, t.media_assets_count] }

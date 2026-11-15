@@ -23,7 +23,7 @@ parser = OptionParser.new do |opts|
     options[:all_failed] = true
   end
 
-  opts.on("-f", "--force", "Force retry past non-fatal editorial or duplicate review holds") do
+  opts.on("-f", "--force", "Force retry past title or duplicate review holds; cannot bypass editorial publication review") do
     options[:force] = true
   end
 
