@@ -2058,10 +2058,10 @@
     "semantic_hash": "3b52e4f5705c77dc3a745da5b89f12bf"
   },
   "spec/services/panoramic_trail_service_spec.rb": {
-    "mtime": 1794504854.0815172,
-    "seen": 1794749059.269938,
-    "ast_hash": "d5774e663855dfd9aa8399996302e8a8",
-    "semantic_hash": "d5774e663855dfd9aa8399996302e8a8"
+    "mtime": 1794749453.113692,
+    "seen": 1794749506.813622,
+    "ast_hash": "f9800433f8e24b99b4ee597bd79cafdf",
+    "semantic_hash": ""
   },
   "app/services/panoramic_bpmn_exporter.rb": {
     "mtime": 1794255946.6845043,
