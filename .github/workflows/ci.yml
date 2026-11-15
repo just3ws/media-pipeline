@@ -55,7 +55,7 @@ jobs:
       - name: Install media prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ffmpeg mandoc shellcheck
+          sudo apt-get install --yes ffmpeg mandoc shellcheck shfmt
 
       - name: Install JavaScript analysis tools
         run: npm ci

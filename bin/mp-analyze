@@ -11,39 +11,39 @@ profile="${1:-help}"
 if [[ $# -gt 0 ]]; then shift; fi
 
 case "$profile" in
-  static)
-    exec ./bin/mp-lint "$@"
-    ;;
-  dependencies)
-    ./bin/bundler-audit check
-    ./bin/importmap audit
-    ;;
-  security)
-    ./bin/mp-lint
-    ./bin/mp-analyze dependencies
-    ;;
-  contracts)
-    exec ./bin/mp-typecheck "$@"
-    ;;
-  verify)
-    exec ./bin/mp-verify "$@"
-    ;;
-  bullet)
-    if [[ $# -eq 0 ]]; then
-      echo "Usage: mp-analyze bullet <spec-file-or-directory> [...]" >&2
-      echo "Set BULLET_TESTS=1 to enable Bullet.raise for this focused RSpec run." >&2
-      exit 64
-    fi
-    BULLET_TESTS=1 bundle exec rspec "$@"
-    ;;
-  ci)
-    ./bin/mp-lint
-    ./bin/mp-analyze dependencies
-    ./bin/mp-typecheck
-    bundle exec rspec
-    ;;
-  help|-h|--help)
-    cat <<'EOF'
+static)
+  exec ./bin/mp-lint "$@"
+  ;;
+dependencies)
+  ./bin/bundler-audit check
+  ./bin/importmap audit
+  ;;
+security)
+  ./bin/mp-lint
+  ./bin/mp-analyze dependencies
+  ;;
+contracts)
+  exec ./bin/mp-typecheck "$@"
+  ;;
+verify)
+  exec ./bin/mp-verify "$@"
+  ;;
+bullet)
+  if [[ $# -eq 0 ]]; then
+    echo "Usage: mp-analyze bullet <spec-file-or-directory> [...]" >&2
+    echo "Set BULLET_TESTS=1 to enable Bullet.raise for this focused RSpec run." >&2
+    exit 64
+  fi
+  BULLET_TESTS=1 bundle exec rspec "$@"
+  ;;
+ci)
+  ./bin/mp-lint
+  ./bin/mp-analyze dependencies
+  ./bin/mp-typecheck
+  bundle exec rspec
+  ;;
+help | -h | --help)
+  cat <<'EOF'
 Usage: mp-analyze <profile>
 
 Profiles:
@@ -55,9 +55,9 @@ Profiles:
   bullet <spec> Focused RSpec run with Bullet.raise enabled
   ci            Static checks, dependency audits, contracts, and RSpec
 EOF
-    ;;
-  *)
-    echo "Unknown analysis profile: $profile" >&2
-    exit 64
-    ;;
+  ;;
+*)
+  echo "Unknown analysis profile: $profile" >&2
+  exit 64
+  ;;
 esac

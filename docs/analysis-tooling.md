@@ -10,7 +10,7 @@ the result does not depend on which entrypoint was used.
 | --- | --- | --- | --- |
 | RuboCop and ERBLint | Ruby conventions and ERB template issues | `mp analyze static`, pre-commit, CI | Fix findings in the changed code; do not blanket-autocorrect unrelated files. |
 | Prettier | JavaScript and CSS formatting | `mp analyze static`, pre-commit, CI | Pin is in `package-lock.json`; install with `npm ci`. Missing formatter is an error. |
-| ShellCheck | Shell entrypoint correctness and common portability errors | `mp analyze static`, pre-commit, CI | Runs on tracked shell entrypoints and hooks; changed one confirmed unused variable during baseline. |
+| ShellCheck and shfmt | Shell entrypoint correctness, common portability errors, and consistent formatting for analysis gates | `mp analyze static`, pre-commit, CI | ShellCheck runs on tracked shell entrypoints; shfmt gates the analysis scripts and Git hooks to avoid unrelated formatting churn. |
 | mdl, Ruby YAML/JSON parsers, Mandoc | Markdown style, configuration/data syntax, manual pages | `mp analyze static`, pre-commit, CI | Treat parser errors as contract failures; generated Graphify output is excluded from Markdown lint. |
 | Brakeman | Rails security patterns | `mp analyze static`, pre-commit, CI | Review each finding for exploitability and add a regression spec for confirmed issues. |
 | Bundler Audit and Importmap audit | Vulnerable Ruby and JavaScript dependencies | `mp analyze dependencies`, CI | Upgrade affected dependencies or add a narrowly justified audit exception. Dependabot supplies weekly update PRs. |
@@ -37,7 +37,7 @@ the result does not depend on which entrypoint was used.
 
 ## Signals to add when justified
 
-1. shfmt: available locally; baseline formatting separately before making it a gate so format changes do not obscure behavior edits.
-2. Broader RBS or a call-site checker: current contracts protect publication boundaries. Pilot Steep against a narrow service boundary only if RBS examples miss real call-site errors; expand only if the maintenance cost is justified.
-3. Operational metrics: current traces and durable reports already answer stage/queue and publication questions. Add low-cardinality metrics only for missing queue age/wait, upload success/failure/quota, database pool/query latency, or transcription duration signals, with no media identity labels.
+1. shfmt now gates only the analysis scripts and Git hooks. Expand after formatting the remaining shell entrypoints as a separate, reviewable change.
+2. Broader RBS or a call-site checker: current contracts protect publication boundaries. Steep adds a static call-site checker but requires signatures for each checked dependency; evaluate it against a service boundary with meaningful callers before adding a permanent dependency or broad target.
+3. Operational metrics: current traces and durable reports already answer stage/queue and publication questions. OpenTelemetry Ruby still lists metrics as in development, so retain traces and durable reports for now. Revisit low-cardinality metrics when a concrete missing alert or query emerges for queue age/wait, upload success/failure/quota, database pool/query latency, or transcription duration; never include media identity labels.
 4. Architecture coverage: improve generated Ruby route/job/model relationships before treating Groma or Graphify output as a completeness claim. Keep generated relationship maps out of public-readiness assertions until source coverage is measured.
