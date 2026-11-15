@@ -17,7 +17,8 @@
          actions, infrequent diagnostics under Tools, and a live attention panel
          linking to staged, held, failed, and active queue lanes. The panel uses
          the existing queue payload and updates with live telemetry. Static
-         analysis passes; RSpec was not run for this view-layer change.
+         analysis passed; the pre-push gate passed 502 RSpec examples and 36
+         publication contract examples. No browser screenshot pass was run.
 
        - ANALYSIS SIGNAL INTEGRATION (2026-11-15):
          Replaced inactive Overcommit configuration with one native hook path and
