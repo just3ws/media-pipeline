@@ -86,12 +86,14 @@
           <a href="/jobs" target="_blank" rel="noopener" style="color: #94a3b8; text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
             Jobs ↗
           </a>
-          <a href="/pghero" target="_blank" rel="noopener" style="color: #94a3b8; text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
-            PgHero ↗
-          </a>
-          <a href="/graphiql" target="_blank" rel="noopener" style="color: #94a3b8; text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
-            GraphiQL ↗
-          </a>
+          <% if Rails.env.development? %>
+            <a href="/pghero" target="_blank" rel="noopener" style="color: #94a3b8; text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
+              PgHero ↗
+            </a>
+            <a href="/graphiql" target="_blank" rel="noopener" style="color: #94a3b8; text-decoration: none; padding: 0.25rem 0.5rem; border-radius: 4px;">
+              GraphiQL ↗
+            </a>
+          <% end %>
         </nav>
       </div>
 

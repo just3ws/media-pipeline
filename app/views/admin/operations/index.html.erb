@@ -23,7 +23,9 @@
     </div>
 
     <div style="display: flex; gap: 0.65rem; align-items: center; flex-wrap: wrap;">
-      <%= link_to "PgHero", "/pghero", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
+      <% if Rails.env.development? %>
+        <%= link_to "PgHero", "/pghero", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
+      <% end %>
       <%= link_to "Ahoy Analytics", "/ahoy", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
       <%= link_to "Mission Control Jobs", "/jobs", target: "_blank", rel: "noopener", style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 600; text-decoration: none; font-size: 0.82rem;" %>
       <%= link_to "Back to Cockpit", root_path, style: "background: #0f172a; color: #ffffff; padding: 0.45rem 0.85rem; border-radius: 6px; font-weight: 700; text-decoration: none; font-size: 0.82rem;" %>

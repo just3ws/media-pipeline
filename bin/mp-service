@@ -17,7 +17,6 @@ PLIST_SRC="$REPO_DIR/config/$SERVICE_NAME.plist"
 USER_LAUNCH_AGENTS="$HOME/Library/LaunchAgents"
 PLIST_DEST="$USER_LAUNCH_AGENTS/$SERVICE_NAME.plist"
 HEALTH_URL="http://$BIND_HOST:$PORT/up"
-STATUS_URL="http://$BIND_HOST:$PORT/api/status"
 
 show_help() {
   cat <<EOF

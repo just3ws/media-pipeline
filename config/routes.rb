@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   if Rails.env.development?
     mount GraphiQL::Rails::Engine, at: "/graphiql", graphql_path: "/graphql"
+  end
+
+  if Rails.env.development? || Rails.env.test?
     mount PgHero::Engine, at: "/pghero"
   end
   get "/ahoy" => "ahoy_dashboard#index", as: :ahoy_dashboard

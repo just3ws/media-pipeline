@@ -80,7 +80,8 @@ Rails.application.configure do
   # Bullet configuration for query profiling and N+1 query detection
   config.after_initialize do
     Bullet.enable = true
-    Bullet.bullet_logger = true
+    # Keep findings in the Rails log/console instead of an unbounded duplicate file.
+    Bullet.bullet_logger = false
     Bullet.console = true
     Bullet.rails_logger = true
   end

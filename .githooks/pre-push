@@ -3,10 +3,7 @@
 
 set -euo pipefail
 
-echo "==> [pre-push] Running static linters and analysis (mp-lint)..."
-./bin/mp-lint
+echo "==> [pre-push] Running CI analysis profile..."
+./bin/mp-analyze ci
 
-echo "==> [pre-push] Running full test suite (rspec)..."
-bundle exec rspec
-
-echo "[OK] Pre-push verification passed cleanly."
+echo "[OK] Pre-push analysis passed cleanly."

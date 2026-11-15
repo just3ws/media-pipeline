@@ -11,6 +11,26 @@
      handoff, never here.
 
        In flight:
+       - ANALYSIS SIGNAL INTEGRATION (2026-11-15):
+         Replaced inactive Overcommit configuration with one native hook path and
+         added bin/mp-analyze profiles for static, dependency, contract, Bullet,
+         CI, and full operational checks. CI and bin/ci now run PostgreSQL/pgvector
+         RSpec plus Bundler and Importmap audits; ShellCheck and pinned Prettier
+         are deterministic gates, with Markdown lint expanded to project docs and
+         GitHub templates. Ahoy records anonymous visits and fixed low-cardinality
+         cockpit page/tab events on safe routes, stores normalized paths, disables
+         automatic browser visits/click capture, validates event names/properties,
+         and prunes after 90 days. PgHero renders
+         through Propshaft and is smoke-tested in development/test; Bullet has an
+         opt-in failing test lane and no longer duplicates findings to an unbounded
+         file. Verification: unified CI profile passes 502 RSpec examples, 36 RBS
+         examples, lint, both dependency audits, and Brakeman; focused Bullet tests
+         pass. The service restarted healthy; live PgHero returned HTTP 200 and a
+         server-side Ahoy event persisted; Ahoy.js and PgHero assets return HTTP
+         200 from the live app. Service doctor reports zero errors and
+         one existing operator-review warning for thirteen blocked assets. Graphify
+         remains advisory and Groma lacks Rails route/job/data scan coverage.
+
        - EDITORIAL REVIEW & EVERGREEN STATE CLARITY (2026-11-15):
          Added a durable editorial review gate for unpublished assets covering
          recording quality, consent, rights, sensitive content, metadata approval,

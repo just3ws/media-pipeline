@@ -25,15 +25,19 @@
     </a>
     <%= button_to "Trigger Queue Scan", "/operations/scan", method: :post, "aria-label": "Trigger immediate scan of Maildir ingress queues", style: "background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;" %>
     <%= button_to "Sync Targets", "/operations/sync_targets", method: :post, "aria-label": "Synchronize series targets from canonical config", style: "background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer;" %>
-    <a href="/graphiql" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open GraphiQL interactive query interface in new tab">
-      GraphiQL IDE
-    </a>
+    <% if Rails.env.development? %>
+      <a href="/graphiql" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open GraphiQL interactive query interface in new tab">
+        GraphiQL IDE
+      </a>
+    <% end %>
     <a href="/admin/operations" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open Process Health and System Operations deck">
       Process Health
     </a>
-    <a href="/pghero" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open PgHero database performance dashboard in new tab">
-      PgHero
-    </a>
+    <% if Rails.env.development? %>
+      <a href="/pghero" target="_blank" rel="noopener" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open PgHero database performance dashboard in new tab">
+        PgHero
+      </a>
+    <% end %>
     <a href="/ahoy" style="background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; padding: 0.55rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.85rem;" aria-label="Open Ahoy first-party analytics dashboard">
       Ahoy Analytics
     </a>

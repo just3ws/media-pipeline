@@ -50,9 +50,20 @@
     }
   }
 
+  var cockpitAnalyticsTabs = ['queue', 'teleprompter', 'status', 'audit', 'live', 'workshop', 'analytics', 'reports', 'map', 'bpmn', 'architecture'];
+  function trackCockpitTab(tabName) {
+    if (window.ahoy && cockpitAnalyticsTabs.includes(tabName)) {
+      window.ahoy.track('cockpit.tab_selected', { tab: tabName });
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     var tablist = document.getElementById('yt-dashboard-nav');
     if (!tablist) return;
+    tablist.addEventListener('click', function(event) {
+      var tab = event.target.closest('[role="tab"]');
+      if (tab) trackCockpitTab(tab.id.replace('tab-btn-', ''));
+    });
     tablist.addEventListener('keydown', function(event) {
       var tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
       var index = tabs.indexOf(document.activeElement);
@@ -64,7 +75,9 @@
       else if (event.key === 'End') next = tabs.length - 1;
       else return;
       event.preventDefault();
-      switchYtTab(tabs[next].id.replace('tab-btn-', ''), true);
+      var tabName = tabs[next].id.replace('tab-btn-', '');
+      switchYtTab(tabName, true);
+      trackCockpitTab(tabName);
     });
   });
 

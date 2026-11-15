@@ -17,6 +17,9 @@ development:
   maintenance_vacuum:
     class: MaintenanceVacuumJob
     schedule: every sunday at 3am
+  ahoy_retention:
+    class: AhoyRetentionJob
+    schedule: every day at 4am
   panoramic_slo_evaluation:
     class: PanoramicSloEvaluationJob
     schedule: every 5 minutes
@@ -43,6 +46,9 @@ production:
   maintenance_vacuum:
     class: MaintenanceVacuumJob
     schedule: every sunday at 3am
+  ahoy_retention:
+    class: AhoyRetentionJob
+    schedule: every day at 4am
   panoramic_slo_evaluation:
     class: PanoramicSloEvaluationJob
     schedule: every 5 minutes

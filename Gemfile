@@ -52,9 +52,6 @@ group :development, :test do
   gem "bullet", require: "bullet"
   gem "pghero"
 
-  # Git hook manager [https://github.com/sds/overcommit]
-  gem "overcommit", require: false
-
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
 

@@ -1,4 +1,4 @@
-name: CI Sanity
+name: CI
 
 on:
   pull_request:
@@ -10,9 +10,32 @@ permissions:
 
 jobs:
   sanity:
-    name: Static checks and Rails boot
+    name: Analysis, security, and RSpec
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: media_pipeline_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d media_pipeline_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      CI: true
+      RAILS_ENV: test
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      TEST_DB_NAME: media_pipeline_test
+      TEST_QUEUE_DB_NAME: media_pipeline_test_queue
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -20,20 +43,37 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
+          ruby-version: .ruby-version
           bundler-cache: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
+      - name: Install media prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg mandoc shellcheck
+
+      - name: Install JavaScript analysis tools
+        run: npm ci
+
+      - name: Prepare test databases
+        run: bin/rails db:prepare
 
       - name: Run static checks
-        run: ./bin/mp-lint
+        run: ./bin/mp-analyze static
+
+      - name: Run dependency audits
+        run: ./bin/mp-analyze dependencies
 
       - name: Check publication type contracts
         run: ./bin/mp-typecheck
 
       - name: Smoke-test Rails boot
-        env:
-          RAILS_ENV: test
         run: bundle exec rails runner 'puts "Rails boot OK (#{Rails.version})"'
+
+      - name: Run RSpec
+        run: bundle exec rspec

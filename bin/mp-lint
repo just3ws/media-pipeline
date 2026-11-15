@@ -25,46 +25,59 @@ bundle exec erb_lint --lint-all
 echo "[OK] ERB templates clean."
 
 echo "==> 3. Running Prettier Check (JavaScript and CSS)..."
-if command -v prettier >/dev/null 2>&1; then
-  prettier --check "app/javascript/**/*.js" "app/assets/stylesheets/**/*.css"
-  echo "[OK] JavaScript and CSS styles clean."
-else
-  echo "[WARN] Prettier not found in PATH; skipping JS/CSS check."
+if [[ ! -x node_modules/.bin/prettier ]]; then
+  echo "[FAIL] Prettier is not installed. Run npm ci." >&2
+  exit 1
 fi
+node_modules/.bin/prettier --check "app/javascript/**/*.js" "app/assets/stylesheets/**/*.css"
+echo "[OK] JavaScript and CSS styles clean."
 
-echo "==> 4. Running Markdown Lint (mdl)..."
-bundle exec mdl -i -c .mdlrc README.md docs/*.md
+echo "==> 4. Running ShellCheck (Shell Scripts)..."
+if ! command -v shellcheck >/dev/null 2>&1; then
+  echo "[FAIL] ShellCheck is not installed." >&2
+  exit 1
+fi
+shell_files=()
+while IFS= read -r file; do shell_files+=("$file"); done < <(rg -l '^#!/(usr/bin/env (bash|sh)|bin/(bash|sh))' bin .githooks)
+shellcheck "${shell_files[@]}"
+echo "[OK] Shell scripts clean."
+
+echo "==> 5. Running Markdown Lint (mdl)..."
+markdown_files=()
+markdown_files+=("README.md")
+while IFS= read -r file; do markdown_files+=("$file"); done < <(rg --files docs .github -g '*.md' 2>/dev/null || true)
+bundle exec mdl -i -c .mdlrc "${markdown_files[@]}"
 echo "[OK] Markdown documentation adheres to style guidelines."
 
-echo "==> 5. Validating YAML Syntax..."
+echo "==> 6. Validating YAML Syntax..."
 ruby -ryaml -e '
-  Dir.glob("{config,docs}/**/*.{yml,yaml}").each do |f|
+  Dir.glob("{.github,config,docs}/**/*.{yml,yaml}").each do |f|
     YAML.safe_load_file(f, permitted_classes: [Symbol, Date, Time], aliases: true)
   end
 '
 echo "[OK] All YAML configurations structurally valid."
 
-echo "==> 6. Validating JSON Schemas and Data..."
+echo "==> 7. Validating JSON Schemas and Data..."
 ruby -rjson -e '
-  Dir.glob("{docs,app}/**/*.json").each do |f|
+  Dir.glob("{.github,docs,app}/**/*.json").each do |f|
     JSON.parse(File.read(f))
   end
 '
 echo "[OK] All JSON data and schemas structurally valid."
 
-echo "==> 7. Running Mandoc Manpage Lint..."
-if command -v mandoc >/dev/null 2>&1; then
-  mandoc -Tlint man/man1/mp.1
-  echo "[OK] Mandoc mdoc syntax verified clean."
-else
-  echo "[WARN] mandoc not found in PATH; skipping manpage lint."
+echo "==> 8. Running Mandoc Manpage Lint..."
+if ! command -v mandoc >/dev/null 2>&1; then
+  echo "[FAIL] mandoc is not installed." >&2
+  exit 1
 fi
+mandoc -Tlint man/man1/mp.1
+echo "[OK] Mandoc mdoc syntax verified clean."
 
-echo "==> 8. Running Security Audit (Brakeman)..."
+echo "==> 9. Running Security Audit (Brakeman)..."
 bin/brakeman -q --no-pager
 echo "[OK] Brakeman passed with 0 warnings."
 
-echo "==> 9. Verifying Zero Em Dashes..."
+echo "==> 10. Verifying Zero Em Dashes..."
 dash=$(printf '\u2014')
 if grep -rn --exclude="*lint*" --exclude="*verify*" "$dash" app/ bin/ config/ docs/ spec/ README.md 2>/dev/null; then
   echo "[FAIL] Em dashes detected." >&2

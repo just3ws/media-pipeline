@@ -110,6 +110,7 @@ All command-line operations use the `mp` dispatcher or standalone `mp-*` utiliti
 - `mp mcp` (`mp-mcp`): Run Model Context Protocol stdio server for AI agents.
 - `mp swiftbar` (`mp-swiftbar`): Output status pulse for macOS SwiftBar menu bar.
 - `mp verify` (`mp-verify`): Run complete quality gates, tests, and security audits.
+- `mp analyze`: Run static, dependency, contract, Bullet, CI, or full verification profiles.
 - `mp-lint`: Unified multi-language static analysis gate.
 - `mp-fmt`: Unified multi-language auto-formatter.
 
@@ -119,16 +120,24 @@ The codebase enforces strict static analysis and code hygiene across all support
 
 - **Ruby**: RuboCop (`.rubocop.yml`) with Rails and Performance rules.
 - **ERB / HTML**: erb_lint (`.erb_lint.yml`) validating template structure.
-- **JavaScript and CSS**: Prettier checking and formatting.
-- **Markdown**: mdl (`.mdlrc`) and Prettier.
+- **JavaScript and CSS**: Pinned Prettier checking and formatting.
+- **Shell**: ShellCheck across executable shell entrypoints and Git hooks.
+- **Markdown**: mdl (`.mdlrc`) for README, project docs, and GitHub templates.
 - **Security**: Brakeman vulnerability scanning with 0 warnings.
+- **Dependencies**: Bundler Audit and Importmap audit.
 - **Zero Em Dashes**: Strict zero em dash policy across all code, YAML, comments, and documentation.
 
 ### Running Quality Gates
 
 ```bash
+# Install the pinned JS/CSS formatter before running static checks
+npm ci
+
 # Run all linters and static checks
 ./bin/mp-lint
+
+# Run static, dependency, contracts, and RSpec checks
+./bin/mp-analyze ci
 
 # Autocorrect formatting across Ruby, ERB, JS, CSS, and Markdown
 ./bin/mp-fmt
@@ -140,12 +149,11 @@ The codebase enforces strict static analysis and code hygiene across all support
 ./bin/mp-typecheck
 ```
 
-GitHub Actions is intentionally a fast sanity gate: it runs `mp-lint`, checks
-publication RBS contracts, and boots Rails without a database-backed test run
-or system-package installation.
-Optional tools such as `mandoc` run when installed and report a clear skip when
-absent. The full RSpec suite remains available through `mp-verify` for local
-diagnosis and focused development.
+GitHub Actions runs static checks, both dependency audits, publication RBS
+contracts, a PostgreSQL/pgvector test database, media prerequisites, a Rails
+boot check, and the full RSpec suite. `bin/ci` follows the same checks locally.
+Static analysis tools are required; install `shellcheck`, `mandoc`, and Node.js
+along with the Ruby bundle before running `mp-lint`.
 
 Publication inputs and post-publish outcomes use validated Ruby `Data` values
 with RBS signatures in `sig/publication_contracts.rbs`. `mp typecheck` validates
@@ -155,16 +163,16 @@ whole-application static checking is not enabled.
 
 ### Git Hooks
 
-The repository includes both native `.githooks` and Overcommit support:
+The repository uses native, tracked `.githooks`. Pre-commit runs static checks;
+pre-push runs the same CI profile as the pull request workflow:
 
 ```bash
 # Enable repository-tracked git hooks
 git config core.hooksPath .githooks
-
-# Or use Overcommit
-bundle exec overcommit --install
-bundle exec overcommit --sign
 ```
+
+See [analysis tooling](docs/analysis-tooling.md) for tool capabilities, signal
+handling, and on-demand profiles.
 
 ## Target Playlists
 
