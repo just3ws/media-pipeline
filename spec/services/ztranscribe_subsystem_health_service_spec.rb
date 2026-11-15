@@ -24,6 +24,9 @@ RSpec.describe ZtranscribeSubsystemHealthService do
     end
 
     it "flags degraded status when intermittent error signals are detected in telemetry" do
+      # Isolate telemetry classification from host-specific binaries and model weights.
+      allow(described_class).to receive(:check_binaries).and_return({ status: :ok })
+      allow(described_class).to receive(:check_model_weights).and_return({ status: :ok })
       allow(described_class).to receive(:check_recent_telemetry).and_return({
         status: :intermittent_failure,
         recent_failures_24h: 3,
