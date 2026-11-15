@@ -150,6 +150,32 @@ RSpec.describe PanoramicTrailService do
     end
   end
 
+  describe ".checkpoint!" do
+    it "keeps checkpoint event and normalized observation persistence atomic" do
+      run_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "test_fixture"
+      )
+      event_count = asset.media_asset_events.where(event_type: "panoramic_checkpoint").count
+      observation_count = PanoramicObservation.where(panoramic_run_id: run_id).count
+      allow(PanoramicObservation).to receive(:create!).and_raise(StandardError, "observation persistence failed")
+
+      described_class.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "transcription.local.ztranscribe",
+        stage: "local_transcription",
+        component: "ztranscribe",
+        outcome: "exit"
+      )
+
+      expect(asset.media_asset_events.where(event_type: "panoramic_checkpoint").count).to eq(event_count)
+      expect(PanoramicObservation.where(panoramic_run_id: run_id).count).to eq(observation_count)
+    end
+  end
+
   it "records branch counts only on a gate decision marker" do
     run_id = described_class.start!(
       asset: asset,
