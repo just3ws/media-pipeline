@@ -37,7 +37,7 @@ additional write was needed to resolve the discrepancy.
 `PostPublishDispatcher` calls `PatreonCompanionPostService.stage_post!` only
 for configured structured series. The service writes local Markdown and JSON
 drafts and does not create a remote Patreon post or mirror member-oriented
-copy to the public site. Ramblin' & Amblin' receives a weekly public-video
+copy to the public site. Ramblin' & Amblin' receives a monthly public-video
 activity digest instead of per-recording drafts.
 The initial audit counted 31 assets with generation events and 43 local JSON
 draft files; neither number establishes remote publication.
@@ -69,14 +69,18 @@ certified by this audit.
 
 Companion drafts are now limited to The Sound Above, Errata, Marginalia,
 Phalanx Duel, and Studio Workbench. Panoramic View Tracer remains excluded.
-Ramblin' & Amblin' is digest-only: a weekly local draft reports public videos
-published during the seven days ending Sunday at 8:00 AM Chicago time and links
-to the YouTube feed items. It uses publication timestamps when present and falls
-back to `completed` lifecycle events for older assets without one. The digest
-is idempotent by ISO week and recommends public or free audience review. A
-quiet week produces no draft. The current local digest includes three public
-videos. All drafts remain manual and local; no member-tier claims or remote
-Patreon publication are made.
+Ramblin' & Amblin' is digest-only: a monthly local draft reports public videos
+published during the prior complete Chicago calendar month and links to the
+YouTube feed items. It uses publication timestamps when present and falls back
+to `completed` lifecycle events for older assets without one. The digest is
+idempotent by month and recommends public or free audience review. A quiet
+month produces no draft. All drafts remain manual and local; no member-tier
+claims or remote Patreon publication are made.
+
+The evergreen [Start Here draft](patreon-start-here-draft.md) introduces the
+projects and archive, then routes readers to a few public context pages and
+playlists. Recommended placement is a public Home shelf and top-level creator
+page link. Publish it once; use only occasional, curated roundups afterward.
 
 Asset 405's operator-confirmed “Folkbrook” typo was corrected to “Oak Brook”
 in its local description, transcript text, and WebVTT. A version snapshot and

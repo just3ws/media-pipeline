@@ -70,7 +70,7 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
 the upload response before those values authorize the next publication step.
 `PostPublishResult` distinguishes staged drafts, failed hooks, and skipped
 hooks. Configured structured series can stage local Patreon companion drafts;
-Ramblin' & Amblin' gets a weekly digest of public YouTube activity. Both paths
+Ramblin' & Amblin' gets a monthly digest of public YouTube activity. Both paths
 await manual publication, and no remote Patreon post is claimed.
 
 `EditorialReview` records the operator's publication decision and quality,

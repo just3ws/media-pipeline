@@ -9,27 +9,25 @@ class PatreonActivityDigestService
   LOCAL_POSTS_DIR = PatreonCompanionPostService::LOCAL_POSTS_DIR
 
   class << self
-    def stage_weekly!(as_of: Time.current)
-      new(as_of: as_of).stage_weekly!
+    def stage_monthly!(as_of: Time.current)
+      new(as_of: as_of).stage_monthly!
     end
   end
 
   def initialize(as_of: Time.current)
     @as_of = as_of.in_time_zone(TIMEZONE)
-    scheduled_sunday = @as_of.beginning_of_week(:monday) + 6.days + 8.hours
-    scheduled_sunday -= 1.week if scheduled_sunday > @as_of
-    @week_end = scheduled_sunday
-    @week_start = @week_end - 1.week
+    @period_end = @as_of.beginning_of_month
+    @period_start = @period_end - 1.month
   end
 
-  def stage_weekly!
+  def stage_monthly!
     published_assets = MediaAsset.includes(:media_target)
                                  .where(status: :processed, privacy: "public", media_targets: { slug: TARGET_SLUG })
-                                 .where(published_at: @week_start..@week_end)
+                                 .where(published_at: @period_start...@period_end)
                                  .where.not(video_id: [nil, ""])
     completion_events = MediaAssetEvent.includes(media_asset: :media_target)
                                         .joins(media_asset: :media_target)
-                                        .where(event_type: "completed", created_at: @week_start..@week_end)
+                                        .where(event_type: "completed", created_at: @period_start...@period_end)
                                         .where(media_assets: { status: :processed, privacy: "public" }, media_targets: { slug: TARGET_SLUG })
                                         .where.not(media_assets: { video_id: [nil, ""] })
                                         .order(:created_at)
@@ -37,26 +35,26 @@ class PatreonActivityDigestService
       times[event.media_asset_id] ||= event.created_at.in_time_zone(TIMEZONE)
     end
     assets = (published_assets.to_a + completion_events.map(&:media_asset)).uniq(&:id)
-                       .select { |asset| (time = publication_time(asset)) && (@week_start..@week_end).cover?(time) }
+                       .select { |asset| (time = publication_time(asset)) && (@period_start...@period_end).cover?(time) }
                        .sort_by { |asset| publication_time(asset) }
 
-    return PostPublishResult::Skipped.new(reason: "No public Ramblin' & Amblin' videos in the weekly window") if assets.empty?
+    return PostPublishResult::Skipped.new(reason: "No public Ramblin' & Amblin' videos in the monthly window") if assets.empty?
 
     payload = build_payload(assets.to_a)
     FileUtils.mkdir_p(LOCAL_POSTS_DIR)
     File.write(markdown_path, build_markdown(payload))
     File.write(json_path, JSON.pretty_generate(payload))
 
-    Rails.logger.info("Patreon activity digest staged: target=#{TARGET_SLUG} week=#{@week_start.to_date} videos=#{payload.fetch('videos').length} publication=manual")
+    Rails.logger.info("Patreon activity digest staged: target=#{TARGET_SLUG} month=#{@period_start.strftime('%Y-%m')} videos=#{payload.fetch('videos').length} publication=manual")
     payload
   end
 
   private
 
   def build_payload(assets)
-    week_label = "#{@week_start.strftime('%b %-d')} to #{@week_end.strftime('%b %-d, %Y')}"
+    month_label = @period_start.strftime("%B %Y")
     {
-      "title" => "Ramblin' & Amblin' YouTube activity: #{week_label}",
+      "title" => "Ramblin' & Amblin' YouTube activity: #{month_label}",
       "slug" => slug,
       "series" => "Ramblin' & Amblin'",
       "status" => "staged",
@@ -65,8 +63,8 @@ class PatreonActivityDigestService
       "creator_url" => "https://www.patreon.com/just3ws",
       "audience" => "creator_selects",
       "audience_recommendation" => "public_or_free",
-      "week_started_at" => @week_start.iso8601,
-      "week_ended_at" => @week_end.iso8601,
+      "period_started_at" => @period_start.iso8601,
+      "period_ended_at" => @period_end.iso8601,
       "created_at" => Time.current.iso8601,
       "video_count" => assets.length,
       "videos" => assets.map do |asset|
@@ -101,7 +99,7 @@ class PatreonActivityDigestService
       "video_count: #{payload.fetch('video_count')}",
       "---",
       "",
-      "# This week on Ramblin' & Amblin'",
+      "# This month on Ramblin' & Amblin'",
       "",
       "There #{payload.fetch('video_count') == 1 ? 'was' : 'were'} #{payload.fetch('video_count')} new #{payload.fetch('video_count') == 1 ? 'video' : 'videos'} on the YouTube feed during #{payload.fetch('title').split(': ').last}.",
       "",
@@ -126,6 +124,6 @@ class PatreonActivityDigestService
   end
 
   def slug
-    "ramblin-amblin-activity-#{@week_end.strftime('%G-w%V')}"
+    "ramblin-amblin-activity-#{@period_start.strftime('%Y-%m')}"
   end
 end

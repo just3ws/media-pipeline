@@ -14,13 +14,14 @@
        - SERIES-AWARE PATREON DRAFTS & EDITORIAL CORRECTION (2026-11-15):
          Post-publish drafts now use an explicit target policy: structured
          series may stage local manual-publication companion drafts, while
-         Ramblin' & Amblin' is digest-only and receives a weekly summary of
+         Ramblin' & Amblin' is digest-only and receives a monthly summary of
          public YouTube feed activity. Drafts are no longer mirrored into the
-         public-site data tree. The digest covers the seven days ending Sunday
-         at 8:00 AM Chicago time, falls back to completion-event timestamps when
-         `published_at` is absent, and is idempotent by ISO week. It recommends
-         public/free audience review without publishing remotely. The current
-         local digest includes three public videos. Asset 405's confirmed
+         public-site data tree. The digest covers the prior complete Chicago
+         calendar month, falls back to completion-event timestamps when
+         `published_at` is absent, and is idempotent by month. It recommends
+         public/free audience review without publishing remotely. A single
+         evergreen Start Here draft links the archive and project context.
+         Asset 405's confirmed
          Folkbrook -> Oak Brook typo was corrected locally in description,
          transcript text, and WebVTT with version and hash/count audit records.
          YouTube description sync was deferred because the daily quota ledger
