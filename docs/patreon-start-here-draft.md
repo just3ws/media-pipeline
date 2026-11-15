@@ -4,10 +4,14 @@
 
 - Treat this as one evergreen orientation post, not a recurring announcement.
 - Recommended access: public, so a new visitor can understand the work before deciding whether to follow or support it.
-- Feature it in the creator page's public Home layout and add a top-level `Start here` link. A pinned post is member-only and will not orient public visitors.
+- Patreon sends email and push notifications by default for new posts. Turn those off for this orientation post; let the public page and its featured content surface it without sending a broadcast.
+- After the updated creator page rolls out on November 16, feature the post on the public Home tab and add a top-level `Start here` link to the post. Preview the page as a public visitor on desktop and mobile.
 - Keep later Patreon updates occasional and selective. Use a monthly roundup only when there are a few useful links and a clear thread to connect them.
 - Keep individual Ramblin' & Amblin' recordings on YouTube. Patreon should add context and selected highlights instead of copying every upload.
 - End with one low-effort question. Use a poll later only when there is a real decision for members to shape.
+- Publish through Patreon’s creator interface. The official API currently documents reading campaign posts, but no post-creation endpoint.
+
+Platform references: [post audience and notification settings](https://support.patreon.com/hc/en-us/articles/115004048046-Posting-to-your-Patreon), [updated creator page and public Home layout](https://support.patreon.com/hc/en-us/articles/36972391815693-Your-updated-creator-page), [Patreon API reference](https://docs.patreon.com/).
 
 ## Post copy
 
