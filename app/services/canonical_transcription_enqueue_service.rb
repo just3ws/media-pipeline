@@ -67,7 +67,7 @@ class CanonicalTranscriptionEnqueueService
       }
     }.compact
 
-    child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
+    child_env = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
       .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
     command = ["nice", "-n", "15", brain_bin, "ingest-media"]
     output, _error, status = Open3.capture3(child_env, *command, stdin_data: payload.to_json, chdir: File.dirname(brain_bin))
@@ -92,7 +92,7 @@ class CanonicalTranscriptionEnqueueService
     command.concat(["--primer-text", primer]) if primer.present?
     command.concat(["--tags", Array(target.tags).join(",")]) if Array(target.tags).any?
 
-    child_env = { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
+    child_env = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
       .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
     output, _error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
     unless status.success?

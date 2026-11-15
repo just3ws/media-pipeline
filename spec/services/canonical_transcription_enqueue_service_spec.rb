@@ -33,7 +33,7 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
   it "submits canonical video URL with playlist primer and scoped tags" do
     primer = "Mike hosts the series; use first person for solo reflections.\n\nTranscription vocabulary: Mike Hall, Ramblin' & Amblin'"
     expect(Open3).to receive(:capture3).with(
-      { "BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil },
+      { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil },
       "nice", "-n", "15", enqueue_binary,
       "https://www.youtube.com/watch?v=abcdefghijk",
       "--primer-text", primer,
@@ -78,7 +78,7 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
     allow(asset).to receive(:transcript_vtt).and_return("WEBVTT\n\n00:00.000 --> 00:05.000\nTest transcript text")
 
     expect(Open3).to receive(:capture3) do |env, *cmd, opts|
-      expect(env).to include("BUNDLE_GEMFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil)
+      expect(env).to include("BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil)
       expect(cmd).to eq(["nice", "-n", "15", brain_bin, "ingest-media"])
       payload = JSON.parse(opts[:stdin_data])
       expect(payload["source_id"]).to eq("abcdefghijk")
@@ -117,6 +117,35 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
       end
 
       expect(described_class.enqueue(asset)).to eq(:submitted)
+    end
+  end
+
+  %w[script brain].each do |mode|
+    it "isolates the #{mode} child's Bundler lockfile from the parent application" do
+      original_lockfile = ENV["BUNDLE_LOCKFILE"]
+      parent_lock = File.join(directory, "parent.Gemfile.lock")
+      File.write(parent_lock, "parent dependency graph")
+      binary = if mode == "brain"
+        FileUtils.mkdir_p(File.join(directory, "sbin"))
+        File.join(directory, "sbin", "zdots-brain")
+      else
+        enqueue_binary
+      end
+      File.write(File.join(File.dirname(binary), "Gemfile"), "source 'https://rubygems.org'\n")
+      File.write(binary, <<~RUBY)
+        #!#{RbConfig.ruby}
+        require "bundler"
+        File.write(Bundler::SharedHelpers.default_lockfile, "child dependency graph")
+        puts "submitted"
+      RUBY
+      FileUtils.chmod(0o755, binary)
+      ENV["BUNDLE_LOCKFILE"] = parent_lock
+
+      expect(described_class.enqueue(asset)).to eq(:submitted)
+      expect(File.read(parent_lock)).to eq("parent dependency graph")
+      expect(File.read(File.join(File.dirname(binary), "Gemfile.lock"))).to eq("child dependency graph")
+    ensure
+      ENV["BUNDLE_LOCKFILE"] = original_lockfile
     end
   end
 end

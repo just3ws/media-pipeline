@@ -25,15 +25,16 @@ RSpec.describe PostPublishDispatcher do
     it "skips dispatch if video_id is blank" do
       asset.update!(video_id: nil)
       result = described_class.dispatch!(asset)
-      expect(result[:status]).to eq(:skipped)
+      expect(result.status).to eq(:skipped)
     end
 
     it "executes registered post-publish hooks and records completion event" do
-      allow(PatreonCompanionPostService).to receive(:stage_post!).and_return({ status: :staged, path: "/tmp/post.md" })
+      staged = PostPublishResult::Staged.new(path: "/tmp/post.md", post: PatreonCompanionPostService.generate_post(asset))
+      allow(PatreonCompanionPostService).to receive(:stage_post!).and_return(staged)
 
       results = described_class.dispatch!(asset)
 
-      expect(results[:patreon][:status]).to eq(:staged)
+      expect(results[:patreon].status).to eq(:staged)
       expect(asset.media_asset_events.where(event_type: "post_publish_hook_completed")).to exist
     end
 
@@ -42,9 +43,18 @@ RSpec.describe PostPublishDispatcher do
 
       results = described_class.dispatch!(asset)
 
-      expect(results[:patreon][:status]).to eq(:failed)
-      expect(results[:patreon][:error]).to eq("Disk full error")
+      expect(results[:patreon].status).to eq(:failed)
+      expect(results[:patreon].error).to eq("Disk full error")
       expect(asset.media_asset_events.where(event_type: "post_publish_hook_failed")).to exist
+    end
+
+    it "rejects a hook's unsupported published result without claiming completion" do
+      allow(PatreonCompanionPostService).to receive(:stage_post!).and_return({ status: :published })
+
+      results = described_class.dispatch!(asset)
+
+      expect(results[:patreon]).to be_a(PostPublishResult::Failed)
+      expect(asset.media_asset_events.where(event_type: "post_publish_hook_completed")).not_to exist
     end
   end
 end

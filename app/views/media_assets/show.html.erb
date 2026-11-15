@@ -65,9 +65,12 @@
           <%= @media_asset.status.upcase %>
         </span>
         <% if @media_asset.evergreen? %>
-          <span style="display: inline-block; padding: 0.25rem 0.65rem; border-radius: 4px; font-size: 0.8rem; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;" title="Exempt from rolling-horizon ephemerality; remains permanently public in the active series playlist.">
-            🌲 EVERGREEN PINNED
+          <span style="display: inline-block; padding: 0.25rem 0.65rem; border-radius: 4px; font-size: 0.8rem; font-weight: 800; background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;" title="Last confirmed on YouTube; pin intent is reconciled against the active playlist.">
+            <%= @media_asset.evergreen_requested? ? "🌲 EVERGREEN PINNED" : "🌲 UNPIN PENDING RECONCILIATION" %>
           </span>
+        <% end %>
+        <% if @media_asset.evergreen_candidate? %>
+          <span style="display: inline-block; padding: 0.25rem 0.65rem; border-radius: 4px; font-size: 0.8rem; font-weight: 800; background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;" title="Editorial intent only; not yet pinned on YouTube.">🌱 EVERGREEN CANDIDATE</span>
         <% end %>
       </div>
       <p style="color: #475569; margin: 0; font-size: 0.9rem; font-family: monospace;">
@@ -138,6 +141,47 @@
         </div>
         <%= link_to "Review title", edit_media_asset_path(@media_asset), style: "background: #ffffff; border: 1px solid #d97706; color: #92400e; padding: 0.4rem 0.7rem; border-radius: 5px; font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;" %>
       </div>
+    </section>
+  <% end %>
+
+  <% if @media_asset.editorial_review_required? || @media_asset.editorial_review.present? %>
+    <% review = @editorial_review %>
+    <% review_ready = review.persisted? && review.publication_cleared? %>
+    <% review_background = review_ready ? "#f0fdf4" : "#fff7ed" %>
+    <% review_border = review_ready ? "#86efac" : "#fdba74" %>
+    <section aria-labelledby="editorial-review-heading" style="background: <%= review_background %>; border: 1px solid <%= review_border %>; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;">
+      <h2 id="editorial-review-heading" style="font-size: 1rem; font-weight: 800; margin: 0 0 0.4rem;">Editorial and rights review</h2>
+      <p style="font-size: 0.82rem; margin: 0 0 0.75rem; color: #475569;">
+        <%= review_ready ? "Cleared for publication by #{review.reviewer} on #{review.reviewed_at.to_date}." : "Publication requires a recorded decision on quality, consent, rights, sensitive content, and metadata." %>
+        A private-candidate or discard-candidate decision records disposition only; it does not change YouTube or delete source media.
+      </p>
+      <%= form_with url: complete_editorial_review_media_asset_path(@media_asset), method: :post do %>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.7rem;">
+          <label>Editorial decision
+            <%= select_tag "editorial_review[decision]", options_for_select([["Choose…", ""], ["Publish", "publish"], ["Publish as a short", "publish_short"], ["Hold for edit", "hold_for_edit"], ["Private candidate", "private_candidate"], ["Discard candidate", "discard_candidate"]], review.decision), required: true %>
+          </label>
+          <label>Recording quality
+            <%= select_tag "editorial_review[recording_quality]", options_for_select([["Choose…", ""], ["Complete recording", "complete"], ["Intentional short form", "short_form"], ["Incomplete capture", "incomplete"]], review.recording_quality), required: true %>
+          </label>
+          <label>Consent
+            <%= select_tag "editorial_review[consent_status]", options_for_select([["Choose…", ""], ["Confirmed", "confirmed"], ["Not applicable", "not_applicable"], ["Needs review", "needs_review"]], review.consent_status), required: true %>
+          </label>
+          <label>Rights
+            <%= select_tag "editorial_review[rights_status]", options_for_select([["Choose…", ""], ["Cleared", "cleared"], ["Not applicable", "not_applicable"], ["Needs review", "needs_review"]], review.rights_status), required: true %>
+          </label>
+          <label>Sensitive content
+            <%= select_tag "editorial_review[sensitive_content_status]", options_for_select([["Choose…", ""], ["Cleared", "cleared"], ["Needs edit", "needs_edit"], ["Hold", "hold"]], review.sensitive_content_status), required: true %>
+          </label>
+        </div>
+        <label style="display: block; margin-top: 0.7rem;">Review rationale
+          <%= text_area_tag "editorial_review[rationale]", review.rationale, rows: 2, required: true, placeholder: "Briefly record the basis for the decision." %>
+        </label>
+        <label style="display: block; margin: 0.7rem 0;">
+          <%= check_box_tag "editorial_review[metadata_approved]", "1", review.metadata_approved? %>
+          Title, description, privacy choice, and tags are accurate for this recording.
+        </label>
+        <%= submit_tag "Save Editorial Review", style: "background: #0f766e; color: white; border: 0; padding: 0.55rem 0.9rem; border-radius: 5px; font-weight: 700; cursor: pointer;" %>
+      <% end %>
     </section>
   <% end %>
 
@@ -212,24 +256,29 @@
           </div>
 
           <!-- Evergreen Exemption & Pinning Toggle -->
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 6px; background: <%= @media_asset.evergreen? ? "#ecfdf5" : "#f8fafc" %>; border: 1px solid <%= @media_asset.evergreen? ? "#a7f3d0" : "#e2e8f0" %>; margin-bottom: 0.75rem;">
+          <% evergreen_requested = @media_asset.evergreen_requested? %>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.65rem 0.85rem; border-radius: 6px; background: <%= evergreen_requested ? "#ecfdf5" : "#f8fafc" %>; border: 1px solid <%= evergreen_requested ? "#a7f3d0" : "#e2e8f0" %>; margin-bottom: 0.75rem;">
             <div>
-              <div style="font-size: 0.8rem; font-weight: 700; color: <%= @media_asset.evergreen? ? "#065f46" : "#334155" %>;">
+              <div style="font-size: 0.8rem; font-weight: 700; color: <%= evergreen_requested ? "#065f46" : "#334155" %>;">
                 🌲 Evergreen Pinning (Ephemerality Exemption)
               </div>
-              <div style="font-size: 0.73rem; color: <%= @media_asset.evergreen? ? "#047857" : "#64748b" %>;">
-                <% if @media_asset.evergreen? %>
-                  Pinned: this video stays permanently <strong>Public</strong> in the active series playlist without consuming a 2-video rolling window slot.
+              <div style="font-size: 0.73rem; color: <%= evergreen_requested ? "#047857" : "#64748b" %>;">
+                <% if evergreen_requested && @media_asset.evergreen? %>
+                  YouTube confirmed the pin. Reconciliation keeps this video public in the active series playlist.
+                <% elsif evergreen_requested %>
+                  Pin requested; the ephemerality sweep will retry and confirm playlist and visibility state.
+                <% elsif @media_asset.evergreen? %>
+                  Unpin requested; the current confirmed pin remains until the next ephemerality sweep.
                 <% else %>
-                  Pinning as Evergreen keeps this video permanently <strong>Public</strong> in the active playlist so <code>EphemeralityService</code> never demotes it to the private vault.
+                  Request an evergreen pin. YouTube and playlist state are confirmed before the catalog marks it pinned.
                 <% end %>
               </div>
             </div>
             <div>
-              <%= button_to toggle_evergreen_media_asset_path(@media_asset, evergreen: !@media_asset.evergreen?),
+              <%= button_to toggle_evergreen_media_asset_path(@media_asset, evergreen: !evergreen_requested),
                             method: :post,
                             style: "padding: 0.4rem 0.8rem; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #{@media_asset.evergreen? ? '#059669' : '#cbd5e1'}; background: #{@media_asset.evergreen? ? '#059669' : '#ffffff'}; color: #{@media_asset.evergreen? ? '#ffffff' : '#0f172a'};" do %>
-                <%= @media_asset.evergreen? ? "🌲 Evergreen Pinned ✓ (Click to Unpin)" : "🌲 Pin as Evergreen" %>
+                <%= evergreen_requested ? "Request Evergreen Unpin" : "Request Evergreen Pin" %>
               <% end %>
             </div>
           </div>

@@ -1,0 +1,77 @@
+class MediaPublicationContract
+  class Error < StandardError
+  end
+
+  class Upload < Data
+    def self.from_response: (Object) -> instance
+    def self.new: (video_id: Object) -> instance
+    def initialize: (video_id: Object) -> void
+    attr_reader video_id: String
+  end
+
+  class Transcript < Data
+    def self.new: (text: Object, vtt: Object) -> instance
+    def initialize: (text: Object, vtt: Object) -> void
+    attr_reader text: String
+    attr_reader vtt: String
+  end
+
+  class Metadata < Data
+    type snippet = {
+      title: String,
+      description: String,
+      tags: Array[String],
+      categoryId: String,
+      ?defaultAudioLanguage: String
+    }
+
+    def self.new: (title: Object, description: Object, tags: Object) -> instance
+    def initialize: (title: Object, description: Object, tags: Object) -> void
+    attr_reader title: String
+    attr_reader description: String
+    attr_reader tags: Array[String]
+    def youtube_snippet: (category_id: String, ?default_audio_language: String?) -> snippet
+  end
+end
+
+class PostPublishResult
+  type post = {
+    "title" => String,
+    "slug" => String,
+    "series" => String,
+    "status" => "staged",
+    "publication_status" => "awaiting_manual_publish",
+    "publication_method" => "manual",
+    "creator_url" => String,
+    "audience" => String,
+    "created_at" => String,
+    "body" => String,
+    "video_id" => String?,
+    "video_url" => String?,
+    "tags" => Array[String]
+  }
+  type result = Staged | Failed | Skipped
+
+  class Staged < Data
+    def self.new: (path: Object, post: Object) -> instance
+    def initialize: (path: Object, post: Object) -> void
+    attr_reader path: String
+    attr_reader post: PostPublishResult::post
+    def status: () -> :staged
+    def publication_status: () -> :awaiting_manual_publish
+  end
+
+  class Failed < Data
+    def self.new: (error: Object) -> instance
+    def initialize: (error: Object) -> void
+    attr_reader error: String
+    def status: () -> :failed
+  end
+
+  class Skipped < Data
+    def self.new: (reason: Object) -> instance
+    def initialize: (reason: Object) -> void
+    attr_reader reason: String
+    def status: () -> :skipped
+  end
+end

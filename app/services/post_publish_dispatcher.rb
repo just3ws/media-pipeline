@@ -13,7 +13,7 @@ class PostPublishDispatcher
   end
 
   def dispatch!
-    return { status: :skipped, reason: "No video ID present" } if @asset.video_id.blank?
+    return PostPublishResult::Skipped.new(reason: "No video ID present") if @asset.video_id.blank?
 
     results = {}
 
@@ -42,11 +42,13 @@ class PostPublishDispatcher
   def execute_hook(name)
     Rails.logger.info("PostPublishDispatcher: Executing hook '#{name}' for asset ##{@asset.id}")
     result = yield
-    @asset.record_event!("post_publish_hook_completed", details: { "hook" => name, "result" => result[:status] })
+    raise TypeError, "Unsupported post-publish hook result" unless result.is_a?(PostPublishResult::Staged)
+
+    @asset.record_event!("post_publish_hook_completed", details: { "hook" => name, "result" => result.status })
     result
   rescue StandardError => e
     Rails.logger.error("PostPublishDispatcher: Hook '#{name}' failed for asset ##{@asset.id}: #{e.message}")
     @asset.record_event!("post_publish_hook_failed", details: { "hook" => name, "error" => e.message })
-    { status: :failed, error: e.message }
+    PostPublishResult::Failed.new(error: e.message.presence || e.class.name)
   end
 end

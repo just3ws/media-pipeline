@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_014037) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_123000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -76,6 +76,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_014037) do
     t.index ["report_date"], name: "index_daily_activity_reports_on_report_date", unique: true
     t.index ["status"], name: "index_daily_activity_reports_on_status"
     t.index ["window_started_at"], name: "index_daily_activity_reports_on_window_started_at"
+  end
+
+  create_table "editorial_reviews", force: :cascade do |t|
+    t.bigint "media_asset_id", null: false
+    t.string "decision", null: false
+    t.string "recording_quality", null: false
+    t.string "consent_status", null: false
+    t.string "rights_status", null: false
+    t.string "sensitive_content_status", null: false
+    t.boolean "metadata_approved", default: false, null: false
+    t.string "reviewer", null: false
+    t.text "rationale", null: false
+    t.datetime "reviewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_asset_id"], name: "index_editorial_reviews_on_media_asset_id", unique: true
+    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_consent_status_valid"
+    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying, 'publish_short'::character varying, 'hold_for_edit'::character varying, 'private_candidate'::character varying, 'discard_candidate'::character varying]::text[])", name: "editorial_reviews_decision_valid"
+    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying, 'short_form'::character varying, 'incomplete'::character varying]::text[])", name: "editorial_reviews_recording_quality_valid"
+    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_rights_status_valid"
+    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying, 'needs_edit'::character varying, 'hold'::character varying]::text[])", name: "editorial_reviews_sensitive_status_valid"
   end
 
   create_table "media_asset_chunks", force: :cascade do |t|
@@ -158,10 +179,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_014037) do
     t.datetime "cancel_requested_at"
     t.string "cancel_requested_by"
     t.string "cancel_reason"
+    t.boolean "editorial_review_required", default: true, null: false
+    t.boolean "evergreen_candidate", default: false, null: false
+    t.boolean "evergreen_requested", default: false, null: false
     t.index ["content_sha256"], name: "index_media_assets_on_content_sha256", unique: true
     t.index ["duplicate_of_id"], name: "index_media_assets_on_duplicate_of_id"
+    t.index ["editorial_review_required"], name: "index_media_assets_on_editorial_review_required"
     t.index ["embedding"], name: "index_media_assets_on_embedding", opclass: :vector_cosine_ops, using: :hnsw
     t.index ["evergreen"], name: "index_media_assets_on_evergreen"
+    t.index ["evergreen_candidate"], name: "index_media_assets_on_evergreen_candidate"
+    t.index ["evergreen_requested"], name: "index_media_assets_on_evergreen_requested"
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
     t.index ["panoramic_journey_id"], name: "index_media_assets_on_panoramic_journey_id", unique: true
@@ -271,6 +298,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_014037) do
     t.index ["policy_id", "policy_version", "window_started_at", "window_ended_at"], name: "index_panoramic_slo_evaluations_on_policy_window", unique: true
   end
 
+  add_foreign_key "editorial_reviews", "media_assets"
   add_foreign_key "media_asset_chunks", "media_assets"
   add_foreign_key "media_asset_events", "media_assets"
   add_foreign_key "media_asset_versions", "media_assets"

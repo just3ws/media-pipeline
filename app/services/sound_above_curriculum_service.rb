@@ -67,7 +67,7 @@ class SoundAboveCurriculumService
     act4 = custom["act_4"] || "Roll archive footage (YouTube ID: #{resolved_yt}). Watch for the unvarnished hallway exchanges, the emphasis on craft over speed, and the sheer enthusiasm of engineers taking responsibility for their software."
     act5 = custom["act_5"] || "#{ai_parallel} When implementation is cheap, verification and clarity become everything. We cannot accept the mirage of competence. Let us examine the terminal contracts directly."
     next_ep = (ep_num.to_i % 35) + 1
-    act6 = custom["act_6"] || "Thank you for joining today's session. Full transcripts, provenance notes, and companion research are available at just3ws.com. To help underwrite our independent compute, hosting, and digital archive preservation, support us on Patreon at patreon.com/whoistechcmty. In our next broadcast, we explore Episode #{next_ep}. Until next time, keep your feedback loops fast and your code humane."
+    act6 = custom["act_6"] || "Thank you for joining today's session. Full transcripts, provenance notes, and companion research are available at just3ws.com. To help underwrite our independent compute, hosting, and digital archive preservation, support us on Patreon at patreon.com/just3ws. In our next broadcast, we explore Episode #{next_ep}. Until next time, keep your feedback loops fast and your code humane."
 
     [
       { act: 1, title: "Cold Open & Personal Grounding", scene: "01. Starting Soon -> 02. Monologue", timing: "00:00 - 03:00", prompt: act1.to_s.strip },

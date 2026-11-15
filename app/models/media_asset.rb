@@ -43,6 +43,7 @@ class MediaAsset < ApplicationRecord
 
   belongs_to :duplicate_of, class_name: "MediaAsset", optional: true
   belongs_to :media_target, counter_cache: true
+  has_one :editorial_review, dependent: :destroy
   has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
   has_many :media_asset_versions, -> { order(created_at: :desc) }, dependent: :destroy
   has_many :chunks, class_name: "MediaAssetChunk", dependent: :destroy
@@ -249,7 +250,7 @@ class MediaAsset < ApplicationRecord
     end
   end
 
-  def sync_to_youtube!(client: YoutubeClient.new)
+  def sync_to_youtube!(client: YoutubeClient.new, privacy: nil)
     return false unless video_id.present?
 
     snippet = {
@@ -263,7 +264,7 @@ class MediaAsset < ApplicationRecord
     end
 
     status_payload = {
-      "privacyStatus" => privacy.presence || media_target&.default_privacy || "unlisted"
+      "privacyStatus" => privacy.presence || self.privacy.presence || media_target&.default_privacy || "unlisted"
     }
 
     client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
@@ -283,12 +284,45 @@ class MediaAsset < ApplicationRecord
       "approved_by" => source,
       "approved_at" => Time.current.iso8601
     )
-    update!(sidecar_data: review, status: (was_blocked ? :enriched : status), error_message: (was_blocked ? nil : error_message))
+    release_block = was_blocked && editorial_publication_cleared?
+    update!(sidecar_data: review, status: (release_block ? :enriched : status), error_message: (release_block ? nil : error_message))
     record_event!("title_review_approved", from_status: (was_blocked ? "blocked" : status), to_status: status, details: { "source" => source })
     export_sidecar_yaml! if file_path.present?
     SiteSyncService.sync_asset!(self)
-    PublishDispatchJob.perform_later if was_blocked
+    PublishDispatchJob.perform_later if release_block
     true
+  end
+
+  def editorial_publication_cleared?
+    !editorial_review_required? || editorial_review&.publication_cleared? == true
+  end
+
+  def complete_editorial_review!(attributes, reviewer:)
+    raise ArgumentError, "Wait for active work to finish before reviewing publication." if %w[hydrating processing enriching publishing uploaded].include?(status)
+    raise ArgumentError, "Canceled and duplicate assets cannot be cleared for publication." if canceled? || duplicate? || cancel_requested_at
+
+    released = false
+    review = nil
+    with_lock do
+      review = editorial_review || build_editorial_review
+      review.assign_attributes(attributes)
+      review.reviewer = reviewer
+      review.reviewed_at = Time.current
+      review.save!
+
+      review_gate_hold = error_message.to_s.start_with?("Editorial review required", "Title review required")
+      released = blocked? && review_gate_hold && review.publication_cleared? &&
+        sidecar_data.to_h.dig("title_review", "status") != "review_required"
+      previous_status = status
+      if released
+        update!(status: :enriched, error_message: nil, error_context: nil)
+      end
+      record_event!("editorial_review_completed", from_status: previous_status, to_status: status,
+        details: review.attributes.slice("decision", "recording_quality", "consent_status", "rights_status",
+          "sensitive_content_status", "metadata_approved", "reviewer", "reviewed_at"))
+    end
+    PublishDispatchJob.perform_later if released
+    review
   end
 
   def hydration_verified?
@@ -296,10 +330,16 @@ class MediaAsset < ApplicationRecord
   end
 
   def update_privacy!(new_privacy, sync_remote: true)
+    if video_id.present? && sync_remote
+      response = sync_to_youtube!(privacy: new_privacy)
+      unless response.is_a?(Hash) && response.dig("status", "privacyStatus") == new_privacy
+        raise "YouTube did not confirm #{new_privacy} visibility for video #{video_id}."
+      end
+    end
     update!(privacy: new_privacy)
     export_sidecar_yaml! if file_path.present?
     SiteSyncService.sync_asset!(self)
-    sync_to_youtube! if sync_remote && video_id.present?
+    new_privacy
   end
 
   def mark_duplicate_by_operator!(canonical_asset:, source: "dashboard", client: nil)
@@ -352,26 +392,37 @@ class MediaAsset < ApplicationRecord
 
   def toggle_evergreen!(new_evergreen = !evergreen, sync_remote: true, client: YoutubeClient.new)
     target_bool = ActiveModel::Type::Boolean.new.cast(new_evergreen)
-    attrs = { evergreen: target_bool }
-    attrs[:privacy] = "public" if target_bool
 
-    update!(attrs)
-    record_event!(
-      target_bool ? "marked_evergreen" : "unmarked_evergreen",
-      details: { "evergreen" => target_bool, "privacy" => privacy }
-    )
-    export_sidecar_yaml! if file_path.present?
-    SiteSyncService.sync_asset!(self)
-
-    if sync_remote && video_id.present?
-      if target_bool
-        sync_to_youtube!(client: client)
-        if media_target&.playlist_id.present?
-          sync_playlist_to_youtube!(target_playlist_id: media_target.playlist_id, client: client)
-        end
-      end
+    if video_id.blank?
+      update!(evergreen_candidate: target_bool)
+      record_event!(target_bool ? "evergreen_candidate_marked" : "evergreen_candidate_removed",
+        details: { "evergreen_candidate" => target_bool })
+      export_sidecar_yaml! if file_path.present?
+      return target_bool
     end
-    target_bool
+
+    if target_bool
+      raise "Evergreen pinning requires a configured series playlist." unless media_target&.playlist_id.present?
+      raise "Evergreen pinning on an existing video requires YouTube confirmation." unless sync_remote
+
+      update!(evergreen_requested: true)
+      record_event!("evergreen_pin_requested", details: { "evergreen_requested" => true })
+      response = sync_to_youtube!(client: client, privacy: "public")
+      unless response.is_a?(Hash) && response.dig("status", "privacyStatus") == "public"
+        raise "YouTube did not confirm public visibility for evergreen video #{video_id}."
+      end
+      sync_playlist_to_youtube!(target_playlist_id: media_target.playlist_id, client: client)
+      update!(evergreen: true, evergreen_requested: true, evergreen_candidate: false, privacy: "public")
+      record_event!("evergreen_pin_confirmed", details: { "evergreen" => true, "video_id" => video_id })
+      export_sidecar_yaml! if file_path.present?
+      SiteSyncService.sync_asset!(self)
+      return true
+    end
+
+    update!(evergreen_requested: false)
+    record_event!("evergreen_unpin_requested", details: { "evergreen_requested" => false, "evergreen_confirmed" => evergreen })
+    export_sidecar_yaml! if file_path.present?
+    false
   end
 
   def sync_captions_to_youtube!(client: YoutubeClient.new)
@@ -435,6 +486,8 @@ class MediaAsset < ApplicationRecord
       "tags" => tags,
       "privacy" => privacy,
       "evergreen" => evergreen,
+      "evergreen_requested" => evergreen_requested,
+      "evergreen_candidate" => evergreen_candidate,
       "social_copy" => social_copy,
       "publication_notes" => publication_notes,
       "lessons_learned" => lessons_learned,
@@ -512,6 +565,8 @@ class MediaAsset < ApplicationRecord
       "series" => media_target&.series_name,
       "target_slug" => media_target&.slug,
       "evergreen" => evergreen,
+      "evergreen_requested" => evergreen_requested,
+      "evergreen_candidate" => evergreen_candidate,
       "lessons_learned" => lessons_learned,
       "publication_notes" => publication_notes,
       "published_at" => published_at&.iso8601

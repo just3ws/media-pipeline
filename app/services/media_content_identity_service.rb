@@ -20,7 +20,7 @@ class MediaContentIdentityService
       stat = File.stat(path)
       return false unless stat.size.positive?
       return false if expected_size.to_i.positive? && stat.size != expected_size.to_i
-      return false if stat.blocks.zero? && path.to_s.include?("CloudStorage")
+      return false if stat.blocks.zero?
 
       true
     rescue Errno::ENOENT, Errno::EACCES, StandardError
@@ -46,8 +46,8 @@ class MediaContentIdentityService
       end
 
       if asset.content_sha256 == digest
-        resolve_same_size_candidates!(asset, digest, size)
-        return true
+        outcome = resolve_same_size_candidates!(asset, digest, size)
+        return outcome != :blocked && outcome != :duplicate
       end
 
       outcome = resolve_same_size_candidates!(asset, digest, size)
@@ -93,13 +93,17 @@ class MediaContentIdentityService
         if local_file_readable?(candidate.file_path, expected_size: size)
           cand_digest = Digest::SHA256.file(candidate.file_path).hexdigest
           if cand_digest != digest
-            candidate.update_column(:content_sha256, cand_digest)
+            existing = MediaAsset.where(content_sha256: cand_digest).where.not(id: candidate.id).first
+            if existing
+              register!(candidate, candidate.file_path)
+            else
+              candidate.update_column(:content_sha256, cand_digest)
+            end
             next
           end
 
           if (canonical_rank(candidate) <=> canonical_rank(asset)) == 1
-            candidate.update_column(:content_sha256, digest)
-            flag_duplicate!(asset, candidate)
+            promote_to_canonical!(candidate, asset, digest)
             return :duplicate
           else
             asset.update!(content_sha256: digest) unless asset.content_sha256 == digest
@@ -111,12 +115,6 @@ class MediaContentIdentityService
         # Un-hydrated or un-enriched siblings in early intake states are not legacy assets;
         # let the currently hydrating asset claim the digest so the sibling marks itself duplicate when hydrated.
         next unless legacy_candidate?(candidate)
-
-        if canonical_filename(candidate.filename) == canonical_filename(asset.filename)
-          candidate.update_column(:content_sha256, digest)
-          flag_duplicate!(asset, candidate)
-          return :duplicate
-        end
 
         asset.update!(
           status: :blocked,

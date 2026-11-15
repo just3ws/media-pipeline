@@ -51,15 +51,16 @@ RSpec.describe EphemeralityService do
 
   it "exempts evergreen assets from retirement without consuming a carry_tail_count slot" do
     now = Time.now
-    evergreen_asset = MediaAsset.create!(
+    evergreen_asset = MediaAsset.create!(editorial_review_required: false,
       media_target: target,
       filename: "VID_ancient_pinned.mp4",
       video_id: "yt_evergreen",
       status: "processed",
       evergreen: true,
+      evergreen_requested: true,
       privacy: "public"
     )
-    old_unpinned_asset = MediaAsset.create!(
+    old_unpinned_asset = MediaAsset.create!(editorial_review_required: false,
       media_target: target,
       filename: "VID_old_unpinned.mp4",
       video_id: "yt_old",
@@ -106,12 +107,13 @@ RSpec.describe EphemeralityService do
   end
 
   it "restores an evergreen asset to the active playlist if it was previously retired" do
-    evergreen_asset = MediaAsset.create!(
+    evergreen_asset = MediaAsset.create!(editorial_review_required: false,
       media_target: target,
       filename: "VID_restored_evergreen.mp4",
       video_id: "yt_restored",
       status: "processed",
       evergreen: true,
+      evergreen_requested: true,
       privacy: "private"
     )
 

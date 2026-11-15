@@ -35,5 +35,12 @@ RSpec.describe SoundAboveCurriculumService do
         expect(act[:prompt]).not_to match(/\s--\s/)
       end
     end
+
+    it "directs support to the owner's current Patreon account" do
+      outro = described_class.teleprompter_acts_for(1).last[:prompt]
+
+      expect(outro).to include("patreon.com/just3ws")
+      expect(outro).not_to include("patreon.com/whoistechcmty")
+    end
   end
 end

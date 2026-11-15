@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :sync_captions, :sync_playlist, :refresh_stats]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -79,6 +79,7 @@ class MediaAssetsController < ApplicationController
   end
 
   def show
+    @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
     @transcription_event = @media_asset.media_asset_events
       .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first
     @transcription_event ||= @media_asset.media_asset_events
@@ -96,6 +97,14 @@ class MediaAssetsController < ApplicationController
   end
 
   def edit
+    @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
+  end
+
+  def complete_editorial_review
+    @media_asset.complete_editorial_review!(editorial_review_params, reviewer: "local_operator")
+    redirect_to media_asset_path(@media_asset), notice: "Editorial review saved. Publication is released only when every required check is cleared."
+  rescue ActiveRecord::RecordInvalid, ArgumentError => error
+    redirect_to media_asset_path(@media_asset), alert: "Editorial review was not accepted: #{error.message}"
   end
 
   def update
@@ -180,11 +189,16 @@ class MediaAssetsController < ApplicationController
 
     begin
       @media_asset.update_privacy!(new_privacy, sync_remote: true)
-      redirect_to media_asset_path(@media_asset), notice: "Visibility updated to #{new_privacy.upcase} (persisted locally and synced to YouTube)."
+      notice = if @media_asset.video_id.present?
+        "YouTube confirmed #{new_privacy.upcase} visibility; the local record and site catalog were updated."
+      else
+        "Set #{new_privacy.upcase} as the requested privacy for the next upload. No remote video is attached."
+      end
+      redirect_to media_asset_path(@media_asset), notice: notice
     rescue YoutubeClient::QuotaExceededError => e
-      redirect_to media_asset_path(@media_asset), alert: "Privacy updated locally to #{new_privacy}, but YouTube quota exceeded: #{e.message}"
+      redirect_to media_asset_path(@media_asset), alert: "YouTube did not confirm the visibility change; local privacy remains #{@media_asset.privacy}. Quota exceeded: #{e.message}"
     rescue StandardError => e
-      redirect_to media_asset_path(@media_asset), alert: "Failed to update YouTube privacy: #{e.message}"
+      redirect_to media_asset_path(@media_asset), alert: "Visibility operation did not complete cleanly: #{e.message}. Catalog privacy is #{@media_asset.privacy}; run Validate Sync to compare it with YouTube."
     end
   end
 
@@ -208,15 +222,19 @@ class MediaAssetsController < ApplicationController
 
     begin
       @media_asset.toggle_evergreen!(target_state, sync_remote: true)
-      if target_state
+      if @media_asset.video_id.blank?
+        redirect_to media_asset_path(@media_asset), notice: (target_state ? "Recorded as an evergreen candidate. It is not pinned until publication and YouTube confirmation." : "Removed evergreen candidate intent.")
+      elsif target_state
         redirect_to media_asset_path(@media_asset), notice: "Asset ##{@media_asset.id} pinned as EVERGREEN (stays permanently public in the active series playlist and exempt from rolling horizon retirement)."
       else
-        redirect_to media_asset_path(@media_asset), notice: "Asset ##{@media_asset.id} unpinned from Evergreen status (returned to standard rolling-horizon ephemerality)."
+        redirect_to media_asset_path(@media_asset), notice: "Asset ##{@media_asset.id} unpin requested. The last confirmed pin remains until the next ephemerality reconciliation."
       end
     rescue YoutubeClient::QuotaExceededError => e
-      redirect_to media_asset_path(@media_asset), alert: "Evergreen status updated locally, but YouTube quota exceeded: #{e.message}"
+      redirect_to media_asset_path(@media_asset), alert: "YouTube did not confirm the evergreen pin; the confirmed local state was left unchanged. Quota exceeded: #{e.message}"
     rescue StandardError => e
-      redirect_to media_asset_path(@media_asset), alert: "Failed to sync Evergreen status to YouTube: #{e.message}"
+      requested = @media_asset.evergreen_requested? ? "pinned" : "unpinned"
+      confirmed = @media_asset.evergreen? ? "pinned" : "unpinned"
+      redirect_to media_asset_path(@media_asset), alert: "Evergreen operation did not complete cleanly: #{e.message}. Requested state is #{requested}; last confirmed state is #{confirmed}."
     end
   end
 
@@ -293,7 +311,7 @@ class MediaAssetsController < ApplicationController
       :title,
       :description,
       :privacy,
-      :evergreen,
+      :evergreen_candidate,
       :media_target_id,
       :social_copy,
       :publication_notes,
@@ -307,8 +325,12 @@ class MediaAssetsController < ApplicationController
       p[:tags] = p[:tags_list].split(",").map(&:strip).reject(&:blank?)
       p.delete(:tags_list)
     end
-    p[:privacy] = "public" if ActiveModel::Type::Boolean.new.cast(p[:evergreen])
     p
+  end
+
+  def editorial_review_params
+    params.require(:editorial_review).permit(:decision, :recording_quality, :consent_status,
+      :rights_status, :sensitive_content_status, :metadata_approved, :rationale)
   end
 
   def youtube_metadata_changed?(prev)

@@ -25,6 +25,7 @@ subcommands:
   - mp-mcp
   - mp-swiftbar
   - mp-verify
+  - mp-typecheck
   - mp-panoramic
   - mp-playlists
   - mp-languages
@@ -154,12 +155,18 @@ Provides a single-line emoji pulse and an interactive dropdown menu with links a
 
 Comprehensive local verification gate:
 
-1. Checks SQLite database integrity (`PRAGMA integrity_check`).
+1. Checks configured database connectivity (and SQLite integrity when applicable).
 2. Asserts target configurations exist.
 3. Runs Brakeman static security analysis.
 4. Verifies MCP server stdio contract.
 5. Verifies zero em dashes across code, docs, and configurations.
 6. Executes full RSpec test suite.
+7. Verifies Panoramic sequence scheduling.
+8. Validates RBS signatures and exercises publication runtime type contracts.
+
+`mp typecheck` runs the last check independently, without a database or external
+credentials. It checks the focused publication interfaces, not the entire Rails
+application statically.
 
 ### 11. `mp-panoramic`
 

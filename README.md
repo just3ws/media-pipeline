@@ -53,7 +53,7 @@ operational compatibility.
 |                      just3ws.localhost                      |
 |        (Jekyll / Knowledge Graph / Dossiers / Transcripts)  |
 +------------------------------+------------------------------+
-                               | Lateral Read-Only Reference
+                               | Target config and output sync
                                v
 +-------------------------------------------------------------+
 |                  media-pipeline (Port 32000)                |
@@ -135,13 +135,23 @@ The codebase enforces strict static analysis and code hygiene across all support
 
 # Run full test suite and smoke verification
 ./bin/mp-verify
+
+# Validate and exercise the publication RBS contracts without a database
+./bin/mp-typecheck
 ```
 
-GitHub Actions is intentionally a fast sanity gate: it runs `mp-lint` and
-boots Rails without a database-backed test run or system-package installation.
+GitHub Actions is intentionally a fast sanity gate: it runs `mp-lint`, checks
+publication RBS contracts, and boots Rails without a database-backed test run
+or system-package installation.
 Optional tools such as `mandoc` run when installed and report a clear skip when
 absent. The full RSpec suite remains available through `mp-verify` for local
 diagnosis and focused development.
+
+Publication inputs and post-publish outcomes use validated Ruby `Data` values
+with RBS signatures in `sig/publication_contracts.rbs`. `mp typecheck` validates
+those signatures and checks exercised argument and return types using the Ruby
+RBS project's runtime instrumentation. This is focused contract coverage;
+whole-application static checking is not enabled.
 
 ### Git Hooks
 

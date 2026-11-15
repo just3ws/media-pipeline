@@ -25,19 +25,20 @@ RSpec.describe PatreonCompanionPostService do
   end
 
   describe ".generate_post" do
-    it "constructs a comprehensive companion article explaining Panoramic View and AI augmented development" do
+    it "builds a grounded draft with an explicit manual publication handoff" do
       post = described_class.generate_post(asset)
 
       expect(post["title"]).to eq("[Workbench Note] The Ship of Theseus: From Wooden Boat to Space Station")
       expect(post["video_id"]).to eq("dQw4w9WgXcQ")
       expect(post["video_url"]).to eq("https://youtu.be/dQw4w9WgXcQ")
-      expect(post["tier"]).to eq("Studio Notes")
-      expect(post["tier_amount_cents"]).to eq(500)
-      expect(post["body"]).to include("The Panoramic View: Safer AI-Assisted Augmented Development")
-      expect(post["body"]).to include("Internal Context Mapping")
-      expect(post["body"]).to include("External Context Mapping")
-      expect(post["body"]).to include("Apple Silicon M4 Metal GPU")
-      expect(post["body"]).to include("5-state Maildir queue")
+      expect(post["status"]).to eq("staged")
+      expect(post["publication_status"]).to eq("awaiting_manual_publish")
+      expect(post["publication_method"]).to eq("manual")
+      expect(post["creator_url"]).to eq("https://www.patreon.com/just3ws")
+      expect(post["audience"]).to eq("creator_selects")
+      expect(post).not_to have_key("tier_amount_cents")
+      expect(post["body"]).to include(asset.description, asset.lessons_learned)
+      expect(post["body"]).not_to include("103 seconds", "5-state Maildir", "Apple Silicon M4")
     end
   end
 
@@ -47,6 +48,7 @@ RSpec.describe PatreonCompanionPostService do
     before do
       stub_const("PatreonCompanionPostService::LOCAL_POSTS_DIR", tmp_dir)
       stub_const("PatreonCompanionPostService::SITE_POSTS_DIR", File.join(tmp_dir, "site_posts"))
+      allow_any_instance_of(described_class).to receive(:publish_bus_notification)
     end
 
     after do
@@ -56,14 +58,35 @@ RSpec.describe PatreonCompanionPostService do
     it "writes the markdown draft and JSON payload to disk and records an event on the asset" do
       result = described_class.stage_post!(asset)
 
-      expect(result[:status]).to eq(:staged)
-      expect(File).to exist(result[:path])
+      expect(result.status).to eq(:staged)
+      expect(File).to exist(result.path)
 
-      content = File.read(result[:path])
+      content = File.read(result.path)
       expect(content).to include("title: \"[Workbench Note] The Ship of Theseus: From Wooden Boat to Space Station\"")
-      expect(content).to include("The Panoramic View: Safer AI-Assisted Augmented Development")
+      expect(content).to include("publication_status: awaiting_manual_publish")
+      expect(content).to include(asset.description)
+
+      payload = JSON.parse(File.read(result.path.sub(/\.md\z/, ".json")))
+      expect(payload["publication_status"]).to eq("awaiting_manual_publish")
 
       expect(asset.media_asset_events.where(event_type: "patreon_post_generated")).to exist
+    end
+
+    it "keeps private recording drafts out of the public site data" do
+      asset.update!(privacy: "private")
+
+      result = described_class.stage_post!(asset)
+
+      expect(File).to exist(result.path)
+      expect(Dir).not_to exist(described_class::SITE_POSTS_DIR)
+    end
+
+    it "mirrors public recording drafts to the site data" do
+      asset.update!(privacy: "public")
+
+      result = described_class.stage_post!(asset)
+
+      expect(File).to exist(File.join(described_class::SITE_POSTS_DIR, File.basename(result.path)))
     end
   end
 end

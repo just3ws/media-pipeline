@@ -12,7 +12,7 @@ RSpec.describe "MediaAssets", type: :request do
   end
 
   let!(:asset) do
-    MediaAsset.create!(
+    MediaAsset.create!(editorial_review_required: false,
       media_target: target,
       filename: "test_recording.mp4",
       status: "processed",
@@ -48,7 +48,7 @@ RSpec.describe "MediaAssets", type: :request do
 
   describe "GET /media_assets/:id" do
     it "renders the show view with details" do
-      MediaAsset.create!(media_target: target, filename: "canonical_recording.mp4", status: "processed", title: "Canonical recording")
+      MediaAsset.create!(editorial_review_required: false, media_target: target, filename: "canonical_recording.mp4", status: "processed", title: "Canonical recording")
 
       get media_asset_path(asset)
       expect(response).to have_http_status(:ok)
@@ -119,7 +119,7 @@ RSpec.describe "MediaAssets", type: :request do
     end
 
     it "saves pre-flight metadata on an unprocessed asset without attempting YouTube sync" do
-      pending_asset = MediaAsset.create!(
+      pending_asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: "VID_20261026_090000.mp4",
         status: "pending"
@@ -163,12 +163,12 @@ RSpec.describe "MediaAssets", type: :request do
     it "updates privacy locally and syncs to YouTube" do
       client_double = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client_double)
-      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "private" })).and_return({ "id" => "yt_123456" })
+      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "private" })).and_return({ "id" => "yt_123456", "status" => { "privacyStatus" => "private" } })
 
       post set_privacy_media_asset_path(asset), params: { privacy: "private" }
       expect(response).to redirect_to(media_asset_path(asset))
       follow_redirect!
-      expect(flash[:notice]).to include("Visibility updated to PRIVATE")
+      expect(flash[:notice]).to include("YouTube confirmed PRIVATE visibility")
 
       asset.reload
       expect(asset.privacy).to eq("private")
@@ -188,7 +188,7 @@ RSpec.describe "MediaAssets", type: :request do
     end
 
     let!(:canonical_asset) do
-      MediaAsset.create!(media_target: target, filename: "canonical_recording.mp4", status: "processed",
+      MediaAsset.create!(editorial_review_required: false, media_target: target, filename: "canonical_recording.mp4", status: "processed",
         title: "Canonical recording", video_id: "yt_canonical")
     end
 
@@ -240,7 +240,7 @@ RSpec.describe "MediaAssets", type: :request do
 
     it "rejects a canonical asset from another target" do
       other_target = MediaTarget.create!(slug: "other-series", series_name: "Other Series", playlist_id: "PLOther123")
-      other_asset = MediaAsset.create!(media_target: other_target, filename: "other.mp4", status: "processed")
+      other_asset = MediaAsset.create!(editorial_review_required: false, media_target: other_target, filename: "other.mp4", status: "processed")
       expect(YoutubeClient).not_to receive(:new)
 
       post mark_duplicate_media_asset_path(asset), params: { canonical_asset_id: other_asset.id }
@@ -254,7 +254,7 @@ RSpec.describe "MediaAssets", type: :request do
     end
 
     it "marks an unpublished duplicate locally without creating a YouTube client" do
-      unpublished = MediaAsset.create!(media_target: target, filename: "unpublished-copy.mp4", status: "blocked")
+      unpublished = MediaAsset.create!(editorial_review_required: false, media_target: target, filename: "unpublished-copy.mp4", status: "blocked")
       expect(YoutubeClient).not_to receive(:new)
       expect(SiteSyncService).not_to receive(:sync_asset!)
 
@@ -275,7 +275,7 @@ RSpec.describe "MediaAssets", type: :request do
       asset.update!(privacy: "private", evergreen: false)
       client_double = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client_double)
-      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "public" })).and_return({ "id" => "yt_123456" })
+      expect(client_double).to receive(:update_video).with("yt_123456", hash_including("status" => { "privacyStatus" => "public" })).and_return({ "id" => "yt_123456", "status" => { "privacyStatus" => "public" } })
       expect(client_double).to receive(:add_playlist_item).with("PLTest123", "yt_123456").and_return({ "id" => "pli_evergreen" })
 
       post toggle_evergreen_media_asset_path(asset), params: { evergreen: "true" }
@@ -286,19 +286,21 @@ RSpec.describe "MediaAssets", type: :request do
 
       asset.reload
       expect(asset.evergreen).to be(true)
+      expect(asset.evergreen_requested).to be(true)
       expect(asset.privacy).to eq("public")
     end
 
     it "unpins an evergreen asset when toggled off" do
-      asset.update!(privacy: "public", evergreen: true)
+      asset.update!(privacy: "public", evergreen: true, evergreen_requested: true)
 
       post toggle_evergreen_media_asset_path(asset), params: { evergreen: "false" }
       expect(response).to redirect_to(media_asset_path(asset))
       follow_redirect!
-      expect(flash[:notice]).to include("unpinned from Evergreen status")
+      expect(flash[:notice]).to include("unpin requested")
 
       asset.reload
-      expect(asset.evergreen).to be(false)
+      expect(asset.evergreen).to be(true)
+      expect(asset.evergreen_requested).to be(false)
     end
   end
 
@@ -345,6 +347,50 @@ RSpec.describe "MediaAssets", type: :request do
 
       asset.reload
       expect(asset.privacy).to eq("public")
+    end
+  end
+
+  describe "POST /media_assets/:id/complete_editorial_review" do
+    it "records a passing review and releases an editorial hold" do
+      asset.update!(status: :blocked, editorial_review_required: true,
+        error_message: "Editorial review required before publication.")
+
+      post complete_editorial_review_media_asset_path(asset), params: {
+        editorial_review: {
+          decision: "publish",
+          recording_quality: "complete",
+          consent_status: "not_applicable",
+          rights_status: "cleared",
+          sensitive_content_status: "cleared",
+          metadata_approved: "1",
+          rationale: "Complete recording; metadata accurately describes it."
+        }
+      }
+
+      expect(response).to redirect_to(media_asset_path(asset))
+      expect(asset.reload.status).to eq("enriched")
+      expect(asset.editorial_review).to be_publication_cleared
+      expect(asset.media_asset_events.where(event_type: "editorial_review_completed")).to exist
+    end
+
+    it "does not release a review with unresolved consent" do
+      asset.update!(status: :blocked, editorial_review_required: true,
+        error_message: "Editorial review required before publication.")
+
+      post complete_editorial_review_media_asset_path(asset), params: {
+        editorial_review: {
+          decision: "publish",
+          recording_quality: "complete",
+          consent_status: "needs_review",
+          rights_status: "cleared",
+          sensitive_content_status: "cleared",
+          metadata_approved: "1",
+          rationale: "Consent remains unresolved."
+        }
+      }
+
+      expect(asset.reload.status).to eq("blocked")
+      expect(asset.editorial_review).not_to be_publication_cleared
     end
   end
 end

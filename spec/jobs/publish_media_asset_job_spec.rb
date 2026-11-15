@@ -35,7 +35,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
   describe "archive identity" do
     it "moves the canonical master without copying the staged payload" do
       allow(PipelineConfigService).to receive(:archive_base).and_return(tmp_dir)
-      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
+      asset = MediaAsset.create!(editorial_review_required: false, media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
       inode = File.stat(asset_source_path).ino
       described_class.new.send(:mirror_and_release, asset, target, temp_video.path)
       expect(File.read(asset.reload.file_path)).to eq("simulated source media")
@@ -45,7 +45,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
 
     it "preserves both masters when the archive destination already exists" do
       allow(PipelineConfigService).to receive(:archive_base).and_return(tmp_dir)
-      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
+      asset = MediaAsset.create!(editorial_review_required: false, media_target: target, filename: File.basename(temp_video.path), file_path: asset_source_path, status: :enriched)
       destination = File.join(tmp_dir, target.slug, "processed", Time.now.strftime("%Y-%m"), asset.filename)
       FileUtils.mkdir_p(File.dirname(destination))
       File.write(destination, "different master")
@@ -56,10 +56,32 @@ RSpec.describe PublishMediaAssetJob, type: :job do
   end
 
   describe "#perform" do
-    before { allow(YoutubeQuotaService).to receive(:can_afford?).and_return(true) }
+    it "blocks publication until a required editorial review clears" do
+      asset = MediaAsset.create!(
+        editorial_review_required: true,
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        transcript_text: "A verified transcript with enough words to meet the publication contract.",
+        transcript_vtt: "WEBVTT\n\n"
+      )
+      expect(YoutubeClient).not_to receive(:new)
+
+      described_class.new.perform(asset.id)
+
+      expect(asset.reload.status).to eq("blocked")
+      expect(asset.error_message).to include("Editorial review required")
+      expect(asset.media_asset_events.where(event_type: "editorial_review_required")).to exist
+    end
+
+    before do
+      allow(YoutubeQuotaService).to receive(:can_afford?).and_return(true)
+      allow(PostPublishDispatcher).to receive(:dispatch!).and_return({})
+    end
 
     it "defers asset back to :enriched when quota cooldown is active" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -78,7 +100,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "does not publish operator-blocked assets" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -93,7 +115,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "publishes enriched asset to YouTube, archives master, and marks processed" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -124,6 +146,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.status).to eq("processed")
       expect(asset.video_id).to eq("yt_published_456")
       expect(asset.media_asset_events.where(event_type: "uploaded_to_youtube")).to exist
+      expect(PostPublishDispatcher).to have_received(:dispatch!).with(asset, run_id: anything)
 
       run_id = PanoramicTrailService.latest_run_id(asset)
       points = asset.media_asset_events.where(event_type: "panoramic_checkpoint").map { |event| event.details.dig("pv") }
@@ -133,7 +156,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "keeps an uploaded asset retryable when playlist insertion fails" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -178,7 +201,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "keeps a published asset failed and retryable when site sync fails" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -217,7 +240,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "keeps a published asset failed when the archive root is unavailable" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -246,7 +269,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "does not clear an expired upload session or start a replacement upload" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -276,7 +299,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "marks a playlist item present after an ambiguous prior insert without inserting again" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -304,7 +327,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     end
 
     it "fails closed if ztranscribe transcription is missing or empty" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: asset_source_path,
@@ -322,8 +345,25 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.error_message).to include("ztranscribe transcription is required")
     end
 
+    it "rejects malformed metadata before calling the upload API" do
+      asset = MediaAsset.create!(editorial_review_required: false, media_target: target, filename: File.basename(temp_video.path),
+        file_path: asset_source_path, status: :enriched, title: "Ready For YouTube",
+        description: "Unsafe <markup>", transcript_text: "Transcript", transcript_vtt: "WEBVTT\n")
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:release_working_file)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      expect(client).not_to receive(:upload_video)
+
+      expect { job.perform(asset.id) }.to raise_error(MediaPublicationContract::Error, /description/)
+
+      expect(asset.reload.status).to eq("failed")
+      expect(asset.video_id).to be_nil
+    end
+
     it "synchronizes a title edited during upload before completing publication" do
-      asset = MediaAsset.create!(media_target: target, filename: File.basename(temp_video.path),
+      asset = MediaAsset.create!(editorial_review_required: false, media_target: target, filename: File.basename(temp_video.path),
         file_path: asset_source_path, status: :enriched, title: "Old title",
         description: "Local description", tags: ["local"],
         transcript_text: "Transcript", transcript_vtt: "WEBVTT\n")

@@ -39,7 +39,8 @@ class EphemeralityService
           client.add_playlist_item(target.playlist_id, missing_vid)
           client.set_video_privacy(missing_vid, "public")
           asset = MediaAsset.find_by(video_id: missing_vid)
-          asset&.update(privacy: "public", youtube_playlist_id: target.playlist_id)
+          asset&.update(privacy: "public", evergreen: true, evergreen_requested: true,
+            youtube_playlist_id: target.playlist_id)
           Rails.logger.info("[EphemeralityService] Restored evergreen video #{missing_vid} to active playlist #{target.playlist_id}")
         rescue StandardError => e
           Rails.logger.warn("[EphemeralityService] Failed restoring evergreen video #{missing_vid}: #{e.message}")
@@ -68,7 +69,7 @@ class EphemeralityService
         if is_evergreen
           begin
             client.set_video_privacy(video_id, "public")
-            asset&.update(privacy: "public", evergreen: true)
+            asset&.update(privacy: "public", evergreen: true, evergreen_requested: true)
             Rails.logger.info("[EphemeralityService] Preserved evergreen video #{video_id} active and public (exempt from horizon)")
           rescue StandardError => e
             Rails.logger.warn("[EphemeralityService] Failed confirming evergreen #{video_id} public: #{e.message}")
@@ -84,7 +85,7 @@ class EphemeralityService
           active_count += 1
           begin
             client.set_video_privacy(video_id, "public")
-            asset&.update(privacy: "public")
+            asset&.update(privacy: "public", evergreen: false, evergreen_requested: false)
             Rails.logger.info("[EphemeralityService] Confirmed #{video_id} active and public (#{active_count}/#{CARRY_TAIL_COUNT})")
           rescue StandardError => e
             Rails.logger.warn("[EphemeralityService] Failed setting #{video_id} to public: #{e.message}")
@@ -95,7 +96,8 @@ class EphemeralityService
             client.add_playlist_item(target.vault_playlist_id, video_id)
             client.delete_playlist_item(item_id)
             client.set_video_privacy(video_id, "private")
-            asset&.update(privacy: "private", youtube_playlist_id: target.vault_playlist_id)
+            asset&.update(privacy: "private", evergreen: false, evergreen_requested: false,
+              youtube_playlist_id: target.vault_playlist_id)
             Rails.logger.info("[EphemeralityService] Retired #{video_id} to vault #{target.vault_playlist_id} as private")
           rescue StandardError => e
             Rails.logger.warn("[EphemeralityService] Failed retiring #{video_id}: #{e.message}")
@@ -131,7 +133,7 @@ class EphemeralityService
     def evergreen_asset?(asset)
       return false unless asset
 
-      return true if asset.evergreen?
+      return asset.evergreen_requested? if asset.respond_to?(:evergreen_requested?)
 
       sidecar = asset.sidecar_data.is_a?(Hash) ? asset.sidecar_data : {}
       sidecar["evergreen"] == true || sidecar[:evergreen] == true ||
@@ -145,7 +147,7 @@ class EphemeralityService
     end
 
     def evergreen_video_ids_for(target)
-      db_vids = target.media_assets.where(evergreen: true).where.not(video_id: [nil, ""]).pluck(:video_id)
+      db_vids = target.media_assets.where(evergreen_requested: true).where.not(video_id: [nil, ""]).pluck(:video_id)
       sidecar_vids = target.media_assets.where.not(video_id: [nil, ""]).select { |a| evergreen_asset?(a) }.map(&:video_id)
       (db_vids + sidecar_vids).compact.uniq
     end

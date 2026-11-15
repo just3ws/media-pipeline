@@ -39,7 +39,7 @@ directly inside the Jekyll checkout of `just3ws.github.io`. This created several
 The standalone Rails application resolves this by establishing clear boundaries:
 
 - **`media-pipeline`**: Handles state persistence, queue management, retry scheduling, and YouTube API calls.
-- **`just3ws.localhost`**: Remains a static, read-only reference system for dossiers, episode manifests, and transcripts.
+- **`just3ws.localhost`**: Provides target definitions and receives canonical asset and transcript updates through `SiteSyncService`.
 - **Safe Execution**: All calls to `ffmpeg`, `sox`, and `ztranscribe` pass arrays directly to `Open3.capture3`.
 
 ## 2. Telemetry and Golden Signals
@@ -62,4 +62,25 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
 3. **Local Scratch Working Buffer (`tmp/staging/`)**:
    An `NSFileCoordinator` read triggers on-demand materialization for active cloud sources, then the completed master is atomically copied into fast local NVMe scratch storage. Audio extraction (16kHz WAV mono) and Whisper Metal STT run from this local buffer.
 4. **Automatic Master Release**:
-   When an asset is successfully uploaded to YouTube and verified in Google Drive, local scratch buffers are scrubbed, retaining only lightweight JSON receipts and leaving zero permanent bytes behind on host SSD.
+   When an asset is successfully uploaded to YouTube and verified in Google Drive, local scratch buffers are scrubbed. Moving the archive file does not establish that its local data has been evicted; verify `dataless` residency before claiming SSD space was reclaimed.
+
+## 4. Publication contracts
+
+`MediaPublicationContract` validates transcript presence, upload metadata, and
+the upload response before those values authorize the next publication step.
+`PostPublishResult` distinguishes staged drafts, failed hooks, and skipped
+hooks. A staged Patreon draft explicitly awaits manual publication.
+
+`EditorialReview` records the operator's publication decision and quality,
+consent, rights, sensitive-content, and metadata checks. New assets cannot enter
+the publisher until that record clears. `evergreen_candidate` records editorial
+intent before upload; `evergreen_requested` records desired state, and
+`evergreen` records the last confirmed YouTube and playlist state.
+
+The pure Ruby value interfaces have RBS signatures and runtime signature tests
+through `bin/mp-typecheck`. They supplement the Rails job integration tests;
+they do not replace state transition guards, database constraints, or recovery
+of partially completed external operations.
+
+See [the implementation scope](plans/publication-contracts.md) and
+[the public-readiness assessment](public-readiness-2026-11-14.md).

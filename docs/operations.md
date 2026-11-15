@@ -17,6 +17,45 @@ Operational procedures, health monitoring, redress mechanisms, and service admin
 
 ## Service Administration
 
+### Moving recordings from staged to pending
+
+`staged/` is an operator hold and is not scanned for automatic processing.
+Wait for an upload to finish before moving it into the selected series'
+`pending/` directory. Move matching metadata sidecars with the recording.
+
+Direct filesystem moves enter this sequence:
+
+1. The pending scan samples file size and modification time. Changing or empty
+   files are deferred. Settled corrupt local files use the quarantine path.
+2. Only new, staged, or pending assets are eligible. Existing uploads, completed
+   recordings, duplicates, cancellation requests, and review holds are preserved.
+3. Hydration coordinates File Provider materialization and checks expected byte
+   size and container readability before any transcription.
+4. SHA-256 identity registration stops confirmed duplicates before enrichment.
+   Unavailable legacy masters that cannot be distinguished safely produce an
+   identity-review hold. Matching filename and byte size alone are insufficient.
+   Sources and archive masters are retained.
+5. ztranscribe produces transcript text and WebVTT. Sparse or ambiguous title
+   evidence is held for review before publication; otherwise the recording enters
+   the enriched buffer and the existing publication gates apply.
+
+The directory selects the series. Archetype and mindfulness classifications
+provide review information after transcription; they do not automatically
+reassign the series or establish a new publication hold. Moving a file is not
+an instruction to override an existing editorial hold.
+
+New assets also require an editorial review before publication. On the asset
+detail page, record whether the clip is complete or intentionally short, review
+participant consent, third-party rights, sensitive content, and metadata, and
+write a concise rationale. An incomplete capture, uncertain consent or rights,
+or a required edit stays blocked. See [Editorial and publication review](editorial-policy.md)
+for the disposition definitions. Existing records created before this gate was
+installed are grandfathered and are not labeled as reviewed.
+
+File stability sampling is not a guarantee that an uploader has finished. Keep
+recordings in `staged/` until their transfer is complete. Scanning does not read
+or hydrate archived cloud masters just to compare their names.
+
 ### Health and Video Reconciliation
 
 Run these read-only checks before recording, publishing, or investigating a queue alert:
@@ -167,6 +206,9 @@ Interpret the title states precisely:
   approval, and it is still eligible under the current publisher.
 - `review_required` is a hold. The publisher must not continue until a human
   approves a usable title.
+- New assets must also have a passing editorial review. Its consent, rights,
+  quality, sensitive-content, metadata, decision, and rationale are stored as a
+  separate record and audited in asset events.
 - `enriched` alone makes an asset eligible for the global dispatch selector.
 
 Approval of a named group applies only to those asset IDs. If the global FIFO

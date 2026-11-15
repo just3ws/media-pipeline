@@ -39,6 +39,15 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
+    if asset.editorial_review_required? && !asset.editorial_publication_cleared?
+      asset.with_lock do
+        asset.update!(status: :blocked, error_message: "Editorial review required before publication.", error_context: nil)
+        asset.record_event!("editorial_review_required", from_status: "enriched", to_status: "blocked",
+          details: { "reason_code" => "publication_review_missing_or_incomplete" })
+      end
+      return
+    end
+
     run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "publication_job_received")
 
     if target.test_only? && (!PanoramicTrailService.tracer_run?(asset) || target.slug != "panoramic-view-tracer" || target.default_privacy != "public")
@@ -114,8 +123,8 @@ class PublishMediaAssetJob < ApplicationJob
 
       # Invariant: ztranscribe transcription is strictly required for publication.
       # If transcription failed or produced empty outputs, publication must fail closed.
-      if asset.video_id.blank? && (asset.transcript_text.blank? || asset.transcript_vtt.blank?)
-        raise "ztranscribe transcription is required to succeed before publication: missing transcript text or WebVTT"
+      if asset.video_id.blank?
+        MediaPublicationContract::Transcript.new(text: asset.transcript_text, vtt: asset.transcript_vtt)
       end
 
       # 1. Video Upload (or simulation if dry run or already uploaded)
@@ -132,14 +141,11 @@ class PublishMediaAssetJob < ApplicationJob
           span.set_attribute("youtube.dry_run", true)
         else
           client = YoutubeClient.new
+          metadata = MediaPublicationContract::Metadata.new(
+            title: asset.title, description: asset.description.to_s, tags: Array(asset.tags)
+          )
           payload = {
-            snippet: {
-              title: asset.title,
-              description: asset.description,
-              tags: asset.tags,
-              categoryId: target.category_id || "28",
-              defaultAudioLanguage: target.default_audio_language
-            }.compact,
+            snippet: metadata.youtube_snippet(category_id: target.category_id || "28", default_audio_language: target.default_audio_language),
             status: {
               privacyStatus: asset.privacy.presence || "unlisted",
               selfDeclaredMadeForKids: false,
@@ -154,8 +160,7 @@ class PublishMediaAssetJob < ApplicationJob
           ) do |session_url|
             asset.update_column(:youtube_upload_session_url, session_url)
           end
-          video_id = upload_result["id"]
-          raise "YouTube upload response did not include a video ID" if video_id.blank?
+          video_id = MediaPublicationContract::Upload.from_response(upload_result).video_id
 
           asset.update!(video_id: video_id, youtube_upload_session_url: nil, status: :uploaded)
           asset.record_event!("uploaded_to_youtube", details: { "video_id" => video_id })

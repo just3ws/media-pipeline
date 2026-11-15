@@ -37,9 +37,11 @@ class PatreonCompanionPostService
       "series" => series,
       "video_id" => @asset.video_id,
       "video_url" => video_url,
-      "tier" => "Studio Notes",
-      "tier_amount_cents" => 500,
       "status" => "staged",
+      "publication_status" => "awaiting_manual_publish",
+      "publication_method" => "manual",
+      "creator_url" => "https://www.patreon.com/just3ws",
+      "audience" => "creator_selects",
       "created_at" => Time.current.iso8601,
       "tags" => format_tags,
       "body" => body
@@ -54,14 +56,18 @@ class PatreonCompanionPostService
     primary_dir = determine_posts_directory
     FileUtils.mkdir_p(primary_dir)
     primary_path = File.join(primary_dir, filename)
+    result = PostPublishResult::Staged.new(path: primary_path, post: post)
 
     frontmatter = {
       "title" => post["title"],
       "series" => post["series"],
       "video_id" => post["video_id"],
       "video_url" => post["video_url"],
-      "tier" => post["tier"],
       "status" => post["status"],
+      "publication_status" => post["publication_status"],
+      "publication_method" => post["publication_method"],
+      "creator_url" => post["creator_url"],
+      "audience" => post["audience"],
       "created_at" => post["created_at"],
       "tags" => post["tags"]
     }
@@ -70,8 +76,8 @@ class PatreonCompanionPostService
     File.write(primary_path, content)
     File.write(File.join(primary_dir, json_filename), JSON.pretty_generate(post))
 
-    # Mirror to website data directory if accessible
-    if Dir.exist?(File.dirname(SITE_POSTS_DIR))
+    # Only public recordings may have draft copy mirrored to the public site.
+    if @asset.privacy == "public" && Dir.exist?(File.dirname(SITE_POSTS_DIR))
       FileUtils.mkdir_p(SITE_POSTS_DIR)
       File.write(File.join(SITE_POSTS_DIR, filename), content)
     end
@@ -79,7 +85,7 @@ class PatreonCompanionPostService
     @asset.record_event!("patreon_post_generated", details: {
       "post_title" => post["title"],
       "file_path" => primary_path,
-      "tier" => post["tier"]
+      "publication_status" => post["publication_status"]
     })
 
     if defined?(PanoramicTrailService)
@@ -96,7 +102,7 @@ class PatreonCompanionPostService
 
     publish_bus_notification(post["title"], primary_path)
 
-    { status: :staged, path: primary_path, post: post }
+    result
   end
 
   private
@@ -112,7 +118,7 @@ class PatreonCompanionPostService
   end
 
   def format_tags
-    base = %w[software-craftsmanship systems-architecture panoramic-view independent-compute studio-notes]
+    base = %w[studio-notes]
     if @asset.tags.is_a?(Array)
       (base + @asset.tags.map(&:to_s)).uniq
     else
@@ -146,7 +152,7 @@ class PatreonCompanionPostService
       lines << @asset.description.to_s.strip
       lines << ""
     else
-      lines << "In this session, we investigate the living mechanics of personal systems, sovereign data, and software architecture."
+      lines << "Watch the recording for this episode's discussion."
       lines << ""
     end
 
@@ -157,27 +163,9 @@ class PatreonCompanionPostService
       lines << ""
     end
 
-    lines << "## The Panoramic View: Safer AI-Assisted Augmented Development"
-    lines << ""
-    lines << "Modern AI coding pairs (such as Claude, Gemini, and Antigravity) allow solo practitioners and small engineering teams to build software at unprecedented speed. But speed without explicit cartography is dangerous: without rigid boundaries, language models routinely introduce subtle architectural rot, hallucinated dependencies, and premature abstractions."
-    lines << ""
-    lines << "The **Panoramic View methodology** makes high-velocity AI collaboration safe by establishing two complementary contexts:"
-    lines << ""
-    lines << "1. **Internal Context Mapping**: We map the internal code topography into verifiable AST nodes, explicit class seams, and 6-layer domain boundary health audits (from L0 compute silicon and L1 system binaries up to L5 telemetry signals)."
-    lines << "2. **External Context Mapping**: We map external business processes into formal BPMN 2.0 lifecycle states, sovereign subprocess call activities, daily quota budgets, and filesystem storage conventions."
-    lines << ""
-    lines << "By anchoring both the engineer and the AI assistant in the exact same living, verifiable cartography, key business decisions and operational invariants are preserved across every commit. The AI operates at full throttle as a pneumatic tool, while the system cartographer verifies that every joint holds under load."
-    lines << ""
-    lines << "## Technical Invariants & Forensic Provenance"
-    lines << ""
-    lines << "- **Execution Substrate:** Apple Silicon M4 Metal GPU acceleration running `whisper-large-v3-turbo` locally in 103 seconds."
-    lines << "- **Storage Discipline:** 5-state Maildir queue (`staged/`, `pending/`, `processing/`, `processed/`, `failed/`) with zero permanent local SSD waste."
-    lines << "- **Process Cartography:** Sovereign BPMN 2.0 subprocess binding between `media-pipeline` and `ztranscribe` with 1:1 Diagram Interchange (BPMNDI)."
-    lines << "- **Digital Sovereignty:** $0 marginal egress cost, complete local privacy, and independent archive care."
-    lines << ""
     lines << "## Join the Conversation"
     lines << ""
-    lines << "Thank you for supporting this work and making independent engineering research possible. Join our open conversation in the **Hallway Track** chat on Patreon, or read verified transcripts and historical dossiers at [just3ws.com](https://www.just3ws.com/)."
+    lines << "Thank you for supporting this work. Explore the community archive and related projects at [just3ws.com](https://www.just3ws.com/), and support their preservation at [Patreon](https://www.patreon.com/just3ws)."
     lines << ""
     lines << "Keep your feedback loops fast, and your code humane."
 

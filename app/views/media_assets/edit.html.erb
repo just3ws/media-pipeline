@@ -112,24 +112,26 @@
         <% end %>
       </div>
       <div>
-        <%= f.label :privacy, "YouTube Privacy", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
+        <%= f.label :privacy, "YouTube Privacy for the next upload", style: "display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 0.35rem;" %>
         <%= f.select :privacy, [["Unlisted", "unlisted"], ["Public", "public"], ["Private", "private"]], {}, style: "width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
         <div style="font-size: 0.72rem; color: #64748b; margin-top: 0.3rem;">
-          Ephemerality policy rolls older unpinned public videos to sovereign archive playlist as private.
+          This is the catalog request used for upload. For an existing video, use the detail page action to change privacy; its remote state is shown separately.
         </div>
       </div>
     </div>
 
-    <!-- Evergreen Exemption Checkbox -->
-    <div style="margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: 6px; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: flex-start; gap: 0.65rem;">
-      <%= f.check_box :evergreen, style: "margin-top: 0.2rem; width: 1rem; height: 1rem; accent-color: #059669;" %>
-      <div>
-        <%= f.label :evergreen, "🌲 Pin as Evergreen (Exempt from Rolling-Horizon Ephemerality)", style: "display: block; font-size: 0.88rem; font-weight: 700; color: #065f46; cursor: pointer;" %>
-        <div style="font-size: 0.76rem; color: #047857; margin-top: 0.15rem;">
-          When checked, this video stays permanently <strong>Public</strong> in the active series playlist (<code>PLNtb969T2-l0</code>) and is never demoted to the private sovereign vault by <code>EphemeralityService</code>.
-        </div>
+    <% if @media_asset.video_id.present? %>
+      <div style="margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: 6px; background: #ecfdf5; border: 1px solid #a7f3d0;">
+        <strong>Evergreen publication state:</strong> <%= @media_asset.evergreen? ? "confirmed pinned" : "not pinned" %>.
+        Use the asset detail action to request and verify a YouTube pin.
       </div>
-    </div>
+    <% else %>
+      <div style="margin-bottom: 1.25rem; padding: 0.85rem 1rem; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe;">
+        <%= f.check_box :evergreen_candidate, style: "margin-top: 0.2rem; width: 1rem; height: 1rem; accent-color: #2563eb;" %>
+        <%= f.label :evergreen_candidate, "Consider this recording for evergreen placement", style: "font-weight: 700; color: #1e40af;" %>
+        <div style="font-size: 0.76rem; color: #475569; margin-top: 0.15rem;">This records editorial intent only. The video is not pinned until it has been published and YouTube confirms the active playlist placement.</div>
+      </div>
+    <% end %>
 
     <!-- YouTube Description -->
     <div style="margin-bottom: 1.25rem;">

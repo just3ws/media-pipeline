@@ -157,8 +157,8 @@ class ScanIntakeQueuesJob < ApplicationJob
     candidates = files.filter_map do |target, video_path|
       fname = File.basename(video_path)
       asset = known_assets[[target.id, fname]]
-      # Skip if already processed, enriched, publishing, enriching, blocked, or failed
-      next if asset && (asset.canceled? || asset.cancel_requested_at || asset.duplicate? || asset.processed? || asset.enriched? || asset.publishing? || asset.enriching? || asset.processing? || asset.blocked? || asset.failed?)
+      # Only unclaimed staged or pending records may enter automatic intake.
+      next if asset && (asset.cancel_requested_at || !%w[staged pending].include?(asset.status))
 
       [target, video_path, file_age_timestamp(video_path)]
     end
@@ -223,20 +223,21 @@ class ScanIntakeQueuesJob < ApplicationJob
 
     s0 = File.size(path)
     return false if s0.zero?
+    modified_at = File.mtime(path)
 
     sleep_duration_1 = Rails.env.test? ? 0.01 : 3.0
     sleep(sleep_duration_1)
     return false unless File.exist?(path)
 
     s1 = File.size(path)
-    return false if s1 != s0
+    return false if s1 != s0 || File.mtime(path) != modified_at
 
     sleep_duration_2 = Rails.env.test? ? 0.01 : 2.0
     sleep(sleep_duration_2)
     return false unless File.exist?(path)
 
     s2 = File.size(path)
-    s2 == s1 && s2.positive?
+    s2 == s1 && s2.positive? && File.mtime(path) == modified_at
   rescue Errno::EDEADLK, Errno::ETIMEDOUT, Errno::ENOENT => e
     Rails.logger.info("ScanIntakeQueuesJob: Deferring unstable cloud source #{File.basename(path)} (#{e.class}).")
     false

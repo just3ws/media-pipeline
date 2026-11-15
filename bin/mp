@@ -44,6 +44,7 @@ Commands:
   devtools     Chrome DevTools MCP integration, remote debugging, and browser automation
   swiftbar     Output formatted pulse data for macOS SwiftBar menu bar
   verify       Run quality gates, security audits, and static analysis
+  typecheck    Validate RBS signatures and exercise publication type contracts
 
 Options:
   -h, --help      Show this help message

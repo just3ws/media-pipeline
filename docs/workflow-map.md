@@ -68,8 +68,11 @@ flowchart TD
   pending -->|FIFO WIP 1| enrich["processing: enrich"]
   enrich --> title{"title has sufficient evidence?"}
   title -->|no, or local model unavailable| blocked["blocked: human title review"]
-  title -->|yes or human-authored title| enriched["enriched: awaiting publish"]
-  blocked -->|edit title and approve| enriched
+  title -->|yes or human-authored title| editorial{"editorial, consent, rights, quality, and metadata review clear?"}
+  editorial -->|no| editorial_hold["blocked: editorial review"]
+  editorial -->|yes| enriched["enriched: awaiting publish"]
+  blocked -->|edit title and approve| editorial
+  editorial_hold -->|complete passing review| enriched
   enriched --> dispatch{"quota available and publish slot free?"}
   dispatch -->|no| enriched
   dispatch -->|yes| publishing["publishing"]

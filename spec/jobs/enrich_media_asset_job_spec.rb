@@ -25,7 +25,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
 
   describe "#perform" do
     it "defers (not fails) the asset when staging hits transient backpressure" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: temp_video.path,
@@ -45,7 +45,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "enriches asset to :enriched and moves master without touching YoutubeClient" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: temp_video.path,
@@ -89,7 +89,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "holds sparse transcripts for title review without dispatching publication" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: temp_video.path,
@@ -111,7 +111,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "re-transcribes an incomplete saved transcript before title review" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: temp_video.path,
@@ -143,7 +143,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "fails enrichment instead of publishing when transcription fails" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
         file_path: temp_video.path,
@@ -164,7 +164,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "preserves manual pre-flight title and description during metadata resolution" do
-      asset = MediaAsset.create!(
+      asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: "VID_20261026_112233.mp4",
         file_path: temp_video.path,

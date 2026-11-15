@@ -60,6 +60,7 @@ group :development, :test do
 
   # Markdown style checks used by bin/mp-lint
   gem "mdl", "~> 0.18", require: false
+  gem "rbs", "~> 4.2", require: false
 end
 
 group :development do

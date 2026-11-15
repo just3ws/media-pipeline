@@ -154,18 +154,21 @@ module MediaEnrichmentSteps
 
     # 3. Evergreen & Privacy Resolution
     # DB pre-flight override > Sidecar override > Ephemerality > Target default
-    is_evergreen = asset.evergreen? || sidecar[:evergreen] == true || sidecar[:pinned] == true
+    legacy_evergreen = sidecar[:evergreen] == true || sidecar[:pinned] == true
+    is_evergreen = asset.evergreen? || (asset.video_id.present? && legacy_evergreen)
+    evergreen_candidate = asset.evergreen_candidate? || (asset.video_id.blank? && legacy_evergreen)
 
     privacy = if asset.privacy.present?
                 asset.privacy
     elsif sidecar[:privacy].present?
                 sidecar[:privacy]
-    elsif is_evergreen || target.ephemerality_enabled?
+    elsif is_evergreen || evergreen_candidate || target.ephemerality_enabled?
                 "public"
     else
                 target.default_privacy || "unlisted"
     end
 
-    { title: title, title_review: title_review, description: clean_desc, tags: tags, privacy: privacy, evergreen: is_evergreen }
+    { title: title, title_review: title_review, description: clean_desc, tags: tags,
+      privacy: privacy, evergreen: is_evergreen, evergreen_candidate: evergreen_candidate }
   end
 end

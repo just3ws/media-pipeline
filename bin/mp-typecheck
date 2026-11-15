@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: mp typecheck or mp-typecheck"
+  echo "Validate RBS signatures and run publication contracts with RBS runtime checks."
+  echo "No database, media workers, or external API credentials are required."
+  exit 0
+fi
+
+bundle exec rbs -I sig validate
+RBS_TEST_TARGET='MediaPublicationContract::*,PostPublishResult::*' \
+  RBS_TEST_RAISE=true RBS_TEST_LOGLEVEL=error \
+  bundle exec ruby -r rbs/test/setup -S rspec \
+  spec/contracts/media_publication_contract_spec.rb \
+  spec/contracts/post_publish_result_spec.rb

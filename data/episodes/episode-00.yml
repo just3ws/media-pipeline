@@ -134,7 +134,7 @@ teleprompter_script:
     why 218 conversations is a number that still surprises you]
     Full transcripts, telemetry, and companion code are open at just3ws.com.
     If you want to help support the independent hosting and archive preservation:
-    patreon.com/whoistechcmty
+    patreon.com/just3ws
     Next up: Episode 1. The first room. Sergio Pereira and Chicago Alt.NET.
     Keep your feedback loops fast. And verify your code.
 lexicon:
@@ -204,7 +204,7 @@ research_attachments:
   url: https://just3ws.com/dehum/dashboard.html
 - title: Patreon Community Archive Support
   type: patronage
-  url: https://www.patreon.com/whoistechcmty
+  url: https://www.patreon.com/just3ws
 workflow_tasks:
   autonomous:
   - task: Practice run upload and unlisted staging

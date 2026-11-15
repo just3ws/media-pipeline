@@ -30,6 +30,9 @@ jobs:
       - name: Run static checks
         run: ./bin/mp-lint
 
+      - name: Check publication type contracts
+        run: ./bin/mp-typecheck
+
       - name: Smoke-test Rails boot
         env:
           RAILS_ENV: test

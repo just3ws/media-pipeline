@@ -1,16 +1,96 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-13
+     CURRENT FOCUS - last updated 2026-11-15
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
      contradicts them, trust them and fix the block.
 
-     THIS REPO IS PUBLIC. This block is committed and world-readable - keep
+     PUBLICATION SAFETY: This block may become world-readable - keep
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
        In flight:
+       - EDITORIAL REVIEW & EVERGREEN STATE CLARITY (2026-11-15):
+         Added a durable editorial review gate for unpublished assets covering
+         recording quality, consent, rights, sensitive content, metadata approval,
+         disposition, reviewer, and rationale. Existing completed history and
+         assets with YouTube IDs are grandfathered; thirteen unpublished active
+         records now require review, including three formerly enriched assets.
+         Evergreen candidate intent is separate from requested and last-confirmed
+         YouTube/playlist state; reconciliation retries pin requests and completes
+         unpins. Remote privacy updates now persist locally after YouTube confirms.
+         Added docs/editorial-policy.md and updated workflow and operations docs.
+         Migrations applied; bin/mp-lint passes; service restarted with HTTP 200,
+         workers healthy, and doctor reports zero errors plus thirteen blocked
+         assets (nine title, one identity, and three editorial review holds).
+         Focused review/evergreen specs pass; full RSpec passes 495 examples with
+         zero failures. RuboCop, ERB lint, Brakeman, and the full mp-lint gate pass.
+         Curated Groma project/system summaries and browser component records,
+         including controller boot relationships. Two scans created no new
+         components and duplicate lint is clean. Groma has only a JavaScript
+         scanner configured, so its map explicitly says Rails, data, jobs,
+         integrations, and storage remain outside scan coverage.
+
+       - STANDALONE ZTRANSCRIBE BACKEND ROUTING & CONTRACT CLARITY (2026-11-14):
+         The standalone ztranscribe recipes support local, Apfel, and gateway
+         summary backends. Missing --ai-backend values now fail with a clear
+         validation message and have Bats contract coverage. Verification docs
+         match current repository files. ShellCheck, syntax, manpage, CLI, and
+         six Bats checks pass; the media-pipeline integration resolves the
+         standalone executable and reports healthy transcription prerequisites.
+
+       - CHILD BUNDLER LOCKFILE ISOLATION (2026-11-14):
+         Canonical transcription ingestion now clears inherited BUNDLE_LOCKFILE
+         for both brain and fallback script subprocesses, alongside the existing
+         Gemfile and Ruby-option isolation. Real synthetic Ruby children reproduce
+         the parent lockfile overwrite before the fix and preserve it afterward.
+         Complete verification passes: 490 RSpec examples and 36 RBS contract
+         examples, including scheduling and MCP checks. No platform scripts or
+         credentials were modified.
+
+       - DIRECT PENDING INTAKE SAFETY & ZTRANSCRIBE INTEGRATION (2026-11-14):
+         Direct pending intake now admits only staged/pending records and checks
+         both byte size and modification time for stability. Existing uploads,
+         review holds, cancellations, and completed assets remain protected.
+         Identity registration propagates cached review/duplicate decisions,
+         transfers unique fingerprints safely, and preserves published canonical
+         assets. Unverified name/size matches are held rather than assumed equal;
+         dataless aliases are not read as local archives. Verified the complete
+         pending-to-hydration identity gate with synthetic fixtures. No live
+         staged recording was moved or promoted. Full RSpec: 488 examples pass;
+         the 36-example RBS contract gate and complete lint/security checks pass.
+         Service doctor reports zero errors with existing editorial holds retained.
+         The actual pipeline transcription method used the standalone ztranscribe
+         executable to transcribe synthetic speech and produce valid WebVTT in
+         8.4 seconds. Current subsystem checks and HTTPS health pass.
+
+       - RBS PUBLICATION CONTRACTS & EDITORIAL AUDIT (2026-11-14):
+         Added validated Ruby Data values and RBS signatures for transcripts,
+         upload metadata, upload responses, and staged/failed/skipped companion
+         hook results. bin/mp-typecheck exercises official RBS runtime checks;
+         CI and mp verify include the new gate. Full RSpec: 466 examples pass;
+         RBS contract suite: 36 examples pass; mp-lint passes with zero warnings.
+         Independently verified fourteen YouTube editorial changes, one evergreen
+         promotion, and two private dispositions with public-site retraction.
+         Patreon generates local drafts, not remote posts: manual publication
+         status is explicit, unsupported boilerplate and tier claims removed,
+         private draft mirroring prevented, and support links use just3ws.
+         Public-readiness and editorial audit reports are in docs/. Historical
+         scan findings require review before changing repository visibility.
+
+       - OPERATIONAL HEALTH CHECK & PUBLICATION RECOVERY (2026-11-14):
+         Verified HTTPS cockpit, PostgreSQL, OpenTelemetry, media workers,
+         storage paths, and ztranscribe prerequisites. Service doctor reports
+         zero errors. Retried network-failed publications #426 and #427 using
+         existing transcripts and the preserved upload session where available.
+         Assets #425, #426, and #427 subsequently completed publication.
+         Google Drive subsequently resumed; asset #423 passed source staging
+         and entered publication, with ten enriched assets still buffered.
+         Five editorial holds and one
+         content-identity hold remain for review. A historical pruned-worker
+         EphemeralitySweepJob failure remains recorded.
+
        - AUTOMATED INTAKE DEDUPLICATION & CANONICAL STAGING PROMOTION (2026-11-13):
          Hardened staging promotion and content identity registration against
          redundant mobile copy uploads:
@@ -638,3 +718,9 @@ version, journey, run, and correlation identities. Calibrate representative
 operational samples before proposing numeric SLO targets. `mp panoramic runs`,
 `journey`, `compare`, and `calibrate` are read-only. `evaluate-slos` writes
 window results; the default calibration policy has no targets or Alerts.
+
+<!-- groma:start -->
+## Groma
+
+This project uses Groma. Before you scan, inspect, or curate architecture, or change files for a Backlog task, run `groma agent-instructions` and read the guide it names for that job. When it reports a first scan, ask the user whether they want you to curate the architecture. Do not edit Groma-owned architecture files directly.
+<!-- groma:end -->

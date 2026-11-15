@@ -186,12 +186,14 @@ class EnrichMediaAssetJob < ApplicationJob
         description: metadata[:description],
         tags: metadata[:tags],
         privacy: metadata[:privacy],
-        evergreen: metadata[:evergreen]
+        evergreen: metadata[:evergreen],
+        evergreen_candidate: metadata[:evergreen_candidate]
       )
       asset.record_event!("metadata_resolved", details: {
         "archetype_decision" => archetype_classification[:decision],
         "archetype_confidence" => archetype_classification[:confidence],
         "evergreen" => metadata[:evergreen],
+        "evergreen_candidate" => metadata[:evergreen_candidate],
         "title_review_status" => metadata.dig(:title_review, :status),
         "title_review_reason" => metadata.dig(:title_review, :reason)
       })
@@ -247,10 +249,20 @@ class EnrichMediaAssetJob < ApplicationJob
 
       # 7. Move master from pending/processing to enriched/ buffer
       asset.transition_queue_dir!("enriched")
-      if metadata.dig(:title_review, :status) == "review_required"
-        reason = metadata.dig(:title_review, :reason)
-        asset.update!(status: :blocked, error_message: "Title review required: #{reason}", error_context: nil)
-        asset.record_event!("title_review_required", from_status: "processing", to_status: "blocked", details: metadata[:title_review].stringify_keys)
+      title_review_required = metadata.dig(:title_review, :status) == "review_required"
+      editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
+      if title_review_required || editorial_review_required
+        reason = if title_review_required
+          metadata.dig(:title_review, :reason)
+        else
+          "Editorial review required: confirm recording quality, consent, rights, sensitive content, and metadata."
+        end
+        hold_label = title_review_required ? "Title review required" : "Editorial review required"
+        asset.update!(status: :blocked, error_message: "#{hold_label}: #{reason}", error_context: nil)
+        event_type = title_review_required ? "title_review_required" : "editorial_review_required"
+        asset.record_event!(event_type, from_status: "processing", to_status: "blocked",
+          details: { "title_review_required" => title_review_required, "editorial_review_required" => editorial_review_required,
+            "reason" => reason })
         PanoramicTrailService.checkpoint!(
           asset: asset,
           run_id: run_id,
@@ -258,7 +270,7 @@ class EnrichMediaAssetJob < ApplicationJob
           stage: "enrichment",
           component: "media-pipeline",
           outcome: "exit",
-          details: { "component_status" => "title_review_required" }
+          details: { "component_status" => (title_review_required ? "title_review_required" : "editorial_review_required") }
         )
         Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for title review (#{reason}).")
       else
@@ -281,7 +293,7 @@ class EnrichMediaAssetJob < ApplicationJob
       scrub_scratch!(asset)
 
       # Trigger dispatch to publish and next intake scan
-      PublishDispatchJob.perform_later unless metadata.dig(:title_review, :status) == "review_required"
+      PublishDispatchJob.perform_later unless title_review_required || editorial_review_required
       ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
     end
   rescue StagingDeferred => e
