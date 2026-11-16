@@ -1464,9 +1464,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1794772451.2858245,
-    "seen": 1794792860.972358,
-    "ast_hash": "1eac72cdae52dd2ea261ffffc512f4ef",
+    "mtime": 1794795765.7447355,
+    "seen": 1794796086.4246771,
+    "ast_hash": "9b29cdc77fab65cc2ad6d5779c1d8539",
     "semantic_hash": ""
   },
   "docs/cli.md": {
@@ -2904,9 +2904,9 @@
     "semantic_hash": ""
   },
   "backlog/tasks/mp-002 - Emit-Rails-C4-components-into-groma-architecture.json.md": {
-    "mtime": 1794696501.7972507,
-    "seen": 1794748672.773209,
-    "ast_hash": "e88596c4e81248a8a2c38eb432a1d911",
+    "mtime": 1794796067.543116,
+    "seen": 1794796086.4246469,
+    "ast_hash": "3d4b62ee68e3b0b0e48a686722d41cf7",
     "semantic_hash": ""
   },
   "docs/agents/ai-surface.md": {
@@ -2958,9 +2958,9 @@
     "semantic_hash": ""
   },
   "groma/project.md": {
-    "mtime": 1794748097.571845,
-    "seen": 1794748672.773249,
-    "ast_hash": "0104c7b932e5439a1ecfcff210d9a6dc",
+    "mtime": 1794795651.7794158,
+    "seen": 1794796086.424692,
+    "ast_hash": "79a92b0700ee593a210ba5c54dfd9863",
     "semantic_hash": ""
   },
   "groma/systems/media-pipeline/components/controllers-application.md": {
@@ -3063,6 +3063,12 @@
     "mtime": 1794787019.6332266,
     "seen": 1794792860.9723651,
     "ast_hash": "00d9a46b2dd3bfe0055c0bf91cebdd1c",
+    "semantic_hash": ""
+  },
+  "docs/architecture/system-map.md": {
+    "mtime": 1794796028.295718,
+    "seen": 1794796086.4246778,
+    "ast_hash": "fb0bae7a6d653a4910dfa5766273b8a1",
     "semantic_hash": ""
   }
 }

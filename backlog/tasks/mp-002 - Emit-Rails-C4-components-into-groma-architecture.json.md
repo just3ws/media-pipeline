@@ -4,7 +4,7 @@ title: Document Rails runtime map alongside scanner-limited Groma
 status: Done
 assignee: []
 created_date: '2026-11-14T22:48:00Z'
-updated_date: '2026-11-16T02:27:00Z'
+updated_date: '2026-11-16T02:29:00Z'
 labels:
   - architecture
   - groma
@@ -26,6 +26,12 @@ modified_files:
   - docs/architecture/system-map.md
   - groma/project.md
   - docs/architecture.md
+  - graphify-out/.graphify_labels.json
+  - graphify-out/.graphify_labels.json.sig
+  - graphify-out/GRAPH_REPORT.md
+  - graphify-out/graph.html
+  - graphify-out/graph.json
+  - graphify-out/manifest.json
 priority: medium
 ordinal: 2000
 ---
@@ -59,5 +65,5 @@ Compare existing architecture and workflow docs with config/routes.rb, config/qu
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Added docs/architecture/system-map.md as the source-grounded C4/runtime map and linked it from docs/architecture.md. Updated Groma project guidance to accurately scope its JavaScript-only map; official Groma scanner support currently excludes Ruby. Compared the map against Rails routes, Solid Queue lanes and schedules, job handoffs, media/transcription/model/embedding integrations, PostgreSQL/pgvector, publication, Patreon manual drafts, and telemetry. Graphify indexes Ruby calls but does not capture complete config-driven/runtime wiring; diagnostic found no dangling endpoints or collapsed edges, while its 75 thin communities remain navigation hints. Groma scan refreshed 4 JavaScript components with one source-syntax scope notice; Groma lint found no duplicate findings. bin/mp-lint passed; all 60 local source links resolve. Documentation-only change; no RSpec suite run.
+Added docs/architecture/system-map.md as the source-grounded C4/runtime map and linked it from docs/architecture.md. Updated Groma project guidance to accurately scope its JavaScript-only map; official Groma scanner support currently excludes Ruby. Compared the map against Rails routes, Solid Queue lanes and schedules, job handoffs, media/transcription/model/embedding integrations, PostgreSQL/pgvector, publication, manual Patreon drafts, and telemetry. Graphify output regenerated to include the new architecture document: 2,371 nodes, 3,077 edges, 66 thin communities; graph diagnosis found no dangling endpoints or collapsed edges. Graphify still finds no directed path from ScanIntakeQueuesJob to YouTube Data API, confirming that config-driven job execution needs the curated runtime map. Groma scan refreshed 4 JavaScript components with one source-syntax scope notice; Groma lint found no duplicate findings. bin/mp-lint passed; all 60 local source links resolve. Pre-push passed 511 RSpec examples and 36 RBS examples; no runtime behavior changed.
 <!-- SECTION:FINAL_SUMMARY:END -->
