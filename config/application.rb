@@ -32,6 +32,9 @@ module MediaPipeline
 
     # Solid Queue separate connection pool and backing database
     config.solid_queue.connects_to = { database: { writing: :queue } }
+    # Recurring wall-clock schedules (backup, retention, daily report) use the
+    # operator's documented Central time rather than Rails' UTC default.
+    config.solid_queue.time_zone = "America/Chicago"
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

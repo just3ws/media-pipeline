@@ -206,7 +206,8 @@ Do not put these high-cardinality values in metric or Alert labels.
 .Sh FILES
 .Bl -tag -width "storage/backups/"
 .It Pa storage/backups/
-Directory containing timestamped gzip database snapshots.
+Directory containing timestamped gzip database snapshots. PostgreSQL snapshots
+use .Pa .sql.gz ; legacy SQLite snapshots use .Pa .sqlite3.gz .
 .It Pa docs/erd.mmd
 Mermaid entity-relationship diagram for pipeline and vector models.
 .It Pa docs/openapi.yaml

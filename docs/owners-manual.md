@@ -89,6 +89,14 @@ Current URL map:
 | `https://jaeger.localhost` | Jaeger trace console |
 | `https://gemstash.localhost` | Local RubyGems mirror used for dependency installation |
 
+The operator cockpit includes precise recording locations and transcript
+context. Editorial reviews record `local_operator`, not an authenticated user.
+Treat the trusted-LAN hostname as sensitive operator access: keep its Nginx
+allowlist limited to trusted devices and do not expose it to the public
+Internet. The public-site metadata omits coordinates, but uploaded source media
+can retain embedded GPS metadata; see the location review policy in
+`docs/editorial-policy.md`.
+
 The current app remains loopback-bound. Nginx is the only LAN entrypoint. On a
 replacement Mac, point the DNS record at its reserved LAN address, install the
 project-owned vhost, then run `nginx-regen-certs` to add the LAN hostname to the

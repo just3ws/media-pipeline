@@ -335,8 +335,19 @@ To list existing backups:
 mp backup --list
 ```
 
-Backups are stored at `storage/backups/<environment>_<timestamp>.sqlite3.gz`.
-The system retains the 10 most recent backups and automatically prunes older files.
+Backups are stored at `storage/backups/<environment>_<timestamp>.<format>.gz`:
+PostgreSQL uses `.sql.gz`; legacy SQLite backups use `.sqlite3.gz`. The list
+command includes both formats. PostgreSQL dumps stream to a private temporary
+file and are installed only after `pg_dump` succeeds. The system retains the
+10 most recent backups per environment and format.
+
+`mp service doctor` checks that the active Rails environment has a gzip-valid
+backup no older than 36 hours. For a restore drill, restore a snapshot into a
+new, isolated database and verify its schema and expected records before using
+it for recovery; never test by overwriting the active database. These snapshots
+are stored on the same machine and do not protect against loss of its data
+volume. Disaster recovery still needs a separately encrypted backup target
+and a tested copy/restore path.
 
 ## Panoramic View operations
 

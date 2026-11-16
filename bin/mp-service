@@ -334,6 +334,44 @@ run_doctor() {
     warnings=$((warnings + 1))
   fi
 
+  # 5a. Confirm the active Rails environment has a recent local database backup.
+  local backup_check
+  backup_check="$(ruby -r "$REPO_DIR/config/environment" -e '
+    backup = DatabaseBackupService.latest_backup
+    if backup.nil?
+      puts "MISSING"
+    elsif !DatabaseBackupService.valid_backup?(backup)
+      puts "INVALID"
+    else
+      age_hours = ((Time.now - File.mtime(backup)) / 3600).floor
+      puts age_hours <= 36 ? "READY:#{age_hours}" : "STALE:#{age_hours}"
+    end
+  ' 2>/dev/null || true)"
+  case "$backup_check" in
+    READY:*)
+      echo "[PASS] Recent database backup found for the active Rails environment (${backup_check#READY:}h old)"
+      ;;
+    MISSING)
+      echo "[WARN] No database backup found for the active Rails environment"
+      echo "       Remedy: run 'mp backup' and verify with 'mp backup --list'"
+      warnings=$((warnings + 1))
+      ;;
+    INVALID)
+      echo "[WARN] Latest database backup for the active Rails environment failed gzip verification"
+      echo "       Remedy: run 'mp backup' and verify with 'mp backup --list'"
+      warnings=$((warnings + 1))
+      ;;
+    STALE:*)
+      echo "[WARN] Database backup for the active Rails environment is stale (${backup_check#STALE:}h old)"
+      echo "       Remedy: run 'mp backup' and verify with 'mp backup --list'"
+      warnings=$((warnings + 1))
+      ;;
+    *)
+      echo "[WARN] Database backup freshness could not be checked"
+      warnings=$((warnings + 1))
+      ;;
+  esac
+
   # 6. OTel Collector connection
   if nc -z "$BIND_HOST" "$OTEL_PORT" 2>/dev/null; then
     echo "[PASS] OpenTelemetry collector reachable on port $OTEL_PORT"

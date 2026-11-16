@@ -10,7 +10,22 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
-       In flight:
+       Recent completed work:
+       - DATABASE BACKUP INTEGRITY & OPERATOR PRIVACY (2026-11-15):
+         PostgreSQL backups now use the active Rails database, stream to a
+         private temporary archive, fail closed on command/empty-output errors,
+         verify gzip integrity, install atomically, and retain private file
+         permissions. `mp backup --list` includes PostgreSQL and legacy SQLite
+         formats. Service doctor warns when the active environment lacks a
+         valid backup or its newest archive is more than 36 hours old. Solid
+         Queue wall-clock schedules now use America/Chicago, matching the
+         documented maintenance times. A production-format snapshot restored
+         successfully into an isolated temporary PostgreSQL database. Editorial
+         guidance now calls out retained GPS metadata and sensitive LAN cockpit
+         context. The remaining disaster-recovery gap is a separate encrypted
+         backup destination. Full verification: 511 RSpec examples, 36 RBS
+         contract examples, static analysis, and Brakeman with zero warnings.
+
        - SERIES-AWARE PATREON DRAFTS & EDITORIAL CORRECTION (2026-11-15):
          Post-publish drafts now use an explicit target policy: structured
          series may stage local manual-publication companion drafts, while

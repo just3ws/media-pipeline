@@ -28,7 +28,8 @@ and blocks publication until every required check passes.
    not apply. Uncertain rights remain held.
 4. **Sensitive content**: clear the recording, hold it, or require an edit when
    it exposes private information, credentials, personal records, or material
-   that should not be public.
+   that should not be public. Review visible addresses, bystanders, screens,
+   and precise capture location as well as spoken content.
 5. **Metadata**: approve the title, description, privacy choice, and tags as an
    accurate representation of this recording. Titles should name the central
    subject, avoid unsupported claims, and use the series format. Descriptions
@@ -59,3 +60,14 @@ last observed YouTube value remains available through sync validation.
 This checklist is an operational review record. It does not substitute for
 obtaining permission or resolving rights questions that require outside
 judgment.
+
+## Location and cockpit privacy
+
+QuickTime GPS metadata is retained in the local catalog and shown in the
+operator cockpit. The public-site manifest and YouTube API snippet do not
+include those coordinates, but the publishing path uploads the source media
+file and does not strip embedded GPS metadata. Treat a location-bearing source
+as potentially disclosing its precise location in the published media. If that
+location is sensitive, keep the asset held until an edited, location-scrubbed
+upload copy is prepared and reviewed. Keep LAN cockpit access limited to
+trusted operator devices; the cockpit exposes location and transcript context.

@@ -134,12 +134,13 @@ apply the spoken-language metadata to new uploads and subsequent YouTube updates
 
 ### 7. `mp-backup`
 
-Creates and manages timestamped SQLite database snapshots.
+Creates and manages timestamped database snapshots.
 
-- (default): Creates a new `.sqlite3.gz` snapshot in `storage/backups/`.
+- (default): Creates a compressed snapshot in `storage/backups/` (`.sql.gz` for
+  PostgreSQL or `.sqlite3.gz` for legacy SQLite databases).
 - `--list`, `-l`: Lists existing snapshots with sizes and dates.
-- `--database NAME`, `-d NAME`: Selects target database (default: development).
-- Retention: Automatically retains the 10 most recent snapshots and prunes older ones.
+- `--database NAME`, `-d NAME`: Selects the environment label (defaults to `RAILS_ENV`, or development); when it matches the current Rails environment, the active connection supplies the PostgreSQL database name.
+- Retention: Automatically retains the 10 most recent snapshots per environment and format and prunes older ones.
 
 ### 8. `mp-mcp`
 

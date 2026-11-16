@@ -9,7 +9,7 @@ require "fileutils"
 
 options = {
   action: :backup,
-  database: "development"
+  database: ENV.fetch("RAILS_ENV", "development")
 }
 
 parser = OptionParser.new do |opts|
@@ -18,7 +18,7 @@ parser = OptionParser.new do |opts|
   opts.separator "Options:"
 
   opts.on("-l", "--list", "List existing timestamped database backups") { options[:action] = :list }
-  opts.on("-d", "--database NAME", "Database name (default: development)") { |n| options[:database] = n }
+  opts.on("-d", "--database NAME", "Environment label or explicit database name") { |n| options[:database] = n }
   opts.on("-h", "--help", "Show this help message") do
     puts opts
     exit 0
@@ -32,8 +32,7 @@ backup_dir = DatabaseBackupService::BACKUP_DIR
 
 case options[:action]
 when :list
-  FileUtils.mkdir_p(backup_dir)
-  files = Dir.glob(File.join(backup_dir, "*.sqlite3.gz")).sort_by { |f| File.mtime(f) }.reverse
+  files = DatabaseBackupService.backups
   if files.empty?
     puts "No backups found in #{backup_dir}."
   else
