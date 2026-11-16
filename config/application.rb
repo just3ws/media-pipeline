@@ -1,6 +1,11 @@
 require_relative "boot"
 
-require "rails/all"
+require "rails"
+require "active_model/railtie"
+require "active_job/railtie"
+require "active_record/railtie"
+require "action_controller/railtie"
+require "action_view/railtie"
 
 # Prioritize keg-only ffmpeg-full ahead of core Homebrew ffmpeg/ffprobe across
 # all media-pipeline jobs, container probes, and ztranscribe subprocesses.
@@ -46,7 +51,6 @@ module MediaPipeline
 
     # Lograge structured LTSV (Labeled Tab-Separated Values) logging with OTel correlation
     config.lograge.enabled = true
-    config.lograge.support_action_cable = true
     config.lograge.formatter = Lograge::Formatters::LTSV.new
     config.lograge.custom_options = lambda do |event|
       span = OpenTelemetry::Trace.current_span
