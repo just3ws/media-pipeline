@@ -2,7 +2,7 @@
 title: Media Pipeline Architecture & System Boundaries
 slug: architecture
 version: 1.0.0
-last_updated: "2026-10-29T18:46:00-05:00"
+last_updated: "2026-11-15T20:22:36-06:00"
 author: Mike Hall
 classification: internal_platform_documentation
 components:
@@ -86,3 +86,12 @@ of partially completed external operations.
 
 See [the implementation scope](plans/publication-contracts.md) and
 [the public-readiness assessment](public-readiness-2026-11-14.md).
+
+## Architecture maps
+
+Use the [system map](architecture/system-map.md) for the C4 boundary, HTTP
+surface, queue and schedule wiring, integration ownership, and analysis-tool
+coverage. Use the [workflow map](workflow-map.md) for the end-to-end asset
+lifecycle and sequence. These maps complement the interactive Panoramic views;
+the system map is the curated source for relationships that static symbol
+analysis cannot establish.

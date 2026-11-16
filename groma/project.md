@@ -3,7 +3,7 @@ type: Groma Project
 title: Media Pipeline Architecture
 groma:
   profile: architecture
-description: Architecture notes for the local-first media intake and publication system.
+description: Operator-curated media intake and publication system with a Rails runtime and browser cockpit.
 ---
 
-The system accepts operator-curated recordings, verifies and hydrates sources, transcribes and enriches media, and coordinates YouTube delivery and archival. It is implemented primarily as a Rails application with Solid Queue and integrations to Google Drive File Provider, ztranscribe, YouTube, and a canonical site. See docs/architecture.md and docs/workflow-map.md for the full application topology. Groma currently maps only the browser JavaScript/PWA source because no Ruby scanner is configured.
+The Rails application owns asset state, queue execution, editorial gates, and publication workflows. Its runtime map is maintained in docs/architecture/system-map.md, with the detailed asset lifecycle in docs/workflow-map.md. Graphify structurally indexes Ruby classes and calls; review of routes, YAML schedules, process configuration, and external effects is still needed to describe runtime behavior. Groma's selected official scanner covers the browser JavaScript source only. The official Groma scanner language list does not currently include Ruby, so the Groma component map must not imply Rails source coverage. See https://github.com/MrLesk/groma.md#which-languages-does-it-support.
