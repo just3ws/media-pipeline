@@ -20,7 +20,8 @@ echo "[OK] Database integrity verified."
 
 echo "==> 2. Verifying Model Constraints & Targets..."
 bin/rails runner "raise 'No targets found' if MediaTarget.count.zero?"
-echo "[OK] Target series verified (#{MediaTarget.count} targets)."
+target_count=$(bin/rails runner "print MediaTarget.count")
+echo "[OK] Target series verified (${target_count} targets)."
 
 echo "==> 3. Running Security Audit (Brakeman)..."
 bin/brakeman -q --no-pager
