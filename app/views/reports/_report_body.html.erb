@@ -80,11 +80,28 @@
 <% err_list = Array(attention["errors"]) %>
 <% att_list = Array(attention["video_attention"]) %>
 <% clusters = report.error_clusters %>
-<% if err_list.any? || att_list.any? || clusters.any? %>
+<% top_holds = Array(holds["top_aged_holds"]) %>
+<% if err_list.any? || att_list.any? || clusters.any? || top_holds.any? %>
   <div style="margin-bottom: 1.5rem; border: 1px solid #fecaca; border-radius: 8px; background: #fffefe; padding: 1rem;">
-    <h3 style="margin: 0 0 0.75rem 0; font-size: 0.95rem; font-weight: 800; color: #991b1b;">
-      Errors, Warnings &amp; Video Attention Ledger (<%= err_list.size %> errors, <%= att_list.size %> video flags)
-    </h3>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+      <h3 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #991b1b;">
+        Errors, Holds &amp; Video Attention Ledger (<%= err_list.size %> errors, <%= holds["total"].to_i %> holds, <%= att_list.size %> video flags)
+      </h3>
+      <%= link_to "Open Exceptions Triage View", exceptions_reports_path(report_id: report.id), style: "font-size: 0.76rem; color: #991b1b; font-weight: 700; text-decoration: none; background: #fee2e2; padding: 0.25rem 0.55rem; border-radius: 5px;" %>
+    </div>
+
+    <% if holds["by_category"].present? && holds["by_category"].any? %>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.75rem; font-size: 0.74rem;">
+        <% holds["by_category"].each do |cat, cnt| %>
+          <span style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 0.15rem 0.55rem; color: #334155; font-weight: 600;">
+            <code><%= cat %></code>: <strong><%= cnt %></strong>
+          </span>
+        <% end %>
+        <span style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 9999px; padding: 0.15rem 0.55rem; color: #92400e; font-weight: 600;">
+          Oldest: <%= holds["oldest_hold_hours"] %>h
+        </span>
+      </div>
+    <% end %>
 
     <% if err_list.any? %>
       <div style="overflow-x: auto; border: 1px solid #fecaca; border-radius: 6px; margin-bottom: 0.85rem; background: #ffffff;">

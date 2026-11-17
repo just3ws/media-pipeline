@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-15
+     CURRENT FOCUS - last updated 2026-11-17
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -11,6 +11,12 @@
      handoff, never here.
 
        Recent completed work:
+       - PRIVATE EPISODE RESEARCH WORKFLOW (2026-11-17):
+         Created a private episode fieldbook with source references, era and
+         media indexes, and mobile HTML, Markdown, and PDF editions. Reusable
+         research guidance and agent briefs keep source locations outside the
+         portable reading bundle. Editorial artifacts remain outside this repo.
+
        - DATABASE BACKUP INTEGRITY & OPERATOR PRIVACY (2026-11-15):
          PostgreSQL backups now use the active Rails database, stream to a
          private temporary archive, fail closed on command/empty-output errors,

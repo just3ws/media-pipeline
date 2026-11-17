@@ -25,7 +25,10 @@
   </div>
 
   <% errors = Array(@attention["errors"]) %>
-  <% video_flags = Array(@attention["video_attention"]) %>
+  <% all_video_flags = Array(@attention["video_attention"]) %>
+  <% selected_cat = params[:category].presence %>
+  <% video_flags = selected_cat ? all_video_flags.select { |v| v["category"] == selected_cat } : all_video_flags %>
+  <% categories = all_video_flags.map { |v| v["category"] }.uniq.sort %>
 
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
     <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 0.9rem;">
@@ -73,8 +76,16 @@
     </div>
   <% end %>
 
-  <% if video_flags.any? %>
-    <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0 0 0.5rem 0;">Videos Requiring Attention (<%= video_flags.size %>)</h2>
+  <% if all_video_flags.any? %>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem 0;">
+      <h2 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0;">Videos Requiring Attention (<%= video_flags.size %>)</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.3rem; font-size: 0.75rem;">
+        <%= link_to "All (#{all_video_flags.size})", exceptions_reports_path(report_id: @report.id), style: "padding: 0.2rem 0.5rem; border-radius: 5px; text-decoration: none; background: #{selected_cat.nil? ? "#0f172a" : "#f1f5f9"}; color: #{selected_cat.nil? ? "#fff" : "#334155"};" %>
+        <% categories.each do |cat| %>
+          <%= link_to cat, exceptions_reports_path(report_id: @report.id, category: cat), style: "padding: 0.2rem 0.5rem; border-radius: 5px; text-decoration: none; background: #{selected_cat == cat ? "#0f172a" : "#f1f5f9"}; color: #{selected_cat == cat ? "#fff" : "#334155"};" %>
+        <% end %>
+      </div>
+    </div>
     <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: 1.5rem;">
       <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
         <thead>

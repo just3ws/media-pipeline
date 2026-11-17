@@ -543,13 +543,27 @@ class DailyActivityReportService
       end
       counts[category] += 1
       age_hours = ((now - asset.updated_at) / 3600.0).round(1)
+      word_count = asset.transcript_text.to_s.split.size
+      has_gps = asset.latitude.present? && asset.longitude.present?
+      has_upload_session = asset.youtube_upload_session_url.present?
+      excerpt = asset.transcript_text.to_s.gsub(/\s+/, " ").strip.truncate(160)
+      recommendation = recommend_hold_action(asset, category, word_count, has_gps, has_upload_session)
+
       items << {
         "asset_id" => asset.id,
         "filename" => asset.filename,
+        "title" => asset.title.presence || asset.filename,
         "target_slug" => asset.media_target&.slug,
         "category" => category,
         "age_hours" => age_hours,
-        "reason" => asset.error_message.to_s.truncate(120),
+        "duration_seconds" => asset.duration_seconds&.round(1),
+        "word_count" => word_count,
+        "has_gps" => has_gps,
+        "has_upload_session" => has_upload_session,
+        "mindfulness_flag" => asset.mindfulness_flag?,
+        "transcript_excerpt" => excerpt,
+        "reason" => asset.error_message.to_s.truncate(140),
+        "recommended_action" => recommendation,
         "cockpit_path" => "/media_assets/#{asset.id}"
       }
     end
@@ -560,8 +574,32 @@ class DailyActivityReportService
       "total" => blocked_assets.size,
       "by_category" => counts,
       "oldest_hold_hours" => items.first&.dig("age_hours") || 0.0,
-      "top_aged_holds" => items.first(10)
+      "top_aged_holds" => items.first(15)
     }
+  end
+
+  def recommend_hold_action(asset, category, word_count, has_gps, has_upload_session)
+    case category
+    when "DUPLICATE_CONFLICT"
+      if has_upload_session
+        "Resolve YouTube upload session on asset page before marking duplicate"
+      else
+        "Inspect duplicate candidate and link canonical asset (bin/mp inventory inspect #{asset.id})"
+      end
+    when "TITLE_REVIEW"
+      if asset.duration_seconds.to_f > 0 && asset.duration_seconds.to_f < 15.0 && word_count < 25
+        "Likely accidental fragment (#{asset.duration_seconds.round(1)}s, #{word_count}w): cancel or publish as short"
+      elsif word_count >= 40
+        "Disambiguate title from existing series video and approve title review"
+      else
+        "Review transcript (#{word_count}w) and set manual title or cancel fragment"
+      end
+    when "EDITORIAL_REVIEW"
+      gps_note = has_gps ? "GPS present (verify location sensitivity)" : "No GPS"
+      "Complete editorial review (#{gps_note}; #{asset.mindfulness_flag? ? 'mindfulness tone flagged' : 'tone nominal'})"
+    else
+      "Inspect hold reason in Cockpit"
+    end
   end
 
   def collect_slo_summary
@@ -1065,25 +1103,27 @@ class DailyActivityReportService
       end
     end
 
-    # 2. Top aged operator holds requiring action
-    Array(hold_summary["top_aged_holds"]).first(8).each do |h|
+    # 2. Top aged operator holds requiring action (with rich context)
+    Array(hold_summary["top_aged_holds"]).first(12).each do |h|
       next if seen_ids[h["asset_id"]]
 
-      hint = case h["category"]
-      when "EDITORIAL_REVIEW" then "Complete editorial review in Cockpit"
-      when "TITLE_REVIEW" then "Review title (bin/mp titles review)"
-      when "DUPLICATE_CONFLICT" then "Inspect duplicate conflict (bin/mp inventory inspect #{h['asset_id']})"
-      else "Inspect hold in Cockpit"
-      end
+      excerpts = []
+      excerpts << "Transcript: #{h['transcript_excerpt']}" if h["transcript_excerpt"].present?
+      meta_bits = []
+      meta_bits << "#{h['duration_seconds']}s" if h["duration_seconds"]
+      meta_bits << "#{h['word_count']}w" if h["word_count"]
+      meta_bits << (h["has_gps"] ? "GPS: present" : "GPS: none")
+      meta_bits << "Upload session active" if h["has_upload_session"]
+
       video_attention << {
         "asset_id" => h["asset_id"],
-        "title" => h["filename"],
+        "title" => h["title"] || h["filename"],
         "target_slug" => h["target_slug"],
         "severity" => h["age_hours"].to_f > 72.0 ? "warn" : "info",
         "category" => h["category"],
-        "summary" => "Held #{h['age_hours']}h: #{h['reason']}",
-        "context_excerpts" => [],
-        "action_hint" => hint,
+        "summary" => "Held #{h['age_hours']}h (#{meta_bits.join(' | ')}): #{h['reason']}",
+        "context_excerpts" => excerpts,
+        "action_hint" => h["recommended_action"] || "Inspect hold in Cockpit",
         "cockpit_path" => h["cockpit_path"],
         "panoramic_path" => run_by_asset[h["asset_id"]],
         "youtube_url" => nil
