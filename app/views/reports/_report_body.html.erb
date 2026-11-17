@@ -1,0 +1,323 @@
+<%# Locals: report %>
+<% timings = report.video_timings %>
+<% series_map = report.series_summaries %>
+<% ephem = report.ephemerality_summary %>
+<% patreon = report.patreon_summary %>
+<% holds = report.hold_summary %>
+<% slo = report.slo_summary %>
+<% health = report.host_health %>
+<% findings = report.deterministic_findings %>
+<% quota = report.quota_activity %>
+<% lifecycle = report.lifecycle_counts %>
+<% queue_snap = report.queue_snapshot %>
+<% attention = report.attention_ledger %>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1.5rem;">
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Published</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #0f766e;"><%= report.published_count %></div>
+    <div style="font-size: 0.72rem; color: #64748b;">YouTube deliveries</div>
+  </div>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">YouTube Quota</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: <%= report.rate_limit_hit? ? "#b45309" : "#1e293b" %>;"><%= number_with_delimiter(report.quota_spent_units) %></div>
+    <div style="font-size: 0.72rem; color: #64748b;"><%= quota["utilization_pct"] || 0 %>% of <%= number_with_delimiter(quota["daily_budget"] || 10_000) %></div>
+  </div>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Failures</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: <%= report.failed_count.positive? ? "#dc2626" : "#16a34a" %>;"><%= report.failed_count %></div>
+    <div style="font-size: 0.72rem; color: #64748b;">Worker prunes: <%= health["worker_pruned_count"] || 0 %></div>
+  </div>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Blocked Holds</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: <%= report.blocked_count.positive? ? "#d97706" : "#16a34a" %>;"><%= report.blocked_count %></div>
+    <div style="font-size: 0.72rem; color: #64748b;">Oldest: <%= holds["oldest_hold_hours"] || 0 %>h</div>
+  </div>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Patreon Staged</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #1e293b;"><%= patreon["staged_in_window_count"] || 0 %></div>
+    <div style="font-size: 0.72rem; color: #64748b;">Awaiting manual: <%= patreon["awaiting_manual_publish_count"] || 0 %></div>
+  </div>
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Host &amp; Backup</div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #1e293b;"><%= health["free_disk_gb"] || "?" %> GB</div>
+    <div style="font-size: 0.72rem; color: #64748b;">Backup age: <%= health["newest_backup_age_hours"] || "?" %>h</div>
+  </div>
+</div>
+
+<% if Array(findings["went_well"]).any? || Array(findings["could_be_better"]).any? %>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 1rem;">
+      <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; font-weight: 700; color: #166534;">What Went Well</h3>
+      <% if Array(findings["went_well"]).any? %>
+        <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.82rem; color: #14532d; line-height: 1.5;">
+          <% findings["went_well"].each do |item| %>
+            <li><%= item %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p style="margin: 0; font-size: 0.82rem; color: #166534;">No positive highlights recorded.</p>
+      <% end %>
+    </div>
+
+    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 1rem;">
+      <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; font-weight: 700; color: #92400e;">What Could Be Better &amp; Insights</h3>
+      <% if Array(findings["could_be_better"]).any? %>
+        <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.82rem; color: #78350f; line-height: 1.5;">
+          <% findings["could_be_better"].each do |item| %>
+            <li><%= item %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p style="margin: 0; font-size: 0.82rem; color: #78350f;">No regressions or bottlenecks flagged.</p>
+      <% end %>
+    </div>
+  </div>
+<% end %>
+
+<% err_list = Array(attention["errors"]) %>
+<% att_list = Array(attention["video_attention"]) %>
+<% if err_list.any? || att_list.any? %>
+  <div style="margin-bottom: 1.5rem; border: 1px solid #fecaca; border-radius: 8px; background: #fffefe; padding: 1rem;">
+    <h3 style="margin: 0 0 0.75rem 0; font-size: 0.95rem; font-weight: 800; color: #991b1b;">
+      Errors, Warnings &amp; Video Attention Ledger (<%= err_list.size %> errors, <%= att_list.size %> video flags)
+    </h3>
+
+    <% if err_list.any? %>
+      <div style="overflow-x: auto; border: 1px solid #fecaca; border-radius: 6px; margin-bottom: 0.85rem; background: #ffffff;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.81rem; text-align: left;">
+          <thead>
+            <tr style="background: #fef2f2; border-bottom: 1px solid #fecaca; color: #991b1b;">
+              <th style="padding: 0.5rem 0.65rem;">Time</th>
+              <th style="padding: 0.5rem 0.65rem;">Subject</th>
+              <th style="padding: 0.5rem 0.65rem;">Stage</th>
+              <th style="padding: 0.5rem 0.65rem;">Context &amp; Action</th>
+              <th style="padding: 0.5rem 0.65rem;">Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% err_list.each do |err| %>
+              <tr style="border-bottom: 1px solid #fee2e2;">
+                <td style="padding: 0.5rem 0.65rem; white-space: nowrap; color: #64748b;"><%= err["time_display"] %></td>
+                <td style="padding: 0.5rem 0.65rem; font-weight: 700; color: #0f172a;"><%= err["subject"] %></td>
+                <td style="padding: 0.5rem 0.65rem;"><code><%= err["stage"] %></code></td>
+                <td style="padding: 0.5rem 0.65rem; color: #334155;">
+                  <div><%= err["error_message"] %></div>
+                  <div style="font-size: 0.74rem; color: #0f766e; font-weight: 600; margin-top: 0.15rem;">Next: <%= err["action_hint"] %></div>
+                </td>
+                <td style="padding: 0.5rem 0.65rem; white-space: nowrap;">
+                  <a href="<%= err["cockpit_path"] %>" style="color: #0f766e; font-weight: 600; text-decoration: none;">Inspect</a>
+                  <% if err["panoramic_path"].present? %>
+                    &middot; <a href="<%= err["panoramic_path"] %>" style="color: #0369a1; font-weight: 600; text-decoration: none;">Trace</a>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+
+    <% if att_list.any? %>
+      <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 6px; background: #ffffff;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.81rem; text-align: left;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569;">
+              <th style="padding: 0.5rem 0.65rem;">Level</th>
+              <th style="padding: 0.5rem 0.65rem;">Video</th>
+              <th style="padding: 0.5rem 0.65rem;">Category</th>
+              <th style="padding: 0.5rem 0.65rem;">Context &amp; Excerpts</th>
+              <th style="padding: 0.5rem 0.65rem;">Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% att_list.each do |va| %>
+              <tr style="border-bottom: 1px solid #f1f5f9;">
+                <td style="padding: 0.5rem 0.65rem;">
+                  <span style="font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px; background: <%= va["severity"] == "warn" ? "#fef3c7" : "#e0f2fe" %>; color: <%= va["severity"] == "warn" ? "#92400e" : "#0369a1" %>;">
+                    <%= va["severity"].upcase %>
+                  </span>
+                </td>
+                <td style="padding: 0.5rem 0.65rem; font-weight: 600; color: #0f172a;">
+                  #<%= va["asset_id"] %> <%= va["title"].to_s.truncate(45) %>
+                  <span style="display: block; font-size: 0.72rem; color: #64748b; font-weight: 400;"><%= va["target_slug"] %></span>
+                </td>
+                <td style="padding: 0.5rem 0.65rem; font-size: 0.74rem;"><code><%= va["category"] %></code></td>
+                <td style="padding: 0.5rem 0.65rem; color: #334155;">
+                  <div><%= va["summary"] %></div>
+                  <% Array(va["context_excerpts"]).each do |ex| %>
+                    <div style="font-size: 0.73rem; color: #475569; font-style: italic; margin-top: 0.15rem;">&ldquo;<%= ex.to_s.truncate(120) %>&rdquo;</div>
+                  <% end %>
+                  <div style="font-size: 0.73rem; color: #0f766e; font-weight: 600; margin-top: 0.15rem;">Action: <%= va["action_hint"] %></div>
+                </td>
+                <td style="padding: 0.5rem 0.65rem; white-space: nowrap;">
+                  <a href="<%= va["cockpit_path"] %>" style="color: #0f766e; font-weight: 600; text-decoration: none;">Asset</a>
+                  <% if va["panoramic_path"].present? %>
+                    &middot; <a href="<%= va["panoramic_path"] %>" style="color: #0369a1; font-weight: 600; text-decoration: none;">Trace</a>
+                  <% end %>
+                  <% if va["youtube_url"].present? %>
+                    &middot; <a href="<%= va["youtube_url"] %>" target="_blank" rel="noopener" style="color: #b91c1c; font-weight: 600; text-decoration: none;">YouTube</a>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </div>
+<% end %>
+
+<div style="margin-bottom: 1.5rem;">
+  <h3 style="margin: 0 0 0.6rem 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Per-Video Stage Timings &amp; Links (<%= timings.size %>)</h3>
+  <% if timings.any? %>
+    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+        <thead>
+          <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569;">
+            <th style="padding: 0.55rem 0.7rem;">Asset</th>
+            <th style="padding: 0.55rem 0.7rem;">Series</th>
+            <th style="padding: 0.55rem 0.7rem;">Total</th>
+            <th style="padding: 0.55rem 0.7rem;">Queue Wait</th>
+            <th style="padding: 0.55rem 0.7rem;">Stage Breakdown</th>
+            <th style="padding: 0.55rem 0.7rem;">Links</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% timings.each do |v| %>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.55rem 0.7rem; font-weight: 600; color: #0f172a;">
+                #<%= v["asset_id"] %> <%= v["title"] %>
+                <span style="display: block; font-size: 0.72rem; color: #64748b; font-weight: 400;"><%= v["status"] %> / run: <%= v["run_status"] %></span>
+              </td>
+              <td style="padding: 0.55rem 0.7rem; color: #475569;"><%= v["target_name"] || v["target_slug"] %></td>
+              <td style="padding: 0.55rem 0.7rem; font-family: monospace;"><%= (v["total_duration_ms"].to_f / 1000.0).round(1) %>s</td>
+              <td style="padding: 0.55rem 0.7rem; font-family: monospace;"><%= (v["total_queue_wait_ms"].to_f / 1000.0).round(1) %>s</td>
+              <td style="padding: 0.55rem 0.7rem; font-size: 0.75rem; color: #334155;">
+                <% (v["stages"] || {}).each do |stage_name, stage_data| %>
+                  <span style="display: inline-block; background: #f1f5f9; border-radius: 4px; padding: 0.1rem 0.35rem; margin: 0.1rem 0.15rem 0.1rem 0;">
+                    <strong><%= stage_name %></strong>: <%= (stage_data["duration_ms"].to_f / 1000.0).round(1) %>s
+                  </span>
+                <% end %>
+              </td>
+              <td style="padding: 0.55rem 0.7rem; white-space: nowrap;">
+                <a href="<%= v["cockpit_path"] %>" style="color: #0f766e; font-weight: 600; text-decoration: none;">Asset</a>
+                <% if v["panoramic_path"] %>
+                  &middot; <a href="<%= v["panoramic_path"] %>" style="color: #0369a1; font-weight: 600; text-decoration: none;">Trace</a>
+                <% end %>
+                <% if v["youtube_url"] %>
+                  &middot; <a href="<%= v["youtube_url"] %>" target="_blank" rel="noopener" style="color: #b91c1c; font-weight: 600; text-decoration: none;">YouTube</a>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p style="font-size: 0.82rem; color: #64748b; margin: 0;">No operational video runs recorded in this window.</p>
+  <% end %>
+</div>
+
+<% if series_map.any? %>
+  <div style="margin-bottom: 1.5rem;">
+    <h3 style="margin: 0 0 0.6rem 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">YouTube Channels, Playlists &amp; Series Breakdown</h3>
+    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;">
+        <thead>
+          <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569;">
+            <th style="padding: 0.55rem 0.7rem;">Series</th>
+            <th style="padding: 0.55rem 0.7rem;">Channel / Playlist</th>
+            <th style="padding: 0.55rem 0.7rem;">Published (Window)</th>
+            <th style="padding: 0.55rem 0.7rem;">Active Public</th>
+            <th style="padding: 0.55rem 0.7rem;">Evergreen</th>
+            <th style="padding: 0.55rem 0.7rem;">Blocked / Failed</th>
+            <th style="padding: 0.55rem 0.7rem;">Sync Drift</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% series_map.each do |slug, s| %>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.55rem 0.7rem; font-weight: 600; color: #0f172a;"><%= s["series_name"] %></td>
+              <td style="padding: 0.55rem 0.7rem; font-size: 0.75rem; color: #475569; font-family: monospace;">
+                <%= s["channel_handle"] || "@whoistechcmty" %> / <%= s["playlist_id"] || "-" %>
+                <% if s["ephemerality_enabled"] && s["vault_playlist_id"].present? %>
+                  <span style="display: block; color: #64748b;">Vault: <%= s["vault_playlist_id"] %></span>
+                <% end %>
+              </td>
+              <td style="padding: 0.55rem 0.7rem; font-weight: 700; color: #0f766e;"><%= s["published_in_window"] %></td>
+              <td style="padding: 0.55rem 0.7rem;"><%= s["active_public_count"] %></td>
+              <td style="padding: 0.55rem 0.7rem;"><%= s["evergreen_count"] %></td>
+              <td style="padding: 0.55rem 0.7rem;"><%= s["blocked_count"] %> / <%= s["failed_count"] %></td>
+              <td style="padding: 0.55rem 0.7rem; color: <%= s["sync_drift_count"].to_i.positive? ? "#b45309" : "#64748b" %>;"><%= s["sync_drift_count"] %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+    <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; font-weight: 700; color: #0f172a;">Ephemerality &amp; Next Scheduled Expiration</h3>
+    <div style="font-size: 0.8rem; color: #334155; margin-bottom: 0.6rem;">
+      Evergreen active: <strong><%= Array(ephem["evergreen_active"]).size %></strong> &middot;
+      Retired in window: <strong><%= Array(ephem["retired_in_window"]).size %></strong> &middot;
+      Pending pin sync: <strong><%= ephem["evergreen_pending_sync_count"] || 0 %></strong>
+    </div>
+    <% if Array(ephem["next_expirations"]).any? %>
+      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #334155; line-height: 1.5;">
+        <% ephem["next_expirations"].first(5).each do |exp| %>
+          <li>
+            <a href="<%= exp["cockpit_path"] %>" style="color: #0f766e; font-weight: 600; text-decoration: none;">#<%= exp["asset_id"] %></a>
+            <%= exp["title"].to_s.truncate(45) %>:
+            <strong><%= exp["hours_remaining"] %>h</strong> (<%= exp["status_reason"] %>)
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p style="margin: 0; font-size: 0.78rem; color: #64748b;">No active non-evergreen videos scheduled for expiration.</p>
+    <% end %>
+  </div>
+
+  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1rem;">
+    <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; font-weight: 700; color: #0f172a;">Patreon &amp; Manual Publication Handoff</h3>
+    <div style="font-size: 0.8rem; color: #334155; margin-bottom: 0.6rem;">
+      Staged in window: <strong><%= patreon["staged_in_window_count"] || 0 %></strong> &middot;
+      Total awaiting manual publish: <strong><%= patreon["awaiting_manual_publish_count"] || 0 %></strong>
+    </div>
+    <% if Array(patreon["awaiting_manual_publish"]).any? %>
+      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #334155; line-height: 1.5;">
+        <% patreon["awaiting_manual_publish"].first(5).each do |post| %>
+          <li>
+            <strong><%= post["series"] %></strong>: <%= post["title"].to_s.truncate(48) %>
+            <% if post["audience_recommendation"].present? %>
+              (<em><%= post["audience_recommendation"] %></em>)
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p style="margin: 0; font-size: 0.78rem; color: #64748b;">No Patreon drafts awaiting manual publication.</p>
+    <% end %>
+  </div>
+</div>
+
+<div style="font-size: 0.78rem; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
+  <strong>Conveyor Throughput:</strong>
+  Ingested <%= lifecycle["ingested"].to_i %> &middot;
+  Hydrated <%= lifecycle["hydrated"].to_i %> &middot;
+  Transcribed <%= lifecycle["transcribed"].to_i %> &middot;
+  Enriched <%= lifecycle["enriched"].to_i %> &middot;
+  Uploaded <%= lifecycle["uploaded"].to_i %> &middot;
+  Captions <%= lifecycle["captions"].to_i %>
+  &nbsp;|&nbsp;
+  <strong>Queue Snapshot:</strong>
+  <%= queue_snap["staged"].to_i %> staged, <%= queue_snap["pending"].to_i %> pending, <%= queue_snap["processing"].to_i %> proc,
+  <%= queue_snap["enriched"].to_i %> enriched, <%= queue_snap["blocked"].to_i %> blocked, <%= queue_snap["failed"].to_i %> failed, <%= queue_snap["processed"].to_i %> done
+  <% if slo["total_evaluations"].to_i.positive? %>
+    &nbsp;|&nbsp;
+    <strong>SLOs:</strong> <%= slo["healthy"] %> healthy, <%= slo["warning"] %> warning, <%= slo["breached"] %> breached
+  <% end %>
+</div>

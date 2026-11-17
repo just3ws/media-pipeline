@@ -73,4 +73,31 @@ RSpec.describe DailyActivityReportService do
       expect(DailyActivityReport.count).to be >= 4
     end
   end
+
+  describe ".generate_range and .ensure_current!" do
+    it "persists an on-demand range report without colliding with daily uniqueness" do
+      described_class.generate_report(target_date)
+      on_demand = described_class.generate_range(
+        started_at: target_date.beginning_of_day,
+        ended_at: target_date.end_of_day,
+        title: "Custom Window"
+      )
+
+      expect(on_demand).to be_persisted
+      expect(on_demand.report_kind).to eq("on_demand")
+      expect(on_demand.trigger).to eq("on_demand")
+      expect(on_demand.deterministic_findings).to have_key("went_well")
+      expect(on_demand.ephemerality_summary).to have_key("next_expirations")
+    end
+
+    it "catches up missing current-cycle daily report via ensure_current!" do
+      zone = ActiveSupport::TimeZone[described_class::TIMEZONE]
+      morning_now = zone.local(2026, 11, 17, 9, 30, 0)
+
+      report = described_class.ensure_current!(now: morning_now)
+      expect(report).to be_persisted
+      expect(report.report_date).to eq(Date.new(2026, 11, 17))
+      expect(report.trigger).to eq("catch_up")
+    end
+  end
 end

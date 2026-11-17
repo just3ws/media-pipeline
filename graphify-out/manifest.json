@@ -281,12 +281,6 @@
     "ast_hash": "61b9ed0b62bbe83772e8c88229a05817",
     "semantic_hash": "61b9ed0b62bbe83772e8c88229a05817"
   },
-  "app/mailers/application_mailer.rb": {
-    "mtime": 1792799447.476528,
-    "seen": 1794749059.26983,
-    "ast_hash": "99aa816ab212ac8e075e3d166ce3483b",
-    "semantic_hash": "99aa816ab212ac8e075e3d166ce3483b"
-  },
   "app/models/ahoy/event.rb": {
     "mtime": 1792889936.2773087,
     "seen": 1794749059.269831,
@@ -648,9 +642,9 @@
     "semantic_hash": "563b8e1528a22320a51b373c0d159717"
   },
   "config/application.rb": {
-    "mtime": 1794792280.1481278,
-    "seen": 1794792860.972224,
-    "ast_hash": "98302073eae237ed6c38557ec327eefa",
+    "mtime": 1794829690.9843009,
+    "seen": 1794829879.466979,
+    "ast_hash": "e79d1d6117f21b2d370317f18781f0a4",
     "semantic_hash": ""
   },
   "config/boot.rb": {
@@ -672,21 +666,21 @@
     "semantic_hash": "57710249dabbe1ea548ccdd50da08335"
   },
   "config/environments/development.rb": {
-    "mtime": 1794750720.5065758,
-    "seen": 1794752050.122659,
-    "ast_hash": "b757c8bd951eedeeca772b2d9fa73dc2",
+    "mtime": 1794829694.3063302,
+    "seen": 1794829879.4669812,
+    "ast_hash": "4bf9f7c5466a5b1f55edcac9dd81391e",
     "semantic_hash": ""
   },
   "config/environments/production.rb": {
-    "mtime": 1792799764.5661254,
-    "seen": 1794749059.269892,
-    "ast_hash": "7b14a6ec7a149a4012317e9b3feef95c",
-    "semantic_hash": "7b14a6ec7a149a4012317e9b3feef95c"
+    "mtime": 1794829706.3867602,
+    "seen": 1794829879.466982,
+    "ast_hash": "789f8aa6a5be48a184414f23ff7c4d7c",
+    "semantic_hash": ""
   },
   "config/environments/test.rb": {
-    "mtime": 1794750720.5084186,
-    "seen": 1794752050.1226602,
-    "ast_hash": "3dba2091d3fa01b7ed8f837ebcb8113a",
+    "mtime": 1794829707.6609788,
+    "seen": 1794829879.466982,
+    "ast_hash": "fc7940f79c693c64a5d2d59c06a1da5f",
     "semantic_hash": ""
   },
   "config/importmap.rb": {
@@ -1169,12 +1163,6 @@
     "ast_hash": "8e843418fffb17a42e188f6aa16ddfd7",
     "semantic_hash": ""
   },
-  "config/cable.yml": {
-    "mtime": 1792799459.1350625,
-    "seen": 1793022047.9535758,
-    "ast_hash": "4fa7149d8f3f85bcf0cb9d63f80df7f0",
-    "semantic_hash": ""
-  },
   "config/cache.yml": {
     "mtime": 1792799459.1255267,
     "seen": 1793022047.953577,
@@ -1209,12 +1197,6 @@
     "mtime": 1794772409.1768727,
     "seen": 1794792860.972335,
     "ast_hash": "6d9c1199f006c022c2eccaaf740d22b6",
-    "semantic_hash": ""
-  },
-  "config/storage.yml": {
-    "mtime": 1792799447.4909065,
-    "seen": 1793022047.953579,
-    "ast_hash": "7108767d0978edddc1168cc6549fec65",
     "semantic_hash": ""
   },
   "data/episodes/episode-00.yml": {
@@ -2904,9 +2886,9 @@
     "semantic_hash": ""
   },
   "backlog/tasks/mp-002 - Emit-Rails-C4-components-into-groma-architecture.json.md": {
-    "mtime": 1794796067.543116,
-    "seen": 1794796086.4246469,
-    "ast_hash": "3d4b62ee68e3b0b0e48a686722d41cf7",
+    "mtime": 1794796160.792436,
+    "seen": 1794829879.467071,
+    "ast_hash": "6ae3a68c8410a7f6eacbeee2a2771d65",
     "semantic_hash": ""
   },
   "docs/agents/ai-surface.md": {

@@ -42,7 +42,19 @@ class ApiController < ApplicationController
     else
                     Date.current
     end
-    report = DailyActivityReport.find_by(report_date: target_date) || DailyActivityReportService.generate_report(target_date)
+    report = DailyActivityReport.daily.find_by(report_date: target_date) || DailyActivityReportService.generate_report(target_date)
     render json: report.as_json
+  end
+
+  def report_compare
+    ids = Array(params[:ids]).flat_map { |v| v.to_s.split(",") }.map(&:strip).reject(&:blank?)
+    if ids.size < 2
+      render json: { error: "Provide at least 2 report ids or dates via ?ids=..." }, status: :unprocessable_entity
+      return
+    end
+
+    render json: ReportComparisonService.compare(ids)
+  rescue ArgumentError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 end

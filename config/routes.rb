@@ -57,6 +57,7 @@ Rails.application.routes.draw do
   get "api/status" => "api#status"
   get "api/youtube_requests" => "api#youtube_requests"
   get "api/reports" => "api#reports"
+  get "api/reports/compare" => "api#report_compare"
   get "api/reports/:date" => "api#report_detail"
   get "api/search" => "intelligence#search"
   match "api/ask" => "intelligence#ask", via: [:get, :post]
@@ -76,5 +77,8 @@ Rails.application.routes.draw do
   post "operations/verify_all_sync" => "operations#verify_all_sync"
 
   get "up" => "rails/health#show", as: :rails_health_check
+  get "reports/compare" => "reports#compare", as: :compare_reports
+  post "reports/generate" => "reports#generate", as: :generate_reports
+  resources :reports, only: [:index, :show, :destroy]
   root "dashboard#index"
 end

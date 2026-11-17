@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_123000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_17_113536) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -73,7 +73,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_123000) do
     t.jsonb "details", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["report_date"], name: "index_daily_activity_reports_on_report_date", unique: true
+    t.string "report_kind", default: "daily", null: false
+    t.string "trigger", default: "scheduled", null: false
+    t.string "title"
+    t.index ["report_date"], name: "index_daily_activity_reports_on_daily_report_date", unique: true, where: "((report_kind)::text = 'daily'::text)"
+    t.index ["report_kind", "window_ended_at"], name: "index_daily_activity_reports_on_kind_and_window_end"
     t.index ["status"], name: "index_daily_activity_reports_on_status"
     t.index ["window_started_at"], name: "index_daily_activity_reports_on_window_started_at"
   end

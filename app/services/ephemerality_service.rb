@@ -39,8 +39,12 @@ class EphemeralityService
           client.add_playlist_item(target.playlist_id, missing_vid)
           client.set_video_privacy(missing_vid, "public")
           asset = MediaAsset.find_by(video_id: missing_vid)
-          asset&.update(privacy: "public", evergreen: true, evergreen_requested: true,
-            youtube_playlist_id: target.playlist_id)
+          if asset
+            asset.update(privacy: "public", evergreen: true, evergreen_requested: true,
+              youtube_playlist_id: target.playlist_id)
+            asset.record_event!("evergreen_restored", from_status: asset.status, to_status: asset.status,
+              details: { "video_id" => missing_vid, "playlist_id" => target.playlist_id, "target_slug" => target.slug })
+          end
           Rails.logger.info("[EphemeralityService] Restored evergreen video #{missing_vid} to active playlist #{target.playlist_id}")
         rescue StandardError => e
           Rails.logger.warn("[EphemeralityService] Failed restoring evergreen video #{missing_vid}: #{e.message}")
@@ -96,8 +100,17 @@ class EphemeralityService
             client.add_playlist_item(target.vault_playlist_id, video_id)
             client.delete_playlist_item(item_id)
             client.set_video_privacy(video_id, "private")
-            asset&.update(privacy: "private", evergreen: false, evergreen_requested: false,
-              youtube_playlist_id: target.vault_playlist_id)
+            if asset
+              asset.update(privacy: "private", evergreen: false, evergreen_requested: false,
+                youtube_playlist_id: target.vault_playlist_id)
+              asset.record_event!("ephemerality_retired", from_status: asset.status, to_status: asset.status,
+                details: {
+                  "video_id" => video_id,
+                  "from_playlist_id" => target.playlist_id,
+                  "vault_playlist_id" => target.vault_playlist_id,
+                  "target_slug" => target.slug
+                })
+            end
             Rails.logger.info("[EphemeralityService] Retired #{video_id} to vault #{target.vault_playlist_id} as private")
           rescue StandardError => e
             Rails.logger.warn("[EphemeralityService] Failed retiring #{video_id}: #{e.message}")

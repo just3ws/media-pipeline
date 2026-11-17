@@ -2,13 +2,32 @@
 
 class DailyActivityReport < ApplicationRecord
   STATUSES = %w[nominal quota_exhausted attention_needed].freeze
+  REPORT_KINDS = %w[daily on_demand].freeze
+  TRIGGERS = %w[scheduled catch_up on_demand backfill].freeze
 
-  validates :report_date, presence: true, uniqueness: true
+  validates :report_date, presence: true
+  validates :report_date, uniqueness: { conditions: -> { where(report_kind: "daily") } }, if: :daily?
   validates :window_started_at, :window_ended_at, :status, :summary_markdown, presence: true
   validates :status, inclusion: { in: STATUSES }
+  validates :report_kind, inclusion: { in: REPORT_KINDS }
+  validates :trigger, inclusion: { in: TRIGGERS }
 
-  scope :chronological, -> { order(report_date: :asc) }
-  scope :recent_first, -> { order(report_date: :desc) }
+  scope :daily, -> { where(report_kind: "daily") }
+  scope :on_demand, -> { where(report_kind: "on_demand") }
+  scope :chronological, -> { order(window_ended_at: :asc, id: :asc) }
+  scope :recent_first, -> { order(window_ended_at: :desc, id: :desc) }
+
+  def daily?
+    report_kind == "daily"
+  end
+
+  def on_demand?
+    report_kind == "on_demand"
+  end
+
+  def display_title
+    title.presence || (daily? ? "Daily Report (#{report_date})" : "On-Demand Report (#{report_date})")
+  end
 
   def rate_limit_hit?
     rate_limit_hit_at.present?
@@ -44,5 +63,41 @@ class DailyActivityReport < ApplicationRecord
 
   def lifecycle_counts
     details["overnight_lifecycle_counts"] || {}
+  end
+
+  def video_timings
+    details["video_timings"] || []
+  end
+
+  def series_summaries
+    details["series_summaries"] || {}
+  end
+
+  def ephemerality_summary
+    details["ephemerality_summary"] || {}
+  end
+
+  def patreon_summary
+    details["patreon_summary"] || {}
+  end
+
+  def host_health
+    details["host_health"] || {}
+  end
+
+  def hold_summary
+    details["hold_summary"] || {}
+  end
+
+  def slo_summary
+    details["slo_summary"] || {}
+  end
+
+  def deterministic_findings
+    details["deterministic_findings"] || {}
+  end
+
+  def attention_ledger
+    details["attention_ledger"] || {}
   end
 end

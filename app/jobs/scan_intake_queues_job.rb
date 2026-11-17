@@ -15,6 +15,13 @@ class ScanIntakeQueuesJob < ApplicationJob
       unblocked = YoutubeQuotaService.unblock_expired_assets!
       span.set_attribute("queues.unblocked_after_reset_count", unblocked) if unblocked.positive?
 
+      # 1b. Daily Report Catch-Up: If the 06:00 CT report was missed while offline, generate it now
+      begin
+        DailyActivityReportService.ensure_current!
+      rescue StandardError => e
+        Rails.logger.warn("ScanIntakeQueuesJob: Daily report catch-up failed: #{e.message}")
+      end
+
       # 2. Quota Cooldown Check & Dispatcher Trigger
       # In the partitioned architecture, quota cooldown gates YouTube publishing, NOT local enrichment.
       # Local Whisper transcription and enrichment burn down independently.

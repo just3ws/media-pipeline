@@ -4,17 +4,60 @@ require "json"
 require "fileutils"
 require "time"
 
-# DailyActivityReportService compiles and logs daily activity across media-pipeline:
-# production deliveries, overnight conveyor behavior, rate limit occurrences,
-# quota consumption, and failures.
+# DailyActivityReportService compiles and persists deterministic operational reports
+# across media-pipeline: per-video stage timings, YouTube channel/playlist/ephemerality
+# state, Patreon staged handoffs, SLOs, host health, and rule-based insights.
 #
-# Governed by zero em dash standards and strict 1-item WIP limits.
+# Governed by zero em dash standards and deterministic, zero-AI-dependency reporting.
 class DailyActivityReportService
   TIMEZONE = "America/Chicago"
+  SCHEMA_VERSION = 2
+  STAGE_ORDER = %w[intake hydration processing enrichment publish post_publish].freeze
 
   class << self
-    def generate_report(date = Date.current, window_type: :morning_cycle, force: false)
-      new(date: date, window_type: window_type, force: force).generate
+    def generate_report(date = Date.current, window_type: :morning_cycle, force: false, trigger: "scheduled")
+      new(date: date, window_type: window_type, force: force, trigger: trigger).generate
+    end
+
+    def generate_range(started_at:, ended_at: Time.current, title: nil, trigger: "on_demand", persist: true, series_slug: nil)
+      new(
+        date: ended_at.in_time_zone(TIMEZONE).to_date,
+        window_type: :custom,
+        window_started_at: started_at,
+        window_ended_at: ended_at,
+        report_kind: "on_demand",
+        trigger: trigger,
+        title: title,
+        series_slug: series_slug.presence,
+        persist: persist,
+        force: true
+      ).generate
+    end
+
+    def generate_since_last(ended_at: Time.current, trigger: "on_demand", persist: true)
+      last_report = DailyActivityReport.recent_first.first
+      started_at = last_report&.window_ended_at || (ended_at - 24.hours)
+      started_at = ended_at - 24.hours if started_at >= ended_at
+
+      generate_range(
+        started_at: started_at,
+        ended_at: ended_at,
+        title: "Since Last Report (#{started_at.in_time_zone(TIMEZONE).strftime('%b %d %H:%M')} - #{ended_at.in_time_zone(TIMEZONE).strftime('%b %d %H:%M CT')})",
+        trigger: trigger,
+        persist: persist
+      )
+    end
+
+    def ensure_current!(now: Time.current)
+      zone = ActiveSupport::TimeZone[TIMEZONE]
+      now_ct = now.in_time_zone(zone)
+      today_ct = now_ct.to_date
+      cutoff_today = zone.local(today_ct.year, today_ct.month, today_ct.day, 6, 0, 0)
+      target_date = now_ct >= cutoff_today ? today_ct : (today_ct - 1.day)
+
+      return DailyActivityReport.daily.find_by(report_date: target_date) if DailyActivityReport.daily.exists?(report_date: target_date)
+
+      generate_report(target_date, trigger: "catch_up")
     end
 
     def backfill(days: 7, end_date: nil)
@@ -22,7 +65,7 @@ class DailyActivityReportService
       reports = []
       days.to_i.downto(0) do |offset|
         target_date = base_date - offset.days
-        reports << generate_report(target_date, force: true)
+        reports << generate_report(target_date, force: true, trigger: "backfill")
       end
       reports
     end
@@ -32,27 +75,62 @@ class DailyActivityReportService
     end
   end
 
-  def initialize(date: Date.current, window_type: :morning_cycle, force: false)
+  def initialize(date: Date.current, window_type: :morning_cycle, force: false, report_kind: "daily",
+                 trigger: "scheduled", title: nil, series_slug: nil, window_started_at: nil, window_ended_at: nil, persist: true)
     @target_date = date.is_a?(Date) ? date : Date.parse(date.to_s)
     @window_type = window_type
     @force = force
+    @report_kind = report_kind
+    @trigger = trigger
+    @title = title
+    @series_slug = series_slug.presence
+    @persist = persist
+    @custom_started_at = window_started_at
+    @custom_ended_at = window_ended_at
     compute_window!
   end
 
   def generate
-    existing = DailyActivityReport.find_by(report_date: @target_date)
-    return existing if existing && !@force && !today?
+    if @report_kind == "daily"
+      existing = DailyActivityReport.daily.find_by(report_date: @target_date)
+      return existing if existing && !@force && !today?
+    end
 
     published_data = collect_published_assets
     quota_data = collect_quota_and_rate_limits
     failure_data = collect_failures_and_errors
     lifecycle_data = collect_lifecycle_counts
     queue_snap = collect_queue_snapshot
+    video_timings = collect_video_timings
+    series_summaries = collect_series_summaries(published_data)
+    ephemerality_summary = collect_ephemerality_summary
+    patreon_summary = collect_patreon_summary
+    hold_summary = collect_hold_summary
+    slo_summary = collect_slo_summary
+    host_health = collect_host_health(failure_data)
+    baseline_7d = collect_baseline_7d
+    attention_ledger = collect_attention_ledger(failure_data, hold_summary, video_timings)
 
-    overall_status = determine_status(failure_data, quota_data)
-    markdown = build_markdown_report(published_data, quota_data, failure_data, lifecycle_data, queue_snap, overall_status)
+    overall_status = determine_status(failure_data, quota_data, slo_summary, host_health)
+    findings = collect_deterministic_findings(
+      published_data: published_data,
+      quota_data: quota_data,
+      failure_data: failure_data,
+      lifecycle_data: lifecycle_data,
+      video_timings: video_timings,
+      ephemerality_summary: ephemerality_summary,
+      patreon_summary: patreon_summary,
+      hold_summary: hold_summary,
+      slo_summary: slo_summary,
+      host_health: host_health,
+      baseline_7d: baseline_7d
+    )
 
     details = {
+      "schema_version" => SCHEMA_VERSION,
+      "report_kind" => @report_kind,
+      "trigger" => @trigger,
+      "series_slug" => @series_slug,
       "target_date" => @target_date.to_s,
       "window_started_at" => @window_started_at.iso8601,
       "window_ended_at" => @window_ended_at.iso8601,
@@ -61,11 +139,31 @@ class DailyActivityReportService
       "quota_activity" => quota_data,
       "overnight_lifecycle_counts" => lifecycle_data,
       "queue_snapshot" => queue_snap,
+      "video_timings" => video_timings,
+      "series_summaries" => series_summaries,
+      "ephemerality_summary" => ephemerality_summary,
+      "patreon_summary" => patreon_summary,
+      "hold_summary" => hold_summary,
+      "slo_summary" => slo_summary,
+      "host_health" => host_health,
+      "baseline_7d" => baseline_7d,
+      "attention_ledger" => attention_ledger,
+      "deterministic_findings" => findings,
       "generated_at" => Time.current.in_time_zone(TIMEZONE).iso8601
     }
 
-    report = existing || DailyActivityReport.new(report_date: @target_date)
+    markdown = build_markdown_report(details, overall_status)
+
+    report = if @report_kind == "daily"
+               existing || DailyActivityReport.new(report_date: @target_date, report_kind: "daily")
+    else
+               DailyActivityReport.new(report_date: @target_date, report_kind: "on_demand")
+    end
+
     report.assign_attributes(
+      report_kind: @report_kind,
+      trigger: @trigger,
+      title: @title || default_title,
       window_started_at: @window_started_at,
       window_ended_at: @window_ended_at,
       published_count: published_data.size,
@@ -78,9 +176,12 @@ class DailyActivityReportService
       summary_markdown: markdown,
       details: details
     )
-    report.save!
 
-    persist_to_disk!(report, markdown, details)
+    if @persist
+      report.save!
+      persist_to_disk!(report, markdown, details)
+    end
+
     report
   end
 
@@ -90,18 +191,29 @@ class DailyActivityReportService
     @target_date == Date.current
   end
 
+  def default_title
+    series_suffix = @series_slug.present? ? " [#{@series_slug}]" : ""
+    if @report_kind == "daily"
+      "Daily Activity Report: #{@target_date.strftime('%A, %B %d, %Y')}#{series_suffix}"
+    else
+      "On-Demand Report (#{@window_started_at.strftime('%b %d %H:%M')} - #{@window_ended_at.strftime('%b %d %H:%M CT')})#{series_suffix}"
+    end
+  end
+
   def compute_window!
     zone = ActiveSupport::TimeZone[TIMEZONE]
-    if @window_type == :calendar_day
+    if @window_type == :custom && @custom_started_at && @custom_ended_at
+      @window_started_at = @custom_started_at.in_time_zone(zone)
+      @window_ended_at = @custom_ended_at.in_time_zone(zone)
+    elsif @window_type == :calendar_day
       @window_started_at = zone.local(@target_date.year, @target_date.month, @target_date.day, 0, 0, 0)
       @window_ended_at = zone.local(@target_date.year, @target_date.month, @target_date.day, 23, 59, 59)
     else
-      # Standard morning review: from 06:00 CT on (target_date - 1 day) to 06:00 CT on target_date
       prior_date = @target_date - 1.day
       @window_started_at = zone.local(prior_date.year, prior_date.month, prior_date.day, 6, 0, 0)
       @window_ended_at = zone.local(@target_date.year, @target_date.month, @target_date.day, 6, 0, 0)
-      # If generating for today during morning hours, clamp window_ended_at to current time
-      @window_ended_at = Time.current.in_time_zone(zone) if today? && Time.current.in_time_zone(zone) > @window_started_at && Time.current.in_time_zone(zone) < @window_ended_at
+      now_ct = Time.current.in_time_zone(zone)
+      @window_ended_at = now_ct if today? && now_ct > @window_started_at && now_ct < @window_ended_at
     end
   end
 
@@ -115,6 +227,8 @@ class DailyActivityReportService
                    .each do |ev|
       asset = ev.media_asset
       next unless asset
+      next if asset.media_target&.test_only?
+      next if @series_slug.present? && asset.media_target&.slug != @series_slug
 
       published_ct = ev.created_at.in_time_zone(TIMEZONE)
       items[asset.id] = build_published_asset_payload(asset, published_ct)
@@ -125,6 +239,8 @@ class DailyActivityReportService
               .where(published_at: @window_started_at.utc..@window_ended_at.utc)
               .order(:published_at)
               .each do |asset|
+      next if asset.media_target&.test_only?
+
       published_ct = asset.published_at.in_time_zone(TIMEZONE)
       items[asset.id] ||= build_published_asset_payload(asset, published_ct)
     end
@@ -139,18 +255,361 @@ class DailyActivityReportService
       "title" => asset.title.presence || asset.filename,
       "target_slug" => asset.media_target&.slug || "unknown",
       "target_name" => asset.media_target&.series_name || "Unknown Series",
+      "channel_handle" => asset.media_target&.channel_handle,
+      "playlist_id" => asset.youtube_playlist_id.presence || asset.media_target&.playlist_id,
       "video_id" => asset.video_id,
       "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil,
+      "cockpit_path" => "/media_assets/#{asset.id}",
+      "privacy" => asset.privacy,
+      "evergreen" => asset.evergreen?,
+      "sync_state" => asset.sync_state,
       "published_at" => published_ct.iso8601,
       "time_display" => published_ct.strftime("%I:%M %p CT"),
       "duration_seconds" => asset.duration_seconds
     }
   end
 
+  def collect_video_timings
+    runs = PanoramicRun.includes(:panoramic_observations, media_asset: :media_target)
+                       .where(run_class: "operational")
+                       .where("started_at BETWEEN ? AND ? OR completed_at BETWEEN ? AND ?",
+                              @window_started_at.utc, @window_ended_at.utc,
+                              @window_started_at.utc, @window_ended_at.utc)
+                       .order(started_at: :desc)
+                       .limit(100)
+
+    runs.filter_map do |run|
+      asset = run.media_asset
+      next unless asset
+      next if asset.media_target&.test_only?
+      next if @series_slug.present? && asset.media_target&.slug != @series_slug
+
+      observations = run.panoramic_observations.sort_by(&:observed_at)
+      stages = {}
+      STAGE_ORDER.each do |stage_name|
+        stage_obs = observations.select { |o| o.stage == stage_name }
+        next if stage_obs.empty?
+
+        dur_ms = stage_obs.sum { |o| o.duration_ms.to_f }
+        wait_ms = stage_obs.sum { |o| o.queue_wait_ms.to_f }
+        last_outcome = stage_obs.last&.outcome
+        stages[stage_name] = {
+          "duration_ms" => dur_ms.round(1),
+          "queue_wait_ms" => wait_ms.round(1),
+          "outcome" => last_outcome
+        }
+      end
+
+      total_wait_ms = observations.sum { |o| o.queue_wait_ms.to_f }.round(1)
+      total_dur_ms = if run.path_duration_ms.present?
+                       run.path_duration_ms.to_f.round(1)
+      else
+                       stages.values.sum { |s| s["duration_ms"].to_f }.round(1)
+      end
+
+      {
+        "asset_id" => asset.id,
+        "filename" => asset.filename,
+        "title" => asset.title.presence || asset.filename,
+        "target_slug" => asset.media_target&.slug,
+        "target_name" => asset.media_target&.series_name,
+        "status" => asset.status,
+        "video_id" => asset.video_id,
+        "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil,
+        "cockpit_path" => "/media_assets/#{asset.id}",
+        "panoramic_run_id" => run.id,
+        "panoramic_path" => "/panoramic/#{run.id}",
+        "run_status" => run.status,
+        "total_duration_ms" => total_dur_ms,
+        "total_queue_wait_ms" => total_wait_ms,
+        "stages" => stages
+      }
+    end
+  end
+
+  def collect_series_summaries(published_data)
+    pub_by_slug = published_data.group_by { |p| p["target_slug"] }
+    updated_events = MediaAssetEvent.joins(media_asset: :media_target)
+                                    .where(created_at: @window_started_at.utc..@window_ended_at.utc)
+                                    .where(event_type: %w[metadata_updated privacy_updated captions_uploaded sync_verified])
+                                    .group("media_targets.slug")
+                                    .count
+
+    targets = MediaTarget.where(test_only: false)
+    targets = targets.where(slug: @series_slug) if @series_slug.present?
+    targets.order(:series_name).each_with_object({}) do |target, map|
+      assets = target.media_assets
+      map[target.slug] = {
+        "series_name" => target.series_name,
+        "channel_handle" => target.channel_handle,
+        "playlist_id" => target.playlist_id,
+        "vault_playlist_id" => target.vault_playlist_id,
+        "ephemerality_enabled" => target.ephemerality_enabled?,
+        "published_in_window" => (pub_by_slug[target.slug] || []).size,
+        "metadata_updates_in_window" => updated_events[target.slug] || 0,
+        "active_public_count" => assets.where(status: :processed, privacy: "public").count,
+        "evergreen_count" => assets.where(evergreen: true).count,
+        "blocked_count" => assets.where(status: :blocked).count,
+        "failed_count" => assets.where(status: :failed).count,
+        "total_processed" => assets.where(status: :processed).count,
+        "sync_drift_count" => assets.where(status: :processed).where.not(sync_state: "synced").count
+      }
+    end
+  end
+
+  def collect_ephemerality_summary
+    window = @window_started_at.utc..@window_ended_at.utc
+
+    retired_events = MediaAssetEvent.includes(media_asset: :media_target)
+                                    .where(event_type: "ephemerality_retired", created_at: window)
+                                    .order(:created_at)
+                                    .filter_map do |ev|
+      asset = ev.media_asset
+      next unless asset
+
+      {
+        "asset_id" => asset.id,
+        "title" => asset.title.presence || asset.filename,
+        "video_id" => asset.video_id,
+        "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil,
+        "cockpit_path" => "/media_assets/#{asset.id}",
+        "target_slug" => asset.media_target&.slug,
+        "vault_playlist_id" => ev.details&.dig("vault_playlist_id") || asset.media_target&.vault_playlist_id,
+        "retired_at" => ev.created_at.in_time_zone(TIMEZONE).iso8601
+      }
+    end
+
+    evergreen_restored = MediaAssetEvent.includes(media_asset: :media_target)
+                                        .where(event_type: %w[evergreen_restored evergreen_pinned], created_at: window)
+                                        .order(:created_at)
+                                        .filter_map do |ev|
+      asset = ev.media_asset
+      next unless asset
+
+      {
+        "asset_id" => asset.id,
+        "title" => asset.title.presence || asset.filename,
+        "video_id" => asset.video_id,
+        "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil,
+        "cockpit_path" => "/media_assets/#{asset.id}",
+        "target_slug" => asset.media_target&.slug
+      }
+    end
+
+    evergreen_active = MediaAsset.includes(:media_target).where(evergreen: true).map do |asset|
+      {
+        "asset_id" => asset.id,
+        "title" => asset.title.presence || asset.filename,
+        "video_id" => asset.video_id,
+        "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil,
+        "cockpit_path" => "/media_assets/#{asset.id}",
+        "target_slug" => asset.media_target&.slug
+      }
+    end
+
+    next_expirations = compute_next_expirations
+
+    {
+      "window_days" => EphemeralityService::WINDOW_DAYS,
+      "carry_tail_count" => EphemeralityService::CARRY_TAIL_COUNT,
+      "retired_in_window" => retired_events,
+      "evergreen_restored_in_window" => evergreen_restored,
+      "evergreen_active" => evergreen_active,
+      "evergreen_pending_sync_count" => MediaAsset.where(evergreen_requested: true, evergreen: false).count,
+      "evergreen_candidates_count" => MediaAsset.where(evergreen_candidate: true, evergreen: false).count,
+      "next_expirations" => next_expirations
+    }
+  end
+
+  def compute_next_expirations
+    now_ct = Time.current.in_time_zone(TIMEZONE)
+    expirations = []
+
+    MediaTarget.where(ephemerality_enabled: true, test_only: false).find_each do |target|
+      public_assets = target.media_assets
+                            .where(status: :processed, privacy: "public", evergreen: false, evergreen_requested: false)
+                            .where.not(video_id: [nil, ""])
+                            .order(Arel.sql("COALESCE(published_at, created_at) DESC"))
+                            .to_a
+
+      public_assets.each_with_index do |asset, idx|
+        anchor_time = (asset.published_at || asset.created_at).in_time_zone(TIMEZONE)
+        expires_at = anchor_time + EphemeralityService::WINDOW_DAYS.days
+        hours_remaining = ((expires_at - now_ct) / 3600.0).round(1)
+        reason = if idx >= EphemeralityService::CARRY_TAIL_COUNT
+                   "exceeds_carry_tail (#{idx + 1}/#{EphemeralityService::CARRY_TAIL_COUNT})"
+        elsif hours_remaining <= 0
+                   "window_expired"
+        else
+                   "within_horizon"
+        end
+
+        expirations << {
+          "asset_id" => asset.id,
+          "title" => asset.title.presence || asset.filename,
+          "target_slug" => target.slug,
+          "video_id" => asset.video_id,
+          "youtube_url" => "https://youtu.be/#{asset.video_id}",
+          "cockpit_path" => "/media_assets/#{asset.id}",
+          "published_at" => anchor_time.iso8601,
+          "expires_at" => expires_at.iso8601,
+          "hours_remaining" => hours_remaining,
+          "status_reason" => reason
+        }
+      end
+    end
+
+    expirations.sort_by { |e| e["hours_remaining"] }
+  end
+
+  def collect_patreon_summary
+    posts_dir = PatreonCompanionPostService::LOCAL_POSTS_DIR
+    staged_in_window = []
+    awaiting_manual = []
+
+    if Dir.exist?(posts_dir)
+      Dir.glob(File.join(posts_dir, "*.json")).sort.each do |path|
+        data = JSON.parse(File.read(path)) rescue nil
+        next unless data.is_a?(Hash)
+
+        created_ts = begin
+          Time.parse(data["created_at"].to_s)
+        rescue ArgumentError
+          File.mtime(path)
+        end
+
+        entry = {
+          "title" => data["title"],
+          "slug" => data["slug"],
+          "series" => data["series"],
+          "status" => data["publication_status"] || data["status"] || "awaiting_manual_publish",
+          "audience_recommendation" => data["audience_recommendation"],
+          "video_id" => data["video_id"],
+          "video_url" => data["video_url"],
+          "created_at" => created_ts.in_time_zone(TIMEZONE).iso8601,
+          "file_path" => path
+        }
+
+        staged_in_window << entry if created_ts.utc >= @window_started_at.utc && created_ts.utc <= @window_ended_at.utc
+        awaiting_manual << entry if entry["status"] == "awaiting_manual_publish" || entry["status"] == "staged"
+      end
+    end
+
+    {
+      "posts_dir" => posts_dir,
+      "staged_in_window_count" => staged_in_window.size,
+      "staged_in_window" => staged_in_window,
+      "awaiting_manual_publish_count" => awaiting_manual.size,
+      "awaiting_manual_publish" => awaiting_manual.first(15)
+    }
+  end
+
+  def collect_hold_summary
+    now = Time.current
+    blocked_assets = MediaAsset.includes(:media_target, :editorial_review).where(status: :blocked)
+    counts = Hash.new(0)
+    items = []
+
+    blocked_assets.each do |asset|
+      category = if asset.error_message.to_s.include?("Editorial review")
+                   "EDITORIAL_REVIEW"
+      elsif asset.error_message.to_s.include?("Title review")
+                   "TITLE_REVIEW"
+      elsif asset.error_message.to_s.include?("Content identity") || asset.error_message.to_s.include?("duplicate")
+                   "DUPLICATE_CONFLICT"
+      else
+                   "OTHER"
+      end
+      counts[category] += 1
+      age_hours = ((now - asset.updated_at) / 3600.0).round(1)
+      items << {
+        "asset_id" => asset.id,
+        "filename" => asset.filename,
+        "target_slug" => asset.media_target&.slug,
+        "category" => category,
+        "age_hours" => age_hours,
+        "reason" => asset.error_message.to_s.truncate(120),
+        "cockpit_path" => "/media_assets/#{asset.id}"
+      }
+    end
+
+    items.sort_by! { |i| -i["age_hours"] }
+
+    {
+      "total" => blocked_assets.size,
+      "by_category" => counts,
+      "oldest_hold_hours" => items.first&.dig("age_hours") || 0.0,
+      "top_aged_holds" => items.first(10)
+    }
+  end
+
+  def collect_slo_summary
+    evals = PanoramicSloEvaluation.where(window_ended_at: @window_started_at.utc..@window_ended_at.utc)
+    by_state = evals.group(:state).count
+    non_healthy = evals.where.not(state: "healthy").order(window_ended_at: :desc).limit(10).map do |ev|
+      {
+        "policy_id" => ev.policy_id,
+        "state" => ev.state,
+        "observed_value" => ev.observed_value&.to_f,
+        "target_value" => ev.target_value&.to_f,
+        "sample_count" => ev.sample_count
+      }
+    end
+
+    {
+      "total_evaluations" => evals.count,
+      "healthy" => by_state["healthy"] || 0,
+      "warning" => by_state["warning"] || 0,
+      "breached" => by_state["breached"] || 0,
+      "non_healthy_policies" => non_healthy
+    }
+  end
+
+  def collect_host_health(failure_data)
+    free_gb = begin
+      out = IO.popen(["df", "-Pk", Rails.root.to_s], &:read)
+      avail_kb = out.lines[1]&.split&.at(3).to_i
+      (avail_kb / 1_048_576.0).round(1)
+    rescue StandardError
+      nil
+    end
+
+    backup_age_hours = begin
+      pattern = DatabaseBackupService::BACKUP_DIR.join("#{Rails.env}_*.{sql,sqlite3}.gz")
+      latest_path = Dir.glob(pattern.to_s).max_by { |p| File.mtime(p) }
+      latest_path ? ((Time.current - File.mtime(latest_path)) / 3600.0).round(1) : nil
+    rescue StandardError
+      nil
+    end
+
+    worker_prunes = failure_data.count { |f| f["error_message"].to_s.include?("pruned") }
+
+    {
+      "free_disk_gb" => free_gb,
+      "newest_backup_age_hours" => backup_age_hours,
+      "worker_pruned_count" => worker_prunes
+    }
+  end
+
+  def collect_baseline_7d
+    prior = DailyActivityReport.daily
+                               .where(report_date: (@target_date - 7.days)...@target_date)
+    count = prior.count
+    return { "report_count" => 0, "avg_published" => 0.0, "avg_quota_spent" => 0.0, "avg_failures" => 0.0 } if count.zero?
+
+    {
+      "report_count" => count,
+      "avg_published" => (prior.sum(:published_count).to_f / count).round(2),
+      "avg_quota_spent" => (prior.sum(:quota_spent_units).to_f / count).round(1),
+      "avg_failures" => (prior.sum(:failed_count).to_f / count).round(2)
+    }
+  end
+
   def collect_quota_and_rate_limits
+    days_span = [((@window_ended_at - @window_started_at) / 86_400.0).ceil + 1, 3].max
     log_entries = YoutubeRequestLoggerService.read_entries(
-      limit: 1000,
-      days: 3
+      limit: 2000,
+      days: [days_span, 90].min
     ).select do |e|
       ts = Time.parse(e["timestamp"]) rescue nil
       ts && ts >= @window_started_at.utc && ts <= @window_ended_at.utc
@@ -160,14 +619,12 @@ class DailyActivityReportService
     by_operation = Hash.new(0)
     log_entries.each { |e| by_operation[e["operation"]] += e["quota_cost"].to_i if e["quota_cost"].to_i.positive? }
 
-    # Fallback check against ledger for target_date if log was clean
-    if spent_units.zero?
+    if spent_units.zero? && @report_kind == "daily"
       ledger = File.exist?(YoutubeQuotaService.ledger_file) ? (JSON.parse(File.read(YoutubeQuotaService.ledger_file)) rescue {}) : {}
       date_key = @target_date.strftime("%Y-%m-%d")
       spent_units = ledger[date_key].to_i if ledger[date_key].to_i.positive?
     end
 
-    # Detect Rate Limit / 403 quota exhaustion events
     rate_limit_entries = log_entries.select do |e|
       e["status_code"].to_i == 403 || e["error"].to_s =~ /quota|exceeded/i
     end
@@ -189,12 +646,10 @@ class DailyActivityReportService
       end
     end
 
-    next_reset = @target_date.in_time_zone(TIMEZONE).change(hour: 2, min: 0, sec: 0)
-    next_reset += 1.day if next_reset < @window_started_at
-
     {
       "total_spent_units" => spent_units,
       "daily_budget" => YoutubeQuotaService.daily_budget,
+      "utilization_pct" => YoutubeQuotaService.daily_budget.positive? ? ((spent_units.to_f / YoutubeQuotaService.daily_budget) * 100.0).round(1) : 0.0,
       "rate_limit_hit_at" => rate_limit_hit_at,
       "rate_limit_time_display" => rate_limit_hit_at&.strftime("%I:%M:%S %p CT"),
       "rate_limit_reason" => rate_limit_reason,
@@ -207,7 +662,6 @@ class DailyActivityReportService
   def collect_failures_and_errors
     failures = []
 
-    # Asset transitions into failed or blocked
     events = MediaAssetEvent.includes(media_asset: :media_target)
                             .where(event_type: %w[failed blocked], created_at: @window_started_at.utc..@window_ended_at.utc)
                             .order(:created_at)
@@ -221,6 +675,7 @@ class DailyActivityReportService
         "asset_id" => asset.id,
         "filename" => asset.filename,
         "target_slug" => asset.media_target&.slug,
+        "cockpit_path" => "/media_assets/#{asset.id}",
         "event_type" => ev.event_type,
         "from_status" => ev.from_status,
         "to_status" => ev.to_status,
@@ -230,7 +685,6 @@ class DailyActivityReportService
       }
     end
 
-    # SolidQueue background execution errors
     if defined?(SolidQueue::FailedExecution)
       SolidQueue::FailedExecution.where(created_at: @window_started_at.utc..@window_ended_at.utc).each do |fe|
         job = fe.job
@@ -275,8 +729,8 @@ class DailyActivityReportService
     }
   end
 
-  def determine_status(failures, quota_data)
-    if failures.any?
+  def determine_status(failures, quota_data, slo_summary, host_health)
+    if failures.any? || slo_summary["breached"].to_i.positive? || (host_health["free_disk_gb"] && host_health["free_disk_gb"] < 15.0)
       "attention_needed"
     elsif quota_data["rate_limit_hit_at"].present? || quota_data["total_spent_units"].to_i >= quota_data["daily_budget"].to_i
       "quota_exhausted"
@@ -285,105 +739,331 @@ class DailyActivityReportService
     end
   end
 
-  def build_markdown_report(published, quota, failures, lifecycle, queue_snap, status)
+  def collect_deterministic_findings(published_data:, quota_data:, failure_data:, lifecycle_data:,
+                                     video_timings:, ephemerality_summary:, patreon_summary:,
+                                     hold_summary:, slo_summary:, host_health:, baseline_7d:)
+    went_well = []
+    could_be_better = []
+    findings = []
+
+    if failure_data.empty?
+      went_well << "Zero asset or Solid Queue failures recorded in this window."
+    else
+      could_be_better << "#{failure_data.size} failure/block event(s) recorded (#{host_health['worker_pruned_count']} worker prune(s))."
+      findings << {
+        "severity" => "warn",
+        "code" => "window_failures",
+        "category" => "reliability",
+        "message" => "#{failure_data.size} failure(s) recorded in window.",
+        "recommendation" => "Inspect failed jobs/assets in /jobs or bin/mp query."
+      }
+    end
+
+    if quota_data["rate_limit_hit_at"].nil?
+      went_well << "YouTube quota headroom preserved (#{quota_data['total_spent_units']}/#{quota_data['daily_budget']} units, #{quota_data['utilization_pct']}%)."
+    else
+      could_be_better << "YouTube daily quota exhausted at #{quota_data['rate_limit_time_display']}."
+      findings << {
+        "severity" => "warn",
+        "code" => "quota_exhausted",
+        "category" => "youtube",
+        "message" => "Quota limit hit at #{quota_data['rate_limit_time_display']}.",
+        "recommendation" => "Defer non-urgent metadata updates until 02:00 AM CT reset."
+      }
+    end
+
+    if published_data.any? && quota_data["total_spent_units"].to_i.positive?
+      units_per_pub = (quota_data["total_spent_units"].to_f / published_data.size).round(0).to_i
+      went_well << "Published #{published_data.size} video(s) at #{units_per_pub} YouTube API units per delivery."
+    end
+
+    if host_health["newest_backup_age_hours"] && host_health["newest_backup_age_hours"] <= 36.0
+      went_well << "Database backup is fresh (#{host_health['newest_backup_age_hours']}h old)."
+    elsif host_health["newest_backup_age_hours"].nil? || host_health["newest_backup_age_hours"] > 36.0
+      could_be_better << "Database backup is stale or missing (#{host_health['newest_backup_age_hours'] || 'none'}h old)."
+      findings << {
+        "severity" => "critical",
+        "code" => "backup_stale",
+        "category" => "host_health",
+        "message" => "Latest database backup is older than 36 hours or missing.",
+        "recommendation" => "Run bin/mp backup now and check Solid Queue recurring schedule."
+      }
+    end
+
+    if host_health["free_disk_gb"] && host_health["free_disk_gb"] < 20.0
+      could_be_better << "Free SSD disk space is low (#{host_health['free_disk_gb']} GB remaining)."
+      findings << {
+        "severity" => host_health["free_disk_gb"] < 15.0 ? "critical" : "warn",
+        "code" => "low_disk",
+        "category" => "host_health",
+        "message" => "Only #{host_health['free_disk_gb']} GB free on local SSD.",
+        "recommendation" => "Verify Google Drive eviction and run bin/mp service doctor."
+      }
+    end
+
+    if hold_summary["total"].to_i.positive?
+      editorial_count = hold_summary.dig("by_category", "EDITORIAL_REVIEW").to_i
+      title_count = hold_summary.dig("by_category", "TITLE_REVIEW").to_i
+      could_be_better << "#{hold_summary['total']} blocked asset(s) awaiting operator review (oldest: #{hold_summary['oldest_hold_hours']}h; #{editorial_count} editorial, #{title_count} title)."
+      findings << {
+        "severity" => hold_summary["oldest_hold_hours"].to_f > 72.0 ? "warn" : "info",
+        "code" => "review_backlog",
+        "category" => "queue",
+        "message" => "#{hold_summary['total']} blocked asset(s) held for review (oldest #{hold_summary['oldest_hold_hours']}h).",
+        "recommendation" => "Review editorial holds in Cockpit (/media_assets) or run bin/mp titles review."
+      }
+    end
+
+    if patreon_summary["awaiting_manual_publish_count"].to_i.positive?
+      findings << {
+        "severity" => "info",
+        "code" => "patreon_manual_queue",
+        "category" => "patreon",
+        "message" => "#{patreon_summary['awaiting_manual_publish_count']} staged Patreon draft(s) awaiting manual publication.",
+        "recommendation" => "Review drafts in #{patreon_summary['posts_dir']}."
+      }
+    end
+
+    if slo_summary["breached"].to_i.positive?
+      could_be_better << "#{slo_summary['breached']} Panoramic SLO evaluation(s) breached."
+    elsif slo_summary["total_evaluations"].to_i.positive?
+      went_well << "All #{slo_summary['total_evaluations']} Panoramic SLO evaluation(s) healthy."
+    end
+
+    if video_timings.any?
+      avg_ms = (video_timings.sum { |v| v["total_duration_ms"].to_f } / video_timings.size).round(0).to_i
+      went_well << "Measured #{video_timings.size} operational video run(s) averaging #{(avg_ms / 1000.0).round(1)}s end-to-end."
+    end
+
+    if baseline_7d["report_count"].to_i.positive? && published_data.size > baseline_7d["avg_published"]
+      went_well << "Throughput (#{published_data.size}) exceeded 7-day average (#{baseline_7d['avg_published']})."
+    end
+
+    if ephemerality_summary["evergreen_pending_sync_count"].to_i.positive?
+      could_be_better << "#{ephemerality_summary['evergreen_pending_sync_count']} evergreen pin request(s) pending YouTube reconciliation."
+    end
+
+    {
+      "went_well" => went_well,
+      "could_be_better" => could_be_better,
+      "findings" => findings
+    }
+  end
+
+  def build_markdown_report(details, status)
+    published = details["published_assets"]
+    quota = details["quota_activity"]
+    failures = details["failures"]
+    lifecycle = details["overnight_lifecycle_counts"]
+    queue_snap = details["queue_snapshot"]
+    timings = details["video_timings"]
+    ephem = details["ephemerality_summary"]
+    patreon = details["patreon_summary"]
+    holds = details["hold_summary"]
+    health = details["host_health"]
+    findings = details["deterministic_findings"]
+
     status_label = case status
     when "nominal" then "NOMINAL: ALL SYSTEMS HEALTHY"
     when "quota_exhausted" then "QUOTA EXHAUSTED: PUBLISHING DEFERRED TO RESET"
-    else "ATTENTION NEEDED: FAILURES RECORDED"
+    else "ATTENTION NEEDED: ACTION REQUIRED"
     end
 
     window_str = "#{@window_started_at.strftime('%b %d, %Y, %I:%M %p CT')} to #{@window_ended_at.strftime('%b %d, %Y, %I:%M %p CT')}"
 
     lines = []
-    lines << "# Daily Activity Report: #{@target_date.strftime('%A, %B %d, %Y')}"
-    lines << "**Observation Window**: #{window_str}"
+    lines << "# #{default_title}"
+    lines << "**Observation Window**: #{window_str} (`#{@report_kind}` / `#{@trigger}`)"
     lines << "**Overall Status**: #{status_label}"
     lines << ""
-
     lines << "## Executive KPI Summary"
     lines << "- **Production Deliveries**: #{published.size} episodes published to YouTube"
-    lines << "- **Quota Consumed**: #{quota['total_spent_units']} / #{quota['daily_budget']} units"
-    if quota["rate_limit_hit_at"]
-      lines << "- **Rate Limit Event**: Hit at #{quota['rate_limit_time_display']} (#{quota['rate_limit_reason']})"
-      lines << "- **Quota Cooldown**: Publishing deferred until #{quota['reset_time_display']}"
-    else
-      lines << "- **Rate Limit Event**: None (Quota headroom maintained throughout window)"
-    end
+    lines << "- **Quota Consumed**: #{quota['total_spent_units']} / #{quota['daily_budget']} units (#{quota['utilization_pct']}%)"
     lines << "- **Issues / Failures**: #{failures.size} recorded"
     lines << "- **Queue State**: #{queue_snap['staged']} staged, #{queue_snap['pending']} pending, #{queue_snap['processing']} proc, #{queue_snap['enriched']} enriched, #{queue_snap['blocked']} blocked, #{queue_snap['failed']} failed, #{queue_snap['processed']} done"
+    lines << "- **Host Health**: #{health['free_disk_gb'] || '?'} GB free SSD, backup age #{health['newest_backup_age_hours'] || '?'}h"
     lines << ""
 
-    lines << "## 🎬 Production Deliveries (#{published.size})"
+    lines << "## Production Deliveries (#{published.size})"
     if published.empty?
       lines << "_No episodes were published to production during this window._"
     else
-      lines << "| Time | Series | Title | YouTube Video | Duration |"
+      lines << "| Time | Series | Title | Links | Duration |"
       lines << "|---|---|---|---|---|"
       published.each do |p|
         dur_min = p["duration_seconds"].to_f > 0 ? "#{format('%.1f', p['duration_seconds'] / 60.0)}m" : "-"
-        yt_link = p["youtube_url"] ? "[#{p['video_id']}](#{p['youtube_url']})" : "-"
-        safe_title = p["title"].to_s.gsub("|", "\\|")
-        safe_target = p["target_name"].to_s.gsub("|", "\\|")
-        lines << "| #{p['time_display']} | #{safe_target} | #{safe_title} | #{yt_link} | #{dur_min} |"
+        links = ["[Cockpit](#{p['cockpit_path']})"]
+        links << "[YouTube](#{p['youtube_url']})" if p["youtube_url"]
+        lines << "| #{p['time_display']} | #{p['target_name']} | #{p['title'].to_s.gsub('|', '\\|')} | #{links.join(' / ')} | #{dur_min} |"
       end
     end
     lines << ""
 
-    lines << "## ⏱️ Quota & Rate Limit Diagnostics"
-    lines << "- **Total Units Spent**: #{quota['total_spent_units']} units"
-    if quota["operations_breakdown"].any?
-      lines << "- **Operation Breakdown**:"
-      quota["operations_breakdown"].each do |op, units|
-        lines << "  - `#{op}`: #{units} units"
-      end
-    end
-    if quota["rate_limit_hit_at"]
-      lines << "- **Rate Limit Timestamp**: #{quota['rate_limit_time_display']}"
-      lines << "- **Reason**: #{quota['rate_limit_reason']}"
-      lines << "- **Automatic Recovery**: Solid Queue publish dispatcher respects cooldown until #{quota['reset_time_display']}"
+    lines << "## Per-Video Stage Timings (#{timings.size})"
+    if timings.empty?
+      lines << "_No operational Panoramic runs recorded in this window._"
     else
-      lines << "- **Status**: No 403 quota exhaustion errors detected."
-    end
-    lines << ""
-
-    lines << "## ⚠️ Issues, Failures & Blocked Work (#{failures.size})"
-    if failures.empty?
-      lines << "_Zero failures or unhandled job exceptions during this window._"
-    else
-      lines << "| Time | Asset / Job | Stage | Error Diagnostics |"
-      lines << "|---|---|---|---|"
-      failures.each do |f|
-        id_str = f["asset_id"] ? "Asset ##{f['asset_id']} (#{f['filename']})" : "Job #{f['job_class']} (##{f['job_id']})"
-        stage_str = f["to_status"] || f["queue_name"] || "failed"
-        safe_id = id_str.to_s.gsub("|", "\\|")
-        safe_stage = stage_str.to_s.gsub("|", "\\|")
-        safe_err = f["error_message"].to_s.gsub("|", "\\|").gsub(/\s+/, " ").truncate(90)
-        lines << "| #{f['time_display']} | #{safe_id} | #{safe_stage} | #{safe_err} |"
+      lines << "| Asset | Series | Total | Wait | Stages | Links |"
+      lines << "|---|---|---|---|---|---|"
+      timings.each do |v|
+        stage_str = v["stages"].map { |k, s| "#{k}: #{(s['duration_ms'].to_f / 1000.0).round(1)}s" }.join(", ")
+        links = ["[Asset](#{v['cockpit_path']})", "[Trace](#{v['panoramic_path']})"]
+        links << "[YouTube](#{v['youtube_url']})" if v["youtube_url"]
+        lines << "| ##{v['asset_id']} #{v['title'].to_s.truncate(40).gsub('|', '\\|')} | #{v['target_slug']} | #{(v['total_duration_ms'].to_f / 1000.0).round(1)}s | #{(v['total_queue_wait_ms'].to_f / 1000.0).round(1)}s | #{stage_str} | #{links.join(' / ')} |"
       end
     end
     lines << ""
 
-    lines << "## ⚙️ Overnight Conveyor Throughput"
-    lines << "- **Ingested & Enqueued from Staged**: #{lifecycle['ingested']}"
-    lines << "- **Verified & Hydrated**: #{lifecycle['hydrated']}"
-    lines << "- **Neural Speech-to-Text Transcriptions**: #{lifecycle['transcribed']}"
-    lines << "- **Curated & Enriched**: #{lifecycle['enriched']}"
-    lines << "- **YouTube Video Uploads**: #{lifecycle['uploaded']}"
-    lines << "- **Captions Uploaded**: #{lifecycle['captions']}"
+    lines << "## Ephemerality, Evergreen & Next Scheduled Expiration"
+    lines << "- **Evergreen Active**: #{ephem['evergreen_active'].size} | **Pending Sync**: #{ephem['evergreen_pending_sync_count']} | **Retired in Window**: #{ephem['retired_in_window'].size}"
+    if ephem["next_expirations"].any?
+      nxt = ephem["next_expirations"].first
+      lines << "- **Next Scheduled Expiration**: Asset ##{nxt['asset_id']} (#{nxt['title']}) in #{nxt['hours_remaining']}h (#{nxt['status_reason']})"
+    end
+    lines << ""
+
+    lines << "## Patreon & Manual Publication Handoff"
+    lines << "- **Staged in Window**: #{patreon['staged_in_window_count']} | **Total Awaiting Manual Publish**: #{patreon['awaiting_manual_publish_count']}"
+    lines << ""
+
+    lines << "## Operator Holds & Backlog (#{holds['total']})"
+    lines << "- **Oldest Hold**: #{holds['oldest_hold_hours']}h | **Breakdown**: #{holds['by_category'].map { |k, v| "#{k}: #{v}" }.join(', ')}"
+    lines << ""
+
+    lines << "## What Went Well & What Could Be Better"
+    findings["went_well"].each { |item| lines << "- [+] #{item}" }
+    findings["could_be_better"].each { |item| lines << "- [!] #{item}" }
+    lines << ""
+
+    attention = details["attention_ledger"] || {}
+    lines << "## Errors & Video Attention Ledger"
+    Array(attention["errors"]).each do |err|
+      lines << "- **[ERROR]** #{err['time_display']}: #{err['subject']} - #{err['error_message']} (#{err['action_hint']})"
+    end
+    Array(attention["video_attention"]).each do |va|
+      lines << "- **[#{va['severity'].upcase}]** Asset ##{va['asset_id']} (#{va['title']}): #{va['summary']} [Asset](#{va['cockpit_path']})"
+    end
+    lines << "_No errors or per-video attention flags._" if Array(attention["errors"]).empty? && Array(attention["video_attention"]).empty?
+    lines << ""
+
+    lines << "## Conveyor Throughput"
+    lines << "- **Ingested**: #{lifecycle['ingested']} | **Hydrated**: #{lifecycle['hydrated']} | **Transcribed**: #{lifecycle['transcribed']} | **Enriched**: #{lifecycle['enriched']} | **Uploaded**: #{lifecycle['uploaded']} | **Captions**: #{lifecycle['captions']}"
     lines << ""
 
     lines.join("\n")
+  end
+
+  def collect_attention_ledger(failure_data, hold_summary, video_timings)
+    run_by_asset = video_timings.each_with_object({}) { |v, h| h[v["asset_id"]] ||= v["panoramic_path"] }
+
+    errors = failure_data.map do |f|
+      subject = f["asset_id"] ? "Asset ##{f['asset_id']} (#{f['filename']})" : "Job #{f['job_class']} (##{f['job_id']})"
+      hint = if f["error_message"].to_s.include?("pruned")
+               "Worker restarted/pruned; check /jobs and bin/mp status"
+      elsif f["asset_id"]
+               "Inspect asset in Cockpit or run bin/mp retry #{f['asset_id']}"
+      else
+               "Inspect failed job in Mission Control (/jobs)"
+      end
+      {
+        "time_display" => f["time_display"],
+        "subject" => subject,
+        "target_slug" => f["target_slug"],
+        "stage" => f["to_status"] || f["queue_name"] || "failed",
+        "error_message" => f["error_message"],
+        "action_hint" => hint,
+        "cockpit_path" => f["cockpit_path"] || "/jobs",
+        "panoramic_path" => f["asset_id"] ? run_by_asset[f["asset_id"]] : nil
+      }
+    end
+
+    video_attention = []
+    seen_ids = {}
+
+    # 1. Active/window assets with mindfulness flags, pinnable insights, or sync drift
+    window_assets = MediaAsset.includes(:media_target)
+                              .where(updated_at: @window_started_at.utc..@window_ended_at.utc)
+                              .where.not(status: %w[canceled duplicate])
+                              .limit(60)
+    window_assets.each do |asset|
+      next if asset.media_target&.test_only?
+
+      sentiment = asset.sentiment_analysis
+      if asset.mindfulness_flag?
+        seen_ids[asset.id] = true
+        excerpts = Array(sentiment["friction_excerpts"]).first(2)
+        video_attention << {
+          "asset_id" => asset.id,
+          "title" => asset.title.presence || asset.filename,
+          "target_slug" => asset.media_target&.slug,
+          "severity" => "warn",
+          "category" => "MINDFULNESS_TONE",
+          "summary" => "Tone: #{asset.emotional_tone} (frustration #{(asset.frustration_score * 100).round}%): #{sentiment['mindfulness_reason'] || 'Review tone before publishing'}",
+          "context_excerpts" => excerpts,
+          "action_hint" => "Review tone & excerpts before publishing",
+          "cockpit_path" => "/media_assets/#{asset.id}",
+          "panoramic_path" => run_by_asset[asset.id],
+          "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil
+        }
+      elsif asset.pinnable_candidate?
+        seen_ids[asset.id] = true
+        insights = Array(sentiment["insights"]).first(2)
+        video_attention << {
+          "asset_id" => asset.id,
+          "title" => asset.title.presence || asset.filename,
+          "target_slug" => asset.media_target&.slug,
+          "severity" => "info",
+          "category" => "PINNABLE_INSIGHT",
+          "summary" => "#{insights.size} pinnable insight(s) extracted (tempo #{sentiment['delivery_tempo_wpm'].to_i} WPM)",
+          "context_excerpts" => insights.map { |i| i.is_a?(Hash) ? (i["quote"] || i["text"] || i.to_s) : i.to_s },
+          "action_hint" => "Pin top insight comment on YouTube / review social copy",
+          "cockpit_path" => "/media_assets/#{asset.id}",
+          "panoramic_path" => run_by_asset[asset.id],
+          "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil
+        }
+      end
+    end
+
+    # 2. Top aged operator holds requiring action
+    Array(hold_summary["top_aged_holds"]).first(8).each do |h|
+      next if seen_ids[h["asset_id"]]
+
+      hint = case h["category"]
+      when "EDITORIAL_REVIEW" then "Complete editorial review in Cockpit"
+      when "TITLE_REVIEW" then "Review title (bin/mp titles review)"
+      when "DUPLICATE_CONFLICT" then "Inspect duplicate conflict (bin/mp inventory inspect #{h['asset_id']})"
+      else "Inspect hold in Cockpit"
+      end
+      video_attention << {
+        "asset_id" => h["asset_id"],
+        "title" => h["filename"],
+        "target_slug" => h["target_slug"],
+        "severity" => h["age_hours"].to_f > 72.0 ? "warn" : "info",
+        "category" => h["category"],
+        "summary" => "Held #{h['age_hours']}h: #{h['reason']}",
+        "context_excerpts" => [],
+        "action_hint" => hint,
+        "cockpit_path" => h["cockpit_path"],
+        "panoramic_path" => run_by_asset[h["asset_id"]],
+        "youtube_url" => nil
+      }
+    end
+
+    {
+      "errors_count" => errors.size,
+      "errors" => errors,
+      "video_attention_count" => video_attention.size,
+      "video_attention" => video_attention
+    }
   end
 
   def persist_to_disk!(report, markdown, details)
     dir = self.class.reports_dir
     FileUtils.mkdir_p(dir)
 
-    md_file = File.join(dir, "report-#{@target_date}.md")
-    json_file = File.join(dir, "report-#{@target_date}.json")
-
-    File.write(md_file, markdown)
-    File.write(json_file, JSON.pretty_generate(details))
+    suffix = report.daily? ? report.report_date.to_s : "ondemand-#{report.id}"
+    File.write(File.join(dir, "report-#{suffix}.md"), markdown)
+    File.write(File.join(dir, "report-#{suffix}.json"), JSON.pretty_generate(details))
   rescue StandardError => e
     Rails.logger.warn("[DailyActivityReportService] Failed to persist report to disk: #{e.message}") if defined?(Rails)
   end

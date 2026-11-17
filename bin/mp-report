@@ -11,6 +11,9 @@ require "json"
 options = {
   mode: :show,
   date: nil,
+  from: nil,
+  to: nil,
+  compare_ids: [],
   days: 7,
   limit: 14,
   format: :human
@@ -40,6 +43,28 @@ parser = OptionParser.new do |opts|
   opts.on("-b", "--backfill [DAYS]", Integer, "Backfill reports for the past N days (default: 7)") do |days|
     options[:mode] = :backfill
     options[:days] = days if days
+  end
+
+  opts.on("--since-last", "Generate an on-demand report since the last persisted report") do
+    options[:mode] = :since_last
+  end
+
+  opts.on("--from TIME", String, "Custom window start timestamp (ISO8601 or YYYY-MM-DD HH:MM)") do |val|
+    options[:mode] = :range
+    options[:from] = val
+  end
+
+  opts.on("--to TIME", String, "Custom window end timestamp (defaults to now)") do |val|
+    options[:to] = val
+  end
+
+  opts.on("--catch-up", "Ensure current cycle daily report exists (catch up if missed)") do
+    options[:mode] = :catch_up
+  end
+
+  opts.on("-c", "--compare IDS", String, "Compare 2+ reports by comma-separated IDs or dates (e.g. 2026-11-16,2026-11-17)") do |val|
+    options[:mode] = :compare
+    options[:compare_ids] = val.split(",").map(&:strip).reject(&:empty?)
   end
 
   opts.on("-j", "--json", "Output in JSON format") do
@@ -140,9 +165,46 @@ when :backfill
     end
   end
 
+when :since_last
+  report = DailyActivityReportService.generate_since_last
+  puts(options[:format] == :json ? JSON.pretty_generate(report.as_json) : report.summary_markdown)
+
+when :range
+  zone = ActiveSupport::TimeZone[DailyActivityReportService::TIMEZONE]
+  started_at = zone.parse(options[:from].to_s)
+  ended_at = options[:to].present? ? zone.parse(options[:to].to_s) : Time.current.in_time_zone(zone)
+  abort("Invalid --from/--to timestamps") unless started_at && ended_at && started_at < ended_at
+
+  report = DailyActivityReportService.generate_range(started_at: started_at, ended_at: ended_at)
+  puts(options[:format] == :json ? JSON.pretty_generate(report.as_json) : report.summary_markdown)
+
+when :catch_up
+  report = DailyActivityReportService.ensure_current!
+  puts(options[:format] == :json ? JSON.pretty_generate(report.as_json) : report.summary_markdown)
+
+when :compare
+  comparison = ReportComparisonService.compare(options[:compare_ids])
+  if options[:format] == :json
+    puts JSON.pretty_generate(comparison)
+  else
+    puts "=" * 90
+    puts " COMPARATIVE ANALYTICS (#{comparison['reports'].map { |r| r['title'] }.join(' vs ')})"
+    puts "=" * 90
+    comparison["insights"].each { |ins| puts "  * #{ins}" }
+    puts "-" * 90
+    printf "%-26s | %-12s | %-12s | %-14s | %-10s\n", "Metric", "Baseline", "Latest", "Delta", "Status"
+    puts "-" * 90
+    comparison["kpi_deltas"].each do |row|
+      delta_str = row["delta"].to_f.positive? ? "+#{row['delta']}" : row["delta"].to_s
+      printf "%-26s | %-12s | %-12s | %-14s | %-10s\n",
+             row["label"], row["baseline_value"], row["latest_value"], "#{delta_str} #{row['unit']}", row["assessment"].upcase
+    end
+    puts "=" * 90
+  end
+
 when :show
   target_date = options[:date].present? ? Date.parse(options[:date]) : Date.current
-  report = DailyActivityReport.find_by(report_date: target_date)
+  report = DailyActivityReport.daily.find_by(report_date: target_date)
 
   # Auto-generate if viewing today and report doesn't exist yet
   report ||= DailyActivityReportService.generate_report(target_date)

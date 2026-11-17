@@ -1,0 +1,83 @@
+<div class="reports-workspace">
+  <aside class="reports-sidebar">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.5rem;">
+      <strong style="font-size: 0.85rem; color: #0f172a;">Report Catalog</strong>
+      <%= link_to "All", reports_path, style: "font-size: 0.75rem; color: #0f766e; font-weight: 700; text-decoration: none;" %>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.85rem; font-size: 0.72rem;">
+      <%= link_to "Daily", reports_path(kind: "daily"), style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 600;" %>
+      <%= link_to "On-Demand", reports_path(kind: "on_demand"), style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 600;" %>
+      <%= link_to "Compare", compare_reports_path, style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #ecfdf5; color: #0f766e; text-decoration: none; font-weight: 700;" %>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+      <% (@sidebar_reports || []).each do |rep| %>
+        <% active = rep.id == @report.id %>
+        <div style="padding: 0.45rem 0.55rem; border-radius: 6px; border: 1px solid <%= active ? "#0f766e" : "#f1f5f9" %>; background: <%= active ? "#f0fdfa" : "#f8fafc" %>;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.35rem;">
+            <%= link_to rep.display_title.truncate(28), report_path(rep), style: "font-size: 0.78rem; font-weight: #{active ? "800" : "600"}; color: #{active ? "#0f766e" : "#1e293b"}; text-decoration: none;" %>
+            <span style="font-size: 0.65rem; font-weight: 700; padding: 0.1rem 0.3rem; border-radius: 3px; background: <%= rep.nominal? ? "#dcfce7" : (rep.quota_exhausted? ? "#fef3c7" : "#fee2e2") %>; color: <%= rep.nominal? ? "#166534" : (rep.quota_exhausted? ? "#92400e" : "#991b1b") %>;">
+              <%= rep.status == "nominal" ? "OK" : (rep.status == "quota_exhausted" ? "Q" : "!") %>
+            </span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: #64748b; margin-top: 0.15rem;">
+            <span><%= rep.report_kind %> &middot; <%= rep.published_count %> pub</span>
+            <% unless active %>
+              <%= link_to "Diff", compare_reports_path(ids: [rep.id, @report.id]), style: "color: #0369a1; text-decoration: none; font-weight: 600;" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </aside>
+
+  <section class="reports-main">
+    <div class="reports-toolbar">
+      <div>
+        <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 0.2rem;">
+          <%= link_to "Cockpit", root_path(anchor: "reports"), style: "color: #0f766e; text-decoration: none; font-weight: 600;" %> /
+          <%= link_to "Report Catalog", reports_path, style: "color: #0f766e; text-decoration: none; font-weight: 600;" %> /
+          <span><%= @report.display_title %></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <h1 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a;"><%= @report.display_title %></h1>
+          <span style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 9999px; background: <%= @report.nominal? ? "#dcfce7" : (@report.quota_exhausted? ? "#fef3c7" : "#fee2e2") %>; color: <%= @report.nominal? ? "#166534" : (@report.quota_exhausted? ? "#92400e" : "#991b1b") %>;">
+            <%= @report.status.upcase %>
+          </span>
+        </div>
+        <div style="font-size: 0.82rem; color: #64748b; margin-top: 0.25rem;">
+          Window: <%= @report.window_started_at.in_time_zone("America/Chicago").strftime("%b %d, %Y %H:%M %Z") %>
+          to <%= @report.window_ended_at.in_time_zone("America/Chicago").strftime("%b %d, %Y %H:%M %Z") %>
+          &middot; Kind: <code><%= @report.report_kind %></code> &middot; Trigger: <code><%= @report.trigger %></code>
+          <% if @report.details["series_slug"].present? %>
+            &middot; Series: <code><%= @report.details["series_slug"] %></code>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="reports-toolbar-actions">
+        <% if @prev_report %>
+          <%= link_to "Prev", report_path(@prev_report), style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.4rem 0.7rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+          <%= link_to "Compare with Prev", compare_reports_path(ids: [@prev_report.id, @report.id]), style: "background: #0f766e; color: #ffffff; padding: 0.4rem 0.75rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 700;" %>
+        <% end %>
+        <% if @next_report %>
+          <%= link_to "Next", report_path(@next_report), style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.4rem 0.7rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+        <% end %>
+        <%= link_to "CSV", report_path(@report, format: :csv), style: "background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 0.4rem 0.65rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+        <%= link_to "MD", report_path(@report, format: :text), style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.4rem 0.65rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+        <%= link_to "JSON", report_path(@report, format: :json), style: "background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.4rem 0.65rem; border-radius: 6px; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+        <button type="button" onclick="window.print()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.4rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Print</button>
+      </div>
+    </div>
+
+    <%= render "reports/report_body", report: @report %>
+
+    <div style="margin-top: 1.5rem;">
+      <details>
+        <summary style="font-size: 0.88rem; font-weight: 700; color: #475569; cursor: pointer;">View Full Markdown Dossier</summary>
+        <pre style="margin-top: 0.75rem; background: #0f172a; color: #f8fafc; border-radius: 8px; padding: 1rem; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap;"><%= @report.summary_markdown %></pre>
+      </details>
+    </div>
+  </section>
+</div>
