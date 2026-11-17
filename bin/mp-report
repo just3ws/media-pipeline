@@ -16,6 +16,7 @@ options = {
   compare_ids: [],
   days: 7,
   limit: 14,
+  stats: false,
   format: :human
 }
 
@@ -65,6 +66,10 @@ parser = OptionParser.new do |opts|
   opts.on("-c", "--compare IDS", String, "Compare 2+ reports by comma-separated IDs or dates (e.g. 2026-11-16,2026-11-17)") do |val|
     options[:mode] = :compare
     options[:compare_ids] = val.split(",").map(&:strip).reject(&:empty?)
+  end
+
+  opts.on("--stats", "Fetch live YouTube video stats (1 quota unit per 50 videos) when generating") do
+    options[:stats] = true
   end
 
   opts.on("-j", "--json", "Output in JSON format") do
@@ -142,7 +147,7 @@ when :timeline
 
 when :generate
   target_date = options[:date].present? ? Date.parse(options[:date]) : Date.current
-  report = DailyActivityReportService.generate_report(target_date)
+  report = DailyActivityReportService.generate_report(target_date, force: true, trigger: "on_demand", fetch_youtube_stats: options[:stats])
 
   if options[:format] == :json
     puts JSON.pretty_generate(report.as_json)

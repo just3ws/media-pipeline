@@ -108,4 +108,12 @@ class DailyActivityReport < ApplicationRecord
   def youtube_stats_snapshot
     details["youtube_stats_snapshot"] || []
   end
+
+  def downstream_sync
+    details["downstream_sync"] || {}
+  end
+
+  def ahoy_summary
+    details["ahoy_summary"] || {}
+  end
 end

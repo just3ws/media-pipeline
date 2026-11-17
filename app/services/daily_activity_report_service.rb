@@ -113,6 +113,8 @@ class DailyActivityReportService
     baseline_7d = collect_baseline_7d
     error_clusters = collect_error_clusters
     youtube_stats_snapshot = collect_youtube_stats_snapshot
+    downstream_sync = collect_downstream_sync_summary
+    ahoy_summary = collect_ahoy_summary
     attention_ledger = collect_attention_ledger(failure_data, hold_summary, video_timings)
 
     overall_status = determine_status(failure_data, quota_data, slo_summary, host_health)
@@ -152,6 +154,8 @@ class DailyActivityReportService
       "host_health" => host_health,
       "baseline_7d" => baseline_7d,
       "youtube_stats_snapshot" => youtube_stats_snapshot,
+      "downstream_sync" => downstream_sync,
+      "ahoy_summary" => ahoy_summary,
       "error_clusters" => error_clusters,
       "attention_ledger" => attention_ledger,
       "deterministic_findings" => findings,
@@ -1025,6 +1029,8 @@ class DailyActivityReportService
       elsif asset.pinnable_candidate?
         seen_ids[asset.id] = true
         insights = Array(sentiment["insights"]).first(2)
+        excerpts = insights.map { |i| i.is_a?(Hash) ? (i["quote"] || i["text"] || i.to_s) : i.to_s }
+        excerpts << "Social copy: #{asset.social_copy.to_s.truncate(120)}" if asset.social_copy.present?
         video_attention << {
           "asset_id" => asset.id,
           "title" => asset.title.presence || asset.filename,
@@ -1032,7 +1038,7 @@ class DailyActivityReportService
           "severity" => "info",
           "category" => "PINNABLE_INSIGHT",
           "summary" => "#{insights.size} pinnable insight(s) extracted (tempo #{sentiment['delivery_tempo_wpm'].to_i} WPM)",
-          "context_excerpts" => insights.map { |i| i.is_a?(Hash) ? (i["quote"] || i["text"] || i.to_s) : i.to_s },
+          "context_excerpts" => excerpts,
           "action_hint" => "Pin top insight comment on YouTube / review social copy",
           "cockpit_path" => "/media_assets/#{asset.id}",
           "panoramic_path" => run_by_asset[asset.id],
@@ -1184,6 +1190,48 @@ class DailyActivityReportService
   rescue StandardError => e
     Rails.logger.warn("[DailyActivityReportService] YouTube stats snapshot skipped: #{e.message}") if defined?(Rails)
     []
+  end
+
+  def collect_downstream_sync_summary
+    window = @window_started_at.utc..@window_ended_at.utc
+    canonical_enqueued = MediaAssetEvent.where(event_type: "canonical_transcription_enqueued", created_at: window).count
+    site_synced = MediaAssetEvent.where(event_type: "site_synced", created_at: window).count
+
+    drifted = MediaAsset.includes(:media_target)
+                        .joins(:media_target)
+                        .where(status: :processed, media_targets: { test_only: false })
+                        .where.not(sync_state: "synced")
+                        .order(updated_at: :desc)
+                        .limit(10)
+                        .map do |a|
+      {
+        "asset_id" => a.id,
+        "title" => a.title.presence || a.filename,
+        "target_slug" => a.media_target&.slug,
+        "sync_state" => a.sync_state,
+        "cockpit_path" => "/media_assets/#{a.id}"
+      }
+    end
+
+    {
+      "canonical_enqueued_count" => canonical_enqueued,
+      "site_synced_count" => site_synced,
+      "drifted_count" => MediaAsset.joins(:media_target).where(status: :processed, media_targets: { test_only: false }).where.not(sync_state: "synced").count,
+      "drifted_assets" => drifted
+    }
+  end
+
+  def collect_ahoy_summary
+    return { "visits" => 0, "events" => 0, "top_events" => {} } unless defined?(Ahoy::Visit) && defined?(Ahoy::Event)
+
+    window = @window_started_at.utc..@window_ended_at.utc
+    {
+      "visits" => Ahoy::Visit.where(started_at: window).count,
+      "events" => Ahoy::Event.where(time: window).count,
+      "top_events" => Ahoy::Event.where(time: window).group(:name).order("count_all DESC").limit(5).count
+    }
+  rescue StandardError
+    { "visits" => 0, "events" => 0, "top_events" => {} }
   end
 
   def normalize_error_signature(msg)

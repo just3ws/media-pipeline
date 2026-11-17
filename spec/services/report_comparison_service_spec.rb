@@ -29,7 +29,8 @@ RSpec.describe ReportComparisonService do
           },
           "quota_activity" => { "operations_breakdown" => { "upload_video" => 1600 } },
           "patreon_summary" => { "staged_in_window_count" => 1 },
-          "ephemerality_summary" => { "retired_in_window" => [] }
+          "ephemerality_summary" => { "retired_in_window" => [] },
+          "youtube_stats_snapshot" => [{ "asset_id" => 1, "title" => "Ep 1", "video_id" => "v1", "views" => 10, "likes" => 1, "comments" => 0 }]
         }
       )
     end
@@ -59,7 +60,8 @@ RSpec.describe ReportComparisonService do
           },
           "quota_activity" => { "operations_breakdown" => { "upload_video" => 3000 } },
           "patreon_summary" => { "staged_in_window_count" => 2 },
-          "ephemerality_summary" => { "retired_in_window" => [{ "asset_id" => 99 }] }
+          "ephemerality_summary" => { "retired_in_window" => [{ "asset_id" => 99 }] },
+          "youtube_stats_snapshot" => [{ "asset_id" => 1, "title" => "Ep 1", "video_id" => "v1", "views" => 25, "likes" => 4, "comments" => 1 }]
         }
       )
     end
@@ -85,6 +87,7 @@ RSpec.describe ReportComparisonService do
       expect(result["set_diffs"]["resolved_failure_signatures"]).to contain_exactly("Timeout")
       expect(result["insights"]).to include(a_string_including("Production deliveries increased by 2"))
       expect(result["insights"]).to include(a_string_including("Reliability improved"))
+      expect(result["youtube_stats_diff"].first["views_delta"]).to eq(15)
     end
 
     it "raises ArgumentError when fewer than 2 reports are provided" do

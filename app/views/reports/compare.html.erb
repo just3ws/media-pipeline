@@ -124,5 +124,36 @@
         </table>
       </div>
     </div>
+
+    <% yt_diff = Array(@comparison["youtube_stats_diff"]) %>
+    <% if yt_diff.any? %>
+      <div style="border: 1px solid #e2e8f0; border-radius: 8px; background: #ffffff; padding: 1rem;">
+        <h3 style="margin: 0 0 0.6rem 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">YouTube Video Growth Diff</h3>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: left;">
+            <thead>
+              <tr style="border-bottom: 1px solid #e2e8f0; color: #64748b;">
+                <th style="padding: 0.4rem;">Video</th>
+                <th style="padding: 0.4rem;">Baseline Views</th>
+                <th style="padding: 0.4rem;">Latest Views</th>
+                <th style="padding: 0.4rem;">Views Delta</th>
+                <th style="padding: 0.4rem;">Likes Delta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% yt_diff.first(15).each do |row| %>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.4rem; font-weight: 600;">#<%= row["asset_id"] %> <%= row["title"].to_s.truncate(45) %></td>
+                  <td style="padding: 0.4rem; font-family: monospace;"><%= row["baseline_views"] %></td>
+                  <td style="padding: 0.4rem; font-family: monospace;"><%= row["latest_views"] %></td>
+                  <td style="padding: 0.4rem; font-family: monospace; font-weight: 700; color: <%= row["views_delta"].to_i.positive? ? "#0f766e" : "#475569" %>;"><%= row["views_delta"].to_i >= 0 ? "+#{row["views_delta"]}" : row["views_delta"] %></td>
+                  <td style="padding: 0.4rem; font-family: monospace;"><%= row["likes_delta"].to_i >= 0 ? "+#{row["likes_delta"]}" : row["likes_delta"] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
   <% end %>
 </div>

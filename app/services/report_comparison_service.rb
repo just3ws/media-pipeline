@@ -78,6 +78,7 @@ class ReportComparisonService
       "stage_latency_diff" => compare_stage_latencies(baseline[:stage_avgs], latest[:stage_avgs]),
       "series_diff" => compare_series(baseline[:series], latest[:series]),
       "quota_ops_diff" => compare_quota_ops(baseline[:quota_ops], latest[:quota_ops]),
+      "youtube_stats_diff" => compare_youtube_stats(baseline[:yt_stats], latest[:yt_stats]),
       "set_diffs" => compare_sets(baseline, latest),
       "insights" => build_comparative_insights(baseline, latest, kpi_deltas)
     }
@@ -129,6 +130,7 @@ class ReportComparisonService
       stage_avgs: stage_avgs,
       series: report.series_summaries,
       quota_ops: report.quota_activity["operations_breakdown"] || {},
+      yt_stats: report.youtube_stats_snapshot,
       published_ids: report.published_assets.map { |a| "#{a['id']}: #{a['title']}" },
       failure_sigs: report.failures.map { |f| f["error_message"].to_s.truncate(80) }.uniq
     }
@@ -181,6 +183,29 @@ class ReportComparisonService
         "delta_units" => l - b
       }
     end
+  end
+
+  def compare_youtube_stats(base_stats, latest_stats)
+    base_by_vid = Array(base_stats).index_by { |s| s["video_id"] }
+    Array(latest_stats).filter_map do |l|
+      b = base_by_vid[l["video_id"]]
+      next unless b
+
+      v_delta = l["views"].to_i - b["views"].to_i
+      l_delta = l["likes"].to_i - b["likes"].to_i
+      c_delta = l["comments"].to_i - b["comments"].to_i
+      {
+        "asset_id" => l["asset_id"],
+        "title" => l["title"],
+        "video_id" => l["video_id"],
+        "youtube_url" => l["youtube_url"],
+        "baseline_views" => b["views"].to_i,
+        "latest_views" => l["views"].to_i,
+        "views_delta" => v_delta,
+        "likes_delta" => l_delta,
+        "comments_delta" => c_delta
+      }
+    end.sort_by { |r| -r["views_delta"] }
   end
 
   def compare_sets(baseline, latest)

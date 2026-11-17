@@ -6,6 +6,8 @@
 <% holds = report.hold_summary %>
 <% slo = report.slo_summary %>
 <% health = report.host_health %>
+<% sync = report.downstream_sync %>
+<% ahoy = report.ahoy_summary %>
 <% findings = report.deterministic_findings %>
 <% quota = report.quota_activity %>
 <% lifecycle = report.lifecycle_counts %>
@@ -385,4 +387,8 @@
     &nbsp;|&nbsp;
     <strong>SLOs:</strong> <%= slo["healthy"] %> healthy, <%= slo["warning"] %> warning, <%= slo["breached"] %> breached
   <% end %>
+  &nbsp;|&nbsp;
+  <strong>Downstream Sync:</strong> <%= sync["canonical_enqueued_count"].to_i %> datalake, <%= sync["site_synced_count"].to_i %> site, <%= sync["drifted_count"].to_i %> drift
+  &nbsp;|&nbsp;
+  <strong>Cockpit Telemetry (Ahoy):</strong> <%= ahoy["visits"].to_i %> visits, <%= ahoy["events"].to_i %> events
 </div>

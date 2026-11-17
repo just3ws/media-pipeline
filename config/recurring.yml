@@ -26,6 +26,10 @@ development:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  weekly_activity_rollup:
+    class: DailyActivityReportJob
+    args: [null, { mode: "weekly" }]
+    schedule: every sunday at 7am America/Chicago
   patreon_activity_digest:
     class: PatreonActivityDigestJob
     schedule: every month on the 1st at 8am America/Chicago
@@ -58,6 +62,10 @@ production:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  weekly_activity_rollup:
+    class: DailyActivityReportJob
+    args: [null, { mode: "weekly" }]
+    schedule: every sunday at 7am America/Chicago
   patreon_activity_digest:
     class: PatreonActivityDigestJob
     schedule: every month on the 1st at 8am America/Chicago
