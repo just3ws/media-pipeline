@@ -109,6 +109,7 @@ class DailyActivityReportService
     slo_summary = collect_slo_summary
     host_health = collect_host_health(failure_data)
     baseline_7d = collect_baseline_7d
+    error_clusters = collect_error_clusters
     attention_ledger = collect_attention_ledger(failure_data, hold_summary, video_timings)
 
     overall_status = determine_status(failure_data, quota_data, slo_summary, host_health)
@@ -147,6 +148,7 @@ class DailyActivityReportService
       "slo_summary" => slo_summary,
       "host_health" => host_health,
       "baseline_7d" => baseline_7d,
+      "error_clusters" => error_clusters,
       "attention_ledger" => attention_ledger,
       "deterministic_findings" => findings,
       "generated_at" => Time.current.in_time_zone(TIMEZONE).iso8601
@@ -1022,6 +1024,24 @@ class DailyActivityReportService
           "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil
         }
       end
+
+      quality_issue = detect_transcript_quality_issue(asset, sentiment)
+      if quality_issue && !seen_ids[asset.id]
+        seen_ids[asset.id] = true
+        video_attention << {
+          "asset_id" => asset.id,
+          "title" => asset.title.presence || asset.filename,
+          "target_slug" => asset.media_target&.slug,
+          "severity" => quality_issue[:severity],
+          "category" => "AUDIO_TRANSCRIPT_QUALITY",
+          "summary" => quality_issue[:summary],
+          "context_excerpts" => [],
+          "action_hint" => quality_issue[:action_hint],
+          "cockpit_path" => "/media_assets/#{asset.id}",
+          "panoramic_path" => run_by_asset[asset.id],
+          "youtube_url" => asset.video_id.present? ? "https://youtu.be/#{asset.video_id}" : nil
+        }
+      end
     end
 
     # 2. Top aged operator holds requiring action
@@ -1055,6 +1075,62 @@ class DailyActivityReportService
       "video_attention_count" => video_attention.size,
       "video_attention" => video_attention
     }
+  end
+
+  def detect_transcript_quality_issue(asset, sentiment)
+    wpm = sentiment["delivery_tempo_wpm"].to_f
+    word_count = asset.transcript_text.to_s.split.size
+
+    if asset.processed? && asset.transcript_vtt.blank?
+      { severity: "warn", summary: "Processed video is missing WebVTT captions.", action_hint: "Re-run caption sync or transcription" }
+    elsif asset.transcript_text.present? && word_count < 40
+      { severity: "info", summary: "Short transcript (#{word_count} words); below 40-word topic threshold.", action_hint: "Review title manually or merge clip" }
+    elsif wpm.positive? && (wpm < 80.0 || wpm > 210.0)
+      { severity: "info", summary: "Unusual speaking tempo (#{wpm.round(0)} WPM).", action_hint: "Check audio/transcription pacing in Cockpit" }
+    end
+  end
+
+  def collect_error_clusters
+    since_30d = @window_ended_at.utc - 30.days
+    clusters = Hash.new { |h, k| h[k] = { "signature" => k, "window_count" => 0, "count_30d" => 0, "last_seen_at" => nil, "sample_message" => nil } }
+
+    record_cluster = lambda do |raw_msg, ts|
+      sig = normalize_error_signature(raw_msg)
+      entry = clusters[sig]
+      entry["count_30d"] += 1
+      entry["window_count"] += 1 if ts >= @window_started_at.utc && ts <= @window_ended_at.utc
+      if entry["last_seen_at"].nil? || ts > Time.parse(entry["last_seen_at"])
+        entry["last_seen_at"] = ts.in_time_zone(TIMEZONE).iso8601
+        entry["sample_message"] = raw_msg.to_s.gsub(/\s+/, " ").strip.truncate(120)
+      end
+    end
+
+    MediaAssetEvent.includes(:media_asset)
+                   .where(event_type: %w[failed blocked], created_at: since_30d..@window_ended_at.utc)
+                   .find_each do |ev|
+      msg = ev.media_asset&.error_message.presence || ev.details&.dig("error").presence || "Workflow halted"
+      record_cluster.call(msg, ev.created_at)
+    end
+
+    if defined?(SolidQueue::FailedExecution)
+      SolidQueue::FailedExecution.where(created_at: since_30d..@window_ended_at.utc).find_each do |fe|
+        msg = fe.error&.dig("message") || "Solid Queue execution error"
+        record_cluster.call(msg, fe.created_at)
+      end
+    end
+
+    clusters.values.sort_by { |c| [-c["window_count"], -c["count_30d"]] }.first(10)
+  end
+
+  def normalize_error_signature(msg)
+    msg.to_s
+       .gsub(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i, "<UUID>")
+       .gsub(/\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:\s?[A-Z]{2,4}|Z)?/, "<TIMESTAMP>")
+       .gsub(/#\d+/, "#<ID>")
+       .gsub(/\b\d+\b/, "<N>")
+       .gsub(/\s+/, " ")
+       .strip
+       .truncate(90)
   end
 
   def persist_to_disk!(report, markdown, details)

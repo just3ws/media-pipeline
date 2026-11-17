@@ -30,6 +30,10 @@ RSpec.describe "Reports", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Comparative Period Analytics")
 
+    get exceptions_reports_path(report_id: r2.id)
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Exceptions, Recurring Errors")
+
     get "/api/reports/compare", params: { ids: "#{r1.id},#{r2.id}" }
     expect(response).to have_http_status(:ok)
     json = JSON.parse(response.body)

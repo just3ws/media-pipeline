@@ -78,6 +78,7 @@ Rails.application.routes.draw do
 
   get "up" => "rails/health#show", as: :rails_health_check
   get "reports/compare" => "reports#compare", as: :compare_reports
+  get "reports/exceptions" => "reports#exceptions", as: :exceptions_reports
   post "reports/generate" => "reports#generate", as: :generate_reports
   resources :reports, only: [:index, :show, :destroy]
   root "dashboard#index"

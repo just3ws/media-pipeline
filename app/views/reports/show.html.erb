@@ -8,6 +8,7 @@
     <div style="display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.85rem; font-size: 0.72rem;">
       <%= link_to "Daily", reports_path(kind: "daily"), style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 600;" %>
       <%= link_to "On-Demand", reports_path(kind: "on_demand"), style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 600;" %>
+      <%= link_to "Exceptions", exceptions_reports_path(report_id: @report.id), style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #fee2e2; color: #991b1b; text-decoration: none; font-weight: 700;" %>
       <%= link_to "Compare", compare_reports_path, style: "padding: 0.2rem 0.45rem; border-radius: 4px; background: #ecfdf5; color: #0f766e; text-decoration: none; font-weight: 700;" %>
     </div>
 

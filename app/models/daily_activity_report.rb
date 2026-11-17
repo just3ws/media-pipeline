@@ -100,4 +100,8 @@ class DailyActivityReport < ApplicationRecord
   def attention_ledger
     details["attention_ledger"] || {}
   end
+
+  def error_clusters
+    details["error_clusters"] || []
+  end
 end

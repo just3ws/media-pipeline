@@ -49,6 +49,17 @@ class ReportsController < ApplicationController
     end
   end
 
+  def exceptions
+    @report = if params[:report_id].present?
+                DailyActivityReport.find(params[:report_id])
+    else
+                DailyActivityReport.recent_first.first || DailyActivityReportService.generate_report(Date.current)
+    end
+    @attention = @report.attention_ledger
+    @clusters = @report.error_clusters
+    @available_reports = DailyActivityReport.recent_first.limit(20)
+  end
+
   def compare
     @available_reports = DailyActivityReport.recent_first.limit(45)
     ids = Array(params[:ids]).flat_map { |v| v.to_s.split(",") }.map(&:strip).reject(&:blank?)
