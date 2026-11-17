@@ -104,4 +104,8 @@ class DailyActivityReport < ApplicationRecord
   def error_clusters
     details["error_clusters"] || []
   end
+
+  def youtube_stats_snapshot
+    details["youtube_stats_snapshot"] || []
+  end
 end

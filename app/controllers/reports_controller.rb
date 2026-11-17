@@ -118,6 +118,13 @@ class ReportsController < ApplicationController
     redirect_to report_path(report), notice: "Generated #{report.display_title}."
   end
 
+  def mark_patreon_published
+    PatreonCompanionPostService.mark_published!(params[:file_name], patreon_url: params[:patreon_url])
+    redirect_back fallback_location: reports_path, notice: "Marked Patreon draft #{File.basename(params[:file_name].to_s)} as published."
+  rescue ArgumentError => e
+    redirect_back fallback_location: reports_path, alert: e.message
+  end
+
   def destroy
     report = DailyActivityReport.find(params[:id])
     if report.daily?

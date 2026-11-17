@@ -309,15 +309,20 @@
     <h3 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; font-weight: 700; color: #0f172a;">Patreon &amp; Manual Publication Handoff</h3>
     <div style="font-size: 0.8rem; color: #334155; margin-bottom: 0.6rem;">
       Staged in window: <strong><%= patreon["staged_in_window_count"] || 0 %></strong> &middot;
-      Total awaiting manual publish: <strong><%= patreon["awaiting_manual_publish_count"] || 0 %></strong>
+      Awaiting manual publish: <strong><%= patreon["awaiting_manual_publish_count"] || 0 %></strong> &middot;
+      Stale (&gt;7d): <strong><%= patreon["stale_unposted_count"] || 0 %></strong> &middot;
+      Published manually: <strong><%= patreon["published_manually_count"] || 0 %></strong>
     </div>
     <% if Array(patreon["awaiting_manual_publish"]).any? %>
-      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #334155; line-height: 1.5;">
+      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.78rem; color: #334155; line-height: 1.6;">
         <% patreon["awaiting_manual_publish"].first(5).each do |post| %>
           <li>
-            <strong><%= post["series"] %></strong>: <%= post["title"].to_s.truncate(48) %>
+            <strong><%= post["series"] %></strong>: <%= post["title"].to_s.truncate(45) %>
             <% if post["audience_recommendation"].present? %>
               (<em><%= post["audience_recommendation"] %></em>)
+            <% end %>
+            <% if post["file_name"].present? %>
+              <%= button_to "Mark Published", mark_patreon_published_reports_path(file_name: post["file_name"]), method: :post, form: { style: "display: inline-block; margin-left: 0.35rem;" }, style: "font-size: 0.68rem; padding: 0.1rem 0.4rem; border-radius: 4px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f766e; font-weight: 700; cursor: pointer;" %>
             <% end %>
           </li>
         <% end %>
@@ -327,6 +332,42 @@
     <% end %>
   </div>
 </div>
+
+<% yt_stats = report.youtube_stats_snapshot %>
+<% if yt_stats.any? %>
+  <div style="margin-bottom: 1.5rem;">
+    <h3 style="margin: 0 0 0.6rem 0; font-size: 0.95rem; font-weight: 700; color: #0f172a;">YouTube Active Video Stats &amp; Deltas (<%= yt_stats.size %>)</h3>
+    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.81rem; text-align: left;">
+        <thead>
+          <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #475569;">
+            <th style="padding: 0.5rem 0.65rem;">Video</th>
+            <th style="padding: 0.5rem 0.65rem;">Series</th>
+            <th style="padding: 0.5rem 0.65rem;">Views</th>
+            <th style="padding: 0.5rem 0.65rem;">Likes</th>
+            <th style="padding: 0.5rem 0.65rem;">Comments</th>
+            <th style="padding: 0.5rem 0.65rem;">Links</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% yt_stats.first(20).each do |st| %>
+            <tr style="border-bottom: 1px solid #f1f5f9;">
+              <td style="padding: 0.5rem 0.65rem; font-weight: 600;">#<%= st["asset_id"] %> <%= st["title"].to_s.truncate(45) %></td>
+              <td style="padding: 0.5rem 0.65rem; color: #475569;"><%= st["target_slug"] %></td>
+              <td style="padding: 0.5rem 0.65rem; font-family: monospace;"><%= st["views"] %><%= st["delta_views"] ? " (#{st["delta_views"] >= 0 ? "+#{st["delta_views"]}" : st["delta_views"]})" : "" %></td>
+              <td style="padding: 0.5rem 0.65rem; font-family: monospace;"><%= st["likes"] %><%= st["delta_likes"] ? " (#{st["delta_likes"] >= 0 ? "+#{st["delta_likes"]}" : st["delta_likes"]})" : "" %></td>
+              <td style="padding: 0.5rem 0.65rem; font-family: monospace;"><%= st["comments"] %><%= st["delta_comments"] ? " (#{st["delta_comments"] >= 0 ? "+#{st["delta_comments"]}" : st["delta_comments"]})" : "" %></td>
+              <td style="padding: 0.5rem 0.65rem; white-space: nowrap;">
+                <a href="<%= st["cockpit_path"] %>" style="color: #0f766e; font-weight: 600; text-decoration: none;">Asset</a> &middot;
+                <a href="<%= st["youtube_url"] %>" target="_blank" rel="noopener" style="color: #b91c1c; font-weight: 600; text-decoration: none;">YouTube</a>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
 
 <div style="font-size: 0.78rem; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem;">
   <strong>Conveyor Throughput:</strong>

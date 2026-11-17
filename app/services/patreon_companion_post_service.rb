@@ -23,6 +23,25 @@ class PatreonCompanionPostService
     def stage_post!(asset, run_id: nil)
       new(asset).stage_post!(run_id: run_id)
     end
+
+    def mark_published!(filename_or_slug, patreon_url: nil)
+      base = File.basename(filename_or_slug.to_s)
+      raise ArgumentError, "Invalid Patreon draft identifier" if base.blank?
+
+      json_name = base.end_with?(".json") ? base : "#{base}.json"
+      path = File.expand_path(File.join(LOCAL_POSTS_DIR, json_name))
+      posts_root = File.expand_path(LOCAL_POSTS_DIR)
+      raise ArgumentError, "Path outside Patreon posts directory" unless path.start_with?("#{posts_root}/")
+      raise ArgumentError, "Patreon draft not found: #{json_name}" unless File.exist?(path)
+
+      data = JSON.parse(File.read(path))
+      data["publication_status"] = "published_manually"
+      data["status"] = "published"
+      data["published_at"] = Time.current.iso8601
+      data["patreon_url"] = patreon_url.presence if patreon_url.present?
+      File.write(path, JSON.pretty_generate(data))
+      data
+    end
   end
 
   def initialize(asset)

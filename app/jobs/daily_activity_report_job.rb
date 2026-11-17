@@ -5,6 +5,6 @@ class DailyActivityReportJob < ApplicationJob
 
   def perform(date = nil)
     target_date = date.present? ? Date.parse(date.to_s) : Date.current
-    DailyActivityReportService.generate_report(target_date)
+    DailyActivityReportService.generate_report(target_date, fetch_youtube_stats: true)
   end
 end

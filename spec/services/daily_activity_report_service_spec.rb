@@ -99,5 +99,28 @@ RSpec.describe DailyActivityReportService do
       expect(report.report_date).to eq(Date.new(2026, 11, 17))
       expect(report.trigger).to eq("catch_up")
     end
+
+    it "captures YouTube stats snapshots and deltas when fetch_youtube_stats is true" do
+      target = MediaTarget.create!(slug: "ramblin-amblin", series_name: "Ramblin' & Amblin'", playlist_id: "PL123")
+      MediaAsset.create!(
+        filename: "VID_STATS.mp4",
+        title: "Stats Episode",
+        media_target: target,
+        status: :processed,
+        privacy: "public",
+        video_id: "yt_stats_1",
+        published_at: target_date.beginning_of_day
+      )
+
+      fake_client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(fake_client)
+      allow(fake_client).to receive(:get_videos).with(["yt_stats_1"]).and_return([
+        { "id" => "yt_stats_1", "statistics" => { "viewCount" => "42", "likeCount" => "5", "commentCount" => "1" } }
+      ])
+
+      report = described_class.generate_report(target_date, force: true, fetch_youtube_stats: true)
+      expect(report.youtube_stats_snapshot.size).to eq(1)
+      expect(report.youtube_stats_snapshot.first["views"]).to eq(42)
+    end
   end
 end

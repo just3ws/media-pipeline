@@ -80,6 +80,7 @@ Rails.application.routes.draw do
   get "reports/compare" => "reports#compare", as: :compare_reports
   get "reports/exceptions" => "reports#exceptions", as: :exceptions_reports
   post "reports/generate" => "reports#generate", as: :generate_reports
+  post "reports/mark_patreon_published" => "reports#mark_patreon_published", as: :mark_patreon_published_reports
   resources :reports, only: [:index, :show, :destroy]
   root "dashboard#index"
 end

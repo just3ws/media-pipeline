@@ -15,8 +15,8 @@ class DailyActivityReportService
   STAGE_ORDER = %w[intake hydration processing enrichment publish post_publish].freeze
 
   class << self
-    def generate_report(date = Date.current, window_type: :morning_cycle, force: false, trigger: "scheduled")
-      new(date: date, window_type: window_type, force: force, trigger: trigger).generate
+    def generate_report(date = Date.current, window_type: :morning_cycle, force: false, trigger: "scheduled", fetch_youtube_stats: false)
+      new(date: date, window_type: window_type, force: force, trigger: trigger, fetch_youtube_stats: fetch_youtube_stats).generate
     end
 
     def generate_range(started_at:, ended_at: Time.current, title: nil, trigger: "on_demand", persist: true, series_slug: nil)
@@ -76,7 +76,8 @@ class DailyActivityReportService
   end
 
   def initialize(date: Date.current, window_type: :morning_cycle, force: false, report_kind: "daily",
-                 trigger: "scheduled", title: nil, series_slug: nil, window_started_at: nil, window_ended_at: nil, persist: true)
+                 trigger: "scheduled", title: nil, series_slug: nil, window_started_at: nil,
+                 window_ended_at: nil, persist: true, fetch_youtube_stats: false)
     @target_date = date.is_a?(Date) ? date : Date.parse(date.to_s)
     @window_type = window_type
     @force = force
@@ -85,6 +86,7 @@ class DailyActivityReportService
     @title = title
     @series_slug = series_slug.presence
     @persist = persist
+    @fetch_youtube_stats = fetch_youtube_stats
     @custom_started_at = window_started_at
     @custom_ended_at = window_ended_at
     compute_window!
@@ -110,6 +112,7 @@ class DailyActivityReportService
     host_health = collect_host_health(failure_data)
     baseline_7d = collect_baseline_7d
     error_clusters = collect_error_clusters
+    youtube_stats_snapshot = collect_youtube_stats_snapshot
     attention_ledger = collect_attention_ledger(failure_data, hold_summary, video_timings)
 
     overall_status = determine_status(failure_data, quota_data, slo_summary, host_health)
@@ -148,6 +151,7 @@ class DailyActivityReportService
       "slo_summary" => slo_summary,
       "host_health" => host_health,
       "baseline_7d" => baseline_7d,
+      "youtube_stats_snapshot" => youtube_stats_snapshot,
       "error_clusters" => error_clusters,
       "attention_ledger" => attention_ledger,
       "deterministic_findings" => findings,
@@ -431,7 +435,7 @@ class DailyActivityReportService
       public_assets = target.media_assets
                             .where(status: :processed, privacy: "public", evergreen: false, evergreen_requested: false)
                             .where.not(video_id: [nil, ""])
-                            .order(Arel.sql("COALESCE(published_at, created_at) DESC"))
+                            .order(Arel.sql("COALESCE(media_assets.published_at, media_assets.created_at) DESC"))
                             .to_a
 
       public_assets.each_with_index do |asset, idx|
@@ -468,6 +472,9 @@ class DailyActivityReportService
     posts_dir = PatreonCompanionPostService::LOCAL_POSTS_DIR
     staged_in_window = []
     awaiting_manual = []
+    published_manually_count = 0
+    stale_unposted_count = 0
+    stale_cutoff = @window_ended_at.utc - 7.days
 
     if Dir.exist?(posts_dir)
       Dir.glob(File.join(posts_dir, "*.json")).sort.each do |path|
@@ -483,6 +490,7 @@ class DailyActivityReportService
         entry = {
           "title" => data["title"],
           "slug" => data["slug"],
+          "file_name" => File.basename(path),
           "series" => data["series"],
           "status" => data["publication_status"] || data["status"] || "awaiting_manual_publish",
           "audience_recommendation" => data["audience_recommendation"],
@@ -493,7 +501,12 @@ class DailyActivityReportService
         }
 
         staged_in_window << entry if created_ts.utc >= @window_started_at.utc && created_ts.utc <= @window_ended_at.utc
-        awaiting_manual << entry if entry["status"] == "awaiting_manual_publish" || entry["status"] == "staged"
+        if entry["status"] == "published_manually" || entry["status"] == "published"
+          published_manually_count += 1
+        elsif entry["status"] == "awaiting_manual_publish" || entry["status"] == "staged"
+          awaiting_manual << entry
+          stale_unposted_count += 1 if created_ts.utc < stale_cutoff
+        end
       end
     end
 
@@ -502,6 +515,8 @@ class DailyActivityReportService
       "staged_in_window_count" => staged_in_window.size,
       "staged_in_window" => staged_in_window,
       "awaiting_manual_publish_count" => awaiting_manual.size,
+      "stale_unposted_count" => stale_unposted_count,
+      "published_manually_count" => published_manually_count,
       "awaiting_manual_publish" => awaiting_manual.first(15)
     }
   end
@@ -1120,6 +1135,55 @@ class DailyActivityReportService
     end
 
     clusters.values.sort_by { |c| [-c["window_count"], -c["count_30d"]] }.first(10)
+  end
+
+  def collect_youtube_stats_snapshot
+    return [] unless @fetch_youtube_stats
+
+    assets = MediaAsset.includes(:media_target)
+                       .where(status: :processed, privacy: "public")
+                       .where.not(video_id: [nil, ""])
+                       .joins(:media_target)
+                       .where(media_targets: { test_only: false })
+                       .order(Arel.sql("COALESCE(media_assets.published_at, media_assets.created_at) DESC"))
+                       .limit(50)
+                       .to_a
+    return [] if assets.empty?
+
+    prev_report = DailyActivityReport.where("window_ended_at < ?", @window_ended_at).order(window_ended_at: :desc).first
+    prev_by_vid = (prev_report&.youtube_stats_snapshot || []).index_by { |s| s["video_id"] }
+
+    items = YoutubeClient.new.get_videos(assets.map(&:video_id))
+    by_vid = items.index_by { |it| it["id"] }
+
+    assets.filter_map do |asset|
+      remote = by_vid[asset.video_id]
+      next unless remote
+
+      stats = remote["statistics"] || {}
+      views = stats["viewCount"].to_i
+      likes = stats["likeCount"].to_i
+      comments = stats["commentCount"].to_i
+      prev = prev_by_vid[asset.video_id]
+
+      {
+        "asset_id" => asset.id,
+        "title" => asset.title.presence || asset.filename,
+        "target_slug" => asset.media_target&.slug,
+        "video_id" => asset.video_id,
+        "youtube_url" => "https://youtu.be/#{asset.video_id}",
+        "cockpit_path" => "/media_assets/#{asset.id}",
+        "views" => views,
+        "likes" => likes,
+        "comments" => comments,
+        "delta_views" => prev ? (views - prev["views"].to_i) : nil,
+        "delta_likes" => prev ? (likes - prev["likes"].to_i) : nil,
+        "delta_comments" => prev ? (comments - prev["comments"].to_i) : nil
+      }
+    end
+  rescue StandardError => e
+    Rails.logger.warn("[DailyActivityReportService] YouTube stats snapshot skipped: #{e.message}") if defined?(Rails)
+    []
   end
 
   def normalize_error_signature(msg)
