@@ -7,11 +7,13 @@ require "json_schemer"
 require "open3"
 require "tempfile"
 require "tmpdir"
+require "yaml"
 require_relative "episode_artifact_screen_service"
 require_relative "episode_package_draft_store"
 
 class EpisodeNarrationBundleService
   INPUT_ROOT = File.expand_path("../../storage/episode-render-inputs", __dir__)
+  PRONUNCIATIONS_PATH = File.expand_path("../../config/episode_pronunciations.yml", __dir__)
   ESPEAK_NG = "/opt/homebrew/opt/espeak-ng/bin/espeak-ng"
   MACOS_SAY = "/usr/bin/say"
   FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
@@ -137,14 +139,15 @@ class EpisodeNarrationBundleService
     completed = false
     pieces = []
     durations = []
+    beat_voice = beat["voice"] || plan.fetch("voice")
     beat.fetch("lines").each_with_index do |line, line_index|
       screened = @artifact_screen.call(line, scanner_path: scanner_path)
       return ["narration_screen_required"] unless screened.status == "no_patterns_detected"
 
       text_path = File.join(work_dir, format("line-%03d-%03d.txt", index, line_index))
       wav_path = File.join(work_dir, format("line-%03d-%03d.wav", index, line_index))
-      write_private(text_path, line + "\n")
-      return ["narration_voice_generation_failed"] unless synthesize_line(plan, text_path, wav_path, work_dir, index, line_index)
+      write_private(text_path, spoken_text(line) + "\n")
+      return ["narration_voice_generation_failed"] unless synthesize_line(plan, beat_voice, text_path, wav_path, work_dir, index, line_index)
 
       duration = probe_duration(wav_path)
       return ["narration_duration_unavailable"] unless duration&.positive?
@@ -160,7 +163,7 @@ class EpisodeNarrationBundleService
       @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "1",
       "-i", concat
     ]
-    concat_command.concat(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]) if plan.fetch("voice").start_with?("macos:")
+    concat_command.concat(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]) if beat_voice.start_with?("macos:")
     concat_command.concat(["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", audio_tmp])
     _stdout, _stderr, status = @command_runner.call(*concat_command)
     return ["narration_audio_concat_failed"] unless status.success? && File.file?(audio_tmp) && File.size(audio_tmp).positive?
@@ -194,8 +197,7 @@ class EpisodeNarrationBundleService
     end
   end
 
-  def synthesize_line(plan, text_path, wav_path, work_dir, index, line_index)
-    voice = plan.fetch("voice")
+  def synthesize_line(plan, voice, text_path, wav_path, work_dir, index, line_index)
     if voice.start_with?("macos:")
       voice_name = voice.delete_prefix("macos:")
       aiff_path = File.join(work_dir, format("line-%03d-%03d.aiff", index, line_index))
@@ -217,6 +219,26 @@ class EpisodeNarrationBundleService
     ]
     _stdout, _stderr, status = @command_runner.call(*command)
     status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+  end
+
+  def spoken_text(line)
+    text = line.to_s.dup
+    pronunciations.each do |term, spoken|
+      pattern = /\b#{Regexp.escape(term)}\b/i
+      text.gsub!(pattern, spoken)
+    end
+    text
+  end
+
+  def pronunciations
+    @pronunciations ||= if File.file?(PRONUNCIATIONS_PATH)
+      loaded = YAML.safe_load_file(PRONUNCIATIONS_PATH)
+      loaded.is_a?(Hash) && loaded["pronunciations"].is_a?(Hash) ? loaded["pronunciations"] : {}
+    else
+      {}
+    end
+  rescue Psych::SyntaxError, SystemCallError
+    {}
   end
 
   def captions_vtt(pieces, durations)
@@ -284,7 +306,7 @@ class EpisodeNarrationBundleService
     manifest = JSON.parse(File.binread(manifest_path))
     plan_sha256 = Digest::SHA256.hexdigest(JSON.generate(plan))
     return held("narration_manifest_mismatch", package_id: plan["package_id"]) unless manifest.is_a?(Hash) &&
-      (manifest.keys - %w[beats package_id package_sha256 plan_sha256 schema_version voice]).empty? &&
+      (manifest.keys - %w[beats package_id package_sha256 plan_sha256 schema_version voice voices]).empty? &&
       %w[beats package_id package_sha256 plan_sha256 schema_version].all? { |k| manifest.key?(k) } &&
       manifest["schema_version"] == "1.0" && manifest["package_id"] == plan["package_id"] &&
       manifest["package_sha256"] == plan["package_sha256"] && manifest["plan_sha256"] == plan_sha256
@@ -342,11 +364,13 @@ class EpisodeNarrationBundleService
   end
 
   def write_manifest(plan, outputs, output_dir)
+    used_voices = plan.fetch("beats").map { |beat| beat["voice"] || plan.fetch("voice") }.uniq
     manifest = {
       "schema_version" => "1.0", "package_id" => plan.fetch("package_id"),
       "package_sha256" => plan.fetch("package_sha256"),
       "plan_sha256" => Digest::SHA256.hexdigest(JSON.generate(plan)),
       "voice" => plan.fetch("voice"),
+      "voices" => used_voices,
       "beats" => outputs.map do |output|
         { "beat_id" => output.fetch("beat_id"), "audio_sha256" => output.fetch("audio_sha256"),
           "captions_sha256" => output.fetch("captions_sha256"), "duration_seconds" => output.fetch("duration_seconds") }

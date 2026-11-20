@@ -36,10 +36,10 @@ RSpec.describe EpisodeDailyCycleStore do
     expect(resumed.record.fetch("events").last).to include("action" => "resumed")
   end
 
-  it "enforces the 6.5-hour minimum interval across rolling 7-hour slots" do
+  it "enforces the 12.5-hour minimum interval across rolling 13-hour prime slots" do
     first = @store.claim(cycle_key: "2026-11-19T08", trigger: "scheduled", now: Time.iso8601("2026-11-19T14:00:00Z"))
-    too_soon = @store.claim(cycle_key: "2026-11-19T14", trigger: "scheduled", now: Time.iso8601("2026-11-19T20:00:00Z"))
-    next_cycle = @store.claim(cycle_key: "2026-11-19T15", trigger: "scheduled", now: Time.iso8601("2026-11-19T21:00:00Z"))
+    too_soon = @store.claim(cycle_key: "2026-11-19T20", trigger: "scheduled", now: Time.iso8601("2026-11-20T02:00:00Z"))
+    next_cycle = @store.claim(cycle_key: "2026-11-19T21", trigger: "scheduled", now: Time.iso8601("2026-11-20T03:00:00Z"))
 
     expect(first.claimed?).to be(true)
     expect(too_soon).to have_attributes(status: "held", error_code: "minimum_interval_not_elapsed")

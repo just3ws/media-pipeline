@@ -108,7 +108,9 @@ class EpisodeDailyMediaCycleService
     package = record.fetch("package")
     script = package.fetch("artifacts").find { |artifact| artifact["kind"] == "episode_script" }.fetch("content")
     lines = script.lines.map(&:strip)
-    beats = package.fetch("storyboard").map do |beat|
+    primary_voice = selected_voice
+    two_voice = primary_voice == "macos:Zoe (Premium)" && ENV["EPISODE_NARRATION_VOICE"].to_s.strip.empty?
+    beats = package.fetch("storyboard").each_with_index.map do |beat, idx|
       beat_id = beat.fetch("beat_id")
       claim_id = "claim-#{beat_id.delete_prefix("beat-")}"
       marker = lines.index { |line| line.include?("[Beat: #{beat_id}]") } ||
@@ -122,12 +124,17 @@ class EpisodeDailyMediaCycleService
       spoken = spoken.flat_map { |line| chunks(line) }
       return nil if spoken.empty? || spoken.length > 12
 
-      { "beat_id" => beat_id, "source_id" => beat.fetch("asset_source_id"), "lines" => spoken }
+      beat_hash = { "beat_id" => beat_id, "source_id" => beat.fetch("asset_source_id"), "lines" => spoken }
+      if two_voice
+        beat_hash["voice"] = (beat_id == "beat-hook" || beat_id == "beat-closing" || idx.even?) ?
+          "macos:Zoe (Premium)" : "macos:Daniel (English (UK))"
+      end
+      beat_hash
     end
 
     {
       "schema_version" => "1.0", "package_id" => record.fetch("package_id"),
-      "package_sha256" => record.fetch("package_sha256"), "voice" => selected_voice,
+      "package_sha256" => record.fetch("package_sha256"), "voice" => primary_voice,
       "speed_wpm" => 175, "pitch" => 42, "beats" => beats
     }
   end

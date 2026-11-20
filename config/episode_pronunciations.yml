@@ -1,0 +1,25 @@
+# TTS pronunciation lexicon for Ramblin' & AImblin'.
+# Applied ONLY to the speech text sent to local TTS engines (macOS say / espeak-ng),
+# never mutating the displayed VTT/ASS captions or approved script text.
+# Aligned with ztranscribe domain vocabulary so synthetic speech transcribes cleanly.
+pronunciations:
+  "AImblin'": "A I amblin"
+  "Ramblin'": "ramblin"
+  "just3ws": "just three double yous"
+  "UGtastic": "U G tastic"
+  "SCMC": "S C M C"
+  "SCNA": "S C N A"
+  "CDG": "C D G"
+  "PVL": "Pavel"
+  "Ogilvie": "Oh-gull-vee"
+  "Alt.NET": "Alt dot net"
+  "NUnit": "N unit"
+  "NHibernate": "N hibernate"
+  "RSpec": "R spec"
+  "Obtiva": "Ob-tee-vah"
+  "zdots": "zee dots"
+  "adots": "ay dots"
+  "vdots": "vee dots"
+  "FFmpeg": "F F mpeg"
+  "CLI": "C L I"
+  "GitHub": "Git Hub"

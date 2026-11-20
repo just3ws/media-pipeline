@@ -362,7 +362,12 @@ class EpisodeRenderBundleService
           query_text = [script_title(package), claim&.fetch("text"), beat.fetch("purpose")].compact.join(" ")
           pd_image = @pd_vault.select_for_beat(kind: "image", query_text: query_text, seed: seed, beat_index: index)
         end
-        write_private(card, citation_card_svg(package, beat, index, format_name, backdrop_mode: !pd_image.nil?))
+        write_private(card, citation_card_svg(
+          package, beat, index, format_name,
+          backdrop_mode: !pd_image.nil?,
+          pd_assets: used_pd_assets.uniq { |asset| asset.fetch("asset_id") },
+          voices: voice_attributions(package, plan)
+        ))
         card_png = File.join(work_dir, format("card-%03d.png", index))
         _stdout, _stderr, status = @command_runner.call(@rsvg_convert, "--output", card_png, card)
         return { ok: false, errors: ["graphic_render_failed"] } unless status.success? && File.file?(card_png)
@@ -392,9 +397,13 @@ class EpisodeRenderBundleService
 
     unique_pd_assets = used_pd_assets.uniq { |asset| asset.fetch("asset_id") }
     voices = voice_attributions(package, plan)
-    credits_duration = 4.0
+    has_closing_beat = package.fetch("storyboard").any? { |b| b["beat_id"] == "beat-closing" }
+    # On Shorts with a closing beat, attributions are integrated directly into beat-closing
+    # so the video never ends on 4 seconds of dead silence (preserving Shorts loop retention).
+    needs_tail_credits = format_name != "short" || !has_closing_beat
+    credits_duration = format_name == "short" ? 2.0 : 4.0
     max_duration = format_name == "short" ? 180.0 : MAX_DURATION_SECONDS.to_f
-    if offset + credits_duration <= max_duration
+    if needs_tail_credits && offset + credits_duration <= max_duration
       credits_svg_path = File.join(work_dir, "credits-card.svg")
       credits_png_path = File.join(work_dir, "credits-card.png")
       credits_segment_path = File.join(work_dir, "segment-credits.mp4")
@@ -658,7 +667,7 @@ class EpisodeRenderBundleService
     format("%02d:%02d:%02d.%03d", hours, minutes, seconds, millis)
   end
 
-  def citation_card_svg(package, beat, index, format, backdrop_mode: false)
+  def citation_card_svg(package, beat, index, format, backdrop_mode: false, pd_assets: [], voices: [])
     claim = package.fetch("claims").find do |item|
       item.fetch("evidence").any? do |evidence|
         evidence.fetch("source_id") == beat.fetch("asset_source_id") && evidence.fetch("locator") == beat.fetch("locator")
@@ -703,8 +712,9 @@ class EpisodeRenderBundleService
     elsif beat_id == "beat-closing"
       open_q = Array(package.dig("research_notes", "open_questions")).first.to_s
       closing_text = open_q.empty? ? "Inspect the cited public sources and companion article." : open_q
-      closing_lines = svg_wrapped_lines(closing_text, max_chars: short_mode ? 24 : 44, max_lines: 6)
-      body_size = short_mode ? 46 : 48
+      closing_lines = svg_wrapped_lines(closing_text, max_chars: short_mode ? 26 : 44, max_lines: 4)
+      body_size = short_mode ? 42 : 46
+      credit_rows = integrated_closing_credits(package, pd_assets, voices)
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
           #{ditko_montage_defs_svg}
@@ -716,9 +726,12 @@ class EpisodeRenderBundleService
           <path d="M0 #{height - 220} L#{width / 4} #{height - 270} L#{width * 3 / 4} #{height - 190} L#{width} #{height - 245} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
           <rect x="90" y="220" width="470" height="52" rx="10" fill="#ed7d3a" stroke="#090e14" stroke-width="4"/>
           <text x="118" y="255" fill="#101820" font-size="24" font-weight="700" font-family="Arial">WHAT REMAINS OPEN</text>
-          #{svg_text(closing_lines, x: 90, y: 375, size: body_size, color: "#f5f1e8", line_height: body_size + 16)}
-          <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="30" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
-          <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
+          #{svg_text(closing_lines, x: 90, y: 360, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
+          <rect x="90" y="#{height - 620}" width="#{width - 180}" height="285" rx="14" fill="#101820" fill-opacity="0.88" stroke="#ed7d3a" stroke-width="3"/>
+          <text x="116" y="#{height - 580}" fill="#ed7d3a" font-size="22" font-weight="700" font-family="Arial">CREDITS &amp; ASSET ATTRIBUTIONS</text>
+          #{svg_text(credit_rows, x: 116, y: height - 544, size: 22, color: "#f5f1e8", line_height: 30)}
+          <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="28" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
+          <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATORS</text>
         </svg>
       SVG
     else
@@ -880,13 +893,14 @@ class EpisodeRenderBundleService
       next unless File.file?(manifest_file) && !File.symlink?(manifest_file)
 
       parsed = JSON.parse(File.read(manifest_file))
-      voice_id = parsed["voice"].to_s
-      next if voice_id.empty?
-
-      voices << if voice_id.start_with?("macos:")
-        "Synthetic Voice: macOS #{voice_id.delete_prefix("macos:")} (local neural TTS, non-cloned)"
-      else
-        "Synthetic Voice: eSpeak NG (#{voice_id}, local TTS, non-cloned)"
+      voice_ids = Array(parsed["voices"]).reject(&:empty?)
+      voice_ids = [parsed["voice"].to_s].reject(&:empty?) if voice_ids.empty?
+      voice_ids.each do |voice_id|
+        voices << if voice_id.start_with?("macos:")
+          "Synthetic Voice: macOS #{voice_id.delete_prefix("macos:")} (local neural TTS, non-cloned)"
+        else
+          "Synthetic Voice: eSpeak NG (#{voice_id}, local TTS, non-cloned)"
+        end
       end
     rescue JSON::ParserError, SystemCallError
       nil
@@ -901,6 +915,27 @@ class EpisodeRenderBundleService
       end
     end
     voices.uniq
+  end
+
+  def integrated_closing_credits(package, pd_assets, voices)
+    rows = []
+    source_hosts = package.fetch("sources").map do |source|
+      URI.parse(source.fetch("canonical_url")).host.to_s.delete_prefix("www.")
+    end.uniq.first(3)
+    rows << "Sources: #{source_hosts.join(", ")}"
+    if pd_assets.empty?
+      rows << "Visuals: Original Ditko-inspired procedural graphics"
+    else
+      pd_assets.first(3).each do |asset|
+        host = URI.parse(asset.fetch("source_url")).host.to_s.delete_prefix("www.")
+        rows << "PD/CC0: #{asset.fetch("title")[0, 24]} (#{asset.fetch("license")} · #{host})"
+      end
+    end
+    voice_summary = voices.empty? ? ["Distinct synthetic narrator"] : voices.first(2)
+    voice_summary.each { |v| rows << v[0, 56] }
+    rows.first(7)
+  rescue URI::InvalidURIError, KeyError
+    ["Full provenance archived in description & manifest."]
   end
 
   def attribution_credits_text(package, pd_assets, voices = [])

@@ -152,4 +152,10 @@ RSpec.describe EpisodeNarrationBundleService do
     expect(say_commands.first).to include("-v", "Zoe (Premium)", "-r", "175")
     expect(ffmpeg_commands.last).to include("-af", "loudnorm=I=-14:TP=-1.5:LRA=11")
   end
+
+  it "applies TTS pronunciation lexicon to speech without altering displayed captions" do
+    spoken = service.send(:spoken_text, "At Ogilvie station, just3ws and SCMC discussed UGtastic.")
+
+    expect(spoken).to include("Oh-gull-vee", "just three double yous", "S C M C", "U G tastic")
+  end
 end

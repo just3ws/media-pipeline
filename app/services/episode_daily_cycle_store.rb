@@ -9,7 +9,7 @@ require "time"
 class EpisodeDailyCycleStore
   STORAGE_ROOT = File.expand_path("../../storage/episode-daily-cycles", __dir__)
   TIMEZONE = "America/Chicago"
-  MINIMUM_INTERVAL = (6 * 60 * 60) + (30 * 60)
+  MINIMUM_INTERVAL = (12 * 60 * 60) + (30 * 60)
   ACTIVE_LEASE = 30 * 60
   MAX_ATTEMPTS = 3
   SCHEDULE_HOUR = 8
