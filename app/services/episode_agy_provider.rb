@@ -10,7 +10,8 @@ require "tempfile"
 # provider, and must screen the returned text before storing or using it.
 class EpisodeAgyProvider
   DEFAULT_BIN = "/opt/homebrew/bin/agy"
-  DEFAULT_TIMEOUT = "180s"
+  DEFAULT_TIMEOUT = "300s"
+  DEFAULT_EFFORT = "low"
 
   Response = Data.define(:content, :provider, :model)
 
@@ -55,7 +56,7 @@ class EpisodeAgyProvider
         ]
         model = ENV["EPISODE_AGY_MODEL"].to_s.strip
         command.concat(["--model", model]) unless model.empty?
-        effort = ENV["EPISODE_AGY_EFFORT"].to_s.strip
+        effort = ENV.fetch("EPISODE_AGY_EFFORT", DEFAULT_EFFORT).to_s.strip
         command.concat(["--effort", effort]) unless effort.empty?
 
         stdout, _stderr, status = command_runner.call(*command)
@@ -77,12 +78,27 @@ class EpisodeAgyProvider
     def extract_response_json(stdout)
       envelope = JSON.parse(stdout.to_s)
       raise "agy_response_unsuccessful" unless envelope.is_a?(Hash) && envelope["status"] == "SUCCESS"
+      return JSON.generate(envelope["structured_output"]) if envelope["structured_output"].is_a?(Hash)
 
       raw = envelope["response"].to_s.strip
-      stripped = raw.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "").strip
-      raise "agy_response_empty" if stripped.empty?
+      raise "agy_response_empty" if raw.empty?
 
-      stripped
+      candidates = [raw]
+      if (fenced = raw.match(/```(?:json)?\s*(\{.*\})\s*```/m))
+        candidates.unshift(fenced[1].strip)
+      end
+      if (first = raw.index("{")) && (last = raw.rindex("}")) && last > first
+        candidates << raw[first..last].strip
+      end
+
+      candidates.each do |candidate|
+        JSON.parse(candidate)
+        return candidate
+      rescue JSON::ParserError
+        next
+      end
+
+      raw
     end
   end
 end

@@ -8,7 +8,7 @@ require_relative "episode_model_input_gate"
 require_relative "episode_agy_provider"
 
 class EpisodeResearchProvider
-  PROMPT_VERSION = "ramblin-aimblin-research-v4".freeze
+  PROMPT_VERSION = "ramblin-aimblin-research-v5".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are the machine perspective of Ramblin' & AImblin', not Mike Hall and not a
     human witness. You may say what the machine notices in the selected archive, but
@@ -58,9 +58,16 @@ class EpisodeResearchProvider
     episode_angles (array of {title, premise, interest_hook, why_it_is_not_generic,
     audiovisual_potential, source_ids}), supported_points
     (array of {text, kind, source_ids, locator}), open_questions (array), and
-    unsupported_claims_to_avoid (array). Use only supplied source IDs and copy
-    locators exactly. Keep it useful for a short or medium video paired with an
-    article. Do not draft sensitive personal details beyond reviewed passages.
+    unsupported_claims_to_avoid (array). CRITICAL VERIFICATION RULE: for every
+    supported_points item whose kind is "source_fact", "speaker_statement",
+    "interviewer_statement", or "host_statement", its text MUST be an exact
+    verbatim substring copied character-for-character from the cited passage (do
+    not paraphrase or alter words). If a point synthesizes or interprets rather
+    than copying verbatim, set its kind to "interpretation". Use only supplied
+    source IDs and copy locators exactly. Keep supported_points focused on the
+    3 to 6 sharpest, most vivid points so vertical YouTube Shorts land cleanly
+    in 45 to 120 seconds. Do not draft sensitive personal details beyond
+    reviewed passages.
   INSTRUCTIONS
   MAX_QUESTION_BYTES = 10_000
   MAX_SOURCES = 12

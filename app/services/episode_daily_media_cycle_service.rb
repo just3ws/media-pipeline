@@ -161,8 +161,10 @@ class EpisodeDailyMediaCycleService
         "duration_seconds" => audio.fetch("duration_seconds")
       }
     end
+    total_seconds = narration.beats.sum { |beat| beat.fetch("duration_seconds").to_f }
+    format_name = total_seconds <= 180.0 ? "short" : "anchor"
     { "schema_version" => "1.0", "package_id" => record.fetch("package_id"),
-      "package_sha256" => record.fetch("package_sha256"), "format" => "short", "beats" => beats }
+      "package_sha256" => record.fetch("package_sha256"), "format" => format_name, "beats" => beats }
   end
 
   def chunks(line)

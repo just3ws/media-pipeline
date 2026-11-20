@@ -176,7 +176,7 @@ class EpisodeResearchRunStore
     return false unless (record["selected_source_ids"] + Array(record["alternate_source_ids"])).all? { |id| id.is_a?(String) && id.match?(/\A[A-Za-z0-9][A-Za-z0-9._:-]{2,127}\z/) }
     return false unless record["question_sha256"].is_a?(String) && record["question_sha256"].match?(/\A[a-f0-9]{64}\z/)
     return false unless record["result_sha256"].is_a?(String) && record["result_sha256"].match?(/\A[a-f0-9]{64}\z/)
-    return false unless record["provider"] == "loopback_local"
+    return false unless %w[loopback_local agy_cli].include?(record["provider"])
     return false unless record["model"].is_a?(String) && record["model"].match?(%r{\A[A-Za-z0-9._:/-]{1,160}\z})
     return false unless valid_question_and_draft?(record)
     return false unless record["review"].nil? || valid_review?(record["review"], record["result_sha256"])

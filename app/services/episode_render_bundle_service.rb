@@ -86,7 +86,7 @@ class EpisodeRenderBundleService
     work_dir = create_private_work_dir
     staged_plan = stage_inputs(render_plan, work_dir)
     return held("render_input_changed") unless staged_plan
-    rendered = render_segments(package, staged_plan, work_dir, scanner_path)
+    rendered = render_segments(package, staged_plan, work_dir, scanner_path, original_plan: render_plan)
     return held(*rendered.fetch(:errors)) unless rendered.fetch(:ok)
 
     bundle_id = "render-#{SecureRandom.hex(12)}"
@@ -320,13 +320,14 @@ class EpisodeRenderBundleService
     Dir.mktmpdir("episode-render-", @output_root).tap { |path| File.chmod(0o700, path) }
   end
 
-  def render_segments(package, plan, work_dir, scanner_path)
+  def render_segments(package, plan, work_dir, scanner_path, original_plan: plan)
     segments = []
     used_pd_assets = []
     offset = 0.0
     format_name = plan.fetch("format")
     seed = package.dig("query", "seed").to_s
     pd_audio = format_name == "short" ? @pd_vault&.select_for_beat(kind: "audio", query_text: script_title(package), seed: seed, beat_index: 0) : nil
+    voices = voice_attributions(package, original_plan)
     watermark = File.join(work_dir, "series-watermark.svg")
     watermark_png = File.join(work_dir, "series-watermark.png")
     write_private(watermark, series_watermark_svg(package, format_name))
@@ -358,7 +359,7 @@ class EpisodeRenderBundleService
         card_text = [script_title(package), claim&.fetch("text"), beat.fetch("purpose"), beat.fetch("locator"), source.fetch("canonical_url"), package.dig("release", "ai_disclosure")].compact.join("\n")
         screened = @artifact_screen.call(card_text, scanner_path: scanner_path)
         return { ok: false, errors: ["visual_privacy_screen_required"] } unless screened.status == "no_patterns_detected"
-        if format_name == "short" && @pd_vault
+        if @pd_vault
           query_text = [script_title(package), claim&.fetch("text"), beat.fetch("purpose")].compact.join(" ")
           pd_image = @pd_vault.select_for_beat(kind: "image", query_text: query_text, seed: seed, beat_index: index)
         end
@@ -366,7 +367,7 @@ class EpisodeRenderBundleService
           package, beat, index, format_name,
           backdrop_mode: !pd_image.nil?,
           pd_assets: used_pd_assets.uniq { |asset| asset.fetch("asset_id") },
-          voices: voice_attributions(package, plan)
+          voices: voices
         ))
         card_png = File.join(work_dir, format("card-%03d.png", index))
         _stdout, _stderr, status = @command_runner.call(@rsvg_convert, "--output", card_png, card)
@@ -396,7 +397,6 @@ class EpisodeRenderBundleService
     end
 
     unique_pd_assets = used_pd_assets.uniq { |asset| asset.fetch("asset_id") }
-    voices = voice_attributions(package, plan)
     has_closing_beat = package.fetch("storyboard").any? { |b| b["beat_id"] == "beat-closing" }
     # On Shorts with a closing beat, attributions are integrated directly into beat-closing
     # so the video never ends on 4 seconds of dead silence (preserving Shorts loop retention).

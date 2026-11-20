@@ -29,6 +29,15 @@ RSpec.describe EpisodeAgyProvider do
     expect(captured).to include("--output-format", "json", "--disable-slash-commands", "--sandbox", "--print-timeout")
   end
 
+  it "extracts JSON cleanly even when agy wraps it with commentary around a code fence" do
+    status = instance_double(Process::Status, success?: true)
+    runner = ->(*_cmd) { [JSON.generate(status: "SUCCESS", response: "Here is the JSON:\n```json\n{\"ok\":true}\n```\nDone."), "", status] }
+
+    response = described_class.ask(instructions: "Return JSON.", prompt: "{}", schema: schema, agy_bin: "agy", command_runner: runner)
+
+    expect(response.content).to eq('{"ok":true}')
+  end
+
   it "raises when agy returns a non-success status" do
     status = instance_double(Process::Status, success?: false)
     runner = ->(*_cmd) { ["", "error", status] }

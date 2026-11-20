@@ -54,7 +54,12 @@ class EpisodeWorkbenchService
         @content_service.model_input_record(source_id: source.fetch("source_id"), catalog: catalog)
       end
     end
-    if model_sources.any?(&:nil?)
+    if automation_policy_id
+      model_sources = model_sources.compact
+      if model_sources.empty?
+        return held(draw, "source_content_review_required", draw.selected_sources.map { |source| source.fetch("source_id") })
+      end
+    elsif model_sources.any?(&:nil?)
       return held(draw, "source_content_review_required", draw.selected_sources.map { |source| source.fetch("source_id") })
     end
 
@@ -91,8 +96,8 @@ class EpisodeWorkbenchService
       "draft" => draft,
       "result_sha256" => Digest::SHA256.hexdigest(JSON.generate(draft)),
       "source_review_policy_id" => automation_policy_id,
-      "provider" => "loopback_local",
-      "model" => PipelineConfigService.llm_model,
+      "provider" => EpisodeAgyProvider.enabled? ? "agy_cli" : "loopback_local",
+      "model" => EpisodeAgyProvider.enabled? ? EpisodeAgyProvider.model_label : PipelineConfigService.llm_model,
       "created_at" => @clock.call.utc.iso8601,
       "review" => nil
     }

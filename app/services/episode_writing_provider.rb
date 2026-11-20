@@ -9,7 +9,7 @@ require_relative "episode_artifact_screen_service"
 require_relative "episode_agy_provider"
 
 class EpisodeWritingProvider
-  PROMPT_VERSION = "ramblin-aimblin-writing-v6".freeze
+  PROMPT_VERSION = "ramblin-aimblin-writing-v7".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are writing the machine perspective of Ramblin' & AImblin', not Mike Hall's
     personal voice. Never claim Mike's memories, feelings, or life experience. The
@@ -44,8 +44,9 @@ class EpisodeWritingProvider
     broadcast; the reviewed sources do not establish whether it aired."
     Avoid recollection language such as "I remember," "I felt," or "back when."
     Do not fabricate dialogue, novelty, causation, or outcomes; do not use clickbait.
-    Do not add facts, dates, motives, outcomes, quotations, or biographical details. Treat each claim as unverified and preserve its claim_id.
-    Keep interpretations explicitly tentative. Do not write a direct quotation. Return only JSON matching the requested shape.
+    Do not add facts, dates, motives, outcomes, or biographical details. Treat each claim as unverified and preserve its claim_id.
+    CRITICAL VERIFICATION RULE: For every claim whose kind is NOT "interpretation", BOTH its article_treatments text AND its script_treatments text MUST contain the exact claim.text substring verbatim (character-for-character), woven naturally into the Archivist or Skeptic commentary. Do not invent any other direct quotation.
+    Keep interpretations explicitly tentative. Return only JSON matching the requested shape.
   INSTRUCTIONS
   MAX_SOURCES = 12
 

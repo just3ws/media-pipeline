@@ -351,6 +351,7 @@
         "provider": {
           "enum": [
             "loopback_local",
+            "agy_cli",
             "gemini",
             "openrouter"
           ]
@@ -382,7 +383,7 @@
           "additionalProperties": false,
           "required": ["provider", "model", "created_at"],
           "properties": {
-            "provider": { "enum": ["loopback_local", "gemini", "openrouter"] },
+            "provider": { "enum": ["loopback_local", "agy_cli", "gemini", "openrouter"] },
             "model": { "type": "string", "minLength": 1, "maxLength": 160 },
             "created_at": { "type": "string", "format": "date-time" }
           }
