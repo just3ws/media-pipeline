@@ -107,6 +107,28 @@
     </div>
   </div>
 
+  <% if @media_asset.file_path.present? %>
+    <section aria-labelledby="source-location-heading" style="margin: 0 0 1.25rem; padding: 1rem 1.15rem; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;">
+        <div style="min-width: 0; flex: 1 1 24rem;">
+          <h2 id="source-location-heading" style="margin: 0 0 0.4rem; color: #1e3a8a; font-size: 1rem;">Source file location</h2>
+          <code style="display: block; padding: 0.6rem; background: #ffffff; border: 1px solid #bfdbfe; border-radius: 5px; color: #0f172a; font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere;"><%= @media_asset.file_path %></code>
+          <p style="margin: 0.4rem 0 0; color: #475569; font-size: 0.78rem;">This is the last location recorded by the pipeline; it may be stale if the file was moved or removed.</p>
+          <% if storage.dig(:local_residency, :state) == "online_only" %>
+            <p style="margin: 0.25rem 0 0; color: #475569; font-size: 0.78rem;">The file appears to be an online-only Drive placeholder. Open or preview it in Finder to request a download.</p>
+          <% end %>
+        </div>
+        <%= button_to "Show in Finder", reveal_source_media_asset_path(@media_asset), method: :post,
+          style: "padding: 0.55rem 0.8rem; border: 1px solid #1d4ed8; border-radius: 5px; background: #1d4ed8; color: #ffffff; font-size: 0.82rem; font-weight: 700; cursor: pointer;" %>
+      </div>
+    </section>
+  <% else %>
+    <section aria-labelledby="source-location-heading" style="margin: 0 0 1.25rem; padding: 0.85rem 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;">
+      <h2 id="source-location-heading" style="margin: 0; color: #334155; font-size: 0.95rem;">Source file location</h2>
+      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.82rem;">No last-known filesystem location is recorded for this asset.</p>
+    </section>
+  <% end %>
+
   <!-- Substate Checklist Badges -->
   <% badges = PipelineStatusService.build_substate_badges(@media_asset) rescue [] %>
   <% if badges.any? %>

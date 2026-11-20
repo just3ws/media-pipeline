@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :sync_captions, :sync_playlist, :refresh_stats]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -300,7 +300,60 @@ class MediaAssetsController < ApplicationController
     end
   end
 
+  def reveal_source
+    recorded_path = @media_asset.file_path.to_s
+    return redirect_to(@media_asset, alert: "No last-known source location is recorded for this asset.") if recorded_path.blank?
+    return redirect_to(@media_asset, alert: "Show in Finder is available on the Mac running media-pipeline.") unless File.executable?("/usr/bin/open")
+
+    path = File.expand_path(recorded_path)
+    allowed_root = source_location_roots.find { |root| path.start_with?("#{root}#{File::SEPARATOR}") }
+    return redirect_to(@media_asset, alert: "The recorded location is outside configured media storage roots.") unless allowed_root
+
+    file_present = File.exist?(path)
+    target = file_present ? path : nearest_existing_source_directory(File.dirname(path), allowed_root)
+    return redirect_to(@media_asset, alert: "The file and its last-known folder are unavailable. Last known location: #{recorded_path}") unless target
+    return redirect_to(@media_asset, alert: "The resolved source location is outside configured media storage roots.") unless resolved_source_location_within_root?(target, allowed_root)
+
+    command = file_present ? ["-R", path] : [target]
+    pid = Process.spawn("/usr/bin/open", *command, out: File::NULL, err: File::NULL)
+    Process.detach(pid)
+
+    notice = if file_present
+               "Revealed the last-known file in Finder. If it is cloud-only, open or preview it there to request a download."
+    else
+               "The file is missing at its last-known location. Opened the nearest existing media folder in Finder."
+    end
+    redirect_to @media_asset, notice: notice
+  rescue SystemCallError => error
+    redirect_to @media_asset, alert: "Could not open Finder for the recorded source location: #{error.class.name}."
+  end
+
   private
+
+  def source_location_roots
+    (PipelineConfigService.intake_roots + [PipelineConfigService.staging_dir]).map do |root|
+      File.expand_path(root.to_s).sub(%r{/+\z}, "")
+    end.uniq
+  end
+
+  def nearest_existing_source_directory(path, allowed_root)
+    candidate = File.expand_path(path)
+    root = File.expand_path(allowed_root)
+
+    while candidate.start_with?("#{root}#{File::SEPARATOR}") || candidate == root
+      return candidate if File.directory?(candidate)
+      break if candidate == root
+
+      candidate = File.dirname(candidate)
+    end
+    nil
+  end
+
+  def resolved_source_location_within_root?(path, allowed_root)
+    root = File.realpath(allowed_root)
+    resolved_path = File.realpath(path)
+    resolved_path == root || resolved_path.start_with?("#{root}#{File::SEPARATOR}")
+  end
 
   def set_media_asset
     @media_asset = MediaAsset.find(params[:id])

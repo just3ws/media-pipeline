@@ -49,6 +49,7 @@ Rails.application.routes.draw do
       post :sync_captions
       post :sync_playlist
       post :refresh_stats
+      post :reveal_source
     end
   end
 

@@ -15,6 +15,15 @@ services:
 
 Operational procedures, health monitoring, redress mechanisms, and service administration.
 
+## Finding a source recording
+
+The media asset detail page shows the source's last known location and provides
+**Show in Finder**. The action opens the recorded file when it is still there;
+if it has moved or been removed, it opens the nearest existing folder under
+configured media storage and reports that the location may be stale. An
+online-only Google Drive placeholder is revealed without downloading it; open
+or preview it in Finder to request materialization.
+
 ## Service Administration
 
 ### Moving recordings from staged to pending
