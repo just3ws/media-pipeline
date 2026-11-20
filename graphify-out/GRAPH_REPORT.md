@@ -1,7 +1,7 @@
 # Graph Report - media-pipeline  (2026-11-20)
 
 ## Corpus Check
-- 559 files · ~317,624 words
+- 559 files · ~317,726 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `130ccd4b`
+- Built from commit: `532566b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -368,16 +368,16 @@
 10. `Subcommands` - 30 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `render_menu()` --references--> `PipelineConfigService`  [EXTRACTED]
+  spec/services/media_pipeline_swiftbar_spec.rb → app/services/pipeline_config_service.rb
 - `screen()` --calls--> `EpisodeArtifactScreenService::Result`  [EXTRACTED]
   spec/services/episode_package_draft_service_spec.rb → app/services/episode_artifact_screen_service.rb
 - `screen()` --calls--> `EpisodeArtifactScreenService::Result`  [EXTRACTED]
   spec/services/episode_source_content_service_spec.rb → app/services/episode_artifact_screen_service.rb
-- `render_menu()` --references--> `PipelineConfigService`  [EXTRACTED]
-  spec/services/media_pipeline_swiftbar_spec.rb → app/services/pipeline_config_service.rb
-- `fallback_target_id()` --references--> `MediaAsset`  [EXTRACTED]
-  app/services/round_robin_publish_selector_service.rb → app/models/media_asset.rb
-- `write()` --calls--> `EpisodeWritingProvider::Result`  [EXTRACTED]
-  spec/services/episode_package_draft_service_spec.rb → app/services/episode_writing_provider.rb
+- `quota_metrics()` --references--> `YoutubeQuotaService`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/services/youtube_quota_service.rb
+- `queue_metrics()` --references--> `PipelineConfigService`  [EXTRACTED]
+  app/services/operations_health_service.rb → app/services/pipeline_config_service.rb
 
 ## Import Cycles
 - None detected.
@@ -1365,7 +1365,7 @@ Cohesion: 0.67
 Nodes (3): reviewed_at, format, type
 
 ## Knowledge Gaps
-- **1267 isolated node(s):** `Editorial Boundaries & Constraints`, `Content Propagation Workflow`, `Known transcription corrections`, `Start with bounded local evidence`, `Remote metadata reconciliation` (+1262 more)
+- **1267 isolated node(s):** `No AI Attribution, Anywhere`, `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)`, `System & Architecture Knowledge Graphs (`graphify`)`, `CareerOS Datalake & Historical Content (Transcripts & Dossiers)` (+1262 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2061 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **94 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1378,12 +1378,12 @@ Nodes (3): reviewed_at, format, type
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `PipelineConfigService` connect `PipelineConfigService` to `YoutubeClient`, `pipeline_config_service.rb`, `VideoTitleCurationService`, `MediaAsset`, `MediaStaging`, `PanoramicTrailService`, `PanoramicFlowDefinition`, `PanoramicMultiPlaylistVerifier`, `MediaAssetsController`, `MediaTarget`, `EpisodePackageDraftStore`, `round_robin_publish_selector_service.rb`, `.index`, `StagingPromotionService`, `OperationsController`, `pipeline_operations_service.rb`, `youtube_request_logger_service.rb`, `EpisodePairPreflightService`, `GoogleDriveClient`, `PipelineInventoryService`, `EpisodeAutomatedSourceReviewService`, `EpisodePipelineHandoffService`, `PublishDispatchJob`, `EpisodeAutomatedArtifactReviewService`, `.perform`, `ztranscribe_subsystem_health_service.rb`, `episode_model_input_gate.rb`, `.perform`, `ScanIntakeQueuesJob`, `daily_activity_report_service.rb`, `Admin::OperationsController`, `.call`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
-- **Why does `EpisodePackageContract` connect `EpisodePackageDraftStore` to `EpisodePairPreflightService`, `episode_package_contract.rb`, `EpisodeRenderBundleService`, `EpisodeRenderBundleReviewService`, `EpisodePackageDraftService`, `EpisodeAutomatedPipelineReleasePolicyService`, `.review`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **Why does `MediaAsset` connect `MediaAsset` to `YoutubeClient`, `VideoTitleCurationService`, `DashboardController`, `PanoramicMultiPlaylistVerifier`, `MediaAssetsController`, `MediaTarget`, `PipelineConfigService`, `MediaIdentityBackfillService`, `round_robin_publish_selector_service.rb`, `.perform`, `.index`, `OperationsController`, `StagingPromotionService`, `PatreonActivityDigestService`, `pipeline_operations_service.rb`, `PipelineInventoryService`, `Types::QueryType`, `PublishDispatchJob`, `VideoReconciliationService`, `DailyActivityReport`, `DailyActivityReportService`, `.perform`, `transcript_chunker_service.rb`, `ApplicationJob`, `.perform`, `ScanIntakeQueuesJob`, `MediaRecoveryService`, `Mutations::RetryAsset`, `media_content_identity_service.rb`, `ephemerality_service.rb`, `GeolocationBackfillService`, `mp-status`, `Mutations::UpdateMediaAsset`, `.call`?**
-  _High betweenness centrality (0.027) - this node is a cross-community bridge._
-- **What connects `Editorial Boundaries & Constraints`, `Content Propagation Workflow`, `Known transcription corrections` to the rest of the system?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `EpisodePackageContract` connect `EpisodePackageDraftStore` to `EpisodePairPreflightService`, `episode_package_contract.rb`, `EpisodeRenderBundleService`, `EpisodeRenderBundleReviewService`, `EpisodePackageDraftService`, `EpisodeAutomatedPipelineReleasePolicyService`, `.review`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **What connects `No AI Attribution, Anywhere`, `Companion Repositories & Their Roles`, `Cross-Tool Handoffs (Immediate Working Context)` to the rest of the system?**
   _1267 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `panoramic_trail_service.rb` be split into smaller, more focused modules?**
   _Cohesion score 0.12317073170731707 - nodes in this community are weakly interconnected._
