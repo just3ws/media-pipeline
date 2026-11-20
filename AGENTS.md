@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-19
+     CURRENT FOCUS - last updated 2026-11-20
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,19 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - AUDIT BACKLOG AND REPOSITORY CHECKPOINT (2026-11-20): The live
+         operational audit found healthy services with one operator-review
+         warning, 13 blocked assets (10 editorial, 3 title), one failed
+         no-audio asset (#457), and 384 processed assets. MP-003 records the
+         surface-count caveat and period-report discrepancy for follow-up.
+         MP-005 tracks #457's technical failure separately from its editorial
+         hold; no bypass or retry was performed. MP-006 tracks stale operator
+         and auditor override guidance. MP-004's unattended schedule remains
+         disabled pending its paired-release, rollback, and five-cycle pilot
+         criteria. Repository checkpoint commits `130ccd4` and `cbea085` are
+         pushed; full RSpec (756 examples) and `bin/mp-lint` pass. Local
+         Graphify interpreter/learning caches remain untracked.
 
        - EPISODE AUDIOVISUAL DESIGN AUDIT (2026-11-19): The current render
          path uses one eSpeak NG `en-us` voice, static citation-card scenes,
