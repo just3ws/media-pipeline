@@ -113,7 +113,10 @@ class EpisodePipelineHandoffService
       "Companion article: #{article_url}\nRamblin' & AImblin' playlist: https://www.youtube.com/playlist?list=#{PLAYLIST_ID}"
     ]
 
-    source_lines = public_sources.map { |s| "- #{s["url"]} (#{s["locator"]})" }
+    source_lines = public_sources.map do |s|
+      locator = s["locator"].to_s.strip
+      locator.empty? || locator == s["url"] ? "- #{s["url"]}" : "- #{s["url"]} (#{locator})"
+    end
     sections << (["ARCHIVE SOURCES:"] + source_lines).join("\n") if source_lines.any?
 
     if public_domain_assets.any?

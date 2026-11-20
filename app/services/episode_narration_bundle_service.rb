@@ -222,7 +222,7 @@ class EpisodeNarrationBundleService
   end
 
   def spoken_text(line)
-    text = line.to_s.dup
+    text = line.to_s.sub(/\A(?:Archivist|Skeptic):\s*/i, "").dup
     pronunciations.each do |term, spoken|
       pattern = /\b#{Regexp.escape(term)}\b/i
       text.gsub!(pattern, spoken)

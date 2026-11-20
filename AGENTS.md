@@ -10,6 +10,31 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
+       - RAMBLIN' & AIMBLIN' AGY SHORTS, DITKO/PD MONTAGE, AND 13H STAGING CADENCE (2026-11-20):
+         Upgraded the automated Ramblin' & AImblin' pipeline on Ruby 4.0.10
+         (Brakeman 8.1.1, 0 warnings) with: opt-in `agy` CLI structured JSON
+         provider (`EPISODE_LLM_BACKEND=agy`), two-voice Archivist/Skeptic local
+         macOS neural TTS (`macos:Zoe (Premium)` + `macos:Daniel (English (UK))`)
+         with `config/episode_pronunciations.yml` TTS mapping, Steve Ditko /
+         Kirby Ben-Day halftone fractured-portal hybrid montage backed by a
+         curated local PD/CC0 vault (5 NASA `PD-USGov` visuals) and content-
+         addressed Google Drive asset archive (`whoistechcmty/ramblin-aimblin/assets/`),
+         burned-in safe-zone ASS captions, integrated Shorts closing credits,
+         EBU R128 loudness + FFmpeg `blackdetect` visual sanity QC, "Vinyl Liner
+         Notes" full-disclosure YouTube descriptions, and a prime `every 13 hours`
+         private staging cadence (`ramblin_aimblin_episode_cycle`, persisted in
+         `config/com.just3ws.media-pipeline.plist` with `EPISODE_AUTO_PREWARM=true`).
+         Two live end-to-end `agy` episodes succeeded and staged privately:
+         (1) Anchor *"Nine Steps to Fix One Field: The 2009 db4o Rebellion"*
+         (`2026-11-20T13`, processed as catalog asset `#464`) and
+         (2) 99.45s vertical Short *"Written Up for Fixing the Keyboard"*
+         (`2026-11-20T15`, 4 NASA PD images, 2 neural voices, Vinyl Liner Notes,
+         visually inspected keyframes). Follow-up polish fixed closing-beat
+         credits/caption overlap, stripped `Archivist:`/`Skeptic:` prefixes from
+         TTS and burned-in captions, and deduplicated liner-notes locators.
+         Recurring runs remain `privacy: "private"` until `MP-004.08` paired
+         `just3ws.com` release and rollback criteria are completed.
+
        - AUDIT BACKLOG AND REPOSITORY CHECKPOINT (2026-11-20): The live
          operational audit found healthy services with one operator-review
          warning, 13 blocked assets (10 editorial, 3 title), one failed

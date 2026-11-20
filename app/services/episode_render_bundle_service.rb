@@ -715,6 +715,7 @@ class EpisodeRenderBundleService
       closing_lines = svg_wrapped_lines(closing_text, max_chars: short_mode ? 26 : 44, max_lines: 4)
       body_size = short_mode ? 42 : 46
       credit_rows = integrated_closing_credits(package, pd_assets, voices)
+      credits_y = short_mode ? 720 : height - 620
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
           #{ditko_montage_defs_svg}
@@ -727,9 +728,9 @@ class EpisodeRenderBundleService
           <rect x="90" y="220" width="470" height="52" rx="10" fill="#ed7d3a" stroke="#090e14" stroke-width="4"/>
           <text x="118" y="255" fill="#101820" font-size="24" font-weight="700" font-family="Arial">WHAT REMAINS OPEN</text>
           #{svg_text(closing_lines, x: 90, y: 360, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
-          <rect x="90" y="#{height - 620}" width="#{width - 180}" height="285" rx="14" fill="#101820" fill-opacity="0.88" stroke="#ed7d3a" stroke-width="3"/>
-          <text x="116" y="#{height - 580}" fill="#ed7d3a" font-size="22" font-weight="700" font-family="Arial">CREDITS &amp; ASSET ATTRIBUTIONS</text>
-          #{svg_text(credit_rows, x: 116, y: height - 544, size: 22, color: "#f5f1e8", line_height: 30)}
+          <rect x="90" y="#{credits_y}" width="#{width - 180}" height="285" rx="14" fill="#101820" fill-opacity="0.88" stroke="#ed7d3a" stroke-width="3"/>
+          <text x="116" y="#{credits_y + 40}" fill="#ed7d3a" font-size="22" font-weight="700" font-family="Arial">CREDITS &amp; ASSET ATTRIBUTIONS</text>
+          #{svg_text(credit_rows, x: 116, y: credits_y + 76, size: 22, color: "#f5f1e8", line_height: 30)}
           <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="28" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
           <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATORS</text>
         </svg>
@@ -839,7 +840,8 @@ class EpisodeRenderBundleService
     ASS
 
     events = cues.flat_map do |cue|
-      words = cue.fetch(:text).split(/\s+/).reject(&:empty?)
+      clean_text = cue.fetch(:text).sub(/\A(?:Archivist|Skeptic):\s*/i, "")
+      words = clean_text.split(/\s+/).reject(&:empty?)
       next [] if words.empty?
 
       chunks = words.each_slice(6).map { |slice| slice.join(" ") }
