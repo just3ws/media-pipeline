@@ -80,3 +80,7 @@ Queues exist across both local NVMe SSD (`~/ai/media-pipeline/whoistechcmty/<tar
 - When daily quota is exhausted or below the publish reserve (501 units), `PublishMediaAssetJob` defers assets to `status: :enriched`.
 - Local `ztranscribe` enrichment continues independently during quota cooldowns.
 - `PublishDispatchJob` and `ScanIntakeQueuesJob` automatically resume publication from the `enriched` buffer upon quota reset.
+
+## Weighted duplicates and blockage overrides
+
+Use `mp duplicates` from catalog evidence upward through stored metadata, filesystem state, live media metadata, and explicitly budgeted SHA-256. Treat the versioned 0–100 score as deterministic evidence weight, not probability; high confidence gates expensive reads. See `docs/duplicate-evidence-and-blockages.md` for weights, bands, and byte-identity limits. Use `mp blockages` to separate event-resolving waits from operator review and technical repair. The asset UI permits a per-asset, rationale-recorded missing-transcript override only when it is the only blocker; a no-audio failure uses the paired no-audio/transcript exception. Editorial/rights, title, identity, cancellation, and upload-reconciliation guards remain mandatory.

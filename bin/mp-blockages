@@ -1,0 +1,44 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+require_relative "../config/environment"
+require_relative "../app/services/blockage_report_service"
+
+options = { json: false }
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp blockages [options]"
+  opts.separator "Explain blocked, failed, and quota-wait assets with likely resolution and retry behavior."
+  opts.on("--ids IDS", "Limit report to comma-separated asset IDs") do |value|
+    options[:asset_ids] = value.split(",").map(&:strip)
+    raise OptionParser::InvalidArgument, "IDs must be positive integers." unless options[:asset_ids].all? { |id| id.match?(/\A[1-9]\d*\z/) }
+  end
+  opts.on("--target SLUG", "Limit report to one media target") { |value| options[:target_slug] = value }
+  opts.on("--json", "Output structured JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+
+begin
+  parser.parse!(ARGV)
+  raise OptionParser::InvalidArgument, "Unexpected arguments: #{ARGV.join(" ")}" unless ARGV.empty?
+  report = BlockageReportService.new.call(asset_ids: options[:asset_ids], target_slug: options[:target_slug], statuses: %w[blocked failed enriched])
+  if options[:json]
+    puts JSON.pretty_generate(report)
+  else
+    puts "BLOCKAGE REPORT (READ ONLY)"
+    puts "Total: #{report[:total]} | by status: #{report[:by_status]} | by reason: #{report[:by_reason]}"
+    puts "Self-resolving: #{report[:self_resolves_count]} | operator action: #{report[:operator_action_count]}"
+    report[:items].each do |item|
+      puts "##{item[:asset_id]} [#{item[:status]}] #{item[:filename]}: #{item[:reason_code]} (#{item[:resolution_kind]})"
+      puts "  #{item[:reason]}"
+      puts "  #{item[:self_resolves] ? "Resolves when: #{item[:resolves_when]}" : "Remediation: #{item[:remediation_steps].join(" ")}"}"
+      puts "  Guards: #{item[:guard_reasons].map { |guard| "#{guard[:key]}#{guard[:override_available] ? " (override available)" : ""}" }.join(", ")}"
+      puts "  Open: #{item[:cockpit_path]}"
+    end
+  end
+rescue OptionParser::ParseError, ArgumentError => error
+  warn "mp blockages: #{error.message}"
+  warn parser
+  exit 2
+end

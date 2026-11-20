@@ -220,6 +220,45 @@
     </details>
   <% end %>
 
+  <section aria-labelledby="publication-guards-heading" style="background: #f8fafc; border: 1px solid #cbd5e1; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;">
+    <h2 id="publication-guards-heading" style="font-size: 1rem; font-weight: 800; margin: 0 0 0.5rem;">Publication guards</h2>
+    <% active_guards = @publication_guard_report[:guards].select { |guard| guard[:triggered] || guard[:bypassed] } %>
+    <% if active_guards.empty? %>
+      <p style="margin: 0; color: #475569;">No publication guards are currently recorded for this asset.</p>
+    <% else %>
+      <ul style="margin: 0.5rem 0; padding-left: 1.25rem;">
+        <% active_guards.each do |guard| %>
+          <li style="margin-bottom: 0.5rem;">
+            <strong><%= guard[:label] %></strong> &middot;
+            <% if guard[:bypassed] %>
+              bypass recorded; this guard no longer blocks publication.
+            <% elsif guard[:blocks_publication] %>
+              blocking<%= guard[:bypassable] ? " (bypassable only when it is the sole blocker)" : " (not bypassable)" %>.
+            <% else %>
+              triggered but not currently blocking.
+            <% end %>
+            <span><%= guard[:resolution] %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if @publication_guard_report[:transcription_bypass_available] %>
+      <details style="margin-top: 0.75rem; padding: 0.75rem; border: 1px solid #f59e0b; border-radius: 6px; background: #fffbeb;">
+        <% audio_transcription_bypass = @publication_guard_report[:transcription_bypass_rule] == MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE %>
+        <summary style="font-weight: 800; cursor: pointer;"><%= audio_transcription_bypass ? "Bypass no-audio and transcription checks" : "Bypass transcription check and publish without captions" %></summary>
+        <p style="font-size: 0.85rem;">This records an explicit, auditable exception for this asset only. The upload will contain no transcript or captions<%= audio_transcription_bypass ? " and the pipeline will not retry local audio extraction or canonical transcription" : "" %>. Any other publication guard still applies.</p>
+        <%= form_with url: bypass_publication_guard_media_asset_path(@media_asset), method: :post do %>
+          <%= hidden_field_tag "guard[rule]", @publication_guard_report[:transcription_bypass_rule] %>
+          <label for="guard_rationale" style="display: block; font-weight: 700;">Why is publishing without transcription appropriate?</label>
+          <%= text_area_tag "guard[rationale]", nil, id: "guard_rationale", rows: 2, maxlength: PublicationGuardOverrideService::MAX_RATIONALE_BYTES, required: true, placeholder: "For example: intentionally silent footage." %>
+          <%= submit_tag "Record bypass and return to publishing", style: "margin-top: 0.5rem; padding: 0.55rem 0.8rem; border: 0; border-radius: 5px; background: #b45309; color: white; font-weight: 800;" %>
+        <% end %>
+      </details>
+    <% elsif @publication_guard_report[:blocking_guards].any? %>
+      <p style="margin: 0.5rem 0 0; color: #7c2d12; font-weight: 700;">No guard bypass is available. Resolve the listed blockers through their normal review or repair process.</p>
+    <% end %>
+  </section>
+
   <div class="asset-detail-grid">
     <!-- Main Details Column -->
     <div>

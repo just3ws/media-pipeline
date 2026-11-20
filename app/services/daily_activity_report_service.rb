@@ -108,6 +108,7 @@ class DailyActivityReportService
     ephemerality_summary = collect_ephemerality_summary
     patreon_summary = collect_patreon_summary
     hold_summary = collect_hold_summary
+    blockage_analysis = BlockageReportService.new.call(statuses: %w[blocked failed enriched])
     slo_summary = collect_slo_summary
     host_health = collect_host_health(failure_data)
     baseline_7d = collect_baseline_7d
@@ -150,6 +151,7 @@ class DailyActivityReportService
       "ephemerality_summary" => ephemerality_summary,
       "patreon_summary" => patreon_summary,
       "hold_summary" => hold_summary,
+      "blockage_analysis" => blockage_analysis,
       "slo_summary" => slo_summary,
       "host_health" => host_health,
       "baseline_7d" => baseline_7d,
@@ -526,55 +528,22 @@ class DailyActivityReportService
   end
 
   def collect_hold_summary
-    now = Time.current
-    blocked_assets = MediaAsset.includes(:media_target, :editorial_review).where(status: :blocked)
-    counts = Hash.new(0)
-    items = []
-
-    blocked_assets.each do |asset|
-      category = if asset.error_message.to_s.include?("Editorial review")
-                   "EDITORIAL_REVIEW"
-      elsif asset.error_message.to_s.include?("Title review")
-                   "TITLE_REVIEW"
-      elsif asset.error_message.to_s.include?("Content identity") || asset.error_message.to_s.include?("duplicate")
-                   "DUPLICATE_CONFLICT"
-      else
-                   "OTHER"
-      end
-      counts[category] += 1
-      age_hours = ((now - asset.updated_at) / 3600.0).round(1)
-      word_count = asset.transcript_text.to_s.split.size
-      has_gps = asset.latitude.present? && asset.longitude.present?
-      has_upload_session = asset.youtube_upload_session_url.present?
-      excerpt = asset.transcript_text.to_s.gsub(/\s+/, " ").strip.truncate(160)
-      recommendation = recommend_hold_action(asset, category, word_count, has_gps, has_upload_session)
-
-      items << {
-        "asset_id" => asset.id,
-        "filename" => asset.filename,
-        "title" => asset.title.presence || asset.filename,
-        "target_slug" => asset.media_target&.slug,
-        "category" => category,
-        "age_hours" => age_hours,
-        "duration_seconds" => asset.duration_seconds&.round(1),
-        "word_count" => word_count,
-        "has_gps" => has_gps,
-        "has_upload_session" => has_upload_session,
-        "mindfulness_flag" => asset.mindfulness_flag?,
-        "transcript_excerpt" => excerpt,
-        "reason" => asset.error_message.to_s.truncate(140),
-        "recommended_action" => recommendation,
-        "cockpit_path" => "/media_assets/#{asset.id}"
-      }
-    end
-
-    items.sort_by! { |i| -i["age_hours"] }
+    report = BlockageReportService.new.call(statuses: ["blocked"])
+    items = report[:items].map do |item|
+      item.transform_keys(&:to_s).merge(
+        "category" => item[:reason_code].upcase,
+        "recommended_action" => item[:remediation_steps].join(" ")
+      )
+    end.sort_by { |item| -item["age_hours"].to_f }
+    counts = items.group_by { |item| item["category"] }.transform_values(&:size)
 
     {
-      "total" => blocked_assets.size,
+      "total" => items.size,
       "by_category" => counts,
       "oldest_hold_hours" => items.first&.dig("age_hours") || 0.0,
-      "top_aged_holds" => items.first(15)
+      "top_aged_holds" => items.first(15),
+      "self_resolves_count" => report[:self_resolves_count],
+      "operator_action_count" => report[:operator_action_count]
     }
   end
 

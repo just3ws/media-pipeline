@@ -22,6 +22,8 @@ Commands:
   retry        Intelligently retry or resume failed, interrupted, or blocked assets
   resume       Resume paused queues and dispatch pending publication jobs
   assets       Query, inspect, and export media assets in TSV or JSON format
+  duplicates   Score duplicate evidence and gate costly comparisons
+  blockages    Explain blocked/failed assets and remediation paths
   inventory    Audit catalog manifest, check source videos, and retry corrupt files
   reconcile    Compare records or resolve an ambiguous upload outcome
   recover      Inspect cloud-backed source hydration and media integrity (read-only)

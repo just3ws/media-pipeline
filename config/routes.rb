@@ -46,6 +46,7 @@ Rails.application.routes.draw do
       post :mark_duplicate
       post :toggle_evergreen
       post :complete_editorial_review
+      post :bypass_publication_guard
       post :sync_captions
       post :sync_playlist
       post :refresh_stats

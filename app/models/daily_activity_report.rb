@@ -89,6 +89,10 @@ class DailyActivityReport < ApplicationRecord
     details["hold_summary"] || {}
   end
 
+  def blockage_analysis
+    details["blockage_analysis"] || {}
+  end
+
   def slo_summary
     details["slo_summary"] || {}
   end

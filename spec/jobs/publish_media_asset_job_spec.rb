@@ -155,6 +155,41 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(points).to include(include("run_id" => run_id, "point_id" => "publication.complete", "outcome" => "exit"))
     end
 
+    it "publishes silent footage without transcript, captions, or futile transcription retries after a paired bypass" do
+      asset = MediaAsset.create!(editorial_review_required: false,
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        title: "Intentional Silent Footage",
+        transcript_text: nil,
+        transcript_vtt: nil,
+        error_message: "ffmpeg audio extraction failed: no stream",
+        sidecar_data: { "publication_guard_overrides" => [{ "rule" => "missing_audio_and_transcription", "active" => true }] }
+      )
+      asset.record_event!("publication_guard_bypassed", details: { "rule" => "missing_audio_and_transcription" })
+
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:mirror_and_release)
+      allow(job).to receive(:release_working_file)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:upload_video).and_return({ "id" => "yt_silent_456" })
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => "Intentional Silent Footage" } })
+      allow(client).to receive(:playlist_contains_video?).and_return(true)
+      allow(client).to receive(:upload_caption)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
+      expect(CanonicalTranscriptionEnqueueService).not_to receive(:enqueue)
+
+      job.perform(asset.id)
+
+      expect(asset.reload.status).to eq("processed")
+      expect(client).not_to have_received(:upload_caption)
+      expect(asset.media_asset_events.where(event_type: "captions_uploaded")).not_to exist
+      expect(asset.media_asset_events.where(event_type: "canonical_transcription_skipped")).to exist
+    end
+
     it "keeps an uploaded asset retryable when playlist insertion fails" do
       asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,

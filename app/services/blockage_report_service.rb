@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+class BlockageReportService
+  REPORTABLE_STATUSES = %w[blocked failed].freeze
+
+  def call(asset_ids: nil, target_slug: nil, statuses: REPORTABLE_STATUSES)
+    statuses = Array(statuses).map(&:to_s) & %w[blocked failed enriched]
+    statuses = REPORTABLE_STATUSES if statuses.empty?
+    scope = MediaAsset.includes(:media_target, :editorial_review).where(status: statuses).order(:updated_at, :id)
+    scope = scope.joins(:media_target).where(media_targets: { slug: target_slug }) if target_slug.present?
+    scope = scope.where(id: asset_ids) if asset_ids.present?
+    assets = scope.to_a
+    assets.select! { |asset| !asset.enriched? || asset.error_message.to_s.match?(/quota|cooldown/i) }
+    items = assets.map { |asset| item_for(asset) }
+
+    {
+      schema_version: 1,
+      generated_at: Time.current.utc.iso8601,
+      read_only: true,
+      total: items.size,
+      by_status: items.group_by { |item| item[:status] }.transform_values(&:size),
+      by_reason: items.group_by { |item| item[:reason_code] }.transform_values(&:size),
+      by_resolution: items.group_by { |item| item[:resolution_kind] }.transform_values(&:size),
+      self_resolves_count: items.count { |item| item[:self_resolves] },
+      operator_action_count: items.count { |item| !item[:self_resolves] },
+      items: items
+    }
+  end
+
+  private
+
+  def item_for(asset)
+    guard_report = MediaPublicationGuardService.new.call(asset)
+    code = reason_code(asset)
+    action = remediation(code, asset, guard_report)
+    {
+      asset_id: asset.id,
+      filename: asset.filename,
+      title: asset.title.presence || asset.filename,
+      target_slug: asset.media_target&.slug,
+      status: asset.status,
+      updated_at: asset.updated_at.utc.iso8601,
+      age_hours: ((Time.current - asset.updated_at) / 3600.0).round(1),
+      reason_code: code,
+      reason: reason_summary(code),
+      detail: safe_detail(code, asset),
+      guard_reasons: guard_report[:blocking_guards].map do |guard|
+        { key: guard[:key], label: guard[:label], bypassable: guard[:bypassable], override_available: guard[:override_available] }
+      end,
+      resolution_kind: action[:kind],
+      self_resolves: action[:self_resolves],
+      resolves_when: action[:resolves_when],
+      remediation_steps: action[:steps],
+      bypassable_rules: action[:bypassable_rules],
+      cockpit_path: "/media_assets/#{asset.id}"
+    }
+  end
+
+  def reason_code(asset)
+    error = asset.error_message.to_s
+    return "editorial_review" if error.match?(/Editorial review/i)
+    return "title_review" if error.match?(/Title review/i)
+    return "duplicate_identity" if error.match?(/Content identity|duplicate conflict/i)
+    return "quota_wait" if error.match?(/quota|cooldown/i)
+    return "audio_stream_missing" if error.match?(/audio extraction failed|does not contain any stream/i)
+    return "missing_transcription" if error.match?(/transcription is required|missing transcript text|WebVTT/i)
+
+    asset.blocked? ? "other_blocked" : "technical_failure"
+  end
+
+  def reason_summary(code)
+    {
+      "editorial_review" => "Publication is held for a human decision on quality, consent, rights, sensitive content, and metadata.",
+      "title_review" => "The title needs operator review before upload or title synchronization can continue.",
+      "duplicate_identity" => "The pipeline cannot establish whether this recording duplicates an existing asset.",
+      "quota_wait" => "YouTube quota or cooldown is delaying publication; this is a temporary dispatch hold.",
+      "audio_stream_missing" => "The source has no readable audio stream for transcription; this is a media or processing issue, not a queue delay.",
+      "missing_transcription" => "The publication contract requires transcript text and WebVTT captions, but one or both are missing.",
+      "other_blocked" => "The asset has an operator hold whose specific rule needs inspection.",
+      "technical_failure" => "A processing or publication operation failed and will not clear simply by waiting."
+    }.fetch(code)
+  end
+
+  def safe_detail(code, asset)
+    return "FFmpeg audio extraction failed because the input exposed no audio stream." if code == "audio_stream_missing"
+    return "Transcript text: #{asset.transcript_text.present? ? 'present' : 'missing'}; WebVTT: #{asset.transcript_vtt.present? ? 'present' : 'missing'}." if code == "missing_transcription"
+    return "Current lifecycle state: #{asset.status}." if code == "technical_failure"
+
+    nil
+  end
+
+  def remediation(code, asset, guard_report)
+    case code
+    when "editorial_review"
+      { kind: "human_review", self_resolves: false, steps: ["Complete the asset's editorial and rights review in the cockpit.", "If cleared, the pipeline dispatches publication automatically."], bypassable_rules: [] }
+    when "title_review"
+      { kind: "human_review", self_resolves: false, steps: ["Review the transcript and title candidate.", "Set or approve a supported title, then save the asset."], bypassable_rules: [] }
+    when "duplicate_identity"
+      { kind: "identity_review", self_resolves: false, steps: ["Run `mp duplicates --ids ID[,ID] --level stored` to compare the cheapest evidence.", "Resolve the canonical asset link only when the evidence supports it."], bypassable_rules: [] }
+    when "quota_wait"
+      { kind: "automatic_after_trigger", self_resolves: true, resolves_when: "Quota resets and the background publish dispatcher runs.", steps: ["Wait for the quota reset and automatic dispatch.", "If it remains queued after reset, inspect worker and quota status."], bypassable_rules: [] }
+    when "audio_stream_missing"
+      rules = guard_report[:transcription_bypass_available] ? [guard_report[:transcription_bypass_rule]] : []
+      steps = ["If the file should contain sound, inspect or repair the source, then reprocess transcription."]
+      steps << "If silent video is intentional, use the asset-page no-audio/transcription bypass when all other gates are clear." if rules.any?
+      steps << "Resolve the listed non-bypassable guards first; the audio/transcription exception is unavailable while they remain active." if rules.empty? && guard_report[:blocking_guards].any? { |guard| ![MediaPublicationGuardService::AUDIO_STREAM_RULE, MediaPublicationGuardService::TRANSCRIPTION_RULE].include?(guard[:key]) }
+      { kind: "source_repair_or_operator_choice", self_resolves: false, steps: steps, bypassable_rules: rules }
+    when "missing_transcription"
+      rules = guard_report[:transcription_bypass_available] ? [guard_report[:transcription_bypass_rule]] : []
+      steps = ["Re-run transcription if captions are expected."]
+      steps << "Otherwise use the asset-page bypass to publish without transcript or captions." if rules.any?
+      { kind: "operator_choice", self_resolves: false, steps: steps, bypassable_rules: rules }
+    when "other_blocked"
+      { kind: "inspect_guard", self_resolves: false, steps: ["Open the asset page and resolve each listed guard."], bypassable_rules: [] }
+    else
+      { kind: "repair_then_retry", self_resolves: false, steps: ["Inspect the failure class, repair the source or processing step, then use the appropriate recovery action."], bypassable_rules: [] }
+    end
+  end
+end

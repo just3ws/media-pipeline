@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -80,6 +80,7 @@ class MediaAssetsController < ApplicationController
 
   def show
     @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
+    @publication_guard_report = MediaPublicationGuardService.new.call(@media_asset)
     @transcription_event = @media_asset.media_asset_events
       .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first
     @transcription_event ||= @media_asset.media_asset_events
@@ -94,6 +95,17 @@ class MediaAssetsController < ApplicationController
         .order(updated_at: :desc)
         .limit(100)
     end
+  end
+
+  def bypass_publication_guard
+    PublicationGuardOverrideService.new.call(
+      asset: @media_asset,
+      rule: guard_override_params.fetch(:rule, ""),
+      rationale: guard_override_params.fetch(:rationale, "")
+    )
+    redirect_to media_asset_path(@media_asset), notice: "Publication guard exception recorded. The asset was returned to the publication queue."
+  rescue ArgumentError => error
+    redirect_to media_asset_path(@media_asset), alert: "Publication guard was not bypassed: #{error.message}"
   end
 
   def edit
@@ -384,6 +396,10 @@ class MediaAssetsController < ApplicationController
   def editorial_review_params
     params.require(:editorial_review).permit(:decision, :recording_quality, :consent_status,
       :rights_status, :sensitive_content_status, :metadata_approved, :rationale)
+  end
+
+  def guard_override_params
+    params.fetch(:guard, ActionController::Parameters.new).permit(:rule, :rationale)
   end
 
   def youtube_metadata_changed?(prev)

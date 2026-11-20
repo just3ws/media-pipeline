@@ -1,0 +1,50 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "json"
+require_relative "../config/environment"
+require_relative "../app/services/media_duplicate_evidence_service"
+
+options = { level: "catalog", json: false }
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp duplicates [options]"
+  opts.separator "Build a read-only, weighted duplicate evidence report from low-cost clues to full hashes."
+  opts.on("--ids IDS", "One asset to find candidates for, or exactly two comma-separated IDs to compare") do |value|
+    options[:asset_ids] = value.split(",").map(&:strip)
+    raise OptionParser::InvalidArgument, "IDs must be positive integers." unless options[:asset_ids].all? { |id| id.match?(/\A[1-9]\d*\z/) }
+  end
+  opts.on("--target SLUG", "Limit automatic candidate discovery to one target") { |value| options[:target_slug] = value }
+  opts.on("--level LEVEL", %w[catalog stored filesystem media hash], "Evidence tier: catalog, stored, filesystem, media, or hash (default: catalog)") { |value| options[:level] = value }
+  opts.on("--max-bytes N", Integer, "Required read budget for hash tier; hashes only two explicit local assets") { |value| options[:max_bytes] = value }
+  opts.on("--force-hash", "Override high-confidence hash gate; still refuses non-local sources") { options[:force_hash] = true }
+  opts.on("--json", "Output deterministic evidence as JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+
+begin
+  parser.parse!(ARGV)
+  raise OptionParser::InvalidArgument, "Unexpected arguments: #{ARGV.join(" ")}" unless ARGV.empty?
+
+  report = MediaDuplicateEvidenceService.new.call(
+    level: options[:level], asset_ids: options[:asset_ids], target_slug: options[:target_slug], max_bytes: options[:max_bytes],
+    force_hash: options[:force_hash]
+  )
+  if options[:json]
+    puts JSON.pretty_generate(report)
+  else
+    puts "DUPLICATE EVIDENCE (READ ONLY; NO QUEUE OR CATALOG CHANGES)"
+    puts "Level: #{report[:level]} | Candidates: #{report[:candidate_count]}"
+    report[:candidates].each do |candidate|
+      a, b = candidate[:assets]
+      puts "#{candidate[:assessment]}: ##{a[:id]} #{a[:filename]} (#{a[:recorded_size_bytes]} bytes) <-> ##{b[:id]} #{b[:filename]} (#{b[:recorded_size_bytes]} bytes)"
+      puts "  Confidence: #{candidate.dig(:score, :confidence)} (#{candidate.dig(:score, :value)}/100; #{candidate.dig(:score, :decision)})"
+      puts "  Evidence points by tier: #{candidate.dig(:score, :points_by_tier).map { |tier, points| "#{tier}=#{points}" }.join(", ")}"
+      puts "  Evidence: #{candidate[:evidence].map { |key, value| "#{key}=#{value.nil? ? "unknown" : value}" }.join(", ")}"
+    end
+  end
+rescue OptionParser::ParseError, ArgumentError => e
+  warn "mp duplicates: #{e.message}"
+  warn parser
+  exit 2
+end

@@ -58,6 +58,29 @@ RSpec.describe "MediaAssets", type: :request do
       expect(response.body).to include("Mark private and link as duplicate")
       expect(response.body).to include("canonical_recording.mp4")
     end
+
+    it "shows the active guards and the missing-transcription bypass only when it is the sole blocker" do
+      held_asset = MediaAsset.create!(editorial_review_required: false, media_target: target,
+        filename: "silent_video.mp4", file_path: "/tmp/silent_video.mp4", status: "failed",
+        error_message: "Transcription required")
+
+      get media_asset_path(held_asset)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Publication guards", "Transcript and caption requirement", "Bypass transcription check and publish without captions")
+    end
+
+    it "keeps the no-audio bypass unavailable while editorial review is uncleared" do
+      held_asset = MediaAsset.create!(editorial_review_required: true, media_target: target,
+        filename: "code_camp_silent.mp4", file_path: "/tmp/code_camp_silent.mp4", status: "failed",
+        error_message: "ffmpeg audio extraction failed: no stream")
+
+      get media_asset_path(held_asset)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Audio stream unavailable", "Transcript and caption requirement", "Editorial review required")
+      expect(response.body).not_to include("Bypass no-audio and transcription checks")
+    end
   end
 
   describe "GET /media_assets/:id/edit" do

@@ -121,9 +121,12 @@ class PublishMediaAssetJob < ApplicationJob
         outcome: "entry"
       )
 
-      # Invariant: ztranscribe transcription is strictly required for publication.
-      # If transcription failed or produced empty outputs, publication must fail closed.
-      if asset.video_id.blank?
+      # Transcription is required unless the operator recorded the narrow, audited override.
+      # All other publication guards remain in force.
+      guard_service = MediaPublicationGuardService.new
+      transcript_bypassed = guard_service.bypass_active?(asset, MediaPublicationGuardService::TRANSCRIPTION_RULE) ||
+        guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
+      if asset.video_id.blank? && !transcript_bypassed
         MediaPublicationContract::Transcript.new(text: asset.transcript_text, vtt: asset.transcript_vtt)
       end
 
@@ -218,34 +221,42 @@ class PublishMediaAssetJob < ApplicationJob
       sync_result = SiteSyncService.sync_asset!(asset)
       raise SiteSyncService::SyncError, "Site sync did not confirm completion for asset ##{asset.id}" unless sync_result
 
-      transcription_state = PanoramicTrailService.measure(
-        asset: asset,
-        run_id: run_id,
-        point_id: "transcription.canonical_enqueue",
-        stage: "canonical_transcription",
-        component: "ztranscribe",
-        details: { "source_id" => asset.video_id },
-        result_outcome: lambda { |result|
-          if %i[submitted already_registered].include?(result)
-            "exit"
-          elsif result == :dry_run
-            "skipped"
-          else
-            "error"
-          end
-        },
-        result_details: lambda { |result|
-          { "component_status" => result.to_s, "source_id" => asset.video_id }
-        }
-      ) do
-        CanonicalTranscriptionEnqueueService.enqueue(asset)
+      transcription_state = if guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
+                              asset.record_event!("canonical_transcription_skipped", details: {
+                                "reason" => "operator_bypassed_missing_audio_and_transcription",
+                                "override_rule" => MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE
+                              })
+                              :audio_transcription_bypassed
+      else
+        PanoramicTrailService.measure(
+          asset: asset,
+          run_id: run_id,
+          point_id: "transcription.canonical_enqueue",
+          stage: "canonical_transcription",
+          component: "ztranscribe",
+          details: { "source_id" => asset.video_id },
+          result_outcome: lambda { |result|
+            if %i[submitted already_registered].include?(result)
+              "exit"
+            elsif result == :dry_run
+              "skipped"
+            else
+              "error"
+            end
+          },
+          result_details: lambda { |result|
+            { "component_status" => result.to_s, "source_id" => asset.video_id }
+          }
+        ) do
+          CanonicalTranscriptionEnqueueService.enqueue(asset)
+        end
       end
       if %i[submitted already_registered].include?(transcription_state)
         asset.record_event!("canonical_transcription_submitted", details: {
           "source_id" => asset.video_id,
           "result" => transcription_state.to_s
         })
-      elsif transcription_state != :dry_run
+      elsif !%i[dry_run audio_transcription_bypassed].include?(transcription_state)
         asset.record_event!("canonical_transcription_enqueue_failed", details: {
           "source_id" => asset.video_id,
           "result" => transcription_state.to_s

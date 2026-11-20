@@ -37,3 +37,7 @@ The `media-pipeline-auditor` verifies synchronization accuracy, historical recor
 4. **Database Performance & N+1 Audits**:
    - Inspect query execution in Bullet logs: `log/bullet.log`
    - Inspect index recommendations and query statistics in PgHero: `https://media-pipeline.localhost/pghero`
+
+## Weighted duplicates and blockage overrides
+
+Audit duplicate evidence from catalog to stored metadata, filesystem, media metadata, and budgeted SHA-256; record evidence weights and distinguish same-media confidence from byte identity. `mp blockages --json` classifies active reasons and remediation without transcript excerpts, GPS values, or source paths. A per-asset transcript or paired no-audio/transcript exception is valid only when it is the sole active blocker and must have a rationale and audit event. Editorial/rights, title, identity, cancellation, and uncertain-upload holds are not bypassable. See `docs/duplicate-evidence-and-blockages.md`.

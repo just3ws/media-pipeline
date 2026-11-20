@@ -4,6 +4,7 @@
 <% ephem = report.ephemerality_summary %>
 <% patreon = report.patreon_summary %>
 <% holds = report.hold_summary %>
+<% blockages = report.blockage_analysis %>
 <% slo = report.slo_summary %>
 <% health = report.host_health %>
 <% sync = report.downstream_sync %>
@@ -81,7 +82,8 @@
 <% att_list = Array(attention["video_attention"]) %>
 <% clusters = report.error_clusters %>
 <% top_holds = Array(holds["top_aged_holds"]) %>
-<% if err_list.any? || att_list.any? || clusters.any? || top_holds.any? %>
+<% blockage_items = Array(blockages["items"]) %>
+<% if err_list.any? || att_list.any? || clusters.any? || top_holds.any? || blockage_items.any? %>
   <div style="margin-bottom: 1.5rem; border: 1px solid #fecaca; border-radius: 8px; background: #fffefe; padding: 1rem;">
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
       <h3 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #991b1b;">
@@ -101,6 +103,30 @@
           Oldest: <%= holds["oldest_hold_hours"] %>h
         </span>
       </div>
+    <% end %>
+
+    <% if blockage_items.any? %>
+      <section aria-labelledby="blockage-analysis-heading" style="margin: 0 0 0.85rem; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+        <h4 id="blockage-analysis-heading" style="margin: 0 0 0.35rem; font-size: 0.85rem; color: #0f172a;">Why assets are waiting</h4>
+        <p style="margin: 0 0 0.6rem; font-size: 0.76rem; color: #475569;">
+          <%= blockages["self_resolves_count"].to_i %> may clear after an external trigger; <%= blockages["operator_action_count"].to_i %> need review or repair.
+        </p>
+        <div style="display: grid; gap: 0.55rem;">
+          <% blockage_items.each do |item| %>
+            <div style="padding: 0.55rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 5px;">
+              <strong>#<%= item["asset_id"] %> · <%= item["reason_code"].to_s.humanize %></strong>
+              <span style="color: #64748b;">(<%= item["status"] %>)</span>
+              <div style="font-size: 0.78rem; margin-top: 0.2rem;"><%= item["reason"] %></div>
+              <% if item["self_resolves"] %>
+                <div style="font-size: 0.76rem; color: #0369a1; margin-top: 0.2rem;">Expected trigger: <%= item["resolves_when"] %></div>
+              <% else %>
+                <div style="font-size: 0.76rem; color: #0f766e; margin-top: 0.2rem;">Next: <%= Array(item["remediation_steps"]).join(" ") %></div>
+              <% end %>
+              <%= link_to "Open asset", item["cockpit_path"], style: "display: inline-block; margin-top: 0.25rem; font-size: 0.76rem; font-weight: 700;" %>
+            </div>
+          <% end %>
+        </div>
+      </section>
     <% end %>
 
     <% if err_list.any? %>

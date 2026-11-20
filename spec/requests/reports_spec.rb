@@ -14,6 +14,32 @@ RSpec.describe "Reports", type: :request do
     FileUtils.rm_rf(test_reports_dir)
   end
 
+  it "shows per-asset blockage reasons, event triggers, and remediation in the daily report" do
+    report = DailyActivityReport.create!(
+      report_date: Date.new(2026, 11, 20), report_kind: "on_demand", trigger: "on_demand",
+      window_started_at: 1.hour.ago, window_ended_at: Time.current, status: "attention_needed",
+      summary_markdown: "Blockage review", details: {
+        "blockage_analysis" => {
+          "self_resolves_count" => 1, "operator_action_count" => 1,
+          "items" => [{
+            "asset_id" => 123, "status" => "blocked", "reason_code" => "title_review",
+            "reason" => "The title needs operator review.", "self_resolves" => false,
+            "remediation_steps" => ["Review the title candidate."], "cockpit_path" => "/media_assets/123"
+          }, {
+            "asset_id" => 124, "status" => "enriched", "reason_code" => "quota_wait",
+            "reason" => "Quota cooldown is delaying publication.", "self_resolves" => true,
+            "resolves_when" => "Quota resets and dispatch resumes.", "cockpit_path" => "/media_assets/124"
+          }]
+        }
+      }
+    )
+
+    get report_path(report)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Why assets are waiting", "#123", "Review the title candidate.", "Quota resets and dispatch resumes.")
+  end
+
   it "renders index, show, generate, compare, and API compare endpoints" do
     r1 = DailyActivityReportService.generate_report(Date.new(2026, 11, 14), trigger: "backfill")
     r2 = DailyActivityReportService.generate_report(Date.new(2026, 11, 15), trigger: "backfill")
