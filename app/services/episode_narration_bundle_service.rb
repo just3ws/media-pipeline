@@ -284,7 +284,8 @@ class EpisodeNarrationBundleService
     manifest = JSON.parse(File.binread(manifest_path))
     plan_sha256 = Digest::SHA256.hexdigest(JSON.generate(plan))
     return held("narration_manifest_mismatch", package_id: plan["package_id"]) unless manifest.is_a?(Hash) &&
-      manifest.keys.sort == %w[beats package_id package_sha256 plan_sha256 schema_version].sort &&
+      (manifest.keys - %w[beats package_id package_sha256 plan_sha256 schema_version voice]).empty? &&
+      %w[beats package_id package_sha256 plan_sha256 schema_version].all? { |k| manifest.key?(k) } &&
       manifest["schema_version"] == "1.0" && manifest["package_id"] == plan["package_id"] &&
       manifest["package_sha256"] == plan["package_sha256"] && manifest["plan_sha256"] == plan_sha256
 
@@ -345,6 +346,7 @@ class EpisodeNarrationBundleService
       "schema_version" => "1.0", "package_id" => plan.fetch("package_id"),
       "package_sha256" => plan.fetch("package_sha256"),
       "plan_sha256" => Digest::SHA256.hexdigest(JSON.generate(plan)),
+      "voice" => plan.fetch("voice"),
       "beats" => outputs.map do |output|
         { "beat_id" => output.fetch("beat_id"), "audio_sha256" => output.fetch("audio_sha256"),
           "captions_sha256" => output.fetch("captions_sha256"), "duration_seconds" => output.fetch("duration_seconds") }

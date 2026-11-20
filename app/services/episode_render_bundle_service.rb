@@ -108,7 +108,8 @@ class EpisodeRenderBundleService
 
     manifest = build_manifest(
       package, render_plan, files.fetch(:paths), files.fetch(:duration_seconds),
-      public_domain_assets: rendered.fetch(:public_domain_assets, [])
+      public_domain_assets: rendered.fetch(:public_domain_assets, []),
+      voice_attributions: rendered.fetch(:voice_attributions, [])
     )
     manifest_path = File.join(bundle_dir, "manifest.json")
     write_private(manifest_path, JSON.pretty_generate(manifest) + "\n")
@@ -388,7 +389,32 @@ class EpisodeRenderBundleService
       segments << { path: segment, duration: duration, cues: cues, offset: offset }
       offset += duration
     end
-    { ok: true, segments: segments, public_domain_assets: used_pd_assets.uniq { |asset| asset.fetch("asset_id") } }
+
+    unique_pd_assets = used_pd_assets.uniq { |asset| asset.fetch("asset_id") }
+    voices = voice_attributions(package, plan)
+    credits_duration = 4.0
+    max_duration = format_name == "short" ? 180.0 : MAX_DURATION_SECONDS.to_f
+    if offset + credits_duration <= max_duration
+      credits_svg_path = File.join(work_dir, "credits-card.svg")
+      credits_png_path = File.join(work_dir, "credits-card.png")
+      credits_segment_path = File.join(work_dir, "segment-credits.mp4")
+      credits_text = attribution_credits_text(package, unique_pd_assets, voices)
+      screened = @artifact_screen.call(credits_text, scanner_path: scanner_path)
+      return { ok: false, errors: ["credits_privacy_screen_required"] } unless screened.status == "no_patterns_detected"
+
+      write_private(credits_svg_path, attribution_credits_svg(package, unique_pd_assets, format_name, voices))
+      _stdout, _stderr, status = @command_runner.call(@rsvg_convert, "--output", credits_png_path, credits_svg_path)
+      return { ok: false, errors: ["credits_graphic_render_failed"] } unless status.success? && File.file?(credits_png_path)
+
+      credits_cmd = credits_segment_command(credits_png_path, watermark_png, credits_duration, credits_segment_path, format_name)
+      _stdout, _stderr, status = @command_runner.call(*credits_cmd)
+      return { ok: false, errors: ["credits_segment_render_failed"] } unless status.success? && File.file?(credits_segment_path) && File.size(credits_segment_path).positive?
+
+      segments << { path: credits_segment_path, duration: credits_duration, cues: [], offset: offset }
+      offset += credits_duration
+    end
+
+    { ok: true, segments: segments, public_domain_assets: unique_pd_assets, voice_attributions: voices }
   end
 
   def stage_inputs(plan, work_dir)
@@ -831,6 +857,112 @@ class EpisodeRenderBundleService
     path.to_s.gsub("\\", "\\\\\\\\").gsub(":", "\\:").gsub("'", "\\'")
   end
 
+  def credits_segment_command(card_png, watermark_png, duration, output, format)
+    width, height = plan_dimensions(format)
+    filter = "[0:v]scale=#{width}:#{height},fps=30[base];[1:v]format=rgba[mark];[base][mark]overlay=32:32:shortest=1,format=yuv420p[vout]"
+    [
+      @ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+      "-loop", "1", "-i", card_png,
+      "-loop", "1", "-i", watermark_png,
+      "-f", "lavfi", "-t", duration.to_s, "-i", "anullsrc=r=48000:cl=stereo",
+      "-map", "[vout]", "-map", "2:a:0", "-filter_complex", filter, "-t", duration.to_s,
+      "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "1",
+      "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
+      "-map_metadata", "-1", "-map_chapters", "-1", "-movflags", "+faststart", output
+    ]
+  end
+
+  def voice_attributions(package, plan)
+    voices = []
+    manifest_dirs = plan.fetch("beats").filter_map { |b| b["audio_path"] && File.dirname(b["audio_path"]) }.uniq
+    manifest_dirs.each do |dir|
+      manifest_file = File.join(dir, "narration-manifest.json")
+      next unless File.file?(manifest_file) && !File.symlink?(manifest_file)
+
+      parsed = JSON.parse(File.read(manifest_file))
+      voice_id = parsed["voice"].to_s
+      next if voice_id.empty?
+
+      voices << if voice_id.start_with?("macos:")
+        "Synthetic Voice: macOS #{voice_id.delete_prefix("macos:")} (local neural TTS, non-cloned)"
+      else
+        "Synthetic Voice: eSpeak NG (#{voice_id}, local TTS, non-cloned)"
+      end
+    rescue JSON::ParserError, SystemCallError
+      nil
+    end
+    if voices.empty?
+      package.fetch("storyboard").each do |beat|
+        treatment = beat["voice_treatment"].to_s
+        next if treatment == "no_voice"
+
+        label = beat["speaker_label"].to_s.strip
+        voices << (label.empty? ? "Voice treatment: #{treatment.tr("_", " ")}" : "Voice: #{label}")
+      end
+    end
+    voices.uniq
+  end
+
+  def attribution_credits_text(package, pd_assets, voices = [])
+    lines = ["CREDITS & ATTRIBUTIONS", script_title(package)]
+    package.fetch("sources").each do |source|
+      lines << "#{source.fetch("kind")}: #{source.fetch("canonical_url")}"
+    end
+    pd_assets.each do |asset|
+      lines << "#{asset.fetch("title")} (#{asset.fetch("license")}) #{asset.fetch("source_url")}"
+    end
+    voices.each { |voice| lines << voice }
+    lines.join("\n")
+  end
+
+  def attribution_credits_svg(package, pd_assets, format, voices = [])
+    width, height = plan_dimensions(format)
+    short_mode = format == "short"
+    max_chars = short_mode ? 42 : 76
+    rows = []
+    rows << "PUBLIC ARCHIVE SOURCES:"
+    package.fetch("sources").first(5).each_with_index do |source, idx|
+      uri = URI.parse(source.fetch("canonical_url"))
+      host_path = "#{uri.host.to_s.delete_prefix("www.")}#{uri.path}"
+      rows << "#{idx + 1}. #{host_path[0, max_chars]}"
+    end
+    rows << ""
+    rows << "PUBLIC DOMAIN / CC0 MEDIA ASSETS:"
+    if pd_assets.empty?
+      rows << "Original procedural Ditko-inspired graphics"
+    else
+      pd_assets.first(5).each do |asset|
+        uri = URI.parse(asset.fetch("source_url"))
+        host = uri.host.to_s.delete_prefix("www.")
+        rows << "- #{asset.fetch("title")[0, 28]} (#{asset.fetch("license")} · #{host})"
+      end
+    end
+    rows << ""
+    rows << "VOICES & NARRATION:"
+    if voices.empty?
+      rows << "Distinct synthetic narrator (non-cloned)"
+    else
+      voices.first(3).each { |voice| rows << "- #{voice[0, max_chars]}" }
+    end
+    rows << ""
+    rows << "Ramblin' & AImblin' · AI perspective · Full ledger in description."
+
+    body_size = short_mode ? 26 : 28
+    <<~SVG
+      <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
+        #{ditko_montage_defs_svg}
+        <rect width="#{width}" height="#{height}" fill="#0d1620"/>
+        <rect x="28" y="28" width="#{width - 56}" height="#{height - 56}" fill="none" stroke="#ed7d3a" stroke-width="4"/>
+        <path d="M0 #{height - 190} L#{width / 3} #{height - 235} L#{width * 2 / 3} #{height - 165} L#{width} #{height - 210} V#{height} H0Z" fill="#0f766e" stroke="#090e14" stroke-width="6"/>
+        <path d="M0 #{height - 190} L#{width / 3} #{height - 235} L#{width * 2 / 3} #{height - 165} L#{width} #{height - 210} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
+        <rect x="90" y="185" width="520" height="54" rx="10" fill="#ed7d3a" stroke="#090e14" stroke-width="4"/>
+        <text x="118" y="221" fill="#101820" font-size="26" font-weight="700" font-family="Arial">CREDITS &amp; ASSET ATTRIBUTIONS</text>
+        #{svg_text(rows, x: 90, y: 300, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
+        <text x="90" y="#{height - 120}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">MIKE HALL · JUST3WS · TRANSPARENT ARCHIVE PROVENANCE</text>
+      </svg>
+    SVG
+  end
+
   def svg_wrapped_lines(text, max_chars:, max_lines:)
     lines = []
     text.to_s.split(/\s+/).each do |word|
@@ -923,7 +1055,7 @@ class EpisodeRenderBundleService
     tags.all? { |stream_tags| (stream_tags.keys.map(&:downcase) & forbidden_keys).empty? }
   end
 
-  def build_manifest(package, plan, paths, duration, public_domain_assets: [])
+  def build_manifest(package, plan, paths, duration, public_domain_assets: [], voice_attributions: [])
     outputs = paths.to_h { |path| [File.basename(path), Digest::SHA256.file(path).hexdigest] }
     {
       "schema_version" => "1.0", "bundle_id" => File.basename(File.dirname(paths.first)),
@@ -939,6 +1071,7 @@ class EpisodeRenderBundleService
       "public_domain_assets" => public_domain_assets.map do |asset|
         asset.slice("asset_id", "kind", "sha256", "license", "source_url", "title")
       end,
+      "voice_attributions" => voice_attributions,
       "storyboard" => package.fetch("storyboard"),
       "inputs" => plan.fetch("beats").map do |beat|
         beat.slice("beat_id", "source_id", "visual_sha256", "audio_sha256", "captions_sha256", "captions_media_sha256", "duration_seconds")

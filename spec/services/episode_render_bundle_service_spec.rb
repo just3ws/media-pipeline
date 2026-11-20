@@ -387,5 +387,7 @@ RSpec.describe EpisodeRenderBundleService do
         "source_url" => "https://www.si.edu/object/synthetic-collage", "title" => "Synthetic Collage Backdrop"
       }
     ])
+    credits_svg = collage_service.send(:attribution_credits_svg, package, manifest.fetch("public_domain_assets"), "short", manifest.fetch("voice_attributions"))
+    expect(credits_svg).to include("CREDITS &amp; ASSET ATTRIBUTIONS", "example.org/public-source", "Synthetic Collage Backdrop", "CC0-1.0", "VOICES &amp; NARRATION:")
   end
 end

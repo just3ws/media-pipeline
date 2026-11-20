@@ -25,7 +25,7 @@ class EpisodeDriveAssetArchiveService
   end
 
   def archive(article_slug:, article_url:, episode_id:, package_sha256:, render_bundle_id:,
-    render_bundle_sha256:, public_sources:, public_domain_assets:)
+    render_bundle_sha256:, public_sources:, public_domain_assets:, voice_attributions: [])
     return error("invalid_article_slug") unless article_slug.to_s.match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/)
 
     root = resolve_archive_root
@@ -82,7 +82,8 @@ class EpisodeDriveAssetArchiveService
       "render_bundle_sha256" => render_bundle_sha256,
       "archived_at" => now_iso,
       "public_sources" => Array(public_sources),
-      "public_domain_assets" => archived_entries
+      "public_domain_assets" => archived_entries,
+      "voice_attributions" => Array(voice_attributions)
     }
     episode_path = File.join(episodes_dir, "#{article_slug}.assets.json")
     write_json_atomic(episode_path, episode_record)

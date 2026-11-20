@@ -68,11 +68,13 @@ class EpisodePipelineHandoffService
         "rights" => source.fetch("rights"), "consent" => source.fetch("consent") }
     end
     public_domain_assets = Array(manifest["public_domain_assets"])
+    voice_attributions = Array(manifest["voice_attributions"])
     source_manifest = {
       "schema_version" => "1.0", "episode_id" => package_record.fetch("package_id"),
       "package_sha256" => package_record.fetch("package_sha256"), "render_bundle_sha256" => expected_bundle_sha256,
       "sources" => public_sources,
-      "public_domain_assets" => public_domain_assets
+      "public_domain_assets" => public_domain_assets,
+      "voice_attributions" => voice_attributions
     }
     sidecar = {
       "title" => title, "description" => description, "privacy" => "private",
@@ -91,7 +93,8 @@ class EpisodePipelineHandoffService
       episode_id: package_record.fetch("package_id"),
       package_sha256: package_record.fetch("package_sha256"),
       render_bundle_id: bundle_id, render_bundle_sha256: expected_bundle_sha256,
-      public_sources: public_sources, public_domain_assets: public_domain_assets
+      public_sources: public_sources, public_domain_assets: public_domain_assets,
+      voice_attributions: voice_attributions
     )
     return held(archived.error_code || "drive_asset_archive_failed") unless archived.archived?
 
