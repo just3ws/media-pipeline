@@ -117,4 +117,39 @@ RSpec.describe EpisodeNarrationBundleService do
     expect(result.error_codes).to eq(["narration_screen_required"])
     expect(Dir.glob(File.join(input_root, "**", "*.wav"))).to be_empty
   end
+
+  it "supports local macOS neural voice synthesis with EBU R128 loudness normalization" do
+    say_commands = []
+    ffmpeg_commands = []
+    status = Struct.new(:success?).new(true)
+    neural_runner = lambda do |*command, **_options|
+      if command.first == "say"
+        say_commands << command
+        File.write(command.fetch(command.index("-o") + 1), "aiff fixture")
+        ["", "", status]
+      elsif command.first == "ffmpeg"
+        ffmpeg_commands << command
+        File.write(command.last, "wav fixture")
+        ["", "", status]
+      elsif command.first == "ffprobe"
+        duration = File.basename(command.last).start_with?("beat-") ? "2.0" : "1.0"
+        ["#{duration}\n", "", status]
+      else
+        raise "unexpected_command: #{command.first}"
+      end
+    end
+    neural_service = described_class.new(
+      package_store: package_store, input_root: input_root, espeak_ng: "espeak", macos_say: "say",
+      ffmpeg: "ffmpeg", ffprobe: "ffprobe", command_runner: neural_runner,
+      artifact_screen: ->(_text, **_options) { screen }
+    )
+    neural_plan = plan.merge("voice" => "macos:Zoe (Premium)", "speed_wpm" => 175)
+
+    result = neural_service.narrate(neural_plan, scanner_path: "/local/scanner")
+
+    expect(result).to be_ready
+    expect(say_commands.length).to eq(2)
+    expect(say_commands.first).to include("-v", "Zoe (Premium)", "-r", "175")
+    expect(ffmpeg_commands.last).to include("-af", "loudnorm=I=-14:TP=-1.5:LRA=11")
+  end
 end

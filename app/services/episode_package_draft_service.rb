@@ -112,7 +112,26 @@ class EpisodePackageDraftService
     return script_screen if script_screen.is_a?(Result)
 
     sources = source_inputs.map { |item| package_source(item) }
-    storyboard = claims.map do |claim|
+    primary_evidence = claims.first.fetch("evidence").first
+    primary_source = source_map.fetch(primary_evidence.fetch("source_id")).fetch("source")
+    hook_beat = {
+      "beat_id" => "beat-hook",
+      "asset_source_id" => primary_source.fetch("source_id"),
+      "locator" => primary_evidence.fetch("locator"),
+      "purpose" => "Open with a 0-to-2-second hook framing the episode question.",
+      "visual_treatment" => "original_graphic",
+      "what_viewers_see" => "An original animated hook citation card presents the episode title and framing tension without depicting a real person.",
+      "what_viewers_hear" => "Planned distinct synthetic AI narration delivers the opening hook; no real voice imitation; audio not yet made.",
+      "story_relevance" => "Establishes the episode question immediately while keeping claims visibly unverified.",
+      "rights" => primary_source.fetch("rights"),
+      "consent" => primary_source.fetch("consent"),
+      "source_context" => "needs_review",
+      "voice_treatment" => "synthetic_narration",
+      "speaker_label" => "AI narrator, distinct synthetic voice; audio not yet made",
+      "voice_clone" => false,
+      "ai_depiction_of_real_person" => false
+    }
+    claim_beats = claims.map do |claim|
       evidence = claim.fetch("evidence").first
       source = source_map.fetch(evidence.fetch("source_id")).fetch("source")
       {
@@ -133,6 +152,24 @@ class EpisodePackageDraftService
         "ai_depiction_of_real_person" => false
       }
     end
+    closing_beat = {
+      "beat_id" => "beat-closing",
+      "asset_source_id" => primary_source.fetch("source_id"),
+      "locator" => primary_evidence.fetch("locator"),
+      "purpose" => "Close with an unresolved question and companion article callout.",
+      "visual_treatment" => "original_graphic",
+      "what_viewers_see" => "An original closing citation card highlights the open question and companion article without depicting a real person.",
+      "what_viewers_hear" => "Planned distinct synthetic AI narration delivers the closing takeaway; no real voice imitation; audio not yet made.",
+      "story_relevance" => "Leaves the evidence boundary visible and invites viewers to inspect the companion article while keeping claims unverified.",
+      "rights" => primary_source.fetch("rights"),
+      "consent" => primary_source.fetch("consent"),
+      "source_context" => "needs_review",
+      "voice_treatment" => "synthetic_narration",
+      "speaker_label" => "AI narrator, distinct synthetic voice; audio not yet made",
+      "voice_clone" => false,
+      "ai_depiction_of_real_person" => false
+    }
+    storyboard = [hook_beat, *claim_beats, closing_beat]
 
     {
       "schema_version" => "1.0",
@@ -260,6 +297,7 @@ class EpisodePackageDraftService
       "",
       "[AI NARRATOR, distinct synthetic voice planned; machine perspective, not Mike Hall's testimony]",
       writing.fetch("script_opening"),
+      "[Beat: beat-hook]",
       "",
       "[AI NARRATOR, frame this as a possibility]",
       angle.fetch("premise")
@@ -283,6 +321,7 @@ class EpisodePackageDraftService
     lines << ""
     lines << "[AI NARRATOR, close]"
     lines << writing.fetch("closing")
+    lines << "[Beat: beat-closing]"
     lines.join("\n")
   end
 

@@ -33,6 +33,9 @@ development:
   patreon_activity_digest:
     class: PatreonActivityDigestJob
     schedule: every month on the 1st at 8am America/Chicago
+  ramblin_aimblin_episode_cycle:
+    class: EpisodeDailyCycleJob
+    schedule: every 7 hours
 
 production:
   clear_solid_queue_finished_jobs:
@@ -69,3 +72,6 @@ production:
   patreon_activity_digest:
     class: PatreonActivityDigestJob
     schedule: every month on the 1st at 8am America/Chicago
+  ramblin_aimblin_episode_cycle:
+    class: EpisodeDailyCycleJob
+    schedule: every 7 hours

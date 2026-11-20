@@ -6,9 +6,10 @@ require "uri"
 require_relative "pipeline_config_service"
 require_relative "episode_model_input_gate"
 require_relative "episode_artifact_screen_service"
+require_relative "episode_agy_provider"
 
 class EpisodeWritingProvider
-  PROMPT_VERSION = "ramblin-aimblin-writing-v4".freeze
+  PROMPT_VERSION = "ramblin-aimblin-writing-v5".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are writing the machine perspective of Ramblin' & AImblin', not Mike Hall's
     personal voice. Never claim Mike's memories, feelings, or life experience. The
@@ -17,8 +18,16 @@ class EpisodeWritingProvider
     recorded AI 8-Ball serendipity draw. BE INTERESTING. DO NOT BE BORING. Make the
     article and short-video narration vivid, specific, surprising, and humanly
     resonant while staying grounded in reviewed public passages and the claim ledger.
-    Let the voice roam: use playful asides, unexpected but clearly marked
-    associations, self-correction, image/sound words, and the occasional joke.
+    Write for YouTube Shorts spoken rhythm:
+    - script_opening MUST be a punchy 1-to-2-sentence pattern-interrupt hook (under
+      25 words) that drops straight into the sharpest detail, tension, or question.
+      Do NOT waste the opening reciting legal disclaimers or draw metadata (those
+      appear on-screen and in the description).
+    - Each script_treatments entry should be crisp, speakable prose (20 to 45 words)
+      with short sentences, vivid concrete nouns, playful asides, self-correction,
+      and natural cadence when read aloud.
+    - closing MUST deliver a memorable 1-to-2-sentence payoff or open question that
+      loops back to the hook and invites viewers to check the companion article.
     It should feel like an AI thinking aloud on a walk, not a polished explainer
     or compliance memo. The machine may admit what it cannot know and say when
     it has overread a phrase. Carry the chosen angle's hook and audiovisual
@@ -67,7 +76,9 @@ class EpisodeWritingProvider
       draft = parse_result(body, claims)
       return result("held", error_code: "writing_result_contract_failed") unless draft
 
-      result("draft_requires_human_review", draft: draft, provider: "loopback_local", model: PipelineConfigService.llm_model)
+      provider = response.respond_to?(:provider) ? response.provider : "loopback_local"
+      model = response.respond_to?(:model) ? response.model : PipelineConfigService.llm_model
+      result("draft_requires_human_review", draft: draft, provider: provider, model: model)
     rescue StandardError
       result("held", error_code: "local_writing_provider_failed")
     end
@@ -102,11 +113,6 @@ class EpisodeWritingProvider
     end
 
     def local_chat(data)
-      endpoint = URI.parse(PipelineConfigService.llm_endpoint)
-      unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
-        raise ArgumentError, "local_provider_required"
-      end
-
       schema = {
         type: "object", additionalProperties: false,
         required: %w[article_intro article_treatments script_opening script_treatments closing],
@@ -120,10 +126,20 @@ class EpisodeWritingProvider
       %i[article_treatments script_treatments].each do |key|
         schema.dig(:properties, key, :items, :properties, :claim_id)[:enum] = claim_ids
       end
+      prompt = JSON.generate(input: data)
+      if EpisodeAgyProvider.enabled?
+        return EpisodeAgyProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
+      end
+
+      endpoint = URI.parse(PipelineConfigService.llm_endpoint)
+      unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
+        raise ArgumentError, "local_provider_required"
+      end
+
       chat = RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
         .with_instructions(SYSTEM_INSTRUCTIONS)
         .with_schema(schema)
-      chat.ask(JSON.generate(input: data))
+      chat.ask(prompt)
     end
 
     def result(status, draft: nil, error_code: nil, finding_codes: [], provider: nil, model: nil)

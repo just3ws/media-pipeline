@@ -38,7 +38,7 @@ class EpisodeDailyResearchCycleService
   end
 
   def run(cycle_key: nil, trigger: "manual", now: @clock.call)
-    cycle_key ||= now.in_time_zone(EpisodeDailyCycleStore::TIMEZONE).to_date.iso8601
+    cycle_key ||= EpisodeDailyCycleStore.current_cycle_key(now)
     claim = @cycle_store.claim(cycle_key: cycle_key, trigger: trigger, now: now)
     return result(claim.status, cycle_key, claim.record&.dig("research_run_id"), claim.error_code) unless claim.claimed? || claim.status == "resumed"
 

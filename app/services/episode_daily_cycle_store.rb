@@ -9,12 +9,12 @@ require "time"
 class EpisodeDailyCycleStore
   STORAGE_ROOT = File.expand_path("../../storage/episode-daily-cycles", __dir__)
   TIMEZONE = "America/Chicago"
-  MINIMUM_INTERVAL = 23 * 60 * 60
+  MINIMUM_INTERVAL = (6 * 60 * 60) + (30 * 60)
   ACTIVE_LEASE = 30 * 60
   MAX_ATTEMPTS = 3
   SCHEDULE_HOUR = 8
   SCHEDULE_GRACE = 2 * 60 * 60
-  CYCLE_KEY = /\A\d{4}-\d{2}-\d{2}\z/
+  CYCLE_KEY = /\A\d{4}-\d{2}-\d{2}(?:T\d{2})?\z/
   ID = /\A[A-Za-z0-9][A-Za-z0-9._:-]{2,127}\z/
   HASH = /\A[a-f0-9]{64}\z/
   REASON_CODE = /\A[a-z][a-z0-9_]{0,63}\z/
@@ -47,6 +47,10 @@ class EpisodeDailyCycleStore
     def advanced? = status == "advanced"
   end
 
+  def self.current_cycle_key(now = Time.now.utc, timezone: TIMEZONE)
+    now.in_time_zone(timezone).strftime("%Y-%m-%dT%H")
+  end
+
   def initialize(storage_root: STORAGE_ROOT, timezone: TIMEZONE)
     @storage_root = File.expand_path(storage_root)
     @timezone = timezone
@@ -57,8 +61,8 @@ class EpisodeDailyCycleStore
     return held("invalid_trigger") unless %w[scheduled manual].include?(trigger)
 
     zoned_now = now.in_time_zone(@timezone)
-    return held("cycle_key_not_current") unless cycle_key == zoned_now.to_date.iso8601
-    return held("missed_cycle_window") if trigger == "scheduled" && !within_schedule_window?(zoned_now)
+    return held("cycle_key_not_current") unless cycle_key_matches_now?(cycle_key, zoned_now)
+    return held("missed_cycle_window") if trigger == "scheduled" && !slot_cycle_key?(cycle_key) && !within_schedule_window?(zoned_now)
 
     with_lock do
       path = cycle_path(cycle_key)
@@ -143,9 +147,26 @@ class EpisodeDailyCycleStore
   private
 
   def valid_cycle_key?(cycle_key)
-    cycle_key.is_a?(String) && cycle_key.match?(CYCLE_KEY) && Date.iso8601(cycle_key).iso8601 == cycle_key
+    return false unless cycle_key.is_a?(String) && cycle_key.match?(CYCLE_KEY)
+
+    date_part, hour_part = cycle_key.split("T", 2)
+    return false unless Date.iso8601(date_part).iso8601 == date_part
+
+    hour_part.nil? || hour_part.to_i.between?(0, 23)
   rescue Date::Error
     false
+  end
+
+  def slot_cycle_key?(cycle_key)
+    cycle_key.include?("T")
+  end
+
+  def cycle_key_matches_now?(cycle_key, zoned_now)
+    if slot_cycle_key?(cycle_key)
+      cycle_key == zoned_now.strftime("%Y-%m-%dT%H")
+    else
+      cycle_key == zoned_now.to_date.iso8601
+    end
   end
 
   def within_schedule_window?(zoned_now)
@@ -191,7 +212,7 @@ class EpisodeDailyCycleStore
   end
 
   def latest_record_unlocked
-    Dir.glob(File.join(@storage_root, "????-??-??.json")).filter_map do |path|
+    Dir.glob(File.join(@storage_root, "????-??-??*.json")).filter_map do |path|
       next if File.symlink?(path)
 
       record = read_unlocked(path)

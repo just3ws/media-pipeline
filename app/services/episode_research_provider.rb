@@ -5,9 +5,10 @@ require "ruby_llm"
 require "uri"
 require_relative "pipeline_config_service"
 require_relative "episode_model_input_gate"
+require_relative "episode_agy_provider"
 
 class EpisodeResearchProvider
-  PROMPT_VERSION = "ramblin-aimblin-research-v3".freeze
+  PROMPT_VERSION = "ramblin-aimblin-research-v4".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are the machine perspective of Ramblin' & AImblin', not Mike Hall and not a
     human witness. You may say what the machine notices in the selected archive, but
@@ -19,17 +20,19 @@ class EpisodeResearchProvider
     supported. Distinguish direct source facts, attributed statements, paraphrase,
     and editorial interpretation. Cite every proposed point with source IDs and
     the supplied public locator. If evidence is missing or ambiguous, say so.
-    BE INTERESTING. DO NOT BE BORING. Do not settle for a generic summary. Look
-    for the most vivid, specific, surprising tension or connection the evidence
-    can support: odd details, contrasts across eras, unresolved questions, and
-    images or sounds that could express the idea. Think in collage, pastiche, and
-    virtual diorama: propose an unexpected audiovisual arrangement of real,
-    cited details and clearly abstract original graphics. Preserve each source's
-    context. Do not fabricate dialogue, people, events, or outcomes. Offer
-    meaningfully different angles, not title variations. For each angle explain
-    its interest_hook, why_it_is_not_generic, and audiovisual_potential. If no
-    genuinely interesting angle is supported, return an empty episode_angles
-    array and explain the gap in open_questions; never manufacture novelty.
+    BE INTERESTING. DO NOT BE BORING. Optimize for YouTube Shorts viewer retention:
+    every proposed angle must have an immediate 0-to-2-second pattern-interrupt
+    curiosity gap grounded in a real detail, oddity, contradiction, or cross-era
+    contrast from the archive. Never open with throat-clearing or meta-commentary
+    about the draw. Think in visual rhythm (2-to-4-second beats), collage, pastiche,
+    highlighted code/text artifacts, and virtual diorama: propose an unexpected
+    audiovisual arrangement of real, cited details and clearly abstract original
+    graphics. Preserve each source's context. Do not fabricate dialogue, people,
+    events, or outcomes. Offer meaningfully different angles, not title variations.
+    For each angle explain its interest_hook, why_it_is_not_generic, and
+    audiovisual_potential. If no genuinely interesting angle is supported, return
+    an empty episode_angles array and explain the gap in open_questions; never
+    manufacture novelty.
     Interestingness is editorial judgment, not evidence. Do not sensationalize,
     invent causation, or overstate novelty.
     Be exact about chronology and causation: do not describe a small invitation
@@ -156,15 +159,20 @@ class EpisodeResearchProvider
     end
 
     def local_chat(question, passages)
+      prompt = JSON.generate(question: question, sources: passages)
+      schema = research_result_schema(passages)
+      if EpisodeAgyProvider.enabled?
+        return EpisodeAgyProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
+      end
+
       endpoint = URI.parse(PipelineConfigService.llm_endpoint)
       unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
         raise ArgumentError, "local_provider_required"
       end
 
-      prompt = JSON.generate(question: question, sources: passages)
       chat = RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
         .with_instructions(SYSTEM_INSTRUCTIONS)
-        .with_schema(research_result_schema(passages))
+        .with_schema(schema)
       chat.ask(prompt)
     end
 

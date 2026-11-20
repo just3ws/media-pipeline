@@ -12,7 +12,7 @@ class EpisodeDailyCycleJob < ApplicationJob
 
   def perform(cycle_key = nil, trigger: "scheduled")
     now = Time.current
-    cycle_key ||= now.in_time_zone(EpisodeDailyCycleStore::TIMEZONE).to_date.iso8601
+    cycle_key ||= EpisodeDailyCycleStore.current_cycle_key(now)
     cycle = EpisodeDailyCycleStore.new
     record = cycle.read(cycle_key)
 

@@ -109,8 +109,10 @@ class EpisodeDailyMediaCycleService
     script = package.fetch("artifacts").find { |artifact| artifact["kind"] == "episode_script" }.fetch("content")
     lines = script.lines.map(&:strip)
     beats = package.fetch("storyboard").map do |beat|
-      claim_id = "claim-#{beat.fetch("beat_id").delete_prefix("beat-")}"
-      marker = lines.index { |line| line.include?("[Claim: #{claim_id}]") }
+      beat_id = beat.fetch("beat_id")
+      claim_id = "claim-#{beat_id.delete_prefix("beat-")}"
+      marker = lines.index { |line| line.include?("[Beat: #{beat_id}]") } ||
+        lines.index { |line| line.include?("[Claim: #{claim_id}]") }
       return nil unless marker
 
       narrator = lines[0...marker].rindex { |line| line.start_with?("[AI NARRATOR,") }
@@ -120,14 +122,22 @@ class EpisodeDailyMediaCycleService
       spoken = spoken.flat_map { |line| chunks(line) }
       return nil if spoken.empty? || spoken.length > 12
 
-      { "beat_id" => beat.fetch("beat_id"), "source_id" => beat.fetch("asset_source_id"), "lines" => spoken }
+      { "beat_id" => beat_id, "source_id" => beat.fetch("asset_source_id"), "lines" => spoken }
     end
 
     {
       "schema_version" => "1.0", "package_id" => record.fetch("package_id"),
-      "package_sha256" => record.fetch("package_sha256"), "voice" => "en-us",
-      "speed_wpm" => 165, "pitch" => 42, "beats" => beats
+      "package_sha256" => record.fetch("package_sha256"), "voice" => selected_voice,
+      "speed_wpm" => 175, "pitch" => 42, "beats" => beats
     }
+  end
+
+  def selected_voice
+    requested = ENV["EPISODE_NARRATION_VOICE"].to_s.strip
+    return requested if EpisodeNarrationBundleService::ALLOWED_VOICES.include?(requested)
+    return "macos:Zoe (Premium)" if File.executable?(EpisodeNarrationBundleService::MACOS_SAY)
+
+    "en-us"
   end
 
   def render_plan(record, narration)
@@ -166,7 +176,7 @@ class EpisodeDailyMediaCycleService
       .downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-+|-+\z/, "")[0, 80].to_s.gsub(/-+\z/, "")
     return if base.empty?
 
-    "#{base}-#{cycle_key.delete("-")}"
+    "#{base}-#{cycle_key.downcase.gsub(/[^a-z0-9]/, "")}"
   end
 
   def existing_bundle(cycle)

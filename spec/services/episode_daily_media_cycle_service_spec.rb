@@ -103,4 +103,37 @@ RSpec.describe EpisodeDailyMediaCycleService do
 
     expect(result).to have_attributes(status: "staged", bundle_id: bundle_id)
   end
+
+  it "extracts hook and closing beats alongside claim beats for narration" do
+    script = <<~SCRIPT
+      # A Specific Angle
+      [AI NARRATOR, opening]
+      Why did this script break in 2012?
+      [Beat: beat-hook]
+
+      [AI NARRATOR, supported point]
+      A supported sentence.
+      [Claim: claim-001] [EDITOR NOTE, on-screen citation: https://www.just3ws.com/source (paragraph 1)]
+
+      [AI NARRATOR, close]
+      Read the full breakdown in the description.
+      [Beat: beat-closing]
+    SCRIPT
+    record_with_hook = package_record.deep_dup
+    record_with_hook["package"]["storyboard"] = [
+      { "beat_id" => "beat-hook", "asset_source_id" => "src-public-1" },
+      { "beat_id" => "beat-001", "asset_source_id" => "src-public-1" },
+      { "beat_id" => "beat-closing", "asset_source_id" => "src-public-1" }
+    ]
+    record_with_hook["package"]["artifacts"][0]["content"] = script
+
+    plan = service(narration: double, renderer: double, bundle_review: double, reviewer: double, handoff: double)
+      .send(:narration_plan, record_with_hook)
+
+    expect(plan.fetch("beats").map { |b| [b.fetch("beat_id"), b.fetch("lines")] }).to eq([
+      ["beat-hook", ["Why did this script break in 2012?"]],
+      ["beat-001", ["A supported sentence."]],
+      ["beat-closing", ["Read the full breakdown in the description."]]
+    ])
+  end
 end

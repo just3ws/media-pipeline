@@ -13,8 +13,15 @@ require_relative "episode_package_draft_store"
 class EpisodeNarrationBundleService
   INPUT_ROOT = File.expand_path("../../storage/episode-render-inputs", __dir__)
   ESPEAK_NG = "/opt/homebrew/opt/espeak-ng/bin/espeak-ng"
+  MACOS_SAY = "/usr/bin/say"
   FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
   FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+  ALLOWED_VOICES = [
+    "en-us",
+    "macos:Zoe (Premium)",
+    "macos:Samantha",
+    "macos:Daniel (English (UK))"
+  ].freeze
   PLAN_SCHEMA_PATH = File.expand_path("../../docs/schemas/episode-narration-plan.v1.schema.json", __dir__)
   MAX_PLAN_BYTES = 100_000
   Result = Data.define(:status, :package_id, :package_sha256, :beats, :error_codes) do
@@ -23,13 +30,13 @@ class EpisodeNarrationBundleService
 
   def initialize(
     package_store: EpisodePackageDraftStore.new, input_root: INPUT_ROOT,
-    espeak_ng: ESPEAK_NG, ffmpeg: FFMPEG, ffprobe: FFPROBE,
+    espeak_ng: ESPEAK_NG, macos_say: MACOS_SAY, ffmpeg: FFMPEG, ffprobe: FFPROBE,
     command_runner: ->(*command, **options) { Open3.capture3(*command, **options) },
     artifact_screen: EpisodeArtifactScreenService.method(:screen)
   )
     @package_store = package_store
     @input_root = File.expand_path(input_root)
-    @espeak_ng, @ffmpeg, @ffprobe = espeak_ng, ffmpeg, ffprobe
+    @espeak_ng, @macos_say, @ffmpeg, @ffprobe = espeak_ng, macos_say, ffmpeg, ffprobe
     @command_runner, @artifact_screen = command_runner, artifact_screen
   end
 
@@ -102,7 +109,7 @@ class EpisodeNarrationBundleService
   def valid_plan?(plan)
     plan.is_a?(Hash) && JSON.generate(plan).bytesize <= MAX_PLAN_BYTES && plan_schema.validate(plan).none? &&
       plan.keys.sort == %w[beats package_id package_sha256 pitch schema_version speed_wpm voice].sort &&
-      plan["voice"] == "en-us"
+      ALLOWED_VOICES.include?(plan["voice"])
   rescue JSON::GeneratorError, JSON::ParserError, SystemCallError
     false
   end
@@ -137,12 +144,7 @@ class EpisodeNarrationBundleService
       text_path = File.join(work_dir, format("line-%03d-%03d.txt", index, line_index))
       wav_path = File.join(work_dir, format("line-%03d-%03d.wav", index, line_index))
       write_private(text_path, line + "\n")
-      command = [
-        @espeak_ng, "-v", plan.fetch("voice"), "-s", plan.fetch("speed_wpm").to_s,
-        "-p", plan.fetch("pitch").to_s, "-a", "170", "-f", text_path, "-w", wav_path
-      ]
-      _stdout, _stderr, status = @command_runner.call(*command)
-      return ["narration_voice_generation_failed"] unless status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+      return ["narration_voice_generation_failed"] unless synthesize_line(plan, text_path, wav_path, work_dir, index, line_index)
 
       duration = probe_duration(wav_path)
       return ["narration_duration_unavailable"] unless duration&.positive?
@@ -154,10 +156,13 @@ class EpisodeNarrationBundleService
     audio_tmp = File.join(work_dir, "beat-#{index}.wav")
     concat = File.join(work_dir, "beat-#{index}.ffconcat")
     write_private(concat, ["ffconcat version 1.0", *pieces.map { |path, _| "file '#{File.basename(path)}'" }].join("\n") + "\n")
-    _stdout, _stderr, status = @command_runner.call(
+    concat_command = [
       @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "1",
-      "-i", concat, "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", audio_tmp
-    )
+      "-i", concat
+    ]
+    concat_command.concat(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]) if plan.fetch("voice").start_with?("macos:")
+    concat_command.concat(["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", audio_tmp])
+    _stdout, _stderr, status = @command_runner.call(*concat_command)
     return ["narration_audio_concat_failed"] unless status.success? && File.file?(audio_tmp) && File.size(audio_tmp).positive?
 
     actual_duration = probe_duration(audio_tmp)
@@ -187,6 +192,31 @@ class EpisodeNarrationBundleService
       FileUtils.rm_f(audio_path) if audio_path
       FileUtils.rm_f(captions_path) if captions_path
     end
+  end
+
+  def synthesize_line(plan, text_path, wav_path, work_dir, index, line_index)
+    voice = plan.fetch("voice")
+    if voice.start_with?("macos:")
+      voice_name = voice.delete_prefix("macos:")
+      aiff_path = File.join(work_dir, format("line-%03d-%03d.aiff", index, line_index))
+      _stdout, _stderr, say_status = @command_runner.call(
+        @macos_say, "-v", voice_name, "-r", plan.fetch("speed_wpm").to_s, "-f", text_path, "-o", aiff_path
+      )
+      return false unless say_status.success? && File.file?(aiff_path) && File.size(aiff_path).positive?
+
+      _stdout, _stderr, ffmpeg_status = @command_runner.call(
+        @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", aiff_path,
+        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
+      )
+      return ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+    end
+
+    command = [
+      @espeak_ng, "-v", voice, "-s", plan.fetch("speed_wpm").to_s,
+      "-p", plan.fetch("pitch").to_s, "-a", "170", "-f", text_path, "-w", wav_path
+    ]
+    _stdout, _stderr, status = @command_runner.call(*command)
+    status.success? && File.file?(wav_path) && File.size(wav_path).positive?
   end
 
   def captions_vtt(pieces, durations)

@@ -1,0 +1,51 @@
+---
+name: ramblin-aimblin-shorts-director
+description: Direct, audit, and optimize Ramblin' & AImblin' vertical YouTube Shorts using agy CLI structured runs, retention-first hooks, neural local TTS, safe-zone burned-in captions, and the 7-hour staging cadence.
+---
+
+# Ramblin' & AImblin' Shorts Director
+
+Use this skill when auditing, tuning, or extending the **Ramblin' & AImblin'** vertical Shorts generation pipeline, running `agy`-backed editorial analysis, or calibrating the 7-hour staging cadence.
+
+## Core Creative Standards (YouTube Shorts)
+
+1. **0-to-2-Second Pattern Interrupt:** Every Short opens on `beat-hook` with a concrete tension, odd detail, or contradiction from the public archive (under 25 words). Never open with legal throat-clearing; AI disclosure belongs in the persistent watermark, lower-third, and description.
+2. **Spoken Rhythm:** Keep `script_treatments` to 20-45 words per beat so cuts land every 6-10 seconds. Close on `beat-closing` with an unresolved question or callback that points to the companion article.
+3. **Visual Legibility & Safe Zones:** Shorts UI covers the bottom ~25% and right ~15% of a `1080x1920` frame. Keep burned-in ASS captions in the middle-lower safe zone (`MarginV=430`, `MarginR=140`), use the compact top-left watermark (`660x96`), and vary beat visuals (hook cover card, code-card motif for `github_file`, progress bar, and closing card).
+4. **Distinct Neural Voice:** Prefer local macOS neural voices (`macos:Zoe (Premium)`, `macos:Samantha`, `macos:Daniel (English (UK))`) normalized to `-14 LUFS` (`loudnorm=I=-14:TP=-1.5:LRA=11`). Keep `espeak-ng` (`en-us`) as the deterministic fallback. Never clone a real person's voice.
+
+## Using `agy` Safely in the Pipeline
+
+`EpisodeAgyProvider` invokes `agy` non-interactively with strict JSON Schema enforcement and sandboxing:
+
+```bash
+EPISODE_LLM_BACKEND=agy \
+EPISODE_AGY_MODEL=gemini-3-pro \
+EPISODE_AGY_EFFORT=medium \
+bundle exec rails runner "EpisodeDailyCycleJob.perform_now"
+```
+
+Non-negotiable boundary:
+
+- Every public source passage MUST clear `EpisodeModelInputGate.with_model_input` and `EpisodeArtifactScreenService.screen` before `EpisodeAgyProvider.ask` is invoked.
+- Every `agy` response MUST pass `EpisodeArtifactScreenService.screen` and contract validation before storage.
+- Never pass `.env`, `.zdots.secrets`, private notes, or unreviewed local files into `agy`.
+
+## Running a Prompt & Retention Audit with `agy`
+
+To analyze recent staged or published Shorts and propose prompt improvements:
+
+1. Gather non-sensitive metrics (cycle hold reason codes from `storage/episode-daily-cycles/*.json`, YouTube retention/swipe-away stats, and current prompt versions in `EpisodeResearchProvider` and `EpisodeWritingProvider`).
+2. Run a sandboxed `agy -p` analysis prompt asking for concrete prompt diffs targeting the highest-drop-off beat or most frequent hold reason.
+3. Update prompts, bump `PROMPT_VERSION`, and verify with:
+
+```bash
+bundle exec rspec spec/services/episode_*_spec.rb spec/jobs/episode_daily_cycle_job_spec.rb
+bin/mp-lint
+```
+
+## 7-Hour Staging Cadence
+
+- `config/recurring.yml` schedules `EpisodeDailyCycleJob` (`ramblin_aimblin_episode_cycle`) `every 7 hours`.
+- `EpisodeDailyCycleStore` enforces slot keys (`YYYY-MM-DDTHH` in `America/Chicago`) and a 6.5-hour `MINIMUM_INTERVAL` to prevent catch-up bursts.
+- Successful runs stage private bundles (`privacy: "private"`) to Google Drive `pending/`. Do not enable unattended public paired release until `MP-004.08` rollback and pilot criteria are verified.

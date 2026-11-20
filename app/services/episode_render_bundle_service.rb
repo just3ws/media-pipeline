@@ -353,9 +353,15 @@ class EpisodeRenderBundleService
         card = card_png
       end
 
+      ass_path = nil
+      if plan.fetch("format") == "short" && cues.any?
+        ass_path = File.join(work_dir, format("segment-%03d.ass", index))
+        write_private(ass_path, short_captions_ass(cues))
+      end
+
       command = segment_command(
         beat, binding, duration, segment, card, watermark_png, plan.fetch("format"),
-        seed: package.dig("query", "seed").to_s
+        seed: package.dig("query", "seed").to_s, ass_path: ass_path
       )
       _stdout, _stderr, status = @command_runner.call(*command)
       return { ok: false, errors: ["segment_render_failed"] } unless status.success? && File.file?(segment) && File.size(segment).positive?
@@ -409,7 +415,7 @@ class EpisodeRenderBundleService
     end
   end
 
-  def segment_command(beat, binding, duration, output, card, watermark, format, seed: "")
+  def segment_command(beat, binding, duration, output, card, watermark, format, seed: "", ass_path: nil)
     width, height = plan_dimensions(format)
     command = [@ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
     visual = binding["visual_path"]
@@ -443,6 +449,7 @@ class EpisodeRenderBundleService
     else
       base_filter += ",fps=30"
     end
+    base_filter += ",ass=filename='#{escape_ffmpeg_filter_path(ass_path)}'" if ass_path
     filter = "#{base_filter}[base];[#{watermark_input}:v]format=rgba[mark];[base][mark]overlay=32:32:shortest=1,format=yuv420p[vout]"
     command.concat([
       "-map", "[vout]", "-map", audio_map, "-filter_complex", filter, "-t", duration.to_s,
@@ -503,10 +510,10 @@ class EpisodeRenderBundleService
       "ai_disclosure" => package.dig("release", "ai_disclosure"), "review_status" => "pending_human_media_review"
     }) + "\n")
 
-    midpoint = actual_duration / 2
+    thumb_time = plan.fetch("format") == "short" ? [0.5, actual_duration / 4.0].min : actual_duration / 2.0
     thumbnail = File.join(bundle_dir, "thumbnail.jpg")
     preview = File.join(bundle_dir, "phone-preview.mp4")
-    thumb_command = [@ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", midpoint.to_s, "-i", master, "-frames:v", "1", "-q:v", "2", thumbnail]
+    thumb_command = [@ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-ss", thumb_time.to_s, "-i", master, "-frames:v", "1", "-q:v", "2", thumbnail]
     _stdout, _stderr, status = @command_runner.call(*thumb_command)
     return { ok: false, errors: ["thumbnail_render_failed"] } unless status.success? && File.file?(thumbnail)
     preview_command = [
@@ -578,48 +585,147 @@ class EpisodeRenderBundleService
     end
     source = package.fetch("sources").find { |item| item.fetch("source_id") == beat.fetch("asset_source_id") }
     title = script_title(package)
-    claim_text = claim ? claim.fetch("text") : beat.fetch("purpose")
+    beat_id = beat.fetch("beat_id")
+    total_beats = [package.fetch("storyboard").length, 1].max
     width, height = plan_dimensions(format)
-    title_size = format == "short" ? 34 : 46
-    body_size = format == "short" ? 32 : 42
-    title_lines = svg_wrapped_lines(title, max_chars: format == "short" ? 46 : 68, max_lines: 2)
-    claim_lines = svg_wrapped_lines(claim_text, max_chars: format == "short" ? 30 : 48, max_lines: format == "short" ? 12 : 6)
+    short_mode = format == "short"
     source_uri = URI.parse(source.fetch("canonical_url"))
     source_host = escape_xml(source_uri.host.to_s.delete_prefix("www."))
     source_number = package.fetch("sources").index(source).to_i + 1
     passage = beat.fetch("locator").match(/\Apassage:(\d+)/)&.captures&.first
     source_title = source_uri.path.split("/").last.to_s.delete_suffix(".html").tr("-", " ").split.map(&:capitalize).join(" ").gsub("Ai", "AI")
     evidence_label = [source_title, passage && "PARAGRAPH #{passage}"].compact.join(" · ")
-    <<~SVG
-      <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
-        <rect width="#{width}" height="#{height}" fill="#101820"/><path d="M0 #{height - 190} C#{width / 4} #{height - 360} #{width / 2} #{height - 50} #{width * 3 / 4} #{height - 240} S#{width - 160} #{height - 320} #{width} #{height - 210} V#{height} H0Z" fill="#ed7d3a"/>
-        #{paper_diorama_svg(index, width, height)}
-        <text x="90" y="205" fill="#f5f1e8" font-size="30" font-family="Arial">THE MACHINE'S READ</text>
-        #{svg_text(title_lines, x: 90, y: 285, size: title_size, color: "#f5f1e8", line_height: title_size + 12)}
-        #{svg_text(claim_lines, x: 90, y: format == "short" ? 450 : 420, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
-        <text x="90" y="#{height - 320}" fill="#f5f1e8" font-size="30" font-family="Arial">#{escape_xml(evidence_label)}</text>
-        <text x="90" y="#{height - 280}" fill="#f5f1e8" font-size="30" font-family="Arial">SOURCE #{source_number} · #{source_host}</text>
-        <text x="90" y="#{height - 165}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
-      </svg>
-    SVG
+    progress_width = ((width - 180) * ((index + 1).to_f / total_beats)).round
+
+    if beat_id == "beat-hook"
+      hook_lines = svg_wrapped_lines(title, max_chars: short_mode ? 20 : 38, max_lines: 4)
+      kicker = "AI 8-BALL · MACHINE READ"
+      headline_size = short_mode ? 62 : 64
+      <<~SVG
+        <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
+          <rect width="#{width}" height="#{height}" fill="#0d1620"/>
+          <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
+          <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
+          <path d="M0 #{height - 230} C#{width / 3} #{height - 390} #{width * 2 / 3} #{height - 90} #{width} #{height - 250} V#{height} H0Z" fill="#ed7d3a"/>
+          <rect x="90" y="220" width="440" height="52" rx="26" fill="#0f766e"/>
+          <text x="118" y="255" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">#{kicker}</text>
+          #{svg_text(hook_lines, x: 90, y: 375, size: headline_size, color: "#f5f1e8", line_height: headline_size + 18)}
+          #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
+          <text x="90" y="#{height - 280}" fill="#f5f1e8" font-size="28" font-family="Arial">SOURCE #{source_number} · #{source_host}</text>
+          <text x="90" y="#{height - 150}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
+        </svg>
+      SVG
+    elsif beat_id == "beat-closing"
+      open_q = Array(package.dig("research_notes", "open_questions")).first.to_s
+      closing_text = open_q.empty? ? "Inspect the cited public sources and companion article." : open_q
+      closing_lines = svg_wrapped_lines(closing_text, max_chars: short_mode ? 24 : 44, max_lines: 6)
+      body_size = short_mode ? 46 : 48
+      <<~SVG
+        <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
+          <rect width="#{width}" height="#{height}" fill="#0d1620"/>
+          <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
+          <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
+          <path d="M0 #{height - 220} C#{width / 4} #{height - 340} #{width * 3 / 4} #{height - 100} #{width} #{height - 230} V#{height} H0Z" fill="#0f766e"/>
+          <rect x="90" y="220" width="470" height="52" rx="26" fill="#ed7d3a"/>
+          <text x="118" y="255" fill="#101820" font-size="24" font-weight="700" font-family="Arial">WHAT REMAINS OPEN</text>
+          #{svg_text(closing_lines, x: 90, y: 375, size: body_size, color: "#f5f1e8", line_height: body_size + 16)}
+          <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="30" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
+          <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
+        </svg>
+      SVG
+    else
+      claim_text = claim ? claim.fetch("text") : beat.fetch("purpose")
+      title_size = short_mode ? 34 : 46
+      body_size = short_mode ? 40 : 44
+      title_lines = svg_wrapped_lines(title, max_chars: short_mode ? 38 : 68, max_lines: 2)
+      claim_lines = svg_wrapped_lines(claim_text, max_chars: short_mode ? 26 : 48, max_lines: short_mode ? 8 : 6)
+      <<~SVG
+        <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
+          <rect width="#{width}" height="#{height}" fill="#101820"/>
+          <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
+          <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
+          <path d="M0 #{height - 190} C#{width / 4} #{height - 360} #{width / 2} #{height - 50} #{width * 3 / 4} #{height - 240} S#{width - 160} #{height - 320} #{width} #{height - 210} V#{height} H0Z" fill="#ed7d3a"/>
+          #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
+          <text x="90" y="218" fill="#9ed4c8" font-size="26" font-weight="700" font-family="Arial">THE MACHINE'S READ · BEAT #{index + 1}/#{total_beats}</text>
+          #{svg_text(title_lines, x: 90, y: 278, size: title_size, color: "#f5f1e8", line_height: title_size + 10)}
+          #{svg_text(claim_lines, x: 90, y: short_mode ? 410 : 420, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
+          <text x="90" y="#{height - 320}" fill="#f5f1e8" font-size="28" font-family="Arial">#{escape_xml(evidence_label)}</text>
+          <text x="90" y="#{height - 278}" fill="#f5f1e8" font-size="28" font-family="Arial">SOURCE #{source_number} · #{source_host}</text>
+          <text x="90" y="#{height - 165}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
+        </svg>
+      SVG
+    end
   end
 
-  def paper_diorama_svg(index, width, height)
+  def paper_diorama_svg(index, width, height, source_kind: nil)
     x = width - (width == 1080 ? 340 : 540)
-    y = height == 1920 ? 680 : 290
+    y = height == 1920 ? 920 : 290
     scale = height == 1920 ? 0.62 : 1.0
-    scene = case index % 4
-    when 0
-      '<path d="M40 270 L110 220 L180 245 L250 150 L320 180 L410 70" fill="none" stroke="#ed7d3a" stroke-width="14"/><g fill="#0f766e"><rect x="52" y="80" width="42" height="86"/><rect x="126" y="48" width="42" height="118"/><rect x="200" y="106" width="42" height="60"/></g><path d="M24 190H426" stroke="#9ed4c8" stroke-width="4" stroke-dasharray="8 10"/>'
-    when 1
-      '<g fill="#f5f1e8"><rect x="42" y="62" width="154" height="72" rx="12"/><rect x="250" y="62" width="154" height="72" rx="12"/></g><path d="M72 96h92M280 96h92M120 172v54m208-54v54M120 226h208" fill="none" stroke="#0f766e" stroke-width="10"/><circle cx="224" cy="226" r="26" fill="#ed7d3a"/>'
-    when 2
-      '<g fill="#f5f1e8" stroke="#0f766e" stroke-width="6"><rect x="38" y="52" width="110" height="88" rx="16"/><rect x="184" y="52" width="110" height="88" rx="16"/><rect x="330" y="52" width="92" height="88" rx="16"/></g><path d="M94 140v92h292v-92M239 140v92" fill="none" stroke="#ed7d3a" stroke-width="10"/><circle cx="240" cy="232" r="19" fill="#0f766e"/>'
+    scene = if source_kind == "github_file"
+      '<rect x="28" y="60" width="394" height="214" rx="10" fill="#101820"/><rect x="48" y="88" width="140" height="14" rx="7" fill="#ed7d3a"/><rect x="48" y="122" width="290" height="14" rx="7" fill="#9ed4c8"/><rect x="82" y="156" width="240" height="14" rx="7" fill="#f5f1e8"/><rect x="82" y="190" width="190" height="14" rx="7" fill="#0f766e"/><rect x="48" y="224" width="260" height="14" rx="7" fill="#ed7d3a"/>'
     else
-      '<path d="M30 176h56l26-78 44 154 50-118 40 68 44-98 36 72h104" fill="none" stroke="#0f766e" stroke-width="12" stroke-linejoin="round"/><path d="M34 240h390" stroke="#ed7d3a" stroke-width="8"/><g fill="#f5f1e8"><circle cx="112" cy="252" r="16"/><circle cx="245" cy="252" r="16"/><circle cx="381" cy="252" r="16"/></g>'
+      case index % 4
+      when 0
+        '<path d="M40 270 L110 220 L180 245 L250 150 L320 180 L410 70" fill="none" stroke="#ed7d3a" stroke-width="14"/><g fill="#0f766e"><rect x="52" y="80" width="42" height="86"/><rect x="126" y="48" width="42" height="118"/><rect x="200" y="106" width="42" height="60"/></g><path d="M24 190H426" stroke="#9ed4c8" stroke-width="4" stroke-dasharray="8 10"/>'
+      when 1
+        '<g fill="#f5f1e8"><rect x="42" y="62" width="154" height="72" rx="12"/><rect x="250" y="62" width="154" height="72" rx="12"/></g><path d="M72 96h92M280 96h92M120 172v54m208-54v54M120 226h208" fill="none" stroke="#0f766e" stroke-width="10"/><circle cx="224" cy="226" r="26" fill="#ed7d3a"/>'
+      when 2
+        '<g fill="#f5f1e8" stroke="#0f766e" stroke-width="6"><rect x="38" y="52" width="110" height="88" rx="16"/><rect x="184" y="52" width="110" height="88" rx="16"/><rect x="330" y="52" width="92" height="88" rx="16"/></g><path d="M94 140v92h292v-92M239 140v92" fill="none" stroke="#ed7d3a" stroke-width="10"/><circle cx="240" cy="232" r="19" fill="#0f766e"/>'
+      else
+        '<path d="M30 176h56l26-78 44 154 50-118 40 68 44-98 36 72h104" fill="none" stroke="#0f766e" stroke-width="12" stroke-linejoin="round"/><path d="M34 240h390" stroke="#ed7d3a" stroke-width="8"/><g fill="#f5f1e8"><circle cx="112" cy="252" r="16"/><circle cx="245" cy="252" r="16"/><circle cx="381" cy="252" r="16"/></g>'
+      end
     end
 
     %(<g transform="translate(#{x} #{y}) scale(#{scale})"><path d="M18 18h430v310H18z" fill="#ed7d3a" opacity="0.35" transform="rotate(4 230 170)"/><rect x="0" y="0" width="450" height="330" rx="16" fill="#f5f1e8"/><path d="M0 42h450" stroke="#c9c4b8" stroke-width="4"/><circle cx="24" cy="21" r="6" fill="#ed7d3a"/><circle cx="46" cy="21" r="6" fill="#0f766e"/><text x="28" y="305" fill="#101820" font-size="20" font-family="Arial">A MACHINE'S PAPER MODEL</text>#{scene}</g>)
+  end
+
+  def short_captions_ass(cues)
+    header = <<~ASS
+      [Script Info]
+      ScriptType: v4.00+
+      PlayResX: 1080
+      PlayResY: 1920
+      WrapStyle: 2
+      ScaledBorderAndShadow: yes
+
+      [V4+ Styles]
+      Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+      Style: ShortCap,Arial,54,&H00F5F1E8,&H003A7DED,&H00101820,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,80,140,430,1
+
+      [Events]
+      Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+    ASS
+
+    events = cues.flat_map do |cue|
+      words = cue.fetch(:text).split(/\s+/).reject(&:empty?)
+      next [] if words.empty?
+
+      chunks = words.each_slice(6).map { |slice| slice.join(" ") }
+      total_span = [cue.fetch(:finish) - cue.fetch(:start), 0.1].max
+      slice_span = total_span / chunks.length
+      chunks.each_with_index.map do |chunk, idx|
+        start_t = cue.fetch(:start) + (idx * slice_span)
+        end_t = idx == chunks.length - 1 ? cue.fetch(:finish) : start_t + slice_span
+        "Dialogue: 0,#{format_ass_time(start_t)},#{format_ass_time(end_t)},ShortCap,,0,0,0,,#{escape_ass_text(chunk)}"
+      end
+    end
+    header + events.join("\n") + "\n"
+  end
+
+  def format_ass_time(value)
+    centis = (value * 100).round
+    hours, centis = centis.divmod(360_000)
+    minutes, centis = centis.divmod(6_000)
+    seconds, centis = centis.divmod(100)
+    format("%d:%02d:%02d.%02d", hours, minutes, seconds, centis)
+  end
+
+  def escape_ass_text(text)
+    text.to_s.gsub("\\", "\\\\").gsub("{", "\\{").gsub("}", "\\}").gsub(/\r?\n/, "\\N")
+  end
+
+  def escape_ffmpeg_filter_path(path)
+    path.to_s.gsub("\\", "\\\\\\\\").gsub(":", "\\:").gsub("'", "\\'")
   end
 
   def svg_wrapped_lines(text, max_chars:, max_lines:)
@@ -657,15 +763,20 @@ class EpisodeRenderBundleService
     watermark = package.dig("series", "watermark")
     raise "series_watermark_contract_missing" unless watermark && watermark["required"] == true
 
-    width = format == "short" ? 900 : 940
-    height = format == "short" ? 144 : 138
+    short_mode = format == "short"
+    width = short_mode ? 660 : 940
+    height = short_mode ? 96 : 138
+    title_size = short_mode ? 24 : 34
+    owner_size = short_mode ? 20 : 28
+    title_y = short_mode ? 39 : 57
+    owner_y = short_mode ? 74 : 108
     title = escape_xml("#{watermark.fetch("series_name")} · #{watermark.fetch("perspective")}")
     owner = escape_xml("#{watermark.fetch("owner_name")} · #{watermark.fetch("owner_handle")} · #{watermark.fetch("owner_email")}")
     <<~SVG
       <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
-        <rect x="0" y="0" width="#{width}" height="#{height}" rx="18" fill="#101820" fill-opacity="0.92" stroke="#f5f1e8" stroke-opacity="0.9" stroke-width="3"/>
-        <text x="28" y="57" fill="#f5f1e8" font-size="34" font-weight="700" font-family="Arial">#{title}</text>
-        <text x="28" y="108" fill="#f5f1e8" font-size="28" font-family="Arial">#{owner}</text>
+        <rect x="0" y="0" width="#{width}" height="#{height}" rx="18" fill="#101820" fill-opacity="0.92" stroke="#f5f1e8" stroke-opacity="0.9" stroke-width="2.5"/>
+        <text x="24" y="#{title_y}" fill="#f5f1e8" font-size="#{title_size}" font-weight="700" font-family="Arial">#{title}</text>
+        <text x="24" y="#{owner_y}" fill="#f5f1e8" font-size="#{owner_size}" font-family="Arial">#{owner}</text>
       </svg>
     SVG
   end
