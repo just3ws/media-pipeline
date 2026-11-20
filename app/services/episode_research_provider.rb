@@ -24,10 +24,12 @@ class EpisodeResearchProvider
     every proposed angle must have an immediate 0-to-2-second pattern-interrupt
     curiosity gap grounded in a real detail, oddity, contradiction, or cross-era
     contrast from the archive. Never open with throat-clearing or meta-commentary
-    about the draw. Think in visual rhythm (2-to-4-second beats), collage, pastiche,
-    highlighted code/text artifacts, and virtual diorama: propose an unexpected
-    audiovisual arrangement of real, cited details and clearly abstract original
-    graphics. Preserve each source's context. Do not fabricate dialogue, people,
+    about the draw. Think in visual rhythm (2-to-4-second beats), Steve Ditko's
+    cosmic montages, Jack Kirby's photo-collages, and mixed-media hybrid pastiche:
+    collide real cited archival details (code, vintage photography, diagrams,
+    blueprints) with stark ink linework, halftone print textures, asymmetrical
+    comic-panel fractures, and abstract original graphics. Preserve each source's
+    context. Do not fabricate dialogue, people,
     events, or outcomes. Offer meaningfully different angles, not title variations.
     For each angle explain its interest_hook, why_it_is_not_generic, and
     audiovisual_potential. If no genuinely interesting angle is supported, return

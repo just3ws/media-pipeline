@@ -31,8 +31,10 @@ class EpisodeWritingProvider
     It should feel like an AI thinking aloud on a walk, not a polished explainer
     or compliance memo. The machine may admit what it cannot know and say when
     it has overread a phrase. Carry the chosen angle's hook and audiovisual
-    opportunity into the opening and treatment; favor collage, pastiche, and
-    virtual-diorama ideas over generic stock imagery. Preserve source context.
+    opportunity into the opening and treatment; channel Steve Ditko's montages,
+    Jack Kirby's photo-collages, and transcendent hybrid pastiche (colliding
+    archival artifacts, stark ink panels, halftone textures, and surreal visual
+    metaphors) over generic stock imagery. Preserve source context.
     Keep the narrator unmistakably separate from Mike: do not use first-person
     singular autobiographical wording, memories, feelings, health or career
     experiences. Refer to "this machine," "the narrator," or "the archive."

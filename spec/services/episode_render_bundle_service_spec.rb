@@ -352,4 +352,40 @@ RSpec.describe EpisodeRenderBundleService do
     expect(tombstone.keys).not_to include("notes", "content", "transcript")
     expect(review_service.cleared?(bundle_id: bundle_id, expected_bundle_sha256: bundle_sha)).to be(false)
   end
+
+  it "composites verified public domain collage backdrops and records provenance in manifest.json" do
+    pd_vault = EpisodePublicDomainVault.new(vault_root: File.join(root, "pd-vault"))
+    backdrop_svg = File.join(root, "backdrop.svg")
+    backdrop_png = File.join(root, "backdrop.png")
+    File.write(backdrop_svg, '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#3a6073"/><circle cx="300" cy="400" r="180" fill="#ed7d3a"/></svg>')
+    _out, _err, status = Open3.capture3(EpisodeRenderBundleService::RSVG_CONVERT, "--output", backdrop_png, backdrop_svg)
+    expect(status.success?).to be(true)
+
+    registered = pd_vault.register(
+      file_path: backdrop_png, asset_id: "pd-synthetic-collage", kind: "image",
+      license: "CC0-1.0", source_url: "https://www.si.edu/object/synthetic-collage",
+      title: "Synthetic Collage Backdrop", tags: ["synthetic"]
+    )
+    expect(registered).to be_ok
+
+    collage_service = described_class.new(
+      package_store: double(read: record), catalog_store: double(read: catalog),
+      input_root: input_root, output_root: output_root, pd_vault: pd_vault,
+      artifact_screen: ->(_content, scanner_path:) { screen_result }
+    )
+    result = collage_service.render(
+      package_id: package.fetch("episode_id"), expected_package_sha256: package_sha256,
+      render_plan: render_plan, scanner_path: "/synthetic/scanner"
+    )
+
+    expect(result).to have_attributes(status: "rendered_pending_media_review", error_codes: [])
+    manifest = JSON.parse(File.read(File.join(output_root, result.bundle_id, "manifest.json")))
+    expect(manifest.fetch("public_domain_assets")).to eq([
+      {
+        "asset_id" => "pd-synthetic-collage", "kind" => "image",
+        "sha256" => registered.asset.fetch("sha256"), "license" => "CC0-1.0",
+        "source_url" => "https://www.si.edu/object/synthetic-collage", "title" => "Synthetic Collage Backdrop"
+      }
+    ])
+  end
 end

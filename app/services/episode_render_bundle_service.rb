@@ -14,6 +14,7 @@ require_relative "episode_package_contract"
 require_relative "episode_package_draft_store"
 require_relative "episode_source_catalog_store"
 require_relative "episode_artifact_screen_service"
+require_relative "episode_public_domain_vault"
 
 class EpisodeRenderBundleService
   OUTPUT_ROOT = File.expand_path("../../storage/episode-render-bundles", __dir__)
@@ -43,6 +44,7 @@ class EpisodeRenderBundleService
     ffmpeg: FFMPEG,
     ffprobe: FFPROBE,
     rsvg_convert: RSVG_CONVERT,
+    pd_vault: EpisodePublicDomainVault.new,
     command_runner: ->(*command) { Open3.capture3(*command, binmode: true) },
     artifact_screen: EpisodeArtifactScreenService.method(:screen),
     clock: -> { Time.now.utc }
@@ -54,6 +56,7 @@ class EpisodeRenderBundleService
     @ffmpeg = ffmpeg
     @ffprobe = ffprobe
     @rsvg_convert = rsvg_convert
+    @pd_vault = pd_vault
     @command_runner = command_runner
     @artifact_screen = artifact_screen
     @clock = clock
@@ -103,7 +106,10 @@ class EpisodeRenderBundleService
     )
     return held("catalog_snapshot_changed_during_render") unless current_validation.valid?
 
-    manifest = build_manifest(package, render_plan, files.fetch(:paths), files.fetch(:duration_seconds))
+    manifest = build_manifest(
+      package, render_plan, files.fetch(:paths), files.fetch(:duration_seconds),
+      public_domain_assets: rendered.fetch(:public_domain_assets, [])
+    )
     manifest_path = File.join(bundle_dir, "manifest.json")
     write_private(manifest_path, JSON.pretty_generate(manifest) + "\n")
     bundle_sha256 = Digest::SHA256.hexdigest(
@@ -315,10 +321,14 @@ class EpisodeRenderBundleService
 
   def render_segments(package, plan, work_dir, scanner_path)
     segments = []
+    used_pd_assets = []
     offset = 0.0
+    format_name = plan.fetch("format")
+    seed = package.dig("query", "seed").to_s
+    pd_audio = format_name == "short" ? @pd_vault&.select_for_beat(kind: "audio", query_text: script_title(package), seed: seed, beat_index: 0) : nil
     watermark = File.join(work_dir, "series-watermark.svg")
     watermark_png = File.join(work_dir, "series-watermark.png")
-    write_private(watermark, series_watermark_svg(package, plan.fetch("format")))
+    write_private(watermark, series_watermark_svg(package, format_name))
     _stdout, _stderr, watermark_status = @command_runner.call(@rsvg_convert, "--output", watermark_png, watermark)
     return { ok: false, errors: ["watermark_render_failed"] } unless watermark_status.success? && File.file?(watermark_png)
 
@@ -339,6 +349,7 @@ class EpisodeRenderBundleService
 
       segment = File.join(work_dir, format("segment-%03d.mp4", index))
       card = nil
+      pd_image = nil
       if beat.fetch("visual_treatment").in?(%w[original_graphic audio_only])
         card = File.join(work_dir, format("card-%03d.svg", index))
         claim = package.fetch("claims").find { |item| item.fetch("evidence").any? { |evidence| evidence.fetch("source_id") == beat.fetch("asset_source_id") } }
@@ -346,7 +357,11 @@ class EpisodeRenderBundleService
         card_text = [script_title(package), claim&.fetch("text"), beat.fetch("purpose"), beat.fetch("locator"), source.fetch("canonical_url"), package.dig("release", "ai_disclosure")].compact.join("\n")
         screened = @artifact_screen.call(card_text, scanner_path: scanner_path)
         return { ok: false, errors: ["visual_privacy_screen_required"] } unless screened.status == "no_patterns_detected"
-        write_private(card, citation_card_svg(package, beat, index, plan.fetch("format")))
+        if format_name == "short" && @pd_vault
+          query_text = [script_title(package), claim&.fetch("text"), beat.fetch("purpose")].compact.join(" ")
+          pd_image = @pd_vault.select_for_beat(kind: "image", query_text: query_text, seed: seed, beat_index: index)
+        end
+        write_private(card, citation_card_svg(package, beat, index, format_name, backdrop_mode: !pd_image.nil?))
         card_png = File.join(work_dir, format("card-%03d.png", index))
         _stdout, _stderr, status = @command_runner.call(@rsvg_convert, "--output", card_png, card)
         return { ok: false, errors: ["graphic_render_failed"] } unless status.success? && File.file?(card_png)
@@ -354,14 +369,18 @@ class EpisodeRenderBundleService
       end
 
       ass_path = nil
-      if plan.fetch("format") == "short" && cues.any?
+      if format_name == "short" && cues.any?
         ass_path = File.join(work_dir, format("segment-%03d.ass", index))
         write_private(ass_path, short_captions_ass(cues))
       end
 
+      beat_pd_audio = format_name == "short" && binding["audio_path"] ? pd_audio : nil
+      used_pd_assets << pd_image if pd_image
+      used_pd_assets << beat_pd_audio if beat_pd_audio
+
       command = segment_command(
-        beat, binding, duration, segment, card, watermark_png, plan.fetch("format"),
-        seed: package.dig("query", "seed").to_s, ass_path: ass_path
+        beat, binding, duration, segment, card, watermark_png, format_name,
+        seed: seed, ass_path: ass_path, pd_image: pd_image, pd_audio: beat_pd_audio
       )
       _stdout, _stderr, status = @command_runner.call(*command)
       return { ok: false, errors: ["segment_render_failed"] } unless status.success? && File.file?(segment) && File.size(segment).positive?
@@ -369,7 +388,7 @@ class EpisodeRenderBundleService
       segments << { path: segment, duration: duration, cues: cues, offset: offset }
       offset += duration
     end
-    { ok: true, segments: segments }
+    { ok: true, segments: segments, public_domain_assets: used_pd_assets.uniq { |asset| asset.fetch("asset_id") } }
   end
 
   def stage_inputs(plan, work_dir)
@@ -415,16 +434,28 @@ class EpisodeRenderBundleService
     end
   end
 
-  def segment_command(beat, binding, duration, output, card, watermark, format, seed: "", ass_path: nil)
+  def segment_command(beat, binding, duration, output, card, watermark, format, seed: "", ass_path: nil, pd_image: nil, pd_audio: nil)
     width, height = plan_dimensions(format)
     command = [@ffmpeg, "-hide_banner", "-loglevel", "error", "-y"]
     visual = binding["visual_path"]
-    if card
+    collage_mode = !card.nil? && !pd_image.nil?
+    input_idx = 0
+
+    if collage_mode
+      command.concat(["-loop", "1", "-i", pd_image.fetch("path")])
+      input_idx += 1
       command.concat(["-loop", "1", "-i", card])
+      card_input = input_idx
+      input_idx += 1
+    elsif card
+      command.concat(["-loop", "1", "-i", card])
+      input_idx += 1
     elsif beat.fetch("visual_treatment") == "source_image"
       command.concat(["-loop", "1", "-i", visual])
+      input_idx += 1
     elsif visual
       command.concat(["-ss", beat["start_time_seconds"].to_s, "-t", duration.to_s, "-i", visual])
+      input_idx += 1
     else
       raise "render_visual_missing"
     end
@@ -433,26 +464,46 @@ class EpisodeRenderBundleService
     source_recording = beat.fetch("voice_treatment") == "source_recording" && audio_path.nil?
     if audio_path
       command.concat(["-i", audio_path])
-      audio_map = "1:a:0"
+      audio_map = "#{input_idx}:a:0"
+      input_idx += 1
     elsif source_recording
       audio_map = "0:a:0"
     else
       command.concat(["-f", "lavfi", "-t", duration.to_s, "-i", "anullsrc=r=48000:cl=stereo"])
-      audio_map = "1:a:0"
+      audio_map = "#{input_idx}:a:0"
+      input_idx += 1
     end
-    watermark_input = source_recording ? 1 : 2
-    command.concat(["-loop", "1", "-i", watermark])
 
-    base_filter = "[0:v]scale=#{width}:#{height}:force_original_aspect_ratio=decrease,pad=#{width}:#{height}:(ow-iw)/2:(oh-ih)/2,setsar=1"
-    if card || beat.fetch("visual_treatment") == "source_image"
-      base_filter += ",#{seeded_camera_motion(seed, beat.fetch("beat_id"), duration, width, height)}"
-    else
-      base_filter += ",fps=30"
+    watermark_input = input_idx
+    command.concat(["-loop", "1", "-i", watermark])
+    input_idx += 1
+
+    pd_audio_input = nil
+    if format == "short" && audio_path && pd_audio
+      pd_audio_input = input_idx
+      command.concat(["-stream_loop", "-1", "-i", pd_audio.fetch("path")])
+      input_idx += 1
     end
-    base_filter += ",ass=filename='#{escape_ffmpeg_filter_path(ass_path)}'" if ass_path
-    filter = "#{base_filter}[base];[#{watermark_input}:v]format=rgba[mark];[base][mark]overlay=32:32:shortest=1,format=yuv420p[vout]"
+
+    video_chain = if collage_mode
+      motion = seeded_camera_motion(seed, beat.fetch("beat_id"), duration, width, height)
+      "[0:v]scale=#{width}:#{height}:force_original_aspect_ratio=increase,crop=#{width}:#{height},setsar=1,eq=saturation=0.45:brightness=-0.12:contrast=1.15,#{motion}[bg];[#{card_input}:v]format=rgba[card];[bg][card]overlay=0:0:shortest=1"
+    else
+      base_filter = "[0:v]scale=#{width}:#{height}:force_original_aspect_ratio=decrease,pad=#{width}:#{height}:(ow-iw)/2:(oh-ih)/2,setsar=1"
+      if card || beat.fetch("visual_treatment") == "source_image"
+        "#{base_filter},#{seeded_camera_motion(seed, beat.fetch("beat_id"), duration, width, height)}"
+      else
+        "#{base_filter},fps=30"
+      end
+    end
+    video_chain += ",ass=filename='#{escape_ffmpeg_filter_path(ass_path)}'" if ass_path
+    filter = "#{video_chain}[base];[#{watermark_input}:v]format=rgba[mark];[base][mark]overlay=32:32:shortest=1,format=yuv420p[vout]"
     if format == "short" && audio_path
-      filter += ";anoisesrc=color=pink:amplitude=0.015:seed=42:sample_rate=48000,lowpass=f=320,highpass=f=70,aformat=channel_layouts=stereo[bed];[#{audio_map}][bed]amix=inputs=2:duration=first:normalize=0[aout]"
+      if pd_audio_input
+        filter += ";[#{pd_audio_input}:a:0]volume=0.14,aresample=48000,aformat=channel_layouts=stereo[bed];[#{audio_map}][bed]amix=inputs=2:duration=first:normalize=0[aout]"
+      else
+        filter += ";anoisesrc=color=pink:amplitude=0.015:seed=42:sample_rate=48000,lowpass=f=320,highpass=f=70,aformat=channel_layouts=stereo[bed];[#{audio_map}][bed]amix=inputs=2:duration=first:normalize=0[aout]"
+      end
       audio_map = "[aout]"
     end
     command.concat([
@@ -581,7 +632,7 @@ class EpisodeRenderBundleService
     format("%02d:%02d:%02d.%03d", hours, minutes, seconds, millis)
   end
 
-  def citation_card_svg(package, beat, index, format)
+  def citation_card_svg(package, beat, index, format, backdrop_mode: false)
     claim = package.fetch("claims").find do |item|
       item.fetch("evidence").any? do |evidence|
         evidence.fetch("source_id") == beat.fetch("asset_source_id") && evidence.fetch("locator") == beat.fetch("locator")
@@ -593,6 +644,7 @@ class EpisodeRenderBundleService
     total_beats = [package.fetch("storyboard").length, 1].max
     width, height = plan_dimensions(format)
     short_mode = format == "short"
+    bg_opacity = backdrop_mode ? ' fill-opacity="0.72"' : ""
     source_uri = URI.parse(source.fetch("canonical_url"))
     source_host = escape_xml(source_uri.host.to_s.delete_prefix("www."))
     source_number = package.fetch("sources").index(source).to_i + 1
@@ -607,11 +659,14 @@ class EpisodeRenderBundleService
       headline_size = short_mode ? 62 : 64
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
-          <rect width="#{width}" height="#{height}" fill="#0d1620"/>
+          #{ditko_montage_defs_svg}
+          <rect width="#{width}" height="#{height}" fill="#0d1620"#{bg_opacity}/>
+          #{ditko_montage_frame_svg(index, width, height, backdrop_mode: backdrop_mode)}
           <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
           <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
-          <path d="M0 #{height - 230} C#{width / 3} #{height - 390} #{width * 2 / 3} #{height - 90} #{width} #{height - 250} V#{height} H0Z" fill="#ed7d3a"/>
-          <rect x="90" y="220" width="440" height="52" rx="26" fill="#0f766e"/>
+          <path d="M0 #{height - 230} L#{width / 3} #{height - 275} L#{width * 2 / 3} #{height - 195} L#{width} #{height - 255} V#{height} H0Z" fill="#ed7d3a" stroke="#090e14" stroke-width="6"/>
+          <path d="M0 #{height - 230} L#{width / 3} #{height - 275} L#{width * 2 / 3} #{height - 195} L#{width} #{height - 255} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
+          <rect x="90" y="220" width="440" height="52" rx="10" fill="#0f766e" stroke="#090e14" stroke-width="4"/>
           <text x="118" y="255" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">#{kicker}</text>
           #{svg_text(hook_lines, x: 90, y: 375, size: headline_size, color: "#f5f1e8", line_height: headline_size + 18)}
           #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
@@ -626,11 +681,14 @@ class EpisodeRenderBundleService
       body_size = short_mode ? 46 : 48
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
-          <rect width="#{width}" height="#{height}" fill="#0d1620"/>
+          #{ditko_montage_defs_svg}
+          <rect width="#{width}" height="#{height}" fill="#0d1620"#{bg_opacity}/>
+          #{ditko_montage_frame_svg(index, width, height, backdrop_mode: backdrop_mode)}
           <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
           <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
-          <path d="M0 #{height - 220} C#{width / 4} #{height - 340} #{width * 3 / 4} #{height - 100} #{width} #{height - 230} V#{height} H0Z" fill="#0f766e"/>
-          <rect x="90" y="220" width="470" height="52" rx="26" fill="#ed7d3a"/>
+          <path d="M0 #{height - 220} L#{width / 4} #{height - 270} L#{width * 3 / 4} #{height - 190} L#{width} #{height - 245} V#{height} H0Z" fill="#0f766e" stroke="#090e14" stroke-width="6"/>
+          <path d="M0 #{height - 220} L#{width / 4} #{height - 270} L#{width * 3 / 4} #{height - 190} L#{width} #{height - 245} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
+          <rect x="90" y="220" width="470" height="52" rx="10" fill="#ed7d3a" stroke="#090e14" stroke-width="4"/>
           <text x="118" y="255" fill="#101820" font-size="24" font-weight="700" font-family="Arial">WHAT REMAINS OPEN</text>
           #{svg_text(closing_lines, x: 90, y: 375, size: body_size, color: "#f5f1e8", line_height: body_size + 16)}
           <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="30" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
@@ -645,10 +703,13 @@ class EpisodeRenderBundleService
       claim_lines = svg_wrapped_lines(claim_text, max_chars: short_mode ? 26 : 48, max_lines: short_mode ? 8 : 6)
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
-          <rect width="#{width}" height="#{height}" fill="#101820"/>
+          #{ditko_montage_defs_svg}
+          <rect width="#{width}" height="#{height}" fill="#101820"#{bg_opacity}/>
+          #{ditko_montage_frame_svg(index, width, height, backdrop_mode: backdrop_mode)}
           <rect x="90" y="160" width="#{width - 180}" height="8" rx="4" fill="#233345"/>
           <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
-          <path d="M0 #{height - 190} C#{width / 4} #{height - 360} #{width / 2} #{height - 50} #{width * 3 / 4} #{height - 240} S#{width - 160} #{height - 320} #{width} #{height - 210} V#{height} H0Z" fill="#ed7d3a"/>
+          <path d="M0 #{height - 205} L#{width / 4} #{height - 255} L#{width * 2 / 3} #{height - 175} L#{width} #{height - 225} V#{height} H0Z" fill="#ed7d3a" stroke="#090e14" stroke-width="6"/>
+          <path d="M0 #{height - 205} L#{width / 4} #{height - 255} L#{width * 2 / 3} #{height - 175} L#{width} #{height - 225} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
           #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
           <text x="90" y="218" fill="#9ed4c8" font-size="26" font-weight="700" font-family="Arial">THE MACHINE'S READ · BEAT #{index + 1}/#{total_beats}</text>
           #{svg_text(title_lines, x: 90, y: 278, size: title_size, color: "#f5f1e8", line_height: title_size + 10)}
@@ -659,6 +720,44 @@ class EpisodeRenderBundleService
         </svg>
       SVG
     end
+  end
+
+  def ditko_montage_defs_svg
+    <<~DEFS
+      <defs>
+        <pattern id="benday" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="4" cy="4" r="2.2" fill="#090e14"/>
+          <circle cx="12" cy="12" r="2.2" fill="#090e14"/>
+        </pattern>
+        <pattern id="inkhatch" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+          <line x1="0" y1="0" x2="0" y2="18" stroke="#f5f1e8" stroke-width="2" stroke-opacity="0.14"/>
+        </pattern>
+      </defs>
+    DEFS
+  end
+
+  def ditko_montage_frame_svg(index, width, height, backdrop_mode: false)
+    accent = %w[#ed7d3a #0f766e #d64545 #f5c84c][index % 4]
+    cx = width - 190
+    cy = height == 1920 ? 1040 : 440
+    rays = (0...8).map do |ray|
+      angle = (ray * 45 + (index * 17)) * Math::PI / 180.0
+      x2 = (cx + Math.cos(angle) * 420).round
+      y2 = (cy + Math.sin(angle) * 420).round
+      %(<line x1="#{cx}" y1="#{cy}" x2="#{x2}" y2="#{y2}" stroke="#{accent}" stroke-width="4" stroke-opacity="0.28"/>)
+    end.join
+    portal = if backdrop_mode
+      %(<polygon points="56,#{height - 640} #{width - 96},#{height - 710} #{width - 56},#{height - 355} 96,#{height - 340}" fill="none" stroke="#{accent}" stroke-width="6"/><polygon points="68,#{height - 628} #{width - 108},#{height - 696} #{width - 70},#{height - 368} 108,#{height - 352}" fill="none" stroke="#f5f1e8" stroke-width="2.5" stroke-opacity="0.7"/>)
+    else
+      %(<polygon points="0,0 #{width},0 #{width},130 0,180" fill="url(#inkhatch)"/><polygon points="#{width - 280},140 #{width},90 #{width},520 #{width - 140},440" fill="#{accent}" fill-opacity="0.18" stroke="#090e14" stroke-width="5"/>)
+    end
+    <<~FRAME
+      <g>
+        <rect x="28" y="28" width="#{width - 56}" height="#{height - 56}" fill="none" stroke="#f5f1e8" stroke-opacity="0.22" stroke-width="3"/>
+        #{rays}
+        #{portal}
+      </g>
+    FRAME
   end
 
   def paper_diorama_svg(index, width, height, source_kind: nil)
@@ -824,7 +923,7 @@ class EpisodeRenderBundleService
     tags.all? { |stream_tags| (stream_tags.keys.map(&:downcase) & forbidden_keys).empty? }
   end
 
-  def build_manifest(package, plan, paths, duration)
+  def build_manifest(package, plan, paths, duration, public_domain_assets: [])
     outputs = paths.to_h { |path| [File.basename(path), Digest::SHA256.file(path).hexdigest] }
     {
       "schema_version" => "1.0", "bundle_id" => File.basename(File.dirname(paths.first)),
@@ -836,6 +935,9 @@ class EpisodeRenderBundleService
       "ai_disclosure" => package.dig("release", "ai_disclosure"),
       "source_registry" => package.fetch("sources").map do |source|
         source.slice("source_id", "kind", "canonical_url", "visibility", "rights", "consent", "locator")
+      end,
+      "public_domain_assets" => public_domain_assets.map do |asset|
+        asset.slice("asset_id", "kind", "sha256", "license", "source_url", "title")
       end,
       "storyboard" => package.fetch("storyboard"),
       "inputs" => plan.fetch("beats").map do |beat|

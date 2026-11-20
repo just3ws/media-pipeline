@@ -1,0 +1,95 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "net/http"
+require "optparse"
+require "tempfile"
+require "uri"
+require_relative "../app/services/episode_public_domain_vault"
+
+vault = EpisodePublicDomainVault.new
+command = ARGV.shift
+
+case command
+when "list"
+  options = {}
+  OptionParser.new do |opts|
+    opts.on("--kind KIND", "Filter by image or audio") { |v| options[:kind] = v }
+    opts.on("--tag TAG", "Filter by tag") { |v| options[:tag] = v }
+  end.parse!(ARGV)
+  puts JSON.pretty_generate(vault.list(kind: options[:kind], tag: options[:tag]))
+when "add"
+  options = { tags: [] }
+  OptionParser.new do |opts|
+    opts.on("--file PATH", "Local file path") { |v| options[:file] = v }
+    opts.on("--id ID", "Asset ID (lowercase, digits, hyphens)") { |v| options[:id] = v }
+    opts.on("--kind KIND", "image or audio") { |v| options[:kind] = v }
+    opts.on("--license LICENSE", "CC0-1.0, PD-USGov, PD-Old, or PD-Mark") { |v| options[:license] = v }
+    opts.on("--source-url URL", "Canonical public domain source URL") { |v| options[:source_url] = v }
+    opts.on("--title TITLE", "Short title") { |v| options[:title] = v }
+    opts.on("--tags TAGS", "Comma-separated tags") { |v| options[:tags] = v.split(",") }
+  end.parse!(ARGV)
+
+  result = vault.register(
+    file_path: options[:file],
+    asset_id: options[:id],
+    kind: options[:kind],
+    license: options[:license],
+    source_url: options[:source_url],
+    title: options[:title],
+    tags: options[:tags]
+  )
+  puts JSON.pretty_generate(result.to_h)
+  exit(result.ok? ? 0 : 1)
+when "fetch"
+  options = { tags: [] }
+  OptionParser.new do |opts|
+    opts.on("--url URL", "Direct HTTPS media URL from an allowlisted PD host") { |v| options[:url] = v }
+    opts.on("--id ID", "Asset ID") { |v| options[:id] = v }
+    opts.on("--kind KIND", "image or audio") { |v| options[:kind] = v }
+    opts.on("--license LICENSE", "CC0-1.0, PD-USGov, PD-Old, or PD-Mark") { |v| options[:license] = v }
+    opts.on("--source-url URL", "Canonical public domain attribution URL") { |v| options[:source_url] = v }
+    opts.on("--title TITLE", "Short title") { |v| options[:title] = v }
+    opts.on("--tags TAGS", "Comma-separated tags") { |v| options[:tags] = v.split(",") }
+  end.parse!(ARGV)
+
+  uri = URI.parse(options[:url].to_s)
+  unless uri.is_a?(URI::HTTPS) && EpisodePublicDomainVault::ALLOWED_FETCH_HOSTS.include?(uri.host)
+    warn "Refused: URL must be HTTPS on an allowlisted PD host (#{EpisodePublicDomainVault::ALLOWED_FETCH_HOSTS.join(", ")})"
+    exit 1
+  end
+
+  ext = File.extname(uri.path).downcase
+  Tempfile.create(["pd-fetch-", ext]) do |tmp|
+    tmp.binmode
+    Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 15, read_timeout: 30) do |http|
+      response = http.request(Net::HTTP::Get.new(uri))
+      unless response.is_a?(Net::HTTPSuccess)
+        warn "Download failed with HTTP #{response.code}"
+        exit 1
+      end
+      if response.body.bytesize > EpisodePublicDomainVault::MAX_ASSET_BYTES
+        warn "Download exceeds MAX_ASSET_BYTES"
+        exit 1
+      end
+      tmp.write(response.body)
+      tmp.flush
+    end
+
+    result = vault.register(
+      file_path: tmp.path,
+      asset_id: options[:id],
+      kind: options[:kind],
+      license: options[:license],
+      source_url: options[:source_url] || options[:url],
+      title: options[:title],
+      tags: options[:tags]
+    )
+    puts JSON.pretty_generate(result.to_h)
+    exit(result.ok? ? 0 : 1)
+  end
+else
+  warn "Usage: mp-episode-pd-vault <list|add|fetch> [options]"
+  exit 1
+end

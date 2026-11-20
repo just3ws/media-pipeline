@@ -9,6 +9,7 @@ Use this skill when auditing, tuning, or extending the **Ramblin' & AImblin'** v
 
 ## Core Creative Standards (YouTube Shorts)
 
+0. **Visual North Star (Ditko / Hybrid Montage):** Channel Steve Ditko's cosmic montages, Jack Kirby's photo-collages, Jim Steranko's graphic panels, and Dave McKean's mixed-media pastiche. Go beyond a single medium: collide real archival artifacts (code, vintage PD/CC0 photography, diagrams) with stark ink borders, Ben-Day halftone dot fields, dimensional rays, and asymmetrical fractured panel portals.
 1. **0-to-2-Second Pattern Interrupt:** Every Short opens on `beat-hook` with a concrete tension, odd detail, or contradiction from the public archive (under 25 words). Never open with legal throat-clearing; AI disclosure belongs in the persistent watermark, lower-third, and description.
 2. **Spoken Rhythm:** Keep `script_treatments` to 20-45 words per beat so cuts land every 6-10 seconds. Close on `beat-closing` with an unresolved question or callback that points to the companion article.
 3. **Visual Legibility & Safe Zones:** Shorts UI covers the bottom ~25% and right ~15% of a `1080x1920` frame. Keep burned-in ASS captions in the middle-lower safe zone (`MarginV=430`, `MarginR=140`), use the compact top-left watermark (`660x96`), and vary beat visuals (hook cover card, code-card motif for `github_file`, progress bar, and closing card).
@@ -43,6 +44,27 @@ To analyze recent staged or published Shorts and propose prompt improvements:
 bundle exec rspec spec/services/episode_*_spec.rb spec/jobs/episode_daily_cycle_job_spec.rb
 bin/mp-lint
 ```
+
+## Public Domain / CC0 Collage Vault
+
+Use `bin/mp-episode-pd-vault` to curate verified `CC0-1.0`, `PD-USGov`, `PD-Old`, and `PD-Mark` images and audio beds into `storage/episode-pd-assets/` (mode `0600`, exact SHA-256 manifest):
+
+```bash
+bin/mp-episode-pd-vault list
+bin/mp-episode-pd-vault fetch \
+  --url "https://ids.si.edu/ids/deliveryService?id=..." \
+  --id smithsonian-blueprint-01 --kind image --license CC0-1.0 \
+  --source-url "https://www.si.edu/object/..." \
+  --title "Vintage Blueprint" --tags blueprint,systems,architecture
+```
+
+When verified PD assets exist in the vault, `EpisodeRenderBundleService` automatically composites tag-matched PD images behind translucent Shorts cards (duotone grade + Ken Burns motion) and mixes verified CC0 audio beds under narration, recording every used asset's `asset_id`, `sha256`, `license`, and `source_url` in `manifest.json`.
+
+On every Drive handoff, `EpisodeDriveAssetArchiveService` automatically mirrors used PD assets (content-addressed and deduplicated) plus per-episode provenance ledgers into Google Drive at `My Drive/ai/media-pipeline/whoistechcmty/ramblin-aimblin/assets/`:
+
+- `assets/files/<asset_id>-<sha12><ext>`: immutable deduplicated backup of every used PD/CC0 image or audio file.
+- `assets/library.json`: master index mapping each archived asset to its license, source URL, SHA-256, and `used_in_episodes`.
+- `assets/episodes/<article_slug>.assets.json`: per-episode provenance ledger of all cited public sources and used PD/CC0 assets.
 
 ## 7-Hour Staging Cadence
 

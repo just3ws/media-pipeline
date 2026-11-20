@@ -7,6 +7,7 @@ require "securerandom"
 require "yaml"
 require_relative "episode_automated_pipeline_release_policy_service"
 require_relative "episode_render_bundle_review_service"
+require_relative "episode_drive_asset_archive_service"
 
 class EpisodePipelineHandoffService
   PLAYLIST_ID = "PLBL0frEzrqqQ"
@@ -16,8 +17,12 @@ class EpisodePipelineHandoffService
     def staged? = status == "staged_for_media_pipeline"
   end
 
-  def initialize(bundle_review: EpisodeRenderBundleReviewService.new, package_store: EpisodePackageDraftStore.new)
-    @bundle_review, @package_store = bundle_review, package_store
+  def initialize(
+    bundle_review: EpisodeRenderBundleReviewService.new,
+    package_store: EpisodePackageDraftStore.new,
+    asset_archive: EpisodeDriveAssetArchiveService.new
+  )
+    @bundle_review, @package_store, @asset_archive = bundle_review, package_store, asset_archive
   end
 
   def stage(bundle_id:, expected_bundle_sha256:, article_slug:)
@@ -58,24 +63,39 @@ class EpisodePipelineHandoffService
       "Ramblin' & AImblin' playlist: https://www.youtube.com/playlist?list=#{PLAYLIST_ID}",
       "Sources:", *package.fetch("sources").map { |source| source.fetch("canonical_url") }
     ].join("\n\n")
+    public_sources = package.fetch("sources").map do |source|
+      { "url" => source.fetch("canonical_url"), "locator" => source.fetch("locator").fetch("value"),
+        "rights" => source.fetch("rights"), "consent" => source.fetch("consent") }
+    end
+    public_domain_assets = Array(manifest["public_domain_assets"])
     source_manifest = {
       "schema_version" => "1.0", "episode_id" => package_record.fetch("package_id"),
       "package_sha256" => package_record.fetch("package_sha256"), "render_bundle_sha256" => expected_bundle_sha256,
-      "sources" => package.fetch("sources").map do |source|
-        { "url" => source.fetch("canonical_url"), "locator" => source.fetch("locator").fetch("value"),
-          "rights" => source.fetch("rights"), "consent" => source.fetch("consent") }
-      end
+      "sources" => public_sources,
+      "public_domain_assets" => public_domain_assets
     }
     sidecar = {
       "title" => title, "description" => description, "privacy" => "private",
       "tags" => ["Ramblin' & AImblin'", "AI-generated", "just3ws"], "episode_release" => release
     }
-    stage_files(
+    staged = stage_files(
       video_path: video_path, captions_path: captions_path, thumbnail_path: thumbnail_path,
       sidecar: sidecar, source_manifest: source_manifest, article_url: article_url,
       metadata: { "title" => title, "description" => description, "tags" => sidecar.fetch("tags"),
         "privacy" => "private", "ai_disclosure" => package.dig("release", "ai_disclosure") }
     )
+    return staged unless staged.staged?
+
+    archived = @asset_archive.archive(
+      article_slug: article_slug, article_url: article_url,
+      episode_id: package_record.fetch("package_id"),
+      package_sha256: package_record.fetch("package_sha256"),
+      render_bundle_id: bundle_id, render_bundle_sha256: expected_bundle_sha256,
+      public_sources: public_sources, public_domain_assets: public_domain_assets
+    )
+    return held(archived.error_code || "drive_asset_archive_failed") unless archived.archived?
+
+    staged
   rescue JSON::ParserError, KeyError, SystemCallError, TypeError
     held("episode_handoff_failed")
   end

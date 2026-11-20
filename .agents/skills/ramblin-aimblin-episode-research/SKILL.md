@@ -7,7 +7,7 @@ description: Research and prepare source-grounded Ramblin' & AImblin' episode pa
 
 ## Editorial prime directive
 
-**BE INTERESTING. DO NOT BE BORING.** Within safety, respect, privacy, and evidence boundaries, seek the vivid and particular: a real tension, odd detail, surprise across eras, human stakes, unresolved question, or image/sound that makes an idea felt. Prefer a compelling, supported interpretation over a generic summary. Do not force novelty, sensationalize, invent causation, or use clickbait. If a safe candidate is dull, draw again from the authorized archive; do not ship filler just to meet cadence. The audiovisual treatment should express the thought, not sit behind it as decoration.
+**BE INTERESTING. DO NOT BE BORING.** Within safety, respect, privacy, and evidence boundaries, seek the vivid and particular: a real tension, odd detail, surprise across eras, human stakes, unresolved question, or image/sound that makes an idea felt. Prefer a compelling, supported interpretation over a generic summary. Do not force novelty, sensationalize, invent causation, or use clickbait. If a safe candidate is dull, draw again from the authorized archive; do not ship filler just to meet cadence. The audiovisual treatment should express the thought, not sit behind it as decoration: draw inspiration from Steve Ditko's cosmic montages, Jack Kirby's photo-collages, and mixed-media hybrid pastiche that goes beyond the confines of a single medium.
 
 ## Boundary
 
