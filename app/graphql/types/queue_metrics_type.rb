@@ -10,6 +10,7 @@ module Types
     field :processing, Integer, null: false
     field :enriching, Integer, null: true
     field :enriched, Integer, null: true
+    field :quota_wait, Integer, null: true
     field :publishing, Integer, null: true
     field :blocked, Integer, null: false
     field :failed, Integer, null: false

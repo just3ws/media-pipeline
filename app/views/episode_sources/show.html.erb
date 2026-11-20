@@ -1,0 +1,83 @@
+<% content_for :title, "Source Content Review · Media Pipeline" %>
+
+<section class="episode-source-detail" aria-labelledby="episode-source-detail-title">
+  <header class="episode-source-review__header">
+    <div>
+      <p class="episode-source-review__eyebrow">Ramblin' &amp; AImblin'</p>
+      <h1 id="episode-source-detail-title">Source content review</h1>
+      <p><%= @source.fetch("kind").humanize %> · <a href="<%= @source.fetch("canonical_url") %>" target="_blank" rel="noopener noreferrer">Open canonical public record</a></p>
+    </div>
+    <%= link_to "Back to source list", episode_sources_path(status: "approved"), class: "episode-source-review__back" %>
+  </header>
+
+  <aside class="episode-source-review__notice" aria-label="Content review boundary">
+    <strong>Local content review</strong>
+    <p>The app checks the retrieved text with the local pattern scanner before storing it. A no-pattern result is not privacy clearance. Read the source in context, review TMI and sensitive details for the intended audience, and hold anything uncertain. Decisions are recorded as <code>local_operator</code>; reviewer identity is not authenticated. This review does not approve any article, script, video, or publication.</p>
+  </aside>
+
+  <% if @content_stale %>
+    <div class="episode-source-review__empty" role="alert">
+      <h2>Stored content is out of date</h2>
+      <p>The source record changed after retrieval. Fetch and review the current revision again.</p>
+    </div>
+  <% elsif @record.nil? %>
+    <div class="episode-source-review__empty">
+      <% if @source.fetch("kind") == "github_repository" %>
+        <h2>Add a revision-pinned code file</h2>
+        <p>Enter an exact file path and line range at the indexed commit. Public `just3ws` repositories carry the owner-rights policy; other repository rights require a separate decision. The selected passage remains subject to exact-hash content screening and audience review before model use.</p>
+        <%= form_with url: add_code_file_episode_source_path(@source.fetch("source_id")), scope: :code_file, method: :post do %>
+          <%= hidden_field_tag "code_file[expected_snapshot_id]", @snapshot_id %>
+          <label>Repository-relative path
+            <%= text_field_tag "code_file[path]", nil, required: true, maxlength: 1024, autocapitalize: "none", autocomplete: "off", placeholder: "lib/example.rb" %>
+          </label>
+          <label>First line
+            <%= number_field_tag "code_file[start_line]", nil, required: true, min: 1, autocomplete: "off" %>
+          </label>
+          <label>Last line
+            <%= number_field_tag "code_file[end_line]", nil, required: true, min: 1, autocomplete: "off" %>
+          </label>
+          <%= submit_tag "Add file candidate for review" %>
+        <% end %>
+      <% else %>
+        <h2>No screened content stored</h2>
+        <p>Only an approved public source with cleared rights and consent can be retrieved. Content is stored locally only after the scanner reports no patterns.</p>
+        <%= button_to "Retrieve and screen for local review", retrieve_episode_source_path(@source.fetch("source_id")), method: :post %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="episode-source-detail__metadata">
+      <p>Content SHA-256 <code><%= @record.fetch("content_sha256") %></code></p>
+      <p>Local scan <strong>No patterns detected</strong> · <%= @record.fetch("fetched_at") %></p>
+      <% if @record["review"].present? %>
+        <p>Human review <strong><%= @record.dig("review", "status").humanize %></strong> · <%= @record.dig("review", "reviewed_by") %></p>
+      <% else %>
+        <p>Human content review <strong>Required</strong></p>
+      <% end %>
+    </div>
+
+    <% if @record.dig("review", "status") == "held" %>
+      <div class="episode-source-review__empty" role="status">
+        <h2>Content held and removed from local storage</h2>
+        <p>The hold stores only the source ID, content hash, reviewer decision, and reason. To reconsider, retrieve and screen the current public version again.</p>
+        <%= button_to "Retrieve current version for review", retrieve_episode_source_path(@source.fetch("source_id")), method: :post %>
+      </div>
+    <% else %>
+      <details class="episode-source-detail__text" open>
+        <summary>Screened source text</summary>
+        <pre><%= @record.fetch("text") %></pre>
+      </details>
+
+      <%= form_with url: content_review_episode_source_path(@source.fetch("source_id")), scope: :content_review, method: :post, class: "episode-source-detail__review" do %>
+        <%= hidden_field_tag "content_review[content_sha256]", @record.fetch("content_sha256") %>
+        <p>Choose a decision only after reading this exact revision. Holding it removes its text from local storage.</p>
+        <label>Hold reason, if holding
+          <%= select_tag "content_review[hold_code]", options_for_select([["Choose if holding…", ""], ["Sensitive context needs review", "sensitive_context"]], @record.dig("review", "hold_code")) %>
+        </label>
+        <div class="episode-source-card__actions">
+          <%= button_tag "Record content/TMI review", name: "content_review[decision]", value: "clear", class: "episode-source-card__approve" %>
+          <%= button_tag "Hold this content", name: "content_review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

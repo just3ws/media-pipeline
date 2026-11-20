@@ -106,12 +106,15 @@ mp retry <ASSET_ID>    # Automatically selects optimal strategy:
                        # 2. Enqueues publication if asset was already enriched
                        # 3. Queues on-demand hydration if raw intake failed
 mp retry 408           # Resumes publication for asset 408 without re-transcribing
-mp retry 330 --force   # Force retry past non-fatal editorial or duplicate review holds
+mp retry 330 --force   # Force retry past title-review or content-identity holds
 mp retry --all-failed  # Batch retry all failed assets using optimal strategies
 
 # Resume paused queues and dispatch publication
 mp resume              # Resumes Solid Queue lanes and enqueues PublishDispatchJob
 ```
+
+Mandatory editorial publication review remains required; `--force` cannot bypass
+that gate. Complete the review on the asset page before publication can proceed.
 
 To compare local records against YouTube and configured active/vault playlists, run:
 

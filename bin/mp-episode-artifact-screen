@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../app/services/episode_artifact_screen_service"
+
+parser = OptionParser.new do |options|
+  options.banner = "Usage: mp episode-artifact-screen < artifact.txt"
+  options.on("-h", "--help", "Show this help message") do
+    puts options
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  if ARGV.empty?
+    input = $stdin.read(EpisodeArtifactScreenService::MAX_INPUT_BYTES + 1)
+    result = EpisodeArtifactScreenService.screen(input)
+  else
+    result = EpisodeArtifactScreenService::Result.new(status: "rejected", findings: [], error_code: "invalid_options")
+  end
+rescue OptionParser::ParseError
+  result = EpisodeArtifactScreenService::Result.new(status: "rejected", findings: [], error_code: "invalid_options")
+end
+
+puts JSON.generate(
+  status: result.status,
+  findings: result.findings,
+  error_code: result.error_code,
+  privacy_clearance: result.privacy_clearance?
+)
+exit(result.needs_review? ? 2 : 0)

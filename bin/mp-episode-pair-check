@@ -1,0 +1,38 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+require_relative "../app/services/episode_pair_preflight_service"
+
+MAX_INPUT_BYTES = 20_000
+confirmed = false
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp episode-pair-check --confirm < preflight.json"
+  opts.on("--confirm", "Confirm quota-bearing read-only YouTube lookups") { confirmed = true }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+
+begin
+  parser.parse!
+  raise OptionParser::InvalidArgument, "invalid_options" unless ARGV.empty?
+  raw = $stdin.read(MAX_INPUT_BYTES + 1)
+  raise OptionParser::InvalidArgument, "input_too_large" if raw.bytesize > MAX_INPUT_BYTES
+  input = JSON.parse(raw)
+  schema = JSON.parse(File.read(File.expand_path("../docs/schemas/episode-pair-preflight.v1.schema.json", __dir__)))
+  errors = JSONSchemer.schema(schema).validate(input).to_a
+  raise OptionParser::InvalidArgument, "invalid_preflight_input" unless errors.empty?
+
+  result = EpisodePairPreflightService.new.check(input, confirmed: confirmed)
+  puts JSON.generate(status: result.status, preflight_id: result.preflight_id,
+    result_sha256: result.result_sha256, error_codes: result.error_codes)
+  exit(result.clear? ? 0 : 1)
+rescue OptionParser::ParseError => error
+  code = error.message.to_s.match?(/\A[a-z0-9_]+\z/) ? error.message : "invalid_options"
+  puts JSON.generate(status: "held", error_codes: [code])
+  exit 2
+rescue JSON::ParserError
+  puts JSON.generate(status: "held", error_codes: ["invalid_input"])
+  exit 2
+end

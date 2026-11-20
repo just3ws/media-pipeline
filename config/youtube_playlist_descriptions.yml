@@ -1,6 +1,14 @@
 # Canonical descriptions for playlists that were missing one at setup time.
 # Add new channel playlists here so `mp playlists` can keep metadata repeatable.
 playlists:
+  PLBL0frEzrqqQ: >-
+    AI-generated research and creative explorations drawn from the public just3ws
+    archive, including interviews, writing, and public GitHub repositories with
+    code people used. Episodes identify source records and separate evidence from
+    interpretation. Claims about software use by others require direct public
+    evidence; popularity metrics alone do not establish adoption. AI-generated
+    connections are exploratory, not independent historical facts. Archive:
+    https://www.just3ws.com/interviews/ Public code: https://github.com/just3ws
   PLCun5kLIQkSQ: >-
     Historical UGtastic channel updates, pronunciation notes, and behind-the-scenes
     artifacts from the Chicago software community. These short recordings add context
@@ -34,3 +42,7 @@ playlists:
   PLgmTADxYKzzZfsvXHP--jasm4LDv-6Vd-: >-
     Private watchlist for natural language processing (NLP), including talks,
     demonstrations, and learning references.
+  PLFRktsUF3P4o: >-
+    Archival walkthroughs and technical retrospectives of Chicago Code Camp
+    (2010–2012) and the open-source Code Camp Server (ccs) Rails application.
+    Companion series on https://www.just3ws.com

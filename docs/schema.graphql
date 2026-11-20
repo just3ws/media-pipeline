@@ -11,6 +11,11 @@ type MediaAsset {
   description: String
   errorContext: String
   errorMessage: String
+
+  """
+  Whether the asset is pinned as evergreen and exempt from rolling-horizon ephemerality
+  """
+  evergreen: Boolean!
   filePath: String
   fileSizeBytes: Int
   filename: String!
@@ -56,6 +61,11 @@ type MediaTarget {
   assetCount: Int!
   categoryId: String
   createdAt: ISO8601DateTime!
+
+  """
+  Default spoken-language metadata sent with YouTube videos
+  """
+  defaultAudioLanguage: String
   defaultPrivacy: String
   ephemeralityEnabled: Boolean
   id: ID!
@@ -161,11 +171,15 @@ Aggregated queue counts across the publication pipeline
 """
 type QueueMetrics {
   blocked: Int!
+  enriched: Int
+  enriching: Int
   failed: Int!
   hydrating: Int!
   pending: Int!
   processed: Int!
   processing: Int!
+  publishing: Int
+  quotaWait: Int
   staged: Int!
 }
 

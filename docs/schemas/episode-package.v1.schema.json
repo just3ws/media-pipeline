@@ -1,0 +1,1217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.just3ws.com/schemas/episode-package.v1.schema.json",
+  "title": "Ramblin' & AImblin' Episode Package v1",
+  "description": "Portable draft and release contract for a source-grounded episode, including its article and episode-script bodies, evidence, provenance, and distinct automated and human review state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "episode_id",
+    "series",
+    "query",
+    "sources",
+    "claims",
+    "storyboard",
+    "artifacts",
+    "reviews",
+    "release",
+    "provenance",
+    "research_notes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "episode_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+    },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slug",
+        "playlist_id",
+        "watermark"
+      ],
+      "properties": {
+        "slug": {
+          "const": "ramblin-aimblin"
+        },
+        "playlist_id": {
+          "const": "PLBL0frEzrqqQ"
+        },
+        "watermark": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required", "series_name", "perspective", "owner_name", "owner_email", "owner_handle"],
+          "properties": {
+            "required": { "const": true },
+            "series_name": { "const": "Ramblin' & AImblin'" },
+            "perspective": { "const": "AI perspective" },
+            "owner_name": { "const": "Mike Hall" },
+            "owner_email": { "const": "mike@just3ws.com" },
+            "owner_handle": { "const": "just3ws" }
+          }
+        }
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "seed",
+        "corpus_snapshot",
+        "screen"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "seed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "corpus_snapshot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "screen": {
+          "$ref": "#/$defs/review"
+        },
+        "research_run_id": {
+          "type": "string",
+          "pattern": "^episode-run-[a-f0-9]{32}$"
+        },
+        "draw_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "storyboard": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/storyboard_beat"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "reviews": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_screen",
+        "privacy",
+        "rights",
+        "editorial"
+      ],
+      "properties": {
+        "source_screen": {
+          "$ref": "#/$defs/review"
+        },
+        "privacy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reviewer_kind",
+            "policy_ids",
+            "tmi_dispositions"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "pending",
+                "clear",
+                "held"
+              ]
+            },
+            "reviewer_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reviewer_kind": {
+              "enum": ["human", "automated"]
+            },
+            "reviewed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "policy_ids": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "tmi_dispositions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source_id",
+                  "decision"
+                ],
+                "properties": {
+                  "source_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "decision": {
+                    "enum": [
+                      "retain",
+                      "generalize",
+                      "reframe",
+                      "remove"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "clear",
+                      "held"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "required": [
+                  "reviewer_id",
+                  "reviewed_at"
+                ]
+              }
+            }
+          ]
+        },
+        "rights": {
+          "$ref": "#/$defs/review"
+        },
+        "editorial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            },
+            "reviewer_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reviewer_kind": {
+              "enum": ["human", "automated"]
+            },
+            "reviewed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "policy_ids": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "then": {
+                "required": [
+                  "reviewer_id",
+                  "reviewed_at"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ai_disclosure",
+        "hold_reasons"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "candidate",
+            "held",
+            "approved",
+            "staged",
+            "published"
+          ]
+        },
+        "ai_disclosure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "article_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "video_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{11}$"
+        },
+        "hold_reasons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "source_ids"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,63}$"
+              },
+              "source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "model",
+        "created_at"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "loopback_local",
+            "gemini",
+            "openrouter"
+          ]
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "research_prompt_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "writing_prompt_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "iteration_mode": {
+          "enum": ["experimental_candidate"]
+        },
+        "writing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "model", "created_at"],
+          "properties": {
+            "provider": { "enum": ["loopback_local", "gemini", "openrouter"] },
+            "model": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "created_at": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    },
+    "research_notes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open_questions",
+        "unsupported_claims_to_avoid"
+      ],
+      "properties": {
+        "open_questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "unsupported_claims_to_avoid": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "artifacts": {
+          "contains": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "article"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "artifacts": {
+          "contains": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "const": "episode_script"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "approved",
+                  "staged",
+                  "published"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "release"
+        ]
+      },
+      "then": {
+        "properties": {
+          "query": {
+            "properties": {
+              "screen": {
+                "properties": {
+                  "status": {
+                    "const": "clear"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "approved",
+                  "staged",
+                  "published"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "release"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "items": {
+              "properties": {
+                "rights": {
+                  "enum": [
+                    "cleared",
+                    "not_applicable"
+                  ]
+                },
+                "consent": {
+                  "enum": [
+                    "confirmed",
+                    "not_applicable"
+                  ]
+                },
+                "source_screen": {
+                  "properties": {
+                    "status": {
+                      "const": "clear"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              },
+              "required": [
+                "rights",
+                "consent",
+                "source_screen"
+              ]
+            }
+          },
+          "claims": {
+            "items": {
+              "properties": {
+                "verification": {
+                  "enum": [
+                    "verified",
+                    "not_applicable"
+                  ]
+                }
+              }
+            }
+          },
+          "storyboard": {
+            "items": {
+              "properties": {
+                "rights": {
+                  "enum": [
+                    "cleared",
+                    "not_applicable"
+                  ]
+                },
+                "consent": {
+                  "enum": [
+                    "confirmed",
+                    "not_applicable"
+                  ]
+                },
+                "source_context": {
+                  "enum": [
+                    "preserved",
+                    "not_applicable"
+                  ]
+                }
+              }
+            }
+          },
+          "artifacts": {
+            "items": {
+              "properties": {
+                "screen": {
+                  "properties": {
+                    "status": {
+                      "const": "clear"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                },
+                "automated_screen": {
+                  "properties": {
+                    "status": {
+                      "const": "clear"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
+          },
+          "reviews": {
+            "properties": {
+              "source_screen": {
+                "properties": {
+                  "status": {
+                    "const": "clear"
+                  }
+                }
+              },
+              "privacy": {
+                "properties": {
+                  "status": {
+                    "const": "clear"
+                  },
+                  "reviewer_kind": {
+                    "enum": ["human", "automated"]
+                  }
+                }
+              },
+              "rights": {
+                "properties": {
+                  "status": {
+                    "const": "clear"
+                  },
+                  "reviewer_kind": {
+                    "enum": ["human", "automated"]
+                  }
+                }
+              },
+              "editorial": {
+                "properties": {
+                  "status": {
+                    "const": "approved"
+                  }
+                }
+              }
+            }
+          },
+          "release": {
+            "properties": {
+              "hold_reasons": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "release": {
+            "properties": {
+              "status": {
+                "const": "published"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "release"
+        ]
+      },
+      "then": {
+        "properties": {
+          "release": {
+            "required": [
+              "article_url",
+              "video_id"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reviewer_kind",
+        "policy_ids"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "clear",
+            "held"
+          ]
+        },
+        "reviewer_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reviewer_kind": {
+          "enum": [
+            "human",
+          "local_rule",
+          "automated"
+          ]
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "policy_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tmi_dispositions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_id",
+              "decision"
+            ],
+            "properties": {
+              "source_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "decision": {
+                "enum": [
+                  "retain",
+                  "generalize",
+                  "reframe",
+                  "remove"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "clear",
+                  "held"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "reviewer_id",
+              "reviewed_at"
+            ]
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "kind",
+        "canonical_url",
+        "visibility",
+        "rights",
+        "consent",
+        "locator",
+        "source_screen"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+        },
+        "kind": {
+          "enum": [
+            "interview",
+            "article",
+            "public_video",
+            "github_repository",
+            "github_file",
+            "github_issue",
+            "github_pull_request",
+            "github_release"
+          ]
+        },
+        "canonical_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "visibility": {
+          "const": "public"
+        },
+        "rights": {
+          "enum": [
+            "cleared",
+            "not_applicable",
+            "pending",
+            "denied"
+          ]
+        },
+        "consent": {
+          "enum": [
+            "confirmed",
+            "not_applicable",
+            "pending",
+            "denied"
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "evidence_locators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 700
+          },
+          "uniqueItems": true
+        },
+        "locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "public_record",
+                "repository_commit",
+                "transcript_timecode",
+                "article_section",
+                "commit_file_lines",
+                "issue_or_pull_request",
+                "release"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "recorded_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "transcript_confidence": {
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "source_screen": {
+          "$ref": "#/$defs/review"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim_id",
+        "text",
+        "kind",
+        "evidence",
+        "verification"
+      ],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "kind": {
+          "enum": [
+            "source_fact",
+            "speaker_statement",
+            "interviewer_statement",
+            "paraphrase",
+            "host_statement",
+            "interpretation"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source_id",
+              "locator"
+            ],
+            "properties": {
+              "source_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "locator": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        },
+        "verification": {
+          "enum": [
+            "unverified",
+            "verified",
+            "held",
+            "not_applicable"
+          ]
+        },
+        "verification_review": {
+          "$ref": "#/$defs/review"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "verification"
+            ]
+          },
+          "then": {
+            "required": [
+              "verification_review"
+            ],
+            "properties": {
+              "verification_review": {
+                "properties": {
+                  "status": {
+                    "const": "clear"
+                  },
+                  "reviewer_kind": {
+                    "enum": ["human", "automated"]
+                  }
+                },
+                "required": [
+                  "status",
+                  "reviewer_kind"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "storyboard_beat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "beat_id",
+        "asset_source_id",
+        "locator",
+        "purpose",
+        "visual_treatment",
+        "what_viewers_see",
+        "what_viewers_hear",
+        "story_relevance",
+        "rights",
+        "consent",
+        "source_context",
+        "voice_treatment",
+        "voice_clone",
+        "ai_depiction_of_real_person"
+      ],
+      "properties": {
+        "beat_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+        },
+        "asset_source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "visual_treatment": {
+          "enum": [
+            "original_graphic",
+            "source_footage",
+            "source_image",
+            "recording",
+            "audio_only"
+          ]
+        },
+        "what_viewers_see": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "what_viewers_hear": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "story_relevance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "start_time_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end_time_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speaker_label": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rights": {
+          "enum": [
+            "cleared",
+            "not_applicable",
+            "pending",
+            "denied"
+          ]
+        },
+        "consent": {
+          "enum": [
+            "confirmed",
+            "not_applicable",
+            "pending",
+            "denied"
+          ]
+        },
+        "source_context": {
+          "enum": [
+            "preserved",
+            "not_applicable",
+            "needs_review"
+          ]
+        },
+        "voice_treatment": {
+          "enum": [
+            "source_recording",
+            "new_human_narration",
+            "synthetic_narration",
+            "no_voice"
+          ]
+        },
+        "voice_clone": {
+          "const": false
+        },
+        "ai_depiction_of_real_person": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "visual_treatment": { "enum": ["source_footage", "recording"] }
+                },
+                "required": ["visual_treatment"]
+              },
+              {
+                "properties": {
+                  "voice_treatment": { "const": "source_recording" }
+                },
+                "required": ["voice_treatment"]
+              }
+            ]
+          },
+          "then": {
+            "required": ["start_time_seconds", "end_time_seconds"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "visual_treatment": { "const": "source_footage" }
+            },
+            "required": ["visual_treatment"]
+          },
+          "then": {
+            "required": ["start_time_seconds", "end_time_seconds"]
+          }
+        }
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "kind",
+        "sha256",
+        "screen",
+        "automated_screen"
+      ],
+      "properties": {
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "article",
+            "episode_video",
+            "short_video",
+            "captions",
+            "thumbnail",
+            "metadata",
+            "audio_transcript",
+            "storyboard",
+            "episode_script"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "screen": {
+          "$ref": "#/$defs/review"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500000
+        },
+        "automated_screen": {
+          "$ref": "#/$defs/review"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "article",
+                  "episode_script"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "content"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

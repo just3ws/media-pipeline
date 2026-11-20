@@ -1,0 +1,108 @@
+<% content_for :title, "AI 8-Ball · Ramblin' & AImblin'" %>
+
+<section class="episode-workbench" aria-labelledby="episode-workbench-title">
+  <header class="episode-source-review__header">
+    <div>
+      <p class="episode-source-review__eyebrow">Ramblin' &amp; AImblin'</p>
+      <h1 id="episode-workbench-title">Shake the 8-Ball</h1>
+      <p>Ask a question, draw from reviewed public sources, and inspect a source-grounded episode candidate.</p>
+      <p><strong>BE INTERESTING. DO NOT BE BORING.</strong> The draw should look for a vivid, specific connection worth seeing and hearing, not a generic summary.</p>
+    </div>
+    <%= link_to "Review sources", episode_sources_path, class: "episode-source-review__back" %>
+  </header>
+
+  <aside class="episode-source-review__notice" aria-label="Workbench boundaries">
+    <strong>Public-source, local-model workflow</strong>
+    <p>This workbench uses only catalog-approved public just3ws records whose exact content has a current human review. It calls only the configured loopback local model. Results are AI-assisted research candidates, not verified articles, scripts, or publication approvals. Source text, question, and draft stay in private local storage; TMI holds remove the question and draft.</p>
+  </aside>
+
+  <div class="episode-workbench__summary" aria-label="Source counts">
+    <p><strong><%= @counts.fetch("approved", 0) %></strong> eligible sources</p>
+    <p><strong><%= @counts.fetch("candidate", 0) %></strong> awaiting source review</p>
+    <p><strong><%= @counts.fetch("held", 0) %></strong> held</p>
+  </div>
+
+  <% if @result %>
+    <div class="episode-workbench__result episode-workbench__result--held" role="alert">
+      <h2><%= @result.error_code == "no_eligible_sources" ? "No source was drawn" : "This research attempt was held" %></h2>
+      <% if @result.error_code == "no_eligible_sources" %>
+        <p>The current catalog has no sources eligible for this draw. The model was not called. Review candidate sources and their content before trying again.</p>
+      <% elsif @result.error_code == "source_content_review_required" %>
+        <p>A selected source lacks a current exact-hash human content review. The model was not called. Review the source text, then rerun the draw.</p>
+      <% elsif @result.error_code == "catalog_changed_before_provider" %>
+        <p>The source catalog changed during this attempt. The model was not called; start a new draw from the current snapshot.</p>
+      <% else %>
+        <p>The workbench did not return a candidate. No source or privacy hold was bypassed.</p>
+      <% end %>
+      <% if @result.finding_codes.any? %>
+        <p>Pattern finding codes: <code><%= @result.finding_codes.join(", ") %></code></p>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= form_with url: research_episode_workbench_path, scope: :workbench, method: :post, class: "episode-workbench__form" do %>
+    <label for="workbench_question">What should the machine look for?</label>
+    <%= text_area_tag "workbench[question]", @attempt.fetch(:question), id: "workbench_question", rows: 4, maxlength: EpisodeResearchProvider::MAX_QUESTION_BYTES, required: true, placeholder: "What thread, turning point, or unfinished thought might connect these public sources?" %>
+
+    <div class="episode-workbench__grid">
+      <label>Reproducible seed
+        <%= text_field_tag "workbench[seed]", @attempt.fetch(:seed), maxlength: EpisodeSourceDrawService::MAX_SEED_BYTES, required: true, autocapitalize: "none", autocomplete: "off" %>
+      </label>
+      <label>Sources to draw
+        <%= select_tag "workbench[limit]", options_for_select([1, 2, 3, 5, 8, 12], @attempt.fetch(:limit).to_i) %>
+      </label>
+      <label>Topics (comma separated)
+        <%= text_field_tag "workbench[topics]", @attempt.fetch(:topics), maxlength: 600, placeholder: "craft, career, reflection", autocomplete: "off" %>
+      </label>
+      <label>Include these source IDs only (comma or space separated)
+        <%= text_field_tag "workbench[include_source_ids]", @attempt.fetch(:include_source_ids), maxlength: 1600, placeholder: "Optional; choose up to 12 exact sources", autocomplete: "off" %>
+      </label>
+      <label>Exclude source IDs (comma or space separated)
+        <%= text_field_tag "workbench[exclude_source_ids]", @attempt.fetch(:exclude_source_ids), maxlength: 12_000, placeholder: "Optional; excludes prior or unsuitable sources", autocomplete: "off" %>
+      </label>
+    </div>
+
+    <fieldset class="episode-workbench__kinds">
+      <legend>Source collections</legend>
+      <% EpisodeSourceContentService::ALLOWED_KINDS.each do |kind| %>
+        <label><%= check_box_tag "workbench[kinds][]", kind, @attempt.fetch(:kinds).include?(kind) %> <%= kind.humanize %></label>
+      <% end %>
+      <%= hidden_field_tag "workbench[kinds][]", "" %>
+    </fieldset>
+    <p>Exact source IDs keep a draw on a deliberate set of eligible public records. Revision-pinned GitHub file excerpts are supported; repository roots remain metadata-only.</p>
+
+    <%= submit_tag "Draw and research locally", class: "episode-workbench__submit" %>
+  <% end %>
+
+  <section class="episode-workbench__history" aria-labelledby="episode-workbench-history-title">
+    <h2 id="episode-workbench-history-title">Recent research candidates</h2>
+    <% if @recent_runs.empty? %>
+      <p>No candidates have been generated.</p>
+    <% else %>
+      <ul>
+        <% @recent_runs.each do |run| %>
+          <li>
+            <%= link_to(run.dig("draft", "episode_angles", 0, "title").presence || run.dig("review", "status").presence || "Held research run", episode_workbench_run_path(run.fetch("run_id"))) %>
+            <span><%= run.fetch("created_at") %> · <%= run.dig("review", "status") || "Needs human review" %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <section class="episode-workbench__history" aria-labelledby="episode-workbench-packages-title">
+    <h2 id="episode-workbench-packages-title">Recent article and script packages</h2>
+    <% if @recent_packages.empty? %>
+      <p>No package drafts have been created.</p>
+    <% else %>
+      <ul>
+        <% @recent_packages.each do |record| %>
+          <li>
+            <%= link_to("Package #{record.fetch("package_id")}", episode_workbench_package_path(record.fetch("package_id"))) %>
+            <span><%= record.fetch("status").humanize %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</section>

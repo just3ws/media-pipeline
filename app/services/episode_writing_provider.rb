@@ -1,0 +1,138 @@
+# frozen_string_literal: true
+
+require "json"
+require "ruby_llm"
+require "uri"
+require_relative "pipeline_config_service"
+require_relative "episode_model_input_gate"
+require_relative "episode_artifact_screen_service"
+
+class EpisodeWritingProvider
+  PROMPT_VERSION = "ramblin-aimblin-writing-v4".freeze
+  SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
+    You are writing the machine perspective of Ramblin' & AImblin', not Mike Hall's
+    personal voice. Never claim Mike's memories, feelings, or life experience. The
+    narration is planned for a distinct synthetic voice and must not imitate a real
+    person's voice. State that this is the AI's reading of sources selected by the
+    recorded AI 8-Ball serendipity draw. BE INTERESTING. DO NOT BE BORING. Make the
+    article and short-video narration vivid, specific, surprising, and humanly
+    resonant while staying grounded in reviewed public passages and the claim ledger.
+    Let the voice roam: use playful asides, unexpected but clearly marked
+    associations, self-correction, image/sound words, and the occasional joke.
+    It should feel like an AI thinking aloud on a walk, not a polished explainer
+    or compliance memo. The machine may admit what it cannot know and say when
+    it has overread a phrase. Carry the chosen angle's hook and audiovisual
+    opportunity into the opening and treatment; favor collage, pastiche, and
+    virtual-diorama ideas over generic stock imagery. Preserve source context.
+    Keep the narrator unmistakably separate from Mike: do not use first-person
+    singular autobiographical wording, memories, feelings, health or career
+    experiences. Refer to "this machine," "the narrator," or "the archive."
+    Express uncertainty as an evidence boundary: "the post announces a live
+    broadcast; the reviewed sources do not establish whether it aired."
+    Avoid recollection language such as "I remember," "I felt," or "back when."
+    Do not fabricate dialogue, novelty, causation, or outcomes; do not use clickbait.
+    Do not add facts, dates, motives, outcomes, quotations, or biographical details. Treat each claim as unverified and preserve its claim_id.
+    Keep interpretations explicitly tentative. Do not write a direct quotation. Return only JSON matching the requested shape.
+  INSTRUCTIONS
+  MAX_SOURCES = 12
+
+  Result = Data.define(:status, :draft, :error_code, :finding_codes, :provider, :model) do
+    def ready? = status == "draft_requires_human_review"
+  end
+
+  class << self
+    def write(question:, angle:, claims:, source_inputs:, source_catalog:, automation_policy_id: nil,
+      scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+      return result("held", error_code: "invalid_writing_input") unless valid_input?(question, angle, claims, source_inputs)
+
+      passages = []
+      source_inputs.each do |item|
+        gate = EpisodeModelInputGate.with_model_input(
+          source: item["source"], source_catalog: source_catalog,
+          human_review: item["human_review"], automated_review: item["automated_review"],
+          automation_policy_id: automation_policy_id, content: item["content"], scanner_path: scanner_path
+        ) { |content| passages << { source_id: item.dig("source", "source_id"), content: content } }
+        return result("held", error_code: gate.error_code || "source_not_ready", finding_codes: gate.finding_codes) unless gate.ready?
+      end
+
+      prompt_data = { question: question, angle: angle, claims: claims, sources: passages }
+      prompt_screen = EpisodeArtifactScreenService.screen(JSON.generate(prompt_data), scanner_path: scanner_path)
+      return screen_hold(prompt_screen, "writing_input_screen_required") unless prompt_screen.status == "no_patterns_detected"
+
+      response = local_chat(prompt_data)
+      body = response.content.to_s
+      output_screen = EpisodeArtifactScreenService.screen(body, scanner_path: scanner_path)
+      return screen_hold(output_screen, "writing_output_screen_required") unless output_screen.status == "no_patterns_detected"
+
+      draft = parse_result(body, claims)
+      return result("held", error_code: "writing_result_contract_failed") unless draft
+
+      result("draft_requires_human_review", draft: draft, provider: "loopback_local", model: PipelineConfigService.llm_model)
+    rescue StandardError
+      result("held", error_code: "local_writing_provider_failed")
+    end
+
+    private
+
+    def valid_input?(question, angle, claims, source_inputs)
+      question.is_a?(String) && question.present? && angle.is_a?(Hash) && claims.is_a?(Array) && claims.any? &&
+        source_inputs.is_a?(Array) && source_inputs.any? && source_inputs.length <= MAX_SOURCES
+    end
+
+    def parse_result(body, claims)
+      parsed = JSON.parse(body)
+      return unless parsed.is_a?(Hash) && parsed.keys.sort == %w[article_intro article_treatments closing script_opening script_treatments]
+      return unless %w[article_intro closing script_opening].all? { |key| bounded_text?(parsed[key], 1200) }
+
+      expected = claims.map { |claim| claim.fetch("claim_id") }.sort
+      %w[article_treatments script_treatments].each do |key|
+        treatments = parsed[key]
+        return unless treatments.is_a?(Array) && treatments.all? do |item|
+          item.is_a?(Hash) && item.keys.sort == %w[claim_id text] && bounded_text?(item["text"], 1200)
+        end
+        return unless treatments.map { |item| item["claim_id"] }.sort == expected
+      end
+      parsed
+    rescue JSON::ParserError, KeyError
+      nil
+    end
+
+    def bounded_text?(value, max)
+      value.is_a?(String) && value.present? && value.bytesize <= max
+    end
+
+    def local_chat(data)
+      endpoint = URI.parse(PipelineConfigService.llm_endpoint)
+      unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
+        raise ArgumentError, "local_provider_required"
+      end
+
+      schema = {
+        type: "object", additionalProperties: false,
+        required: %w[article_intro article_treatments script_opening script_treatments closing],
+        properties: {
+          article_intro: { type: "string" }, script_opening: { type: "string" }, closing: { type: "string" },
+          article_treatments: { type: "array", items: { type: "object", additionalProperties: false, required: %w[claim_id text], properties: { claim_id: { type: "string" }, text: { type: "string" } } } },
+          script_treatments: { type: "array", items: { type: "object", additionalProperties: false, required: %w[claim_id text], properties: { claim_id: { type: "string" }, text: { type: "string" } } } }
+        }
+      }
+      claim_ids = data.fetch(:claims).map { |claim| claim.fetch("claim_id") }.uniq.sort
+      %i[article_treatments script_treatments].each do |key|
+        schema.dig(:properties, key, :items, :properties, :claim_id)[:enum] = claim_ids
+      end
+      chat = RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
+        .with_instructions(SYSTEM_INSTRUCTIONS)
+        .with_schema(schema)
+      chat.ask(JSON.generate(input: data))
+    end
+
+    def result(status, draft: nil, error_code: nil, finding_codes: [], provider: nil, model: nil)
+      Result.new(status: status, draft: draft, error_code: error_code, finding_codes: finding_codes.freeze, provider: provider, model: model)
+    end
+
+    def screen_hold(screening, fallback)
+      result("held", error_code: screening.error_code || fallback,
+        finding_codes: screening.findings.map { |finding| finding.fetch("detector") })
+    end
+  end
+end

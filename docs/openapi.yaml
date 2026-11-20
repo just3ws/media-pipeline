@@ -410,7 +410,7 @@ components:
           example: "Ramblin' & Amblin' (2026-10-19): Episode title"
         status:
           type: string
-          enum: [staged, pending, processing, uploaded, processed, failed, blocked]
+          enum: [staged, hydrating, pending, enriching, enriched, publishing, processing, uploaded, processed, failed, blocked, duplicate, canceled]
           example: processed
         target:
           type: string

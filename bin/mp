@@ -48,6 +48,15 @@ Commands:
   verify       Run quality gates, security audits, and static analysis
   analyze      Run static, security, contracts, Bullet, CI, or full verification profiles
   typecheck    Validate RBS signatures and exercise publication type contracts
+  episode-package-validate  Validate a source-grounded episode package from stdin
+  episode-artifact-screen   Screen stdin with the configured local public-surface scanner
+  episode-narrate           Create disclosed local synthetic narration and matching VTT captions
+  episode-catalog-refresh  Refresh public source metadata candidates
+  episode-render           Render an approved episode package into a private review bundle
+  episode-render-review    Record a hash-bound human media review
+  episode-auto-render-review Run the scoped Ramblin' & AImblin' media policy
+  episode-handoff           Stage a cleared episode package through Drive intake
+  episode-pair-check       Verify a reviewed article/video pair before release
 
 Options:
   -h, --help      Show this help message
@@ -58,6 +67,12 @@ Examples:
   mp status --compact
   mp status --check --stale-after 300
   mp reconcile videos --youtube
+  mp episode-render --help
+  mp episode-narrate --help
+  mp episode-render-review --help
+  mp episode-auto-render-review --help
+  mp episode-handoff --help
+  mp episode-pair-check --help
   mp scan
   mp backup --list
   mp verify

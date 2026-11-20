@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+require_relative "../app/services/episode_render_bundle_service"
+
+MAX_PLAN_BYTES = EpisodeRenderBundleService::MAX_PLAN_BYTES
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp episode-render --package-id ID --package-sha256 SHA256 < render-plan.json"
+  opts.on("--package-id ID", "Approved episode package ID") { |value| options[:package_id] = value }
+  opts.on("--package-sha256 SHA256", "Exact approved package hash") { |value| options[:package_sha256] = value }
+  opts.on("--scanner-path PATH", "Configured local public-surface scanner") { |value| options[:scanner_path] = value }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  unless ARGV.empty? && options[:package_id].is_a?(String) && options[:package_sha256].to_s.match?(/\A[a-f0-9]{64}\z/)
+    raise OptionParser::InvalidArgument, "invalid_options"
+  end
+
+  plan_json = $stdin.read(MAX_PLAN_BYTES + 1)
+  raise OptionParser::InvalidArgument, "render_plan_too_large" if plan_json.bytesize > MAX_PLAN_BYTES
+
+  plan = JSON.parse(plan_json)
+  service_options = {}
+  service_options[:scanner_path] = options[:scanner_path] if options[:scanner_path]
+  result = EpisodeRenderBundleService.new.render(
+    package_id: options[:package_id], expected_package_sha256: options[:package_sha256],
+    render_plan: plan, **service_options
+  )
+  puts JSON.generate(status: result.status, bundle_id: result.bundle_id, bundle_sha256: result.bundle_sha256, error_codes: result.error_codes)
+  exit(result.rendered? ? 0 : 1)
+rescue OptionParser::ParseError => error
+  safe_code = error.message.to_s.match?(/\A[a-z0-9_]+\z/) ? error.message : "invalid_options"
+  puts JSON.generate(status: "held", error_codes: [safe_code])
+  exit 2
+rescue JSON::ParserError
+  puts JSON.generate(status: "held", error_codes: ["invalid_render_plan"])
+  exit 2
+end

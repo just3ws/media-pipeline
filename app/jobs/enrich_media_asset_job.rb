@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "../services/episode_automated_pipeline_release_policy_service"
+
 class EnrichMediaAssetJob < ApplicationJob
   include MediaStaging
   include MediaEnrichmentSteps
@@ -134,6 +136,19 @@ class EnrichMediaAssetJob < ApplicationJob
             }
           )
           { text: asset.transcript_text, vtt: asset.transcript_vtt }
+        elsif (episode_transcript = EpisodeAutomatedPipelineReleasePolicyService.new.transcript_for(asset))
+          asset.update!(transcript_text: episode_transcript.fetch(:text), transcript_vtt: episode_transcript.fetch(:vtt))
+          asset.record_event!("episode_captions_reused", details: {
+            "policy_id" => EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID,
+            "characters" => episode_transcript.fetch(:text).length,
+            "words" => episode_transcript.fetch(:text).split.size
+          })
+          PanoramicTrailService.checkpoint!(
+            asset: asset, run_id: run_id, point_id: "transcription.local.ztranscribe",
+            stage: "local_transcription", component: "episode-caption-contract", outcome: "reused",
+            details: { "policy_id" => EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID, "vtt_present" => true }
+          )
+          episode_transcript
         else
           wav_path = PanoramicTrailService.measure(
             asset: asset,
@@ -250,6 +265,9 @@ class EnrichMediaAssetJob < ApplicationJob
       # 7. Move master from pending/processing to enriched/ buffer
       asset.transition_queue_dir!("enriched")
       title_review_required = metadata.dig(:title_review, :status) == "review_required"
+      if asset.editorial_review_required? && !asset.editorial_publication_cleared?
+        EpisodeAutomatedPipelineReleasePolicyService.new.clear_editorial_review!(asset)
+      end
       editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
       if title_review_required || editorial_review_required
         reason = if title_review_required

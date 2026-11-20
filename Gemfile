@@ -17,6 +17,7 @@ gem "turbo-rails"
 gem "stimulus-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
+gem "nokogiri", "~> 1.19"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
@@ -105,3 +106,5 @@ gem "ruby-lsp", "~> 0.26.11", groups: [:development, :test]
 gem "ruby-lsp-rails", "~> 0.4.8", group: :development
 
 gem "csv", "~> 3.3"
+
+gem "json_schemer", "~> 2.4"

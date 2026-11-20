@@ -1,0 +1,138 @@
+<% content_for :title, "Research Candidate · Ramblin' & AImblin'" %>
+
+<section class="episode-workbench" aria-labelledby="episode-workbench-run-title">
+  <header class="episode-source-review__header">
+    <div>
+      <p class="episode-source-review__eyebrow">Ramblin' &amp; AImblin' · Research candidate</p>
+      <h1 id="episode-workbench-run-title"><%= @run.dig("draft", "episode_angles", 0, "title").presence || "Held candidate" %></h1>
+      <p>Run <code><%= @run.fetch("run_id") %></code> · Seed <code><%= @run.fetch("seed") %></code></p>
+    </div>
+    <%= link_to "Back to AI 8-Ball", episode_workbench_path, class: "episode-source-review__back" %>
+  </header>
+
+  <aside class="episode-workbench__disclosure" role="note">
+    <strong>AI-assisted research draft · local model</strong>
+    <p>Claims and interpretations are unverified. Check each cited public source in context, confirm transcript wording against recordings, and review privacy/TMI, rights, consent, and attribution. Selecting this candidate only queues separate fact-checking; it does not approve a public episode.</p>
+  </aside>
+
+  <% if @run.dig("review", "status") == "held" %>
+    <div class="episode-workbench__result episode-workbench__result--held" role="status">
+      <h2>Candidate held and removed from local storage</h2>
+      <p>Only the run ID, source IDs, result hash, and redacted decision remain.</p>
+    </div>
+  <% else %>
+    <div class="episode-workbench__metadata">
+      <p>Catalog snapshot <code><%= @run.fetch("catalog_snapshot_id") %></code></p>
+      <p>Draw <code><%= @run.fetch("draw_id") %></code></p>
+      <p>Result SHA-256 <code><%= @result_sha256 %></code></p>
+      <p>State <strong><%= @run.dig("review", "status").presence&.humanize || "Needs human review" %></strong></p>
+      <p>Research provider: <code><%= @run.fetch("provider") %></code> · <code><%= @run.fetch("model") %></code></p>
+    </div>
+
+    <section class="episode-workbench__question">
+      <h2>Question</h2>
+      <p><%= @run.fetch("question") %></p>
+    </section>
+
+    <% draft = @run.fetch("draft") %>
+    <section class="episode-workbench__section">
+      <h2>Possible theses</h2>
+      <% if draft.fetch("thesis_options").empty? %><p>No thesis proposed.</p><% end %>
+      <ul><% draft.fetch("thesis_options").each do |thesis| %><li><%= thesis %></li><% end %></ul>
+    </section>
+
+    <section class="episode-workbench__section">
+      <h2>Episode angles</h2>
+      <% draft.fetch("episode_angles").each do |angle| %>
+        <article class="episode-workbench__angle">
+          <h3><%= angle.fetch("title") %></h3>
+          <p><%= angle.fetch("premise") %></p>
+          <% if angle["interest_hook"].present? %><p><strong>Why watch:</strong> <%= angle.fetch("interest_hook") %></p><% end %>
+          <% if angle["why_it_is_not_generic"].present? %><p><strong>What makes it specific:</strong> <%= angle.fetch("why_it_is_not_generic") %></p><% end %>
+          <% if angle["audiovisual_potential"].present? %><p><strong>What we could show or hear:</strong> <%= angle.fetch("audiovisual_potential") %></p><% end %>
+          <p>Sources: <%= angle.fetch("source_ids").join(", ") %></p>
+        </article>
+      <% end %>
+    </section>
+
+    <section class="episode-workbench__section">
+      <h2>Supported points to verify</h2>
+      <% draft.fetch("supported_points").each do |point| %>
+        <article class="episode-workbench__point">
+          <p><span class="episode-workbench__kind"><%= point.fetch("kind").humanize %></span> <%= point.fetch("text") %></p>
+          <p>Reviewed passage locator: <code><%= point.fetch("locator") %></code></p>
+          <ul>
+            <% point.fetch("source_ids").each do |source_id| %>
+              <% source = @source_records.find { |entry| entry.fetch("source_id") == source_id } %>
+              <% if source %><li><a href="<%= source.fetch("canonical_url") %>" target="_blank" rel="noopener noreferrer">Open cited public record</a> · <code><%= source_id %></code></li><% end %>
+            <% end %>
+          </ul>
+        </article>
+      <% end %>
+    </section>
+
+    <% if draft.fetch("open_questions").any? %>
+      <section class="episode-workbench__section">
+        <h2>Open questions</h2>
+        <ul><% draft.fetch("open_questions").each do |question| %><li><%= question %></li><% end %></ul>
+      </section>
+    <% end %>
+
+    <% if draft.fetch("unsupported_claims_to_avoid").any? %>
+      <section class="episode-workbench__section">
+        <h2>Claims to avoid without more evidence</h2>
+        <ul><% draft.fetch("unsupported_claims_to_avoid").each do |claim| %><li><%= claim %></li><% end %></ul>
+      </section>
+    <% end %>
+
+    <details class="episode-workbench__sources">
+      <summary>Drawn sources and alternates</summary>
+      <ul>
+        <% @source_records.each do |source| %>
+          <li>Selected · <a href="<%= source.fetch("canonical_url") %>" target="_blank" rel="noopener noreferrer"><%= source.fetch("kind").humanize %> <%= source.fetch("source_id") %></a></li>
+        <% end %>
+        <% Array(@run["alternate_source_ids"]).each do |source_id| %><li>Alternate · <code><%= source_id %></code></li><% end %>
+      </ul>
+    </details>
+
+    <% if @run["review"].nil? %>
+      <div class="episode-workbench__decisions">
+        <%= form_with url: review_episode_workbench_run_path(@run.fetch("run_id")), scope: :review, method: :post do %>
+          <%= hidden_field_tag "review[result_sha256]", @result_sha256 %>
+          <%= button_tag "Keep for separate fact-checking", name: "review[decision]", value: "develop", class: "episode-source-card__approve" %>
+          <%= button_tag "Hold and discard question/draft", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @run.dig("review", "status") == "selected_for_fact_check" %>
+      <section class="episode-workbench__package-action">
+        <h2>Prepare a private article and script</h2>
+        <p>This formats the reviewed research candidate into an AI-disclosed article and short episode-script draft. Claims remain unverified; artifact TMI, rights, and editorial reviews stay pending.</p>
+        <%= button_to "Create private package draft", draft_episode_workbench_run_path(@run.fetch("run_id")), method: :post %>
+      </section>
+    <% end %>
+
+    <section class="episode-workbench__rerun" aria-labelledby="episode-workbench-rerun-title">
+      <h2 id="episode-workbench-rerun-title">Revise or rerun</h2>
+      <p>Change the question or seed. Excluded source IDs are omitted from the next reproducible draw.</p>
+      <%= form_with url: research_episode_workbench_path, scope: :workbench, method: :post do %>
+        <label>Revised question
+          <%= text_area_tag "workbench[question]", @run["question"], rows: 3, maxlength: EpisodeResearchProvider::MAX_QUESTION_BYTES, required: true %>
+        </label>
+        <div class="episode-workbench__grid">
+          <label>Seed
+            <%= text_field_tag "workbench[seed]", @run.fetch("seed"), maxlength: EpisodeSourceDrawService::MAX_SEED_BYTES, required: true, autocomplete: "off" %>
+          </label>
+          <label>Exclude source IDs
+            <%= text_field_tag "workbench[exclude_source_ids]", @run.fetch("selected_source_ids").join(", "), autocomplete: "off" %>
+          </label>
+        </div>
+        <%= hidden_field_tag "workbench[limit]", @run.fetch("limit") %>
+        <% @run.fetch("filters").fetch("kinds", []).each do |kind| %><%= hidden_field_tag "workbench[kinds][]", kind %><% end %>
+        <%= hidden_field_tag "workbench[topics]", @run.fetch("filters").fetch("topics", []).join(", ") %>
+        <%= submit_tag "Run revised draw" %>
+      <% end %>
+    </section>
+  <% end %>
+</section>

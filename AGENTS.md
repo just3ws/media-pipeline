@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-17
+     CURRENT FOCUS - last updated 2026-11-19
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -10,7 +10,350 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
+       - EPISODE AUDIOVISUAL DESIGN AUDIT (2026-11-19): The current render
+         path uses one eSpeak NG `en-us` voice, static citation-card scenes,
+         and synthetic narration. Voice is schema-locked; automated review
+         clears media checklist items without actually listening to audio or
+         reviewing frames. A more expressive FOSS voice and source-specific
+         animated collage are feasible, but require an audition step and
+         evidence-based media review before unattended release.
+
+       - VERTICAL THREE-MINUTE AI SHORTS (2026-11-19): The daily AI media
+         cycle now requests vertical Short renders rather than landscape
+         anchors. The renderer and automated technical-media gate accept
+         15–180-second vertical 1080p Shorts, with format-aware dimensions and
+         duration checks. Seeded Ken Burns movement gives each still-card or
+         source-image beat a reproducible drift direction. Focused renderer,
+         automated-review, and daily-cycle specs pass (20 examples). Automatic
+         source screenshot/clip selection, collage, richer sound and voice
+         treatments, and actual frame review remain open improvements.
+
+       - LAST-KNOWN SOURCE LOCATION ACTION (2026-11-19): Asset detail pages
+         show a prominent source-location card with the recorded path and a
+         POST-only Show in Finder action. The action accepts no path parameter,
+         restricts resolution to configured intake/staging roots, and opens the
+         nearest existing folder when the file is missing. Online-only File
+         Provider items are revealed without forced hydration.
+
+       - TRANSCRIPT CORRECTIONS (2026-11-19): Corrected four Ramblin' &
+         Amblin' catalog records for the Chicago station name Ogilvie,
+         corrected the context-specific “the L” transcription and “back
+         steering” wording, and recorded content-free correction events with
+         transcript hashes. Added the station-name and train-context guidance
+         to the media metadata curator skill. The current YouTube caption
+         integration inserts tracks and cannot safely replace an existing one;
+         remote captions were left unchanged.
+
+       - DAILY EPISODE CYCLE AND OWNED-REPOSITORY RIGHTS (2026-11-19, IN PROGRESS):
+         MP-004 is active. Added a private, content-free daily cycle ledger and
+         coordinator for public-source research, automated package selection,
+         local narration/render review, and Drive staging. Scheduling remains
+         disabled until paired site/video release and rollback are implemented
+         and exercised. The public source catalog now records Mike Hall's narrow
+         standing authorization for public GitHub repositories owned by
+         `just3ws`, with revision-pinned file sources inheriting that rights
+         decision; third-party repositories, interviews, public videos, and
+         explicit holds retain their separate review requirements. Catalog
+         refresh: 829 records, 40 changed. The 2026-11-19 cycle remains held at
+         content review and was not retried. Full RSpec: 736 passed; `bin/mp-lint`
+         passes with zero Brakeman warnings. A metadata-only gate check confirms
+         one pinned code source is ready under automated screening and another
+         remains held. Operator docs and the research skill now describe the
+         narrow rights policy without conflating it with content clearance.
+         Authorized 134 public just3ws article records under the existing
+         host/path policy. Rails startup now resolves the local surface scanner
+         with explicit overrides preserved and fail-closed validation intact.
+         One newly authorized article passed local pattern and automated source
+         review. The LaunchAgent restarted healthy with an empty active queue.
+
+       - FIRST AI PILOT PAIRED RELEASE (2026-11-19, COMPLETE):
+         Rendered a 65-second, 1080p pilot, verified its exact-hash automated
+         media review, and staged it with captions, thumbnail, disclosure, and
+         public source manifest in the Ramblin' & AImblin' Drive pending folder.
+         It is now catalog asset #458, locally processed and uploaded to YouTube
+         as video `blAPEE_SK3E`; the exact-hash pipeline release check and
+         paired preflight pass. The companion article and generated episode
+         page build, pass 8 generator specs, and return HTTP 200 from the public
+         site with `noindex,follow`. Three independent
+         content/privacy/readability reviews pass after removing private policy
+         IDs and evidence hashes from the public registry and clarifying that
+         the historical collage is not a timeline. YouTube confirms playlist
+         membership and the companion article URL plus AI disclosure in the
+         video description. Public article and episode routes both return HTTP
+         200 and contain the reciprocal video/article links and disclosure.
+         Preserve normal title and editorial review holds on ordinary recordings.
+
+       - SECOND AI EPISODE PAIR RELEASE (2026-11-19, COMPLETE):
+         Published “The Dashboard That Couldn’t Hear” as YouTube video
+         `f9bJCB_ToYk` in the Ramblin' & AImblin' playlist and paired it with
+         the just3ws.com article and episode page. The source is the public
+         essay “The Power of People, Not Just AI.” The final render passed
+         automated media review and independent provenance, privacy, and
+         mobile-readability reviews. YouTube confirms public visibility,
+         playlist membership, AI disclosure in the description, and the
+         companion article URL. Both public site routes return HTTP 200 with
+         reciprocal links and `noindex,follow`. The upload-job focused spec
+         passes (15 examples). A superseded earlier upload remains private;
+         do not alter it or clear unrelated queue holds.
+
+       - HEADLESS RAMBLIN' & AIMBLIN' EXPERIMENT (2026-11-18, IN PROGRESS):
+         Mike Hall explicitly authorized unattended daily generation and
+         publication for this series so successful episodes can be a surprise.
+         The series' prime editorial directive is **BE INTERESTING. DO NOT BE
+         BORING.** Candidate selection should favor vivid, specific,
+         humanly resonant supported angles over generic summaries or filler.
+         This is not permission for clickbait, fabrication, or overstatement.
+         Backlog MP-004 now specifies a series-scoped automated decision
+         contract: exact-hash and policy-version provenance, fail-closed
+         uncertainty, reciprocal-pair rollback, bounded local-first inference,
+         and no per-episode approval on successful cycles. Exact-hash automated
+         package/media review and a target-scoped pipeline release policy now
+         exist for the pilot; paired publish preflight has cleared. Recurring
+         scheduling and unattended daily operation remain incomplete. Other
+         targets retain human review gates.
+         An opt-in exact-hash contextual source-review
+         service now records automated decisions separately and is available
+         only when the exact Ramblin' & AImblin' policy ID is supplied. It does
+         not clear factual, package, render, or publication review. Do not add a recurring public-release schedule
+         until the target-scoped policy and resumable release transaction are
+         implemented. Other targets retain current review gates.
+         Research and writing prompt versions are now stored with package
+         provenance; article drafts expose draw ID, seed, catalog snapshot, and
+         question so iterative prompt changes can be compared. Mike authorized
+         his own likeness for this series alone; generated depictions require
+         explicit labeling and cannot imply documentary events. Other real
+         people and voice imitation remain excluded. Every rendered video now
+         requires a persistent watermark identifying the series, AI perspective,
+         Mike Hall, just3ws, and mike@just3ws.com.
+
        Recent completed work:
+       - PLAYFUL FIRST EPISODE PACKAGE AND FULL VERIFICATION (2026-11-18):
+         Reworked the private first episode into a machine-perspective treatment,
+         “Hall Pass to Roam: The Ghost of Cardboard Cutouts,” grounded in three
+         revision-pinned public article/code sources. The paired article and
+         script preserve exact citations, separate source facts from the AI's
+         interpretation, and explicitly leave broadcast and contribution
+         outcomes unknown. Automated artifact scans are clear. The package is
+         selected for fact-checking; its article/script revision reset factual,
+         privacy, rights, and editorial decisions, so it is not render-ready.
+         No voice track or episode render exists. Full verification: 687 RSpec
+         examples pass; `bin/mp-lint` passes including Brakeman with zero
+         warnings. The Ramblin' & Amblin' queue has 0 pending, 1 processing,
+         and 8 held assets; no eligible queued publication was found.
+
+       - RESEARCH STRUCTURED OUTPUT AND FIRST LIVE DRAW (2026-11-19, IN PROGRESS):
+         EpisodeResearchProvider now uses RubyLLM structured output against the
+         research-result schema and reports redacted JSON/schema/source/locator
+         failure codes. The first local draw succeeded as private candidate
+         `episode-run-4eadbbcac9be754e1be153de9a2569a8`; its three angles were
+         generic, and one claimed an unsupported invitation-to-infrastructure
+         arc. That candidate is not selected for writing or release. Research
+         prompt v3 explicitly guards chronology, causation, adoption, impact,
+         stock angles, and invented visual assets. Structured output improves
+         format reliability; independent factuality and quality checks remain
+         necessary. Focused provider/workbench/package specs: 26 passed;
+         RuboCop and Markdown lint passed. No render or publication.
+
+       - FIRST PUBLIC-ARCHIVE EPISODE DRAFT (2026-11-18, IN PROGRESS):
+         Created a private candidate for “The Invitation Was the
+         Infrastructure,” pairing archived Chicago developer-group and Code
+         Camp writing with a revision-pinned Code Camp Server schedule view.
+         The draft includes a companion article, two-voice medium-length
+         script, optional Short, evidence ledger, source citations, AI
+         disclosure, and experimental visual/audio notes. Five pinned public
+         excerpts passed local pattern screening. Content-level TMI, factual,
+         and editorial review remain pending; no render, Drive handoff, or
+         publication occurred.
+
+       - LOCAL EPISODE RENDERER AND HASH-BOUND MEDIA REVIEW (2026-11-18, IN PROGRESS):
+         MP-004.05 now has a local render-plan schema and `mp episode-render`.
+         The renderer revalidates exact package/catalog approval, accepts only
+         mode-0600 media and captions under a mode-0700 private input root,
+         checks source/beat bindings and hashes, renders original citation cards
+         or cleared source footage/images, maps recorded source audio with
+         mandatory storyboard time ranges, merges bound VTT cues, creates the
+         anchor/Short MP4, thumbnail, phone preview, metadata, and output/source
+         manifest, and strips location-bearing metadata. Every result is
+         burned with a high-contrast persistent watermark naming Ramblin' &
+         AImblin', its AI perspective, Mike Hall, just3ws, and
+         mike@just3ws.com. The package contract requires the fixed watermark
+         identity; render holds if the overlay cannot be composed. Every result is
+         pending human review and no stage/publish action exists. `mp
+         episode-render-review` verifies bundle output hashes and current
+         package/catalog, requires the full human media checklist, and records
+         a hash-bound clear or moves a held bundle into private quarantine.
+         Ten renderer integration/service examples pass against a valid
+         package and catalog, including actual
+         ffmpeg-full output, source-video clipping, deterministic MP4 hash,
+         privacy checks, tamper detection, and TMI hold. `bin/mp-lint` passes
+         all gates with zero Brakeman warnings. No approved source package
+         exists yet; no real episode was rendered or published.
+
+       - REVISION-PINNED PUBLIC GITHUB CODE EVIDENCE (2026-11-18, IN PROGRESS):
+         Added a source-review path that starts from an approved public
+         just3ws repository and creates a separate code-file candidate bound
+         to its immutable commit, repository-relative path, and selected line
+         range. The file requires its own rights approval before retrieval.
+         Retrieval uses only the fixed raw GitHub host, rejects redirects,
+         binaries, unsafe paths, and invalid/out-of-file ranges, scans the
+         bounded excerpt before display/storage, then requires exact-hash human
+         TMI review before model input. Catalog refresh preserves these pinned
+         file records while the parent repository remains public and removes
+         them if it disappears. Code locators pass through the workbench and
+         episode-package citation path. Focused catalog/content/review/workbench/
+         package specs pass 105 examples; bin/mp-lint passes all gates with
+         zero Brakeman warnings. Live catalog still has 689 candidates and
+         zero approved; no real GitHub code was retrieved or sent to a model.
+
+       - PHONE-READABLE SERIES GUIDE AND LOCAL SURFACE AUDIT (2026-11-18):
+         Reworked the Ramblin' & AImblin' Google Drive root README and added a
+         responsive `index.html` start guide with in-page navigation,
+         train-ride reflection prompts, source/AI disclosure guidance, human
+         release checklist, and lifecycle-folder meanings. The guide says
+         folder moves do not clear review gates. HTML parsing confirms the
+         mobile viewport, all five section links, and balanced semantic tags.
+         The series page on `just3ws.localhost` returns 200, carries the
+         expected playlist and daily editorial target, discloses AI use, and
+         remains `noindex,follow`. The registered media-pipeline target and
+         Drive lifecycle directories are present. Read-only operational audit
+         reports healthy workers and services; eight blocked assets are all
+         on the separate `ramblin-amblin` field-notes target (two title,
+         five editorial, one duplicate-identity review), with no failed
+         assets. The episode source catalog still has zero approved entries;
+         no episode was staged or published.
+
+       - PAIRED EPISODE SITE RELEASE CONTRACT (2026-11-18, IN PROGRESS):
+         The companion just3ws site now has an empty public-only episode
+         registry, a release-record validator, generated noindex episode pages,
+         and a post-write check that the built article links to its anchor,
+         playlist, sources, Shorts, and AI disclosure. Records require
+         human-cleared package/render hashes and the confirmed playlist ID.
+         Six synthetic specs pass; targeted RuboCop is clean; the site built
+         1,165 pages and installed locally. The series hub returns 200 and
+         remains noindex with the truthful no-episodes state. The site check
+         does not verify remote YouTube state or perform publication/rollback;
+         those release gates remain open. No real record or publication was
+         added.
+
+       - PAIRED EPISODE READ-ONLY RELEASE PREFLIGHT (2026-11-18, IN PROGRESS):
+         Added `mp episode-pair-check` to bind the approved package hash and
+         cleared render bundle to the built article and remote YouTube anchor,
+         Shorts, disclosure, and playlist state. Confirmation and shared quota
+         preflight precede read-only API calls; the result is hash-bound in a
+         private store. The YouTube API cannot verify Short Related video
+         settings, so the check requires a human attestation. Seven focused
+         specs pass; `bin/mp-lint` passes all gates with zero Brakeman warnings.
+         This is a preflight only: no release mutation, Drive staging, rollback,
+         real episode, or external publication was exercised.
+
+       - RAMBLIN' & AIMBLIN' EPISODE PACKAGE CONTRACT AND PUBLIC SOURCE CATALOG (2026-11-18, IN PROGRESS):
+         Added a versioned public-source episode package schema, a stdin-only
+         validator with redacted stable error codes, release-state gates, and
+         focused synthetic contract specs. Added a stdin artifact scanner adapter
+         for the just3ws public-surface detector; it emits finding codes only,
+         never clearance. Added a local catalog refresh from public just3ws
+         sitemap and GitHub repository metadata, stable source IDs, revision
+         tracking, candidate-only rights/consent states, and schema support for
+         verified dates, transcript confidence, topics, and evidence locators.
+         Repository roots are typed as repositories, and all 40 indexed public
+         GitHub repositories have immutable HEAD commit locators. Local catalog
+         has 689 unapproved candidates and contains metadata only. Revision-
+         pinned code-file evidence retrieval is now implemented for manually
+         selected paths after separate repository and file review.
+         Transcript/timecode and audiovisual locators, authenticated review,
+         and the full query/coverage workbench remain required. Added
+         `EpisodeModelInputGate`, deterministic seeded source draws, and a
+         loopback-only research provider that screens the question, sources,
+         and generated draft, validates structured output, and checks source
+         and locator references. The live catalog has no approved entries. No
+         episode was staged or published. Valid seeded draws now write
+         reproducibility metadata and source IDs only to a private, ignored
+         JSONL ledger; persistence failure blocks the draw.
+         Added a local mobile-friendly `/episode_sources` surface for source
+         eligibility review. Decisions are bound to catalog snapshots, use
+         locked atomic mode-0600 writes, and stale forms fail closed. The UI
+         labels `local_operator` as a self-declared unauthenticated reviewer;
+         approval means source eligibility only and does not clear content for
+         model input or publication. Latest public metadata refresh: 689
+         candidates, zero approved; live review route returns HTTP 200.
+         Approved article, interview, and public-video entries can now be
+         retrieved from allowlisted canonical just3ws pages for local review.
+         Redirects, unsupported types, oversized bodies, scanner findings, and
+         scanner errors fail closed before content storage. Scanner-clean text
+         uses private mode-0600 storage and exact-hash human TMI review; a TMI
+         hold discards the stored text. A mobile `/episode_workbench` now ties
+         reproducible seeded draws to exact-hash reviewed article, interview,
+         and public-video content, then calls the gated loopback research
+         provider. Candidate drafts use private mode-0600 run records, hashes,
+         and explicit human review; “develop” only selects for fact-checking,
+         while “hold” removes the question and draft. The live catalog remains
+         689 candidates and zero approved, so no live model request or real-source
+         episode package was made. Public GitHub metadata remains separate from
+         manually selected, revision-pinned file evidence; no code body is in the
+         current catalog.
+         Retrieved article/interview/video pages now preserve heading context in
+         numbered passages; locators are bound to the reviewed content hash.
+         The research provider and package contract reject unlisted passage
+         locators, improving claim traceability without treating a citation as
+         independent verification. A candidate selected for separate fact-checking
+         can now be turned into a private, AI-disclosed article and short
+         episode-script candidate using the loopback model. The writer re-gates
+         every exact-hash reviewed source, screens prompt and structured
+         response, and requires exactly one treatment per existing evidence
+         claim ID. The package formatter adds citations and disclosure, then
+         screens both complete artifacts. Claim mapping and clean scans do not
+         verify generated wording; every claim is unverified and human
+         artifact privacy/rights/editorial review remains pending.
+         Pattern scans are recorded separately from human TMI review. Package
+         records are mode 0600 in a mode 0700 directory; hash-bound hold removes
+         article and script text, retaining only source IDs and redacted state.
+         The package page now records individual claim verification and package
+         privacy, rights, and editorial decisions against the current package
+         hash. Each decision updates the hash; a privacy, rights, claim, or
+         editorial hold scrubs package text. Release-ready validation requires
+         every claim and review category to pass. The local UI explicitly marks
+         reviewer identity as self-declared; this workflow is not an
+         authenticated approval system.
+         Selected packages can be edited as an article/script pair. Both edits
+         are screened before storage; flagged submissions are not echoed or
+         persisted. Clean revisions must retain the disclosure, claim IDs,
+         cited public URLs, and passage locators; they reset claim verification
+         and all human release reviews. Rails filters the revision parameters.
+         A package revision route and private editor now support this flow.
+         Contract integrity checks enforce disclosure and every claim's cited
+         source URL and locator in both artifacts. The latest focused
+         service/contract/request suite passes 46 examples; `bin/mp-lint`
+         passes with zero Brakeman warnings. No live source/model output or
+         publishing was used.
+         Rendering groundwork now requires each storyboard beat to say what
+         viewers see, what they hear, and why it matters. Source-footage beats
+         require time ranges. Human rights review must confirm source rights
+         and consent and marks context preserved. A separate hash-bound
+         “approve for local rendering” gate checks every human review and the
+         current approved source-catalog snapshot; it does not stage or publish.
+         Focused package/contract/workbench specs pass 49 examples; full lint
+         passes with zero Brakeman warnings. The renderer and final media-review
+         record were subsequently implemented in MP-004.05 on 2026-11-18; see
+         the current focus above. The live catalog still has zero approved
+         entries, so rendering has only been exercised with synthetic fixtures. Nothing was
+         staged or published. Release-ready package validation requires human
+         verification records for factual claims; interpretation claims must
+         remain separately labeled.
+
+       - EPISODE READING STRUCTURE AND STATUS SURFACE PARITY (2026-11-17):
+         Split the private fieldbook into a short root guide and focused topic,
+         era, media, and history booklets while preserving the complete edition
+         and stable episode IDs. Added editorial evaluation and a smaller
+         starting list. Editorial artifacts remain outside this repository.
+         GraphQL now exposes quota-wait counts, JSON/OpenAPI lifecycle enums
+         match current states, and the served OpenAPI copy matches canonical
+         documentation. Operational skills clarify PostgreSQL, separate quota
+         ledgers, bounded audits, and mandatory publication review. Verification:
+         519 RSpec examples, 36 RBS contracts, and all lint/security gates pass;
+         live GraphQL and core HTTP surfaces respond correctly. Guarded
+         recovery restored worker claims for two abandoned executions while
+         retaining the upload session and publication-review requirements.
+
        - PRIVATE EPISODE RESEARCH WORKFLOW (2026-11-17):
          Created a private episode fieldbook with source references, era and
          media indexes, and mobile HTML, Markdown, and PDF editions. Reusable

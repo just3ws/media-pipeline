@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.just3ws.com/schemas/episode-render-plan.v1.schema.json",
+  "title": "Ramblin' & AImblin' local episode render plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "package_id", "package_sha256", "format", "beats"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "package_id": { "type": "string", "pattern": "^episode-[a-f0-9]{24}$" },
+    "package_sha256": { "$ref": "#/$defs/sha256" },
+    "format": { "enum": ["anchor", "short"] },
+    "beats": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/beat" }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "optionalPath": { "type": ["string", "null"], "maxLength": 1000 },
+    "optionalHash": { "oneOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }] },
+    "beat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "beat_id", "source_id", "visual_path", "visual_sha256", "audio_path", "audio_sha256",
+        "captions", "captions_sha256", "captions_media_sha256", "duration_seconds"
+      ],
+      "properties": {
+        "beat_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,79}$" },
+        "source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "visual_path": { "$ref": "#/$defs/optionalPath" },
+        "visual_sha256": { "$ref": "#/$defs/optionalHash" },
+        "audio_path": { "$ref": "#/$defs/optionalPath" },
+        "audio_sha256": { "$ref": "#/$defs/optionalHash" },
+        "captions": { "$ref": "#/$defs/optionalPath" },
+        "captions_sha256": { "$ref": "#/$defs/optionalHash" },
+        "captions_media_sha256": { "$ref": "#/$defs/optionalHash" },
+        "duration_seconds": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 600 }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+require_relative "../app/services/episode_pipeline_handoff_service"
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp episode-handoff --bundle-id ID --bundle-sha256 SHA256 --article-slug SLUG"
+  opts.on("--bundle-id ID", "Automated-review-cleared render bundle") { |value| options[:bundle_id] = value }
+  opts.on("--bundle-sha256 SHA256", "Exact render bundle hash") { |value| options[:bundle_sha256] = value }
+  opts.on("--article-slug SLUG", "Canonical paired article slug") { |value| options[:article_slug] = value }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  unless ARGV.empty? && options[:bundle_id].is_a?(String) &&
+      options[:bundle_sha256].to_s.match?(/\A[a-f0-9]{64}\z/) && options[:article_slug].is_a?(String)
+    raise OptionParser::InvalidArgument, "invalid_options"
+  end
+  result = EpisodePipelineHandoffService.new.stage(
+    bundle_id: options[:bundle_id], expected_bundle_sha256: options[:bundle_sha256], article_slug: options[:article_slug]
+  )
+  puts JSON.generate(status: result.status, filename: result.filename, article_url: result.article_url, error_codes: result.error_codes)
+  exit(result.staged? ? 0 : 1)
+rescue OptionParser::ParseError => error
+  safe_code = error.message.to_s.match?(/\A[a-z0-9_]+\z/) ? error.message : "invalid_options"
+  puts JSON.generate(status: "held", error_codes: [safe_code])
+  exit 2
+end

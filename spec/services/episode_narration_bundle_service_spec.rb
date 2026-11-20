@@ -1,0 +1,120 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe EpisodeNarrationBundleService do
+  let(:package_id) { "episode-#{"a" * 24}" }
+  let(:package_sha256) { "b" * 64 }
+  let(:script) { "The machine says hello. Then it wanders home." }
+  let(:package) do
+    {
+      "series" => { "slug" => "ramblin-aimblin" },
+      "release" => { "ai_disclosure" => "This includes a distinct synthetic narrator." },
+      "storyboard" => [
+        { "beat_id" => "beat-001", "asset_source_id" => "source-001", "voice_treatment" => "synthetic_narration" }
+      ],
+      "artifacts" => [{ "kind" => "episode_script", "content" => script }]
+    }
+  end
+  let(:record) { { "status" => "approved_for_render", "package_sha256" => package_sha256, "package" => package } }
+  let(:package_store) { double(read: record) }
+  let(:input_root) { Dir.mktmpdir("episode-narration-spec") }
+  let(:screen) do
+    EpisodeArtifactScreenService::Result.new(status: "no_patterns_detected", findings: [], error_code: nil)
+  end
+  let(:runner) do
+    status = Struct.new(:success?).new(true)
+    lambda do |*command, **_options|
+      if command.first == "espeak"
+        File.write(command.fetch(command.index("-w") + 1), "wav fixture")
+        ["", "", status]
+      elsif command.first == "ffmpeg"
+        File.write(command.last, "joined wav fixture")
+        ["", "", status]
+      elsif command.first == "ffprobe"
+        duration = File.basename(command.last).start_with?("beat-") ? "2.0" : "1.0"
+        ["#{duration}\n", "", status]
+      else
+        raise "unexpected_command"
+      end
+    end
+  end
+  let(:service) do
+    described_class.new(
+      package_store: package_store, input_root: input_root, espeak_ng: "espeak",
+      ffmpeg: "ffmpeg", ffprobe: "ffprobe", command_runner: runner,
+      artifact_screen: ->(_text, **_options) { screen }
+    )
+  end
+  let(:plan) do
+    {
+      "schema_version" => "1.0", "package_id" => package_id, "package_sha256" => package_sha256,
+      "voice" => "en-us", "speed_wpm" => 165, "pitch" => 42,
+      "beats" => [{
+        "beat_id" => "beat-001", "source_id" => "source-001",
+        "lines" => ["The machine says hello.", "Then it wanders home."]
+      }]
+    }
+  end
+
+  after { FileUtils.remove_entry(input_root) }
+
+  it "creates private hash-bound audio and matching VTT from approved script lines" do
+    result = service.narrate(plan, scanner_path: "/local/scanner")
+
+    expect(result.error_codes).to eq([])
+    expect(result).to be_ready
+    beat = result.beats.fetch(0)
+    expect(beat).to include("beat_id" => "beat-001", "audio_sha256" => Digest::SHA256.hexdigest("joined wav fixture"))
+    expect(File.binread(beat.fetch("captions_path"))).to include("The machine says hello.", "Then it wanders home.")
+    expect(File.stat(beat.fetch("audio_path")).mode & 0o077).to eq(0)
+    expect(File.stat(beat.fetch("captions_path")).mode & 0o077).to eq(0)
+  end
+
+  it "reuses exact manifest-bound narration after a retry without regenerating audio" do
+    first = service.narrate(plan, scanner_path: "/local/scanner")
+    expect(first).to be_ready
+    allow(runner).to receive(:call).and_wrap_original do |original, *command, **options|
+      raise "audio_regenerated" if %w[espeak ffmpeg].include?(command.first)
+
+      original.call(*command, **options)
+    end
+
+    retry_result = service.narrate(plan, scanner_path: "/local/scanner")
+
+    expect(retry_result).to be_ready
+    expect(retry_result.beats.map { |beat| beat.slice("audio_sha256", "captions_sha256") }).to eq(
+      first.beats.map { |beat| beat.slice("audio_sha256", "captions_sha256") }
+    )
+  end
+
+  it "holds narration that adds words absent from the approved script" do
+    plan["beats"][0]["lines"][0] = "An invented claim."
+
+    result = service.narrate(plan)
+
+    expect(result.error_codes).to eq(["narration_text_not_in_script"])
+    expect(Dir.glob(File.join(input_root, "**", "*.wav"))).to be_empty
+  end
+
+  it "holds stale package hashes before running the voice tool" do
+    plan["package_sha256"] = "c" * 64
+    expect(runner).not_to receive(:call)
+
+    result = service.narrate(plan)
+
+    expect(result.error_codes).to eq(["stale_package_hash"])
+  end
+
+  it "holds when a deterministic screen flags a narration line" do
+    flagged = EpisodeArtifactScreenService::Result.new(
+      status: "review_required", findings: [{ "detector" => "private-context" }], error_code: nil
+    )
+    allow(service.instance_variable_get(:@artifact_screen)).to receive(:call).and_return(flagged)
+
+    result = service.narrate(plan)
+
+    expect(result.error_codes).to eq(["narration_screen_required"])
+    expect(Dir.glob(File.join(input_root, "**", "*.wav"))).to be_empty
+  end
+end

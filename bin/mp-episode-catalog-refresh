@@ -1,0 +1,164 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "net/http"
+require "optparse"
+require "rexml/document"
+require "uri"
+require "json_schemer"
+require_relative "../app/services/episode_source_catalog_builder"
+require_relative "../app/services/episode_source_catalog_store"
+
+CATALOG_PATH = File.expand_path("../storage/episode-source-catalog.json", __dir__)
+CATALOG_SCHEMA_PATH = EpisodeSourceCatalogBuilder::CATALOG_SCHEMA_PATH
+SITEMAP_URL = "https://www.just3ws.com/sitemap.xml"
+GITHUB_REPOSITORIES_URL = "https://api.github.com/users/just3ws/repos"
+MAX_INDEX_BYTES = 20_000_000
+
+class EpisodeCatalogRefreshError < StandardError
+  attr_reader :error_code
+
+  def initialize(error_code)
+    @error_code = error_code
+    super(error_code)
+  end
+end
+
+def fetch_public_index(uri, accept: "application/xml")
+  response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 8, read_timeout: 15) do |http|
+    request = Net::HTTP::Get.new(uri)
+    request["Accept"] = accept
+    request["User-Agent"] = "RamblinAimblinSourceCatalog/1.0"
+    http.request(request)
+  end
+  raise EpisodeCatalogRefreshError, "source_index_unavailable" unless response.is_a?(Net::HTTPOK)
+  raise EpisodeCatalogRefreshError, "source_index_too_large" if response.body.to_s.bytesize > MAX_INDEX_BYTES
+
+  response.body.to_s
+rescue SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError
+  raise EpisodeCatalogRefreshError, "source_index_unavailable"
+end
+
+def sitemap_urls
+  xml = REXML::Document.new(fetch_public_index(URI(SITEMAP_URL)))
+  urls = xml.elements.to_a("urlset/url").filter_map do |element|
+    loc = element.elements["loc"]&.text&.strip
+    next unless loc
+
+    { "url" => loc, "lastmod" => element.elements["lastmod"]&.text&.strip }
+  end
+  raise EpisodeCatalogRefreshError, "source_index_invalid" if urls.empty?
+
+  urls
+rescue REXML::ParseException
+  raise EpisodeCatalogRefreshError, "source_index_invalid"
+end
+
+def public_repositories
+  page = 1
+  repositories = []
+  loop do
+    uri = URI(GITHUB_REPOSITORIES_URL)
+    uri.query = URI.encode_www_form(type: "public", per_page: 100, page: page)
+    payload = JSON.parse(fetch_public_index(uri, accept: "application/vnd.github+json"))
+    raise EpisodeCatalogRefreshError, "source_index_invalid" unless payload.is_a?(Array)
+
+    repositories.concat(payload)
+    break if payload.length < 100
+
+    page += 1
+  end
+  repositories
+rescue JSON::ParserError
+  raise EpisodeCatalogRefreshError, "source_index_invalid"
+end
+
+def repositories_with_public_head_commits(repositories, previous)
+  previous_by_url = Array(previous.is_a?(Hash) ? previous["sources"] : nil).to_h do |source|
+    [source["canonical_url"], source]
+  end
+
+  repositories.map do |repository|
+    next repository unless repository.is_a?(Hash)
+    next repository unless repository["private"] == false && repository["visibility"] == "public"
+
+    full_name = repository["full_name"].to_s
+    branch = repository["default_branch"].to_s
+    next repository unless full_name.match?(/\Ajust3ws\/[A-Za-z0-9_.-]+\z/) && branch.match?(/\A[A-Za-z0-9_.\/-]+\z/)
+
+    repo_url = repository["html_url"].to_s
+    index_revision = repository["pushed_at"] || repository["updated_at"]
+    prior = previous_by_url[repo_url]
+    prior_commit = Array(prior && prior["locators"]).find { |locator| locator["type"] == "repository_commit" }
+    if prior && prior["index_revision"] == index_revision && prior_commit
+      next repository.merge("head_commit" => { "sha" => prior_commit["commit"], "html_url" => prior_commit["url"] })
+    end
+
+    encoded_branch = URI::DEFAULT_PARSER.escape(branch, /[^A-Za-z0-9_.~-]/)
+    endpoint = URI("https://api.github.com/repos/#{full_name}/commits/#{encoded_branch}")
+    payload = JSON.parse(fetch_public_index(endpoint, accept: "application/vnd.github+json"))
+    sha = payload.is_a?(Hash) ? payload["sha"] : nil
+    html_url = payload.is_a?(Hash) ? payload["html_url"] : nil
+    next repository unless sha.is_a?(String) && sha.match?(/\A[0-9a-f]{40}\z/)
+    next repository unless html_url == "https://github.com/#{full_name}/commit/#{sha}"
+
+    repository.merge("head_commit" => { "sha" => sha, "html_url" => html_url })
+  rescue JSON::ParserError
+    raise EpisodeCatalogRefreshError, "source_index_invalid"
+  end
+end
+
+def previous_catalog
+  EpisodeSourceCatalogStore.read
+rescue StandardError
+  raise EpisodeCatalogRefreshError, "existing_catalog_invalid"
+end
+
+def install_catalog(catalog, expected_snapshot_id:)
+  EpisodeSourceCatalogStore.replace(catalog, expected_snapshot_id: expected_snapshot_id)
+end
+
+parser = OptionParser.new do |options|
+  options.banner = "Usage: mp episode-catalog-refresh"
+  options.on("-h", "--help", "Refresh candidate metadata from public site and GitHub indexes") do
+    puts options
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  raise EpisodeCatalogRefreshError, "invalid_options" unless ARGV.empty?
+
+  prior = previous_catalog
+  repositories = repositories_with_public_head_commits(public_repositories, prior)
+  result = EpisodeSourceCatalogBuilder.build(
+    sitemap_urls: sitemap_urls,
+    repositories: repositories,
+    previous_catalog: prior
+  )
+  schema = JSONSchemer.schema(JSON.parse(File.read(CATALOG_SCHEMA_PATH)))
+  raise EpisodeCatalogRefreshError, "catalog_validation_failed" unless schema.validate(result.catalog).none?
+
+  unless install_catalog(result.catalog, expected_snapshot_id: prior && prior["snapshot_id"])
+    raise EpisodeCatalogRefreshError, "catalog_changed_during_refresh"
+  end
+  puts JSON.generate(
+    status: "refreshed",
+    snapshot_id: result.catalog.fetch("snapshot_id"),
+    source_count: result.catalog.fetch("sources").length,
+    added_count: result.added_count,
+    removed_count: result.removed_count,
+    changed_count: result.changed_count
+  )
+rescue EpisodeCatalogRefreshError => error
+  puts JSON.generate(status: "failed", error_code: error.error_code)
+  exit 1
+rescue OptionParser::ParseError
+  puts JSON.generate(status: "failed", error_code: "invalid_options")
+  exit 1
+rescue StandardError
+  puts JSON.generate(status: "failed", error_code: "catalog_refresh_failed")
+  exit 1
+end

@@ -1,0 +1,181 @@
+<% content_for :title, "Episode Package · Ramblin' & AImblin'" %>
+
+<section class="episode-workbench" aria-labelledby="episode-package-title">
+  <header class="episode-source-review__header">
+    <div>
+      <p class="episode-source-review__eyebrow">Ramblin' &amp; AImblin' · Private episode package</p>
+      <h1 id="episode-package-title"><%= @record.fetch("package_id") %></h1>
+      <p>State: <strong><%= @record.fetch("status").humanize %></strong></p>
+    </div>
+    <%= link_to "Back to AI 8-Ball", episode_workbench_path, class: "episode-source-review__back" %>
+  </header>
+
+  <% if @record.fetch("status") == "held" %>
+    <div class="episode-workbench__result episode-workbench__result--held" role="status">
+      <h2>Package held and removed from local storage</h2>
+      <p>Only the package ID, source IDs, exact package hash, and redacted hold decision remain: <%= @record.fetch("source_ids").join(", ") %></p>
+    </div>
+  <% else %>
+    <aside class="episode-workbench__disclosure" role="note">
+      <% if @record.fetch("status") == "approved_for_render" %>
+        <strong>AI-assisted package approved for local rendering</strong>
+      <% else %>
+        <strong>AI-assisted draft, not approved for release</strong>
+      <% end %>
+      <p><%= @package.dig("release", "ai_disclosure") %></p>
+      <% if @record.fetch("status") == "approved_for_render" %>
+        <p>Current source, rights, privacy/TMI, factuality, and editorial gates passed for this exact package version. Rendering and publication are separate steps.</p>
+      <% else %>
+        <p>Source passages were screened and human-reviewed for model input. The article and script passed the local pattern scan. Human privacy/TMI, rights, factual verification, and editorial approval are still pending.</p>
+      <% end %>
+      <p>The local reviewer label is self-declared; this surface does not authenticate reviewer identity.</p>
+    </aside>
+
+    <div class="episode-workbench__metadata">
+      <p>Research model <code><%= @package.dig("provenance", "provider") %></code> · <code><%= @package.dig("provenance", "model") %></code></p>
+      <% if @package.dig("provenance", "writing") %>
+        <p>Writing model <code><%= @package.dig("provenance", "writing", "provider") %></code> · <code><%= @package.dig("provenance", "writing", "model") %></code></p>
+      <% end %>
+      <p>Package SHA-256 <code><%= @record.fetch("package_sha256") %></code></p>
+      <p>Corpus snapshot <code><%= @package.dig("query", "corpus_snapshot") %></code></p>
+    </div>
+
+    <% @package.fetch("artifacts").each do |artifact| %>
+      <section class="episode-workbench__section">
+        <h2><%= artifact.fetch("kind").humanize %></h2>
+        <p>Automated pattern scan: <%= artifact.dig("automated_screen", "status").humanize %> · Human privacy review: <%= artifact.dig("screen", "status").humanize %></p>
+        <pre class="episode-workbench__artifact"><%= artifact.fetch("content") %></pre>
+      </section>
+    <% end %>
+
+    <section class="episode-workbench__section">
+      <h2>Claims to verify</h2>
+      <% @package.fetch("claims").each do |claim| %>
+        <article class="episode-workbench__point">
+          <p><span class="episode-workbench__kind"><%= claim.fetch("kind").humanize %> · <%= claim.fetch("verification").humanize %></span> <%= claim.fetch("text") %></p>
+          <% claim.fetch("evidence").each do |evidence| %>
+            <% source = @package.fetch("sources").find { |entry| entry.fetch("source_id") == evidence.fetch("source_id") } %>
+            <% if source %>
+              <p><a href="<%= source.fetch("canonical_url") %>" target="_blank" rel="noopener noreferrer">Open public source</a> · <code><%= evidence.fetch("locator") %></code></p>
+            <% end %>
+          <% end %>
+          <% if @record.fetch("status") == "selected_for_fact_check" && claim.fetch("kind") != "interpretation" && claim.fetch("verification") != "verified" %>
+            <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+              <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+              <%= hidden_field_tag "review[review_type]", "claim" %>
+              <%= hidden_field_tag "review[claim_id]", claim.fetch("claim_id") %>
+              <label><%= check_box_tag "review[confirmed]", "1", false, required: true %> I checked this claim against the cited passage.</label>
+              <%= button_tag "Mark claim verified", name: "review[decision]", value: "verified" %>
+              <%= button_tag "Hold package", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+            <% end %>
+          <% end %>
+        </article>
+      <% end %>
+    </section>
+
+    <section class="episode-workbench__section">
+      <h2>Visual and voice plan</h2>
+      <ul>
+        <% @package.fetch("storyboard").each do |beat| %>
+          <li>
+            <strong>See:</strong> <%= beat.fetch("what_viewers_see") %>
+            <strong>Hear:</strong> <%= beat.fetch("what_viewers_hear") %>
+            <strong>Why:</strong> <%= beat.fetch("story_relevance") %>
+            <strong>Source:</strong> <%= beat.fetch("purpose") %> Locator <code><%= beat.fetch("locator") %></code>;
+            visual treatment <%= beat.fetch("visual_treatment").humanize %>; rights <%= beat.fetch("rights") %>;
+            consent <%= beat.fetch("consent") %>; <%= beat.fetch("speaker_label") %>.
+          </li>
+        <% end %>
+      </ul>
+    </section>
+
+    <% if @record.fetch("status") == "candidate" %>
+      <div class="episode-workbench__decisions">
+        <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+          <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+          <%= button_tag "Select for separate fact-checking", name: "review[decision]", value: "develop", class: "episode-source-card__approve" %>
+          <%= button_tag "Hold and discard article/script", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+        <% end %>
+      </div>
+    <% elsif @record.fetch("status") == "selected_for_fact_check" %>
+      <p>This package was selected for separate fact-checking. Its claims are still unverified and release reviews remain pending.</p>
+      <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+        <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+        <%= button_tag "Hold and discard article/script", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+      <% end %>
+      <details class="episode-workbench__section">
+        <summary>Revise article and script</summary>
+        <p>Keep the AI disclosure, every claim ID, and each cited public URL and passage locator in both artifacts. Edits are screened before storage; a flagged or stale revision is discarded without echoing its text. Saving a clean revision resets claim verification and all human release reviews.</p>
+        <% article = @package.fetch("artifacts").find { |artifact| artifact.fetch("kind") == "article" } %>
+        <% script = @package.fetch("artifacts").find { |artifact| artifact.fetch("kind") == "episode_script" } %>
+        <%= form_with url: revise_episode_workbench_package_path(@record.fetch("package_id")), scope: :revision, method: :post, class: "episode-workbench__form" do %>
+          <%= hidden_field_tag "revision[package_sha256]", @record.fetch("package_sha256") %>
+          <div class="episode-workbench__field">
+            <%= label_tag "revision_article_content", "Article" %>
+            <%= text_area_tag "revision[article_content]", article.fetch("content"), id: "revision_article_content", rows: 16, required: true %>
+          </div>
+          <div class="episode-workbench__field">
+            <%= label_tag "revision_script_content", "Episode script" %>
+            <%= text_area_tag "revision[script_content]", script.fetch("content"), id: "revision_script_content", rows: 16, required: true %>
+          </div>
+          <%= button_tag "Screen and save revision", class: "episode-source-card__approve" %>
+        <% end %>
+      </details>
+      <section class="episode-workbench__section" aria-labelledby="human-release-review-title">
+        <h2 id="human-release-review-title">Human release reviews</h2>
+        <p>Record each decision against the current package hash. A privacy, rights, or editorial hold removes the package text. Local reviewer identity is self-declared.</p>
+        <% { "privacy" => "Privacy and TMI", "rights" => "Rights and consent" }.each do |review_type, label| %>
+          <% review = @package.dig("reviews", review_type) %>
+          <article class="episode-workbench__point">
+            <p><strong><%= label %>:</strong> <%= review.fetch("status").humanize %></p>
+            <% if review.fetch("status") == "pending" %>
+              <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+                <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+                <%= hidden_field_tag "review[review_type]", review_type %>
+                <label><%= check_box_tag "review[confirmed]", "1", false, required: true %> I reviewed the article, script, citations, and source context for <%= label.downcase %>.</label>
+                <%= button_tag "Clear #{label.downcase}", name: "review[decision]", value: "clear" %>
+                <%= button_tag "Hold package", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+              <% end %>
+            <% end %>
+          </article>
+        <% end %>
+        <% editorial = @package.dig("reviews", "editorial") %>
+        <article class="episode-workbench__point">
+          <p><strong>Editorial approval:</strong> <%= editorial.fetch("status").humanize %></p>
+          <% if editorial.fetch("status") == "pending" %>
+            <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+              <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+              <%= hidden_field_tag "review[review_type]", "editorial" %>
+              <label><%= check_box_tag "review[confirmed]", "1", false, required: true %> I reviewed the complete paired episode package.</label>
+              <%= button_tag "Approve editorial package", name: "review[decision]", value: "approved" %>
+              <%= button_tag "Reject and hold", name: "review[decision]", value: "rejected", class: "episode-source-card__hold-button" %>
+            <% end %>
+          <% end %>
+        </article>
+        <% render_reviews_complete =
+          @package.fetch("claims").all? do |claim|
+            claim.fetch("kind") == "interpretation" ? claim.fetch("verification") == "not_applicable" : claim.fetch("verification") == "verified"
+          end &&
+          @package.dig("reviews", "privacy", "status") == "clear" &&
+          @package.dig("reviews", "rights", "status") == "clear" &&
+          editorial.fetch("status") == "approved" %>
+        <% if render_reviews_complete && @package.dig("release", "status") == "candidate" %>
+          <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+            <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+            <%= button_tag "Approve for local rendering", name: "review[decision]", value: "approve_for_render", class: "episode-source-card__approve" %>
+          <% end %>
+          <p>Approval locks this package version for rendering. It does not upload or publish the video.</p>
+        <% end %>
+      </section>
+    <% else %>
+      <div class="episode-workbench__result" role="status">
+        <h2>Approved for local rendering</h2>
+        <p>This exact package version passed the current source, rights, privacy, factuality, and editorial gates. No video has been rendered, staged, or published.</p>
+      </div>
+      <%= form_with url: review_episode_workbench_package_path(@record.fetch("package_id")), scope: :review, method: :post do %>
+        <%= hidden_field_tag "review[package_sha256]", @record.fetch("package_sha256") %>
+        <%= button_tag "Revoke approval and hold package", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+      <% end %>
+    <% end %>
+  <% end %>
+</section>

@@ -1,0 +1,111 @@
+<% content_for :title, "Public Source Review · Media Pipeline" %>
+
+<section class="episode-source-review" aria-labelledby="episode-source-title">
+  <header class="episode-source-review__header">
+    <div>
+      <p class="episode-source-review__eyebrow">Ramblin' &amp; AImblin'</p>
+      <h1 id="episode-source-title">Public source review</h1>
+      <p>Review archive records before they become eligible for a seeded episode draw.</p>
+    </div>
+    <a class="episode-source-review__back" href="/">Back to cockpit</a>
+  </header>
+
+  <aside class="episode-source-review__notice" aria-label="Review boundary">
+    <strong>Local operator review</strong>
+    <p>This cockpit is bound to localhost. Decisions are recorded as <code>local_operator</code>; the app does not authenticate reviewer identity. Open the public record and review its current visibility, rights, consent, and context before choosing. This step does not clear content for model input or publication. A separate content hash, local pattern scan, human TMI review, factual verification, and publication review are still required.</p>
+  </aside>
+
+  <% if @catalog_unavailable %>
+    <div class="episode-source-review__empty" role="alert">
+      <h2>Source catalog unavailable</h2>
+      <p>Refresh the public source catalog, then reload this page. No review decision was changed.</p>
+    </div>
+  <% else %>
+    <div class="episode-source-review__snapshot">
+      <div><strong><%= @counts.fetch("candidate", 0) %></strong><span>Candidates</span></div>
+      <div><strong><%= @counts.fetch("held", 0) %></strong><span>Held</span></div>
+      <div><strong><%= @counts.fetch("approved", 0) %></strong><span>Approved</span></div>
+      <p>Corpus snapshot <code><%= @snapshot_id %></code></p>
+    </div>
+
+    <%= form_with url: episode_sources_path, method: :get, class: "episode-source-review__filters" do %>
+      <label>Status
+        <%= select_tag :status, options_for_select(["candidate", "held", "approved", "removed", "all"], @status) %>
+      </label>
+      <label>Source type
+        <%= select_tag :kind, options_for_select(["all"] + EpisodeSourceDrawService::SOURCE_KINDS, @kind.presence || "all") %>
+      </label>
+      <label>Find source ID or URL
+        <%= search_field_tag :search, params[:search], autocapitalize: "none", autocomplete: "off" %>
+      </label>
+      <%= submit_tag "Filter sources" %>
+    <% end %>
+
+    <p class="episode-source-review__result-count"><%= @total_count %> records · page <%= @page %></p>
+
+    <% if @sources.empty? %>
+      <div class="episode-source-review__empty">
+        <h2>No sources in this view</h2>
+        <p>Try another status or filter. Holds are never automatically cleared.</p>
+      </div>
+    <% end %>
+
+    <div class="episode-source-review__list">
+      <% @sources.each do |source| %>
+        <article class="episode-source-card">
+          <div class="episode-source-card__topline">
+            <span class="episode-source-card__kind"><%= source.fetch("kind").humanize %></span>
+            <span class="episode-source-card__status episode-source-card__status--<%= source.fetch("eligibility") %>"><%= source.fetch("eligibility").humanize %></span>
+          </div>
+          <h2><a href="<%= source.fetch("canonical_url") %>" target="_blank" rel="noopener noreferrer"><%= source.fetch("canonical_url") %></a></h2>
+          <p class="episode-source-card__id">Source ID <code><%= source.fetch("source_id") %></code></p>
+          <% if source["content_revision"].present? %>
+            <p class="episode-source-card__revision">Indexed revision <code><%= source.fetch("content_revision") %></code></p>
+          <% end %>
+          <% if source["topics"].present? %>
+            <ul class="episode-source-card__topics" aria-label="Indexed topics">
+              <% source.fetch("topics").each do |topic| %><li><%= topic %></li><% end %>
+            </ul>
+          <% end %>
+          <% if source["review_hold_code"].present? %>
+            <p class="episode-source-card__hold">Current hold: <code><%= source.fetch("review_hold_code") %></code></p>
+          <% end %>
+
+          <% if source.fetch("eligibility") == "approved" && %w[interview article public_video github_file].include?(source.fetch("kind")) %>
+            <%= link_to "Open content review", episode_source_path(source.fetch("source_id")), class: "episode-source-card__content-link" %>
+          <% end %>
+
+          <% if %w[candidate held approved].include?(source.fetch("eligibility")) %>
+            <details class="episode-source-card__review">
+              <summary>Record a local source decision</summary>
+              <%= form_with url: review_episode_source_path(source.fetch("source_id")), scope: :review, method: :post do %>
+                <%= hidden_field_tag "review[expected_snapshot_id]", @snapshot_id %>
+                <label>Current visibility
+                  <%= select_tag "review[visibility]", options_for_select([["Confirm current visibility…", ""], ["Public", "public"], ["Unlisted", "unlisted"], ["Private", "private"], ["Unknown", "unknown"], ["Removed", "removed"]]), required: true %>
+                </label>
+                <label>Rights for this use
+                  <%= select_tag "review[rights]", options_for_select([["Choose…", ""], ["Cleared", "cleared"], ["Not applicable", "not_applicable"], ["Unclear", "pending"], ["Denied", "denied"]]), required: true %>
+                </label>
+                <label>Consent
+                  <%= select_tag "review[consent]", options_for_select([["Choose…", ""], ["Confirmed", "confirmed"], ["Not applicable", "not_applicable"], ["Unclear", "pending"], ["Denied", "denied"]]), required: true %>
+                </label>
+                <label>Hold reason, if holding
+                  <%= select_tag "review[hold_code]", options_for_select([["Choose if holding…", ""], ["Record is not public", "content_not_public"], ["Rights are unclear", "rights_unclear"], ["Rights denied", "rights_denied"], ["Consent is unclear", "consent_unclear"], ["Consent denied", "consent_denied"], ["Sensitive context needs review", "sensitive_context"]], source["review_hold_code"]) %>
+                </label>
+                <div class="episode-source-card__actions">
+                  <%= button_tag "Approve for source selection", name: "review[decision]", value: "approve", class: "episode-source-card__approve" %>
+                  <%= button_tag "Keep on hold", name: "review[decision]", value: "hold", class: "episode-source-card__hold-button" %>
+                </div>
+              <% end %>
+            </details>
+          <% end %>
+        </article>
+      <% end %>
+    </div>
+
+    <nav class="episode-source-review__pagination" aria-label="Source pages">
+      <% if @has_previous %><%= link_to "← Previous", episode_sources_path(status: @status, kind: @kind, search: params[:search], page: @page - 1) %><% end %>
+      <% if @has_next %><%= link_to "Next →", episode_sources_path(status: @status, kind: @kind, search: params[:search], page: @page + 1) %><% end %>
+    </nav>
+  <% end %>
+</section>

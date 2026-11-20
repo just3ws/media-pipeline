@@ -103,7 +103,7 @@ class MediaAssetsController < ApplicationController
       rule: guard_override_params.fetch(:rule, ""),
       rationale: guard_override_params.fetch(:rationale, "")
     )
-    redirect_to media_asset_path(@media_asset), notice: "Publication guard exception recorded. The asset was returned to the publication queue."
+    redirect_to media_asset_path(@media_asset), notice: "Transcription guard bypass recorded. The asset was returned to the publication queue without transcript or captions."
   rescue ArgumentError => error
     redirect_to media_asset_path(@media_asset), alert: "Publication guard was not bypassed: #{error.message}"
   end

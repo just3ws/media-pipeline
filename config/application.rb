@@ -17,6 +17,11 @@ require "action_view/railtie"
   break
 end
 
+# Resolve the sibling site's public-surface scanner for Rails jobs and CLI
+# runners. An explicit operator setting wins; a missing file still fails closed.
+scanner_path = File.expand_path("../../just3ws.github.io/bin/audit_public_surface.rb", __dir__)
+ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"] ||= scanner_path
+
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)

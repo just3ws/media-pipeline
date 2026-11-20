@@ -30,6 +30,11 @@ subcommands:
   - mp-playlists
   - mp-languages
   - mp-quota
+  - mp-episode-package-validate
+  - mp-episode-artifact-screen
+  - mp-episode-catalog-refresh
+  - mp-episode-render
+  - mp-episode-render-review
 ---
 
 # Media Pipeline CLI Reference (`mp-*`)
@@ -78,6 +83,83 @@ mp verify
 ```
 
 ## Subcommands
+
+### `mp-episode-package-validate`
+
+Validates one source-grounded episode package supplied on standard input. The command reads no file paths and emits only a JSON validity flag plus stable error codes, so validation output does not repeat source text or private review notes.
+
+```bash
+mp-episode-package-validate < episode-package.json
+mp-episode-package-validate --release-ready < episode-package.json
+```
+
+`--release-ready` requires an approved or staged package, all schema-defined review gates, and an exact match in the local `storage/episode-source-catalog.json`. Catalog membership must match source ID, canonical URL, kind, visibility, rights, and consent; the catalog itself must mark the entry public and approved. Content screening is recorded per source in the episode package and must be current for that package. Missing or invalid catalog data fails closed. This checks the snapshot and declared review state; it does not confirm a URL's current remote visibility, authenticate reviewers, inspect content for sensitive information, or replace the media asset's existing publication review and quota controls. Candidate packages carry the source-linked article and episode script plus automated scan state, separate pending human artifact/privacy/rights/editorial reviews, and provider/model provenance. The package validator checks each embedded article/script body against its SHA-256 and every claim locator against the declared source locator set. Release-ready validation requires clear human verification records for factual claims; interpretation claims must remain labeled as interpretations. A package passing this command is not, by itself, authorized for model input or publication.
+
+### `mp-episode-artifact-screen`
+
+Passes one local text artifact to the configured just3ws public-surface pattern scanner through stdin. The scanner emits finding IDs and risk categories only; neither command writes a report or returns excerpts. A clean scan means no configured patterns matched. It does not clear privacy, TMI, consent, rights, or publication review.
+
+```bash
+mp episode-artifact-screen < candidate.txt
+```
+
+The Rails process resolves its local `audit_public_surface.rb` scanner at startup; `JUST3WS_PUBLIC_SURFACE_SCANNER` can override that location. Missing or invalid scanner configuration fails closed. Any finding returns exit status 2 and requires local review. This interface is suitable for checking text before a model handoff; media, rendered frames, EXIF/GPS, guest consent, and contextual TMI still require their applicable reviews.
+
+Programmatic provider calls must pass through `EpisodeModelInputGate.with_model_input`. The gate checks an approved public catalog record, clear rights and consent, a human source review bound to the exact content SHA-256, and a fresh no-pattern scan before yielding text to the provider callback. It exposes detector codes only and never reports privacy clearance. A clean pattern scan still requires the content-specific human review. The research provider uses this boundary; the workbench invokes that provider only after each selected source has a current exact-hash human content review.
+
+The initial research services now provide a deterministic `EpisodeSourceDrawService` over approved public catalog entries and an `EpisodeResearchProvider` that screens the question and every selected source before using the loopback-configured local LLM. It screens the resulting draft before returning it, validates `docs/schemas/episode-research-result.v1.schema.json`, and rejects source IDs or locators not present in the selected inputs. Any returned draft still requires human review. Draw IDs bind the corpus snapshot, seed, filters, limit, and selected IDs. Valid draws are appended to the private `storage/episode-source-draws.jsonl` ledger with mode `0600`; the ledger stores only reproducibility metadata and source IDs, never questions or source content. Draws fail closed if the ledger cannot be written. The current catalog has no approved sources, so a live draw correctly returns `no_eligible_sources`. The mobile `/episode_workbench` connects these services to reviewed source content. Retrieved pages are reduced to heading-aware passages; each exposed passage locator includes the exact reviewed content SHA-256. The provider accepts only those exact locators, and the portable package validator rejects claim citations that do not match the source locator set. This yields a stable passage within that reviewed revision, not an assertion that the passage is true. Do not treat declaration fields in local JSON as authenticated human approvals.
+
+The local operator can review public source eligibility at `/episode_sources`. A decision records visibility, rights, consent, a fixed `local_operator` reviewer label, and a structured hold reason. The page is available through the service's loopback binding and follows the existing local operator pattern; it does not authenticate an individual. Every decision changes the catalog snapshot, stale forms fail closed, and refresh cannot overwrite a concurrent review. After a source is explicitly approved for the intended use, the operator can retrieve its canonical just3ws HTML page for content review. Retrieval is host/path allowlisted, bounded, rejects redirects, extracts readable text, and runs the local pattern scanner before text is stored or shown. Scanner findings or failure discard the body and retain only source ID plus detector/error codes. Scanner-clean text is stored locally with mode `0600` and an exact SHA-256. The detail page requires a separate human audience-specific TMI review bound to that hash; a TMI hold removes the text and retains only the hash and redacted decision. `local_operator` remains self-declared, and this step does not authorize model input or publication. The mobile `/episode_workbench` calls the provider only after its reproducible draw resolves to exact-hash reviewed public article, interview, or public-video content. Candidate drafts remain in private local storage for human review; choosing “develop” only selects a candidate for separate fact-checking. Public GitHub repository roots remain metadata-only. Public repositories owned by `just3ws` carry a versioned rights authorization based on Mike Hall’s standing direction; third-party repositories are not auto-approved. An authorized repository can add a commit-pinned file and line-range source that inherits only that repository-rights decision. Confirm the applicable repository license, attribution, and exact passage before use; the passage still requires its own exact-hash content screening and audience review. After a candidate is explicitly selected for separate fact-checking, `EpisodeWritingProvider` gates the reviewed sources again and uses only the configured loopback model to write claim-linked article and script treatments. The package formatter adds citations and disclosure, rescans both final artifacts, and stores a private candidate; claim mapping and clean scans do not verify the prose. Reviewers can verify claims individually and record package privacy, rights, and editorial decisions against the current package hash. Each saved decision changes that hash; a privacy, rights, claim, or editorial hold removes article and script text. Selected candidates can be revised through a paired article/script form; preserve the AI disclosure, claim IDs, URLs, and passage locators. Both new artifacts are screened before storage, successful revisions reset factual and human release reviews, and flagged or stale submitted text is discarded without echo. After the required reviews pass, a separate “Approve for local rendering” action checks the current approved source-catalog snapshot and locks the package version; it does not stage or publish. Release-ready validation requires those reviews and claim verification. `mp episode-render` accepts a versioned local edit plan from stdin, validates every beat against the exact approved package hash, and uses only explicitly supplied media files inside the private render-input directory. It renders landscape anchor or vertical Short MP4s (15–180 seconds), merges hash-bound WebVTT sidecars, creates a thumbnail and phone preview, strips location-bearing metadata, and records output/source hashes in a private manifest. Every render remains `rendered_pending_media_review`; this command has no staging or publication action. A synthetic-narration beat requires an explicit matching disclosure in the approved package. Automated scans do not clear content-level TMI, rights, caption accuracy, or editorial review. Candidate packages are stored under a private mode-0700 directory with mode-0600 atomic records and hash-bound decisions. No Drive staging or publication occurs.
+
+### `mp-episode-catalog-refresh`
+
+Refreshes local candidate metadata from the public just3ws sitemap and GitHub's public repository endpoint. It imports public URLs, repository revision dates, GitHub-assigned topics, and immutable public HEAD commit references; it does not fetch page bodies, transcripts, issues, or source code. GitHub repository roots are typed as repositories, not files. The schema supports verified recording dates, transcript confidence, and evidence locators such as timecodes or commit/file/line ranges; refresh does not invent or populate those values. Site records start as candidates with rights pending; interview and public video consent also starts pending. Public repositories owned by `just3ws` receive rights approval under a narrow versioned owner policy; other repositories are excluded. Refresh preserves compatible source-level reviews for unchanged public records and marks sources missing from the new public indexes as removed. Content screening is not carried in the catalog: screen each selected source as part of its episode package. The local catalog is written with private file permissions.
+
+```bash
+mp episode-catalog-refresh
+```
+
+The refresh does not approve sources or establish reuse permission. Review and approve a source only after inspecting its content, intended use, consent, rights, and just3ws privacy guidance.
+
+### `mp-episode-render`
+
+Builds a private video review bundle from an approved package and a local render plan. The plan is strict JSON matching `docs/schemas/episode-render-plan.v1.schema.json`; each beat is keyed to the package storyboard and source ID. Local visual/audio inputs and caption files must be inside `storage/episode-render-inputs`, use a mode-`0700` input directory and mode-`0600` files, be regular non-symlink files, and match their SHA-256 values. Source footage and source images require a cleared package source; source footage/recordings require a public video or interview source and preserve the approved storyboard time range. A supplied caption sidecar must identify the exact audio/source media hash it describes.
+
+```bash
+mp episode-render --package-id episode-<24-hex> --package-sha256 <64-hex> < render-plan.json
+```
+
+The command prints only a status, bundle ID/hash, and stable error codes. The local bundle contains `episode.mp4`, `captions.vtt`, `thumbnail.jpg`, `phone-preview.mp4`, `metadata.json`, `manifest.json`, and `bundle.sha256`; directories use mode `0700` and files use mode `0600`. The manifest preserves storyboard and source locators without local file paths. Caption accuracy and all audio, frames, thumbnail, metadata, and location/privacy details still require final human media review. A clean pattern scan is not clearance. The command never stages or publishes a bundle; the existing media-pipeline editorial, identity, quota, and publication gates remain downstream.
+
+`mp episode-render-review` records the final review against the exact sealed bundle. Review input is a strict JSON object with `decision`, the complete boolean checklist (`claim_context`, `audio_attribution`, `caption_accuracy`, `ai_disclosure`, `tmi_privacy`, `rights_consent`, `storyboard_context`, `frames_thumbnail`, and `metadata_location`), and `hold_code` (`null` for clear). The command requires `--confirm`. A clear record is written only when every checklist item is true and the approved package/catalog are still current. A hold moves the entire bundle to a private hold directory and records only a fixed hold code; it does not delete the media. The reviewer label is local and self-declared, not authenticated.
+
+`mp episode-auto-render-review` applies the versioned unattended media policy only to the Ramblin' & AImblin' series and packages approved by its matching automated package policy. It checks the sealed output hashes, original-graphic/synthetic-narration scope, exact script-bound captions, private metadata and AI disclosure, H.264/AAC technical metadata, and a configured local contextual review of script/captions/metadata. Any unsupported treatment, missing scanner, review uncertainty, or mismatch holds. A clear result is stored as `reviewer_kind: automated` with the policy ID, output hashes, and evidence digest; it never impersonates or substitutes for a human review record. Other series remain on the human-review path.
+
+```bash
+mp episode-auto-render-review --bundle-id render-<24-hex> --bundle-sha256 <64-hex>
+```
+
+`mp episode-handoff` copies only a current package-approved and automated-media-reviewed bundle into the configured Drive `pending/` directory for the `ramblin-aimblin` target. The handoff includes the video, matching VTT, thumbnail, metadata, source manifest, and a YAML sidecar with the exact package, render, review, and article identities. The video enters normal media-pipeline hydration, content identity, title, quota, and YouTube dispatch. Its matching automated editorial record is created only after the pipeline verifies the local media hash and policy evidence. Every other series keeps its existing editorial-review path.
+
+```bash
+mp episode-handoff --bundle-id render-<24-hex> --bundle-sha256 <64-hex> --article-slug hall-pass-to-roam-the-ghost-of-cardboard-cutouts
+```
+
+### `mp-episode-pair-check`
+
+Performs a read-only preflight for a paired article, anchor video, Shorts, and playlist. Input follows `docs/schemas/episode-pair-preflight.v1.schema.json` and binds the approved package hash, cleared render-bundle hash, video IDs, and human confirmation that each Short's Related video setting points to the anchor. The package and render review are revalidated; the built article must contain the exact video and playlist links, disclosure, sources, and Short links. After a separate `--confirm`, the command checks quota capacity and reads YouTube video/playlist state. Videos must remain private or unlisted during preflight; descriptions must contain the package disclosure and the anchor description must link to the article. A private, hash-bound result stores stable status and error codes under `storage/episode-pair-preflights`.
+
+This command does not upload, edit privacy, change playlists, stage, publish, or verify the Short Related video setting through the API. The latter is a human attestation. It is a release preflight only; cross-system release and rollback are separate supervised actions.
+
+```sh
+mp episode-pair-check --confirm < preflight.json
+```
+
+```bash
+mp episode-render-review --bundle-id render-<24-hex> --bundle-sha256 <64-hex> --confirm < review.json
+```
+
+A `human_media_review_clear` record means the local checklist was affirmatively completed. It is not a publication action; the later Drive/media-pipeline handoff must still revalidate package and bundle hashes and pass the existing editorial, identity, quota, and publication gates.
 
 ### 1. `mp-status`
 
@@ -288,7 +370,24 @@ Audits the catalog manifest across database and storage tiers, cross-references 
 - `mp inventory stage [FILENAME|--all]`: Promotes verified recordings from `staged/` into `hydrating/` via `StagingPromotionService`.
 - `mp inventory retry <FILENAME_OR_ID>`: Queues a failed or blocked asset for on-demand hydration.
 
-### 22. `mp-metadata`
+### 22. `mp-duplicates`
+
+Builds a deterministic, read-only duplicate-evidence report. It never changes catalog state, deletes media, hydrates sources, or queues pipeline work.
+
+- `mp duplicates [--level catalog|stored|filesystem|media] [--target SLUG] [--json]`: Finds candidate pairs from normalized filenames and stored matching fingerprints, then compares evidence up to the requested tier.
+- `mp duplicates --ids ID[,ID]`: Finds candidates for one asset or compares an explicit pair.
+- `mp duplicates --ids ID,ID --level hash --max-bytes N`: Compares SHA-256 only for two explicit, local, size-verified files and refuses if the combined byte count exceeds the declared read budget. Online-only sources are never hydrated. `--force-hash` overrides the high-confidence gate but not residency or budget checks.
+
+### `mp blockages`
+
+- `mp blockages`: Read-only, per-asset explanation of blocked/failed items and quota-wait assets, including whether they clear on a known event, concrete remediation, fired publication guards, and any narrowly available override.
+- `mp blockages --ids ID[,ID]` / `--target SLUG`: Limit the report to selected assets or one target. `--json` emits machine-readable detail without transcript excerpts, GPS data, or filesystem paths.
+- `mp report`: Daily reports include the same categorized blockage analysis. Editorial, title, identity, cancellation, and uncertain-upload holds remain normal review gates.
+- Evidence tiers proceed from catalog fields, to already-stored duration/recording-time/safe metadata, to filesystem residency/size/timestamps, to safe `ffprobe` plus whitelisted `exiftool` metadata, to an explicitly budgeted full hash.
+- The weighted score is a deterministic evidence rating, not a calibrated probability: normalized name +12, recorded size +18, target +2, catalog timestamps within 10 minutes +3, stored duration within 250 ms +12, stored recorded time within 2 seconds +10, stored format +3, encoder +2, model +2, bitrate within 1% +2, actual file size +15, filesystem modification times within 2 seconds +2, ffprobe stream layout +10, ffprobe duration +8, whitelisted ExifTool match +5. Conflicting size/duration/stream evidence applies documented negative points; final scores clamp to 0-100. Confidence bands are low 0-39, possible 40-64, strong 65-79, and high 80-100.
+- At high confidence, media reads and full hashes are skipped unless `--force-hash` is supplied. Score-based same-media confidence is distinct from byte identity: only an equal SHA-256 confirms byte-identical content. The command reports evidence; it does not decide or apply deduplication.
+
+### 23. `mp-metadata`
 
 Inspects, edits, and propagates local sidecar metadata (`title`, `description`, `tags`, `privacy`, `evergreen`) to YouTube without re-uploading video bytes.
 

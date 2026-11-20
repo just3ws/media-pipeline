@@ -53,6 +53,20 @@ Rails.application.routes.draw do
       post :reveal_source
     end
   end
+  resources :episode_sources, only: [:index, :show] do
+    post :review, on: :member
+    post :retrieve, on: :member
+    post :add_code_file, on: :member
+    post :content_review, on: :member
+  end
+  get "episode_workbench" => "episode_workbench#index", as: :episode_workbench
+  post "episode_workbench/research" => "episode_workbench#create", as: :research_episode_workbench
+  get "episode_workbench/runs/:id" => "episode_workbench#show_run", as: :episode_workbench_run
+  post "episode_workbench/runs/:id/review" => "episode_workbench#review", as: :review_episode_workbench_run
+  post "episode_workbench/runs/:id/package" => "episode_workbench#create_package", as: :draft_episode_workbench_run
+  get "episode_workbench/packages/:id" => "episode_workbench#show_package", as: :episode_workbench_package
+  post "episode_workbench/packages/:id/review" => "episode_workbench#review_package", as: :review_episode_workbench_package
+  post "episode_workbench/packages/:id/revise" => "episode_workbench#revise_package", as: :revise_episode_workbench_package
 
   # Real-time Telemetry & SSE Stream
   get "live/stream" => "live_stream#stream"

@@ -33,6 +33,8 @@ RSpec.describe "GraphQL API", type: :request do
             queues {
               pending
               processing
+              enriched
+              quotaWait
               blocked
               failed
               processed
@@ -59,8 +61,22 @@ RSpec.describe "GraphQL API", type: :request do
       expect(data["port"]).to eq(32000)
       expect(data["host"]).to eq("media-pipeline.localhost")
       expect(data.dig("queues", "processed")).to eq(1)
+      expect(data.dig("queues", "quotaWait")).to eq(0)
       expect(data["targets"].first["slug"]).to eq("the-sound-above")
       expect(data["targets"].first["assetCount"]).to eq(1)
+    end
+
+    it "reports enriched assets waiting for YouTube quota" do
+      MediaAsset.create!(media_target: target, filename: "waiting-for-quota.mp4", status: "enriched")
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(true)
+
+      post "/graphql", params: { query: query }
+
+      expect(response).to have_http_status(:ok)
+      json = JSON.parse(response.body)
+      expect(json["errors"]).to be_nil
+      expect(json.dig("data", "pipelineStatus", "queues", "enriched")).to eq(1)
+      expect(json.dig("data", "pipelineStatus", "queues", "quotaWait")).to eq(1)
     end
   end
 

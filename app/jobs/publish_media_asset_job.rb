@@ -152,7 +152,7 @@ class PublishMediaAssetJob < ApplicationJob
             status: {
               privacyStatus: asset.privacy.presence || "unlisted",
               selfDeclaredMadeForKids: false,
-              containsSyntheticMedia: target.test_only?
+              containsSyntheticMedia: contains_synthetic_media?(asset, target)
             }
           }
 
@@ -324,6 +324,11 @@ class PublishMediaAssetJob < ApplicationJob
   end
 
   private
+
+  def contains_synthetic_media?(asset, target)
+    target.test_only? || asset.sidecar_data.to_h.dig("episode_release", "policy_id") ==
+      EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID
+  end
 
   def record_panoramic_outcome(asset, run_id, outcome, error_type = nil)
     return unless run_id

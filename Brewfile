@@ -4,4 +4,5 @@
 brew "postgresql@18"
 brew "vips"
 brew "ffmpeg-full"
+brew "espeak-ng"
 brew "libyaml"

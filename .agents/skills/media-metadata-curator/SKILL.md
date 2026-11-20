@@ -44,3 +44,11 @@ The `media-metadata-curator` manages the editorial content and publication surfa
    - An immutable snapshot is saved in `media_asset_versions` to track content evolution.
 5. Click **Propagate to YouTube**:
    - The updated snippet is pushed via YouTube Data API v3 (`videos.update`).
+
+## Known transcription corrections
+
+- In Chicago train and station context, transcribe **Ogilvie** (Ogilvie
+  Transportation Center, OTC), not “Ogilvy.” Apply this correction to the
+  transcript text and WebVTT captions when editing an affected recording.
+- In this same context, “the L” means Chicago's elevated train system; do not
+  normalize it to “elk.”

@@ -294,7 +294,14 @@ class MediaAsset < ApplicationRecord
   end
 
   def editorial_publication_cleared?
-    !editorial_review_required? || editorial_review&.publication_cleared? == true
+    return true unless editorial_review_required?
+
+    review = editorial_review
+    return false unless review&.publication_cleared?
+    return EpisodeAutomatedPipelineReleasePolicyService.new.verify(self).clear? if
+      review.reviewer == EpisodeAutomatedPipelineReleasePolicyService::REVIEWER
+
+    true
   end
 
   def complete_editorial_review!(attributes, reviewer:)

@@ -92,7 +92,7 @@
           "title": { "type": ["string", "null"] },
           "status": {
             "type": "string",
-            "enum": ["staged", "hydrating", "pending", "processing", "uploaded", "processed", "failed", "blocked"]
+            "enum": ["staged", "hydrating", "pending", "enriching", "enriched", "publishing", "processing", "uploaded", "processed", "failed", "blocked", "duplicate", "canceled"]
           },
           "target": { "type": ["string", "null"] },
           "video_id": { "type": ["string", "null"] },

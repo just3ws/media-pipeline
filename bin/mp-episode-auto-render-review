@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+require_relative "../app/services/episode_automated_render_bundle_review_service"
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp episode-auto-render-review --bundle-id ID --bundle-sha256 SHA256"
+  opts.on("--bundle-id ID", "Rendered bundle ID") { |value| options[:bundle_id] = value }
+  opts.on("--bundle-sha256 SHA256", "Exact rendered bundle hash") { |value| options[:bundle_sha256] = value }
+  opts.on("--scanner-path PATH", "Configured local public-surface scanner") { |value| options[:scanner_path] = value }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  unless ARGV.empty? && options[:bundle_id].is_a?(String) && options[:bundle_sha256].to_s.match?(/\A[a-f0-9]{64}\z/)
+    raise OptionParser::InvalidArgument, "invalid_options"
+  end
+  kwargs = { bundle_id: options[:bundle_id], expected_bundle_sha256: options[:bundle_sha256] }
+  kwargs[:scanner_path] = options[:scanner_path] if options[:scanner_path]
+  result = EpisodeAutomatedRenderBundleReviewService.new.review(**kwargs)
+  puts JSON.generate(status: result.status, bundle_id: result.bundle_id,
+    review_sha256: result.review_sha256, evidence_sha256: result.evidence_sha256, error_codes: result.error_codes)
+  exit(result.clear? ? 0 : 1)
+rescue OptionParser::ParseError => error
+  safe_code = error.message.to_s.match?(/\A[a-z0-9_]+\z/) ? error.message : "invalid_options"
+  puts JSON.generate(status: "held", error_codes: [safe_code])
+  exit 2
+end

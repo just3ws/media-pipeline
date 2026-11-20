@@ -1,0 +1,42 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+require_relative "../app/services/episode_narration_bundle_service"
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp episode-narrate [--scanner-path PATH] < narration-plan.json"
+  opts.on("--scanner-path PATH", "Configured local public-surface scanner") { |value| options[:scanner_path] = value }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+  raise OptionParser::InvalidArgument, "unexpected_arguments" unless ARGV.empty?
+
+  plan_json = $stdin.read(EpisodeNarrationBundleService::MAX_PLAN_BYTES + 1)
+  raise OptionParser::InvalidArgument, "narration_plan_too_large" if plan_json.bytesize > EpisodeNarrationBundleService::MAX_PLAN_BYTES
+
+  plan = JSON.parse(plan_json)
+  service_options = {}
+  service_options[:scanner_path] = options[:scanner_path] if options[:scanner_path]
+  result = EpisodeNarrationBundleService.new.narrate(plan, **service_options)
+  puts JSON.generate(
+    status: result.status, package_id: result.package_id, package_sha256: result.package_sha256,
+    beats: result.beats, error_codes: result.error_codes
+  )
+  exit(result.ready? ? 0 : 1)
+rescue OptionParser::ParseError => error
+  safe_code = error.message.to_s.match?(/\A[a-z0-9_]+\z/) ? error.message : "invalid_options"
+  puts JSON.generate(status: "held", error_codes: [safe_code])
+  exit 2
+rescue JSON::ParserError
+  puts JSON.generate(status: "held", error_codes: ["invalid_narration_plan"])
+  exit 2
+end

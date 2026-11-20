@@ -56,6 +56,14 @@ RSpec.describe PublishMediaAssetJob, type: :job do
   end
 
   describe "#perform" do
+    it "declares AI episode uploads as synthetic media" do
+      asset = MediaAsset.new(sidecar_data: {
+        "episode_release" => { "policy_id" => EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID }
+      })
+
+      expect(described_class.new.send(:contains_synthetic_media?, asset, target)).to be(true)
+    end
+
     it "blocks publication until a required editorial review clears" do
       asset = MediaAsset.create!(
         editorial_review_required: true,
