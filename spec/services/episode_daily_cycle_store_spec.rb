@@ -44,6 +44,9 @@ RSpec.describe EpisodeDailyCycleStore do
     expect(first.claimed?).to be(true)
     expect(too_soon).to have_attributes(status: "held", error_code: "minimum_interval_not_elapsed")
     expect(next_cycle.claimed?).to be(true)
+
+    manual_override = @store.claim(cycle_key: "2026-11-19T22", trigger: "manual", now: Time.iso8601("2026-11-20T04:00:00Z"))
+    expect(manual_override.claimed?).to be(true)
   end
 
   it "does not replay a missed scheduled window as a catch-up cycle" do

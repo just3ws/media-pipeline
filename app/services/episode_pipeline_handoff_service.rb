@@ -13,6 +13,7 @@ class EpisodePipelineHandoffService
   PLAYLIST_ID = "PLBL0frEzrqqQ"
   TARGET_SLUG = "ramblin-aimblin"
   ARTICLE_HOST = "www.just3ws.com"
+  MAX_DESCRIPTION_CHARS = 5_000
   Result = Data.define(:status, :filename, :article_url, :error_codes) do
     def staged? = status == "staged_for_media_pipeline"
   end
@@ -57,18 +58,17 @@ class EpisodePipelineHandoffService
       "captions_sha256" => manifest.dig("outputs", "captions.vtt"),
       "article_slug" => article_slug, "article_url" => article_url
     }
-    description = [
-      package.dig("release", "ai_disclosure"),
-      "Companion article: #{article_url}",
-      "Ramblin' & AImblin' playlist: https://www.youtube.com/playlist?list=#{PLAYLIST_ID}",
-      "Sources:", *package.fetch("sources").map { |source| source.fetch("canonical_url") }
-    ].join("\n\n")
     public_sources = package.fetch("sources").map do |source|
       { "url" => source.fetch("canonical_url"), "locator" => source.fetch("locator").fetch("value"),
         "rights" => source.fetch("rights"), "consent" => source.fetch("consent") }
     end
     public_domain_assets = Array(manifest["public_domain_assets"])
     voice_attributions = Array(manifest["voice_attributions"])
+    description = build_liner_notes_description(
+      package: package, manifest: manifest, article_url: article_url,
+      public_sources: public_sources, public_domain_assets: public_domain_assets,
+      voice_attributions: voice_attributions
+    )
     source_manifest = {
       "schema_version" => "1.0", "episode_id" => package_record.fetch("package_id"),
       "package_sha256" => package_record.fetch("package_sha256"), "render_bundle_sha256" => expected_bundle_sha256,
@@ -76,9 +76,11 @@ class EpisodePipelineHandoffService
       "public_domain_assets" => public_domain_assets,
       "voice_attributions" => voice_attributions
     }
+    tags = ["Ramblin' & AImblin'", "AI-generated", "just3ws"]
+    tags << "Shorts" if manifest["render_format"] == "short"
     sidecar = {
       "title" => title, "description" => description, "privacy" => "private",
-      "tags" => ["Ramblin' & AImblin'", "AI-generated", "just3ws"], "episode_release" => release
+      "tags" => tags, "episode_release" => release
     }
     staged = stage_files(
       video_path: video_path, captions_path: captions_path, thumbnail_path: thumbnail_path,
@@ -104,6 +106,47 @@ class EpisodePipelineHandoffService
   end
 
   private
+
+  def build_liner_notes_description(package:, manifest:, article_url:, public_sources:, public_domain_assets:, voice_attributions:)
+    sections = [
+      package.dig("release", "ai_disclosure"),
+      "Companion article: #{article_url}\nRamblin' & AImblin' playlist: https://www.youtube.com/playlist?list=#{PLAYLIST_ID}"
+    ]
+
+    source_lines = public_sources.map { |s| "- #{s["url"]} (#{s["locator"]})" }
+    sections << (["ARCHIVE SOURCES:"] + source_lines).join("\n") if source_lines.any?
+
+    if public_domain_assets.any?
+      pd_lines = public_domain_assets.map do |asset|
+        parts = [
+          asset["title"].presence || asset["asset_id"],
+          asset["creator"].presence,
+          asset["license"].presence,
+          asset["source_url"].presence
+        ].compact
+        "- #{parts.join(" | ")}"
+      end
+      sections << (["PUBLIC DOMAIN / CC0 SAMPLES:"] + pd_lines).join("\n")
+    end
+
+    if voice_attributions.any?
+      voice_lines = voice_attributions.map { |v| "- #{v}" }
+      sections << (["VOICES ON THIS TRACK:"] + voice_lines).join("\n")
+    end
+
+    provenance = [
+      "Episode: #{package["episode_id"]}",
+      "Format: #{manifest["render_format"]}",
+      "Bundle: #{manifest["bundle_id"]}"
+    ]
+    seed = package.dig("provenance", "draw_seed")
+    provenance << "AI 8-Ball Seed: #{seed}" if seed.present?
+    sections << "LINER NOTES PROVENANCE:\n#{provenance.join(" | ")}"
+    sections << "#Shorts #RamblinAndAImblin" if manifest["render_format"] == "short"
+
+    raw = sections.compact.join("\n\n").tr("<>", "()")
+    raw.length > MAX_DESCRIPTION_CHARS ? "#{raw[0, MAX_DESCRIPTION_CHARS - 3]}..." : raw
+  end
 
   def automated_package?(record, manifest)
     record && record["status"] == "approved_for_render" &&

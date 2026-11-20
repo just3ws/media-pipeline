@@ -14,6 +14,7 @@ class EpisodeAutomatedRenderBundleReviewService
   FFMPEG = EpisodeRenderBundleService::FFMPEG
   MIN_INTEGRATED_LUFS = -45.0
   MAX_INTEGRATED_LUFS = -6.0
+  MAX_BLACK_RATIO = 0.85
   MAX_CAPTION_BYTES = 2_000_000
 
   Result = Data.define(:status, :bundle_id, :review_sha256, :evidence_sha256, :error_codes) do
@@ -63,6 +64,8 @@ class EpisodeAutomatedRenderBundleReviewService
     return held(bundle_id, "automated_media_technical_check_failed") unless valid_media_metadata?(media, format: render_format)
     loudness = probe_audio_loudness(video_path)
     return held(bundle_id, "automated_media_audio_loudness_failed") unless valid_audio_loudness?(loudness)
+    black_ratio = probe_black_frame_ratio(video_path, duration: Float(media.dig("format", "duration")))
+    return held(bundle_id, "automated_media_visual_check_failed") unless valid_visual_ratio?(black_ratio)
 
     contextual_content = [package.fetch("artifacts").find { |item| item["kind"] == "episode_script" }.fetch("content"), captions.force_encoding(Encoding::UTF_8), metadata_text.force_encoding(Encoding::UTF_8)].join("\n\n")
     contextual_hash = Digest::SHA256.hexdigest(contextual_content.b)
@@ -79,6 +82,7 @@ class EpisodeAutomatedRenderBundleReviewService
       "contextual_policy_id" => context.policy_id, "contextual_model" => context.model,
       "technical_metadata_sha256" => Digest::SHA256.hexdigest(JSON.generate(media)),
       "audio_integrated_lufs" => loudness.round(2),
+      "visual_black_ratio" => black_ratio.round(4),
       "checks" => checks
     }
     evidence_sha256 = Digest::SHA256.hexdigest(JSON.generate(evidence))
@@ -155,7 +159,7 @@ class EpisodeAutomatedRenderBundleReviewService
     )
     return unless status.success?
 
-    match = stderr.to_s.force_encoding(Encoding::UTF_8).scrub.scan(/^\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/).last
+    match = stderr.to_s.dup.force_encoding(Encoding::UTF_8).scrub.scan(/^\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/).last
     return unless match
 
     Float(match.first)
@@ -165,6 +169,26 @@ class EpisodeAutomatedRenderBundleReviewService
 
   def valid_audio_loudness?(loudness)
     loudness.is_a?(Float) && loudness.finite? && loudness.between?(MIN_INTEGRATED_LUFS, MAX_INTEGRATED_LUFS)
+  end
+
+  def probe_black_frame_ratio(path, duration:)
+    return nil unless duration.is_a?(Float) && duration.positive?
+
+    _stdout, stderr, status = @command_runner.call(
+      @ffmpeg, "-hide_banner", "-nostats", "-i", path, "-vf", "blackdetect=d=0.5:pix_th=0.10", "-an", "-f", "null", "-"
+    )
+    return unless status.success?
+
+    black_seconds = stderr.to_s.dup.force_encoding(Encoding::UTF_8).scrub
+      .scan(/black_duration:(\d+(?:\.\d+)?)/)
+      .sum { |match| Float(match.first) }
+    (black_seconds / duration).clamp(0.0, 1.0)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def valid_visual_ratio?(black_ratio)
+    black_ratio.is_a?(Float) && black_ratio.finite? && black_ratio <= MAX_BLACK_RATIO
   end
 
   def valid_media_metadata?(media, format: "anchor")

@@ -81,7 +81,7 @@ class EpisodeDailyCycleStore
       end
 
       latest = latest_record_unlocked
-      if latest
+      if latest && trigger == "scheduled"
         previous_started_at = Time.iso8601(latest.fetch("started_at"))
         return held("minimum_interval_not_elapsed", latest) if now.to_f - previous_started_at.to_f < MINIMUM_INTERVAL
       end

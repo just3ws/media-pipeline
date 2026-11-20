@@ -63,4 +63,18 @@ RSpec.describe EpisodeAutomatedRenderBundleReviewService do
     expect(service.send(:valid_audio_loudness?, -2.0)).to be(false)
     expect(service.send(:valid_audio_loudness?, nil)).to be(false)
   end
+
+  it "validates visual black-frame ratio and rejects blank or all-black renders" do
+    expect(service.send(:valid_visual_ratio?, 0.0)).to be(true)
+    expect(service.send(:valid_visual_ratio?, 0.15)).to be(true)
+    expect(service.send(:valid_visual_ratio?, 0.95)).to be(false)
+    expect(service.send(:valid_visual_ratio?, nil)).to be(false)
+  end
+
+  it "parses ffmpeg blackdetect durations into a clamped ratio" do
+    runner = ->(*_cmd) { ["", "[blackdetect @ 0x1] black_start:0 black_end:2.5 black_duration:2.5\n", instance_double(Process::Status, success?: true)] }
+    probed_service = described_class.new(command_runner: runner)
+
+    expect(probed_service.send(:probe_black_frame_ratio, "/tmp/demo.mp4", duration: 50.0)).to eq(0.05)
+  end
 end
