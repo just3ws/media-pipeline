@@ -8,6 +8,7 @@ require_relative "episode_source_catalog_store"
 require_relative "episode_workbench_service"
 require_relative "episode_automated_research_selection_service"
 require_relative "episode_automated_source_review_service"
+require_relative "episode_source_pool_prewarm_service"
 
 class EpisodeDailyResearchCycleService
   POLICY_ID = EpisodeAutomatedSourceReviewService::POLICY_ID
@@ -53,6 +54,7 @@ class EpisodeDailyResearchCycleService
 
     research_run = find_existing_run(cycle_key)
     unless research_run
+      EpisodeSourcePoolPrewarmService.new.prewarm if ENV["EPISODE_AUTO_PREWARM"].to_s.strip.downcase == "true"
       catalog = read_catalog
       return hold_cycle(cycle_key, "source_catalog_unavailable", now) unless catalog
 

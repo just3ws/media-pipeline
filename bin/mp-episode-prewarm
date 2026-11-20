@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+
+limit = EpisodeSourcePoolPrewarmService::DEFAULT_LIMIT
+OptionParser.new do |opts|
+  opts.banner = "Usage: mp-episode-prewarm [--limit N]"
+  opts.on("--limit N", Integer, "Maximum unreviewed approved public articles to prewarm (1..20)") do |value|
+    limit = value
+  end
+end.parse!
+
+result = EpisodeSourcePoolPrewarmService.new.prewarm(limit: limit)
+puts JSON.pretty_generate(result.to_h)
+exit(result.error_code.nil? ? 0 : 1)

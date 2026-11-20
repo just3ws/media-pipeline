@@ -11,6 +11,9 @@ require_relative "episode_render_bundle_review_service"
 class EpisodeAutomatedRenderBundleReviewService
   POLICY_ID = EpisodeRenderBundleReviewService::AUTOMATED_POLICY_ID
   FFMPEG_PROBE = EpisodeRenderBundleService::FFPROBE
+  FFMPEG = EpisodeRenderBundleService::FFMPEG
+  MIN_INTEGRATED_LUFS = -45.0
+  MAX_INTEGRATED_LUFS = -6.0
   MAX_CAPTION_BYTES = 2_000_000
 
   Result = Data.define(:status, :bundle_id, :review_sha256, :evidence_sha256, :error_codes) do
@@ -22,10 +25,11 @@ class EpisodeAutomatedRenderBundleReviewService
     bundle_review: EpisodeRenderBundleReviewService.new,
     artifact_review: EpisodeAutomatedArtifactReviewService.new,
     ffprobe: FFMPEG_PROBE,
+    ffmpeg: FFMPEG,
     command_runner: ->(*command) { Open3.capture3(*command, binmode: true) }
   )
     @package_store, @bundle_review, @artifact_review = package_store, bundle_review, artifact_review
-    @ffprobe, @command_runner = ffprobe, command_runner
+    @ffprobe, @ffmpeg, @command_runner = ffprobe, ffmpeg, command_runner
   end
 
   def review(bundle_id:, expected_bundle_sha256:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
@@ -57,6 +61,8 @@ class EpisodeAutomatedRenderBundleReviewService
     media = probe_video(video_path)
     render_format = manifest.fetch("render_format")
     return held(bundle_id, "automated_media_technical_check_failed") unless valid_media_metadata?(media, format: render_format)
+    loudness = probe_audio_loudness(video_path)
+    return held(bundle_id, "automated_media_audio_loudness_failed") unless valid_audio_loudness?(loudness)
 
     contextual_content = [package.fetch("artifacts").find { |item| item["kind"] == "episode_script" }.fetch("content"), captions.force_encoding(Encoding::UTF_8), metadata_text.force_encoding(Encoding::UTF_8)].join("\n\n")
     contextual_hash = Digest::SHA256.hexdigest(contextual_content.b)
@@ -72,6 +78,7 @@ class EpisodeAutomatedRenderBundleReviewService
       "output_hashes" => manifest.fetch("outputs"), "contextual_content_sha256" => contextual_hash,
       "contextual_policy_id" => context.policy_id, "contextual_model" => context.model,
       "technical_metadata_sha256" => Digest::SHA256.hexdigest(JSON.generate(media)),
+      "audio_integrated_lufs" => loudness.round(2),
       "checks" => checks
     }
     evidence_sha256 = Digest::SHA256.hexdigest(JSON.generate(evidence))
@@ -140,6 +147,24 @@ class EpisodeAutomatedRenderBundleReviewService
     return unless status.success?
 
     JSON.parse(stdout)
+  end
+
+  def probe_audio_loudness(path)
+    _stdout, stderr, status = @command_runner.call(
+      @ffmpeg, "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=framelog=quiet", "-f", "null", "-"
+    )
+    return unless status.success?
+
+    match = stderr.to_s.force_encoding(Encoding::UTF_8).scrub.scan(/^\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/).last
+    return unless match
+
+    Float(match.first)
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def valid_audio_loudness?(loudness)
+    loudness.is_a?(Float) && loudness.finite? && loudness.between?(MIN_INTEGRATED_LUFS, MAX_INTEGRATED_LUFS)
   end
 
   def valid_media_metadata?(media, format: "anchor")

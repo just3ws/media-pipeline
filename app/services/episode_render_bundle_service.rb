@@ -451,6 +451,10 @@ class EpisodeRenderBundleService
     end
     base_filter += ",ass=filename='#{escape_ffmpeg_filter_path(ass_path)}'" if ass_path
     filter = "#{base_filter}[base];[#{watermark_input}:v]format=rgba[mark];[base][mark]overlay=32:32:shortest=1,format=yuv420p[vout]"
+    if format == "short" && audio_path
+      filter += ";anoisesrc=color=pink:amplitude=0.015:seed=42:sample_rate=48000,lowpass=f=320,highpass=f=70,aformat=channel_layouts=stereo[bed];[#{audio_map}][bed]amix=inputs=2:duration=first:normalize=0[aout]"
+      audio_map = "[aout]"
+    end
     command.concat([
       "-map", "[vout]", "-map", audio_map, "-filter_complex", filter, "-t", duration.to_s,
       "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-threads", "1",

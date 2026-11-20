@@ -56,4 +56,11 @@ RSpec.describe EpisodeAutomatedRenderBundleReviewService do
       short.fetch("streams").last
     ]), format: "short")).to be(false)
   end
+
+  it "validates EBU R128 integrated loudness and rejects silent or overdriven audio" do
+    expect(service.send(:valid_audio_loudness?, -14.2)).to be(true)
+    expect(service.send(:valid_audio_loudness?, -60.0)).to be(false)
+    expect(service.send(:valid_audio_loudness?, -2.0)).to be(false)
+    expect(service.send(:valid_audio_loudness?, nil)).to be(false)
+  end
 end
