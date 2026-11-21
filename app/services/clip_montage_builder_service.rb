@@ -415,7 +415,7 @@ class ClipMontageBuilderService
     raise ArgumentError, "target_slug is required when staging a clip montage" if target_slug.blank?
 
     target = MediaTarget.find_by!(slug: target_slug)
-    staged_dir = File.join(PipelineConfigService.intake_root, target.slug, "staged")
+    staged_dir = File.join(PipelineConfigService.local_base, target.slug, "staged")
     raise ArgumentError, "Staged intake directory does not exist: #{staged_dir}" unless File.directory?(staged_dir)
 
     dest = File.join(staged_dir, File.basename(output_path))

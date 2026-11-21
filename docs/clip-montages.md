@@ -84,3 +84,11 @@ bin/mp clip-montage build path/to/montage.yml --stage
 ```
 
 Staging hands the rendered Short to `ScanIntakeQueuesJob` like any other recording: it still flows through hydration, transcription/enrichment, mandatory editorial and title review holds, and shared YouTube quota dispatch. Never bypass those gates.
+
+## 5. Recurring Daily Extraction Schedule
+
+`ClipMontageExtractJob` is scheduled in `config/recurring.yml` (`clip_montage_extract_cycle`, every day at `7am America/Chicago`).
+
+- Drop one or more YAML or JSON manifests into the private local queue directory: `storage/clip_montages/queue/` (sorted alphabetically, e.g. `01-palantir-commute.yml`, `02-phone-audio.yml`).
+- Each morning at 7am, the worker pops the next manifest, renders the vertical Short with Strategy C audio conditioning, stages it into `whoistechcmty/<target_slug>/staged/`, and archives the manifest to `storage/clip_montages/completed/`.
+- When `storage/clip_montages/queue/` is empty, the job exits quietly with zero compute. Every staged Short still passes through standard `media-pipeline` review and quota gates.
