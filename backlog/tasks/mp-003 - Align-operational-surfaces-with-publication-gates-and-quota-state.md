@@ -1,10 +1,10 @@
 ---
 id: MP-003
 title: Align operational surfaces with publication gates and quota state
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-18T01:34:00Z'
-updated_date: '2026-11-20T11:53:00Z'
+updated_date: '2026-11-21T00:49:00Z'
 labels: []
 dependencies: []
 ordinal: 3000
@@ -27,7 +27,7 @@ An operator audit found inconsistent guidance and missing status fields across p
 <!-- DOD:BEGIN -->
 - [x] #1 All acceptance criteria checked with evidence (command output, file path, or test result)
 - [x] #2 Test suite passes with output captured in task notes or commit message
-- [ ] #3 All related changes committed — git status clean for files touched by this task
+- [x] #3 All related changes committed — git status clean for files touched by this task
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -46,6 +46,8 @@ Discovery: enrich lane intentionally uses media_processing; extra media_enrich w
 Completed checks: full bundle exec rspec 519 passing; bin/mp-typecheck 36 passing; bin/mp-lint all gates passing including Brakeman zero warnings. Live GraphQL quotaWait succeeds and core HTTP surfaces return 200. Enrich queue naming is intentional. CLI count scope remains narrower and is documented explicitly.
 
 All implementation, validation and live checks are complete. Local commit attempt passed the pre-commit static gate but signing failed: 1Password could not connect to its socket. No unsigned bypass attempted; scoped changes remain staged. DoD commit item remains unchecked until signing is available.
+
+2026-11-20 backlog audit: verified committed in 130ccd4 and pushed on codex/ui-activity-first (8456ef1). GraphQL quota_wait is live in app/graphql/types/queue_metrics_type.rb, full RSpec passes (771 examples, 0 failures), bin/mp-lint passes with 0 Brakeman warnings, and git status is clean for touched files.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
