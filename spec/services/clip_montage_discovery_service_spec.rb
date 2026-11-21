@@ -1,0 +1,104 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+require "tmpdir"
+
+RSpec.describe ClipMontageDiscoveryService do
+  let(:tmpdir) { Dir.mktmpdir("clip-discovery-spec-") }
+  let(:proposals_dir) { File.join(tmpdir, "proposals") }
+  let(:ledger_path) { File.join(tmpdir, "discovery_ledger.jsonl") }
+  let(:target) do
+    MediaTarget.create!(
+      slug: "discovery-test-series",
+      series_name: "Discovery Test Series",
+      playlist_id: "PLDISCOVERY123"
+    )
+  end
+  let!(:asset_one) do
+    MediaAsset.create!(
+      media_target: target,
+      filename: "clip_one.mp4",
+      file_path: "/tmp/clip_one.mp4",
+      title: "Dwight Tip",
+      status: :processed,
+      privacy: "private",
+      duration_seconds: 84.0,
+      transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:25.000\nIt is the Dwight Schrute Principle.\n"
+    )
+  end
+  let!(:asset_two) do
+    MediaAsset.create!(
+      media_target: target,
+      filename: "clip_two.mp4",
+      file_path: "/tmp/clip_two.mp4",
+      title: "Pipeline Origin",
+      status: :enriched,
+      privacy: "public",
+      duration_seconds: 60.0,
+      transcript_vtt: "WEBVTT\n\n00:00:10.000 --> 00:00:35.000\nBuilt a daily synthesis pipeline.\n"
+    )
+  end
+
+  after { FileUtils.remove_entry(tmpdir) }
+
+  it "persists validated multi-clip YAML manifests and rejects hallucinated asset IDs or bad ranges" do
+    fake_response = EpisodeAgyProvider::Response.new(
+      content: JSON.generate(
+        proposals: [
+          {
+            title: "Dwight Meets the Pipeline",
+            output_slug: "dwight-meets-pipeline",
+            rationale: "Chains the hilarious Dwight prompt tip directly into the daily synthesis payoff.",
+            clips: [
+              { asset_id: asset_one.id, start: "00:00.0", end: "00:20.0", label: "Oct 22" },
+              { asset_id: asset_two.id, start: "00:10.0", end: "00:30.0", label: "Nov 18" }
+            ],
+            overlays: [
+              { style: "terminal", start: "00:05.0", end: "00:18.0", text: "> Would an idiot do this?" }
+            ]
+          },
+          {
+            title: "Hallucinated Asset",
+            output_slug: "bad-asset",
+            rationale: "References an asset outside the drawn pool.",
+            clips: [
+              { asset_id: 999_999, start: "00:00.0", end: "00:30.0" }
+            ]
+          },
+          {
+            title: "Too Short",
+            output_slug: "too-short",
+            rationale: "Under the minimum duration threshold.",
+            clips: [
+              { asset_id: asset_one.id, start: "00:00.0", end: "00:05.0" }
+            ]
+          }
+        ]
+      ),
+      provider: "fake",
+      model: "fake-model"
+    )
+    fake_provider = double("Provider", ask: fake_response)
+
+    result = described_class.discover(
+      target_slug: target.slug,
+      seed: "20261121-test",
+      proposals_dir: proposals_dir,
+      ledger_path: ledger_path,
+      provider: fake_provider
+    )
+
+    expect(result.accepted_paths.length).to eq(1)
+    expect(result.rejected_reasons).to eq(%w[unknown_asset_id duration_too_short])
+    expect(File.file?(result.accepted_paths.first)).to be(true)
+
+    manifest = YAML.safe_load_file(result.accepted_paths.first)
+    expect(manifest["title"]).to eq("Dwight Meets the Pipeline")
+    expect(manifest["clips"].length).to eq(2)
+    expect(manifest["discovery"]["seed"]).to eq("20261121-test")
+
+    ledger_line = JSON.parse(File.readlines(ledger_path).last)
+    expect(ledger_line["accepted_slugs"].length).to eq(1)
+    expect(ledger_line["rejected_reasons"]).to eq(%w[unknown_asset_id duration_too_short])
+  end
+end

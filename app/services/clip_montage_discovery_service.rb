@@ -1,0 +1,314 @@
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "yaml"
+
+# Intelligent, deterministic, fail-closed discovery stage for clip-montage Shorts.
+# Draws a seeded sample of MediaAsset VTTs, asks EpisodeAgyProvider (or an
+# injected provider) for vivid, funny, or humanly resonant multi-clip Short
+# proposals under a strict JSON Schema, validates every timestamp and asset ID
+# against the real VTT corpus, persists validated YAML manifests, and logs a
+# content-free audit record to discovery_ledger.jsonl.
+class ClipMontageDiscoveryService
+  PROMPT_VERSION = "clip-montage-discovery-v1"
+  MIN_SHORT_SECONDS = 18.0
+  MAX_SHORT_SECONDS = 95.0
+  DEFAULT_SAMPLE_SIZE = 8
+  MAX_CUES_PER_ASSET = 20
+
+  Result = Data.define(:seed, :candidate_asset_ids, :accepted_paths, :rejected_reasons, :ledger_path)
+
+  PROPOSAL_SCHEMA = {
+    "type" => "object",
+    "additionalProperties" => false,
+    "required" => ["proposals"],
+    "properties" => {
+      "proposals" => {
+        "type" => "array",
+        "minItems" => 1,
+        "maxItems" => 3,
+        "items" => {
+          "type" => "object",
+          "additionalProperties" => false,
+          "required" => %w[title output_slug rationale clips],
+          "properties" => {
+            "title" => { "type" => "string", "minLength" => 4, "maxLength" => 90 },
+            "output_slug" => { "type" => "string", "minLength" => 4, "maxLength" => 80 },
+            "rationale" => { "type" => "string", "minLength" => 10, "maxLength" => 260 },
+            "clips" => {
+              "type" => "array",
+              "minItems" => 1,
+              "maxItems" => 5,
+              "items" => {
+                "type" => "object",
+                "additionalProperties" => false,
+                "required" => %w[asset_id start end],
+                "properties" => {
+                  "asset_id" => { "type" => "integer" },
+                  "start" => { "type" => "string" },
+                  "end" => { "type" => "string" },
+                  "label" => { "type" => "string", "maxLength" => 48 }
+                }
+              }
+            },
+            "overlays" => {
+              "type" => "array",
+              "maxItems" => 3,
+              "items" => {
+                "type" => "object",
+                "additionalProperties" => false,
+                "required" => %w[style start end text],
+                "properties" => {
+                  "style" => { "type" => "string", "enum" => %w[header terminal badge] },
+                  "start" => { "type" => "string" },
+                  "end" => { "type" => "string" },
+                  "text" => { "type" => "string", "minLength" => 2, "maxLength" => 140 }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }.freeze
+
+  SYSTEM_INSTRUCTIONS = <<~TEXT.freeze
+    You are a sharp documentary and comedy editor mining Mike Hall's personal
+    video archive for vertical YouTube Shorts (30-75 seconds).
+
+    PRIME DIRECTIVE: BE INTERESTING. DO NOT BE BORING.
+    Favor vivid, funny, surprising, ironic, or deeply human moments over generic
+    summaries. You may cut dead air inside one gem video OR chain 2-4 moments
+    across different dates that tell a tight story arc.
+
+    STRICT GROUNDING RULES:
+    - Use ONLY asset_id values present in the INPUT PAYLOAD.
+    - Every clip start and end timestamp MUST fall within the asset's real
+      duration and cover real spoken cues from the provided VTT digest.
+    - Never invent quotes, events, or timestamps not supported by the cues.
+    - Keep total combined duration of each Short between 25 and 85 seconds.
+    - Prefer short, punchy titles and clean date/chapter labels.
+  TEXT
+
+  def self.proposals_dir
+    Rails.root.join("storage", "clip_montages", "proposals").to_s
+  end
+
+  def self.ledger_path
+    Rails.root.join("storage", "clip_montages", "discovery_ledger.jsonl").to_s
+  end
+
+  def self.discover(target_slug: "ramblin-amblin", seed: nil, sample_size: DEFAULT_SAMPLE_SIZE,
+    enqueue: false, proposals_dir: nil, queue_dir: nil, ledger_path: nil, provider: nil)
+    new(provider: provider).discover(
+      target_slug: target_slug,
+      seed: seed,
+      sample_size: sample_size,
+      enqueue: enqueue,
+      proposals_dir: proposals_dir,
+      queue_dir: queue_dir,
+      ledger_path: ledger_path
+    )
+  end
+
+  def initialize(provider: nil)
+    @provider = provider || EpisodeAgyProvider
+  end
+
+  def discover(target_slug: "ramblin-amblin", seed: nil, sample_size: DEFAULT_SAMPLE_SIZE,
+    enqueue: false, proposals_dir: nil, queue_dir: nil, ledger_path: nil)
+    actual_seed = (seed.presence || Time.current.utc.strftime("%Y%m%d-%H%M%S")).to_s
+    candidates = draw_candidates(target_slug: target_slug, seed: actual_seed, sample_size: sample_size)
+    raise ArgumentError, "No eligible VTT assets found for target #{target_slug.inspect}" if candidates.empty?
+
+    payload = build_input_payload(target_slug, actual_seed, candidates)
+    response = @provider.ask(
+      instructions: SYSTEM_INSTRUCTIONS,
+      prompt: JSON.generate(payload),
+      schema: PROPOSAL_SCHEMA
+    )
+
+    parsed = JSON.parse(response.content.to_s)
+    proposals = Array(parsed["proposals"])
+
+    dest_dir = if enqueue
+      queue_dir.presence || ClipMontageExtractJob.queue_dir
+    else
+      proposals_dir.presence || self.class.proposals_dir
+    end
+    FileUtils.mkdir_p(dest_dir)
+    FileUtils.chmod(0o700, dest_dir)
+
+    candidates_by_id = candidates.index_by(&:id)
+    accepted_paths = []
+    rejected_reasons = []
+
+    proposals.each_with_index do |proposal, idx|
+      reason = validate_proposal(proposal, candidates_by_id)
+      if reason
+        rejected_reasons << reason
+        next
+      end
+
+      manifest = build_manifest_hash(proposal, target_slug, actual_seed)
+      slug = sanitize_slug(manifest["output_slug"])
+      filename = format("%s-%02d-%s.yml", actual_seed.gsub(/[^a-zA-Z0-9]/, ""), idx + 1, slug)
+      path = File.join(dest_dir, filename)
+      File.write(path, YAML.dump(manifest))
+      FileUtils.chmod(0o600, path)
+      accepted_paths << path
+    end
+
+    actual_ledger = ledger_path.presence || self.class.ledger_path
+    append_ledger(
+      actual_ledger,
+      seed: actual_seed,
+      target_slug: target_slug,
+      candidate_asset_ids: candidates.map(&:id),
+      accepted_slugs: accepted_paths.map { |p| File.basename(p, ".yml") },
+      rejected_reasons: rejected_reasons,
+      enqueued: enqueue
+    )
+
+    Result.new(
+      seed: actual_seed,
+      candidate_asset_ids: candidates.map(&:id),
+      accepted_paths: accepted_paths,
+      rejected_reasons: rejected_reasons,
+      ledger_path: actual_ledger
+    )
+  end
+
+  private
+
+  def draw_candidates(target_slug:, seed:, sample_size:)
+    scope = MediaAsset.where.not(transcript_vtt: [nil, ""]).where.not(status: %w[canceled duplicate])
+    if target_slug.present?
+      target = MediaTarget.find_by!(slug: target_slug)
+      scope = scope.where(media_target_id: target.id)
+    end
+
+    pool = scope.order(:id).to_a.select { |a| a.file_path.present? && a.duration_seconds.to_f >= 15.0 }
+    rng = Random.new(Digest::SHA256.hexdigest(seed).to_i(16))
+    pool.shuffle(random: rng).first(sample_size.to_i.clamp(1, 16))
+  end
+
+  def build_input_payload(target_slug, seed, candidates)
+    {
+      prompt_version: PROMPT_VERSION,
+      target_slug: target_slug,
+      seed: seed,
+      candidates: candidates.map do |asset|
+        cues = ClipMontageBuilderService.parse_vtt_cues(asset.transcript_vtt)
+        {
+          asset_id: asset.id,
+          title: asset.title,
+          privacy: asset.privacy,
+          recorded_date: (asset.recorded_at || asset.created_at)&.strftime("%Y-%m-%d"),
+          duration_seconds: asset.duration_seconds.to_f.round(1),
+          cues: sample_cues(cues, MAX_CUES_PER_ASSET).map do |cue|
+            {
+              start: ClipMontageBuilderService.format_mmss(cue[:start_sec]),
+              end: ClipMontageBuilderService.format_mmss(cue[:end_sec]),
+              text: cue[:text][0, 140]
+            }
+          end
+        }
+      end
+    }
+  end
+
+  def sample_cues(cues, max_count)
+    return cues if cues.length <= max_count
+
+    step = cues.length.to_f / max_count
+    Array.new(max_count) { |i| cues[(i * step).floor] }.uniq
+  end
+
+  def validate_proposal(proposal, candidates_by_id)
+    return "invalid_proposal_shape" unless proposal.is_a?(Hash)
+
+    clips = proposal["clips"]
+    return "missing_clips" unless clips.is_a?(Array) && clips.any?
+
+    total_duration = 0.0
+    clips.each do |clip|
+      return "invalid_clip_shape" unless clip.is_a?(Hash)
+
+      asset = candidates_by_id[clip["asset_id"].to_i]
+      return "unknown_asset_id" unless asset
+
+      start_sec = ClipMontageBuilderService.parse_timestamp(clip["start"])
+      end_sec = ClipMontageBuilderService.parse_timestamp(clip["end"])
+      return "invalid_time_range" if start_sec.negative? || end_sec <= start_sec
+      return "exceeds_asset_duration" if end_sec > (asset.duration_seconds.to_f + 1.0)
+
+      cues = ClipMontageBuilderService.parse_vtt_cues(asset.transcript_vtt)
+      overlaps = cues.any? { |c| c[:end_sec] > start_sec && c[:start_sec] < end_sec }
+      return "no_vtt_cue_overlap" unless overlaps
+
+      total_duration += (end_sec - start_sec)
+    rescue ArgumentError
+      return "malformed_timestamp"
+    end
+
+    return "duration_too_short" if total_duration < MIN_SHORT_SECONDS
+    return "duration_too_long" if total_duration > MAX_SHORT_SECONDS
+
+    nil
+  end
+
+  def build_manifest_hash(proposal, target_slug, seed)
+    manifest = {
+      "title" => proposal["title"].to_s.strip,
+      "output_slug" => sanitize_slug(proposal["output_slug"].presence || proposal["title"]),
+      "target_slug" => target_slug,
+      "audio_preset" => FieldAudioConditioningService::DEFAULT_PRESET,
+      "framing" => ClipMontageBuilderService::DEFAULT_FRAMING,
+      "crf" => ClipMontageBuilderService::DEFAULT_CRF,
+      "auto_captions" => true,
+      "discovery" => {
+        "prompt_version" => PROMPT_VERSION,
+        "seed" => seed,
+        "rationale" => proposal["rationale"].to_s.strip
+      },
+      "clips" => proposal["clips"].map do |clip|
+        {
+          "asset_id" => clip["asset_id"].to_i,
+          "start" => clip["start"].to_s,
+          "end" => clip["end"].to_s,
+          "label" => clip["label"].presence
+        }.compact
+      end
+    }
+    if proposal["overlays"].is_a?(Array) && proposal["overlays"].any?
+      manifest["overlays"] = proposal["overlays"].map do |ov|
+        {
+          "style" => ov["style"].to_s,
+          "start" => ov["start"].to_s,
+          "end" => ov["end"].to_s,
+          "text" => ov["text"].to_s
+        }
+      end
+    end
+    manifest
+  end
+
+  def append_ledger(path, entry)
+    FileUtils.mkdir_p(File.dirname(path))
+    FileUtils.chmod(0o700, File.dirname(path))
+    record = entry.merge(
+      prompt_version: PROMPT_VERSION,
+      recorded_at: Time.current.utc.iso8601
+    )
+    File.open(path, "a") { |f| f.puts(JSON.generate(record)) }
+    FileUtils.chmod(0o600, path)
+  end
+
+  def sanitize_slug(raw)
+    slug = raw.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+    slug.presence || "discovered-short"
+  end
+end

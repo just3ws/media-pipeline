@@ -20,9 +20,18 @@ class ClipMontageExtractJob < ApplicationJob
   end
 
   def perform(queue_dir: self.class.queue_dir, completed_dir: self.class.completed_dir, stage: true)
-    return nil unless File.directory?(queue_dir)
-
+    FileUtils.mkdir_p(queue_dir)
     candidates = Dir.glob(File.join(queue_dir, "*.{yml,yaml,json}")).sort
+    if candidates.empty? && ENV["CLIP_MONTAGE_AUTO_DISCOVER"] == "true"
+      Rails.logger.info("ClipMontageExtractJob: queue empty and CLIP_MONTAGE_AUTO_DISCOVER=true; running discovery")
+      ClipMontageDiscoveryService.discover(
+        target_slug: ENV.fetch("CLIP_MONTAGE_DISCOVERY_TARGET", "ramblin-amblin"),
+        enqueue: true,
+        queue_dir: queue_dir
+      )
+      candidates = Dir.glob(File.join(queue_dir, "*.{yml,yaml,json}")).sort
+    end
+
     manifest_path = candidates.first
     return nil unless manifest_path
 

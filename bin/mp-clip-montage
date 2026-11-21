@@ -17,12 +17,14 @@ def print_usage
 
     Subcommands:
       search <query> [options]   Search catalog VTTs and/or UGtastic archive transcripts
+      discover [options]         Propose new multi-clip Short manifests via structured AI discovery
       build <manifest> [options] Build a vertical Short/montage from a YAML or JSON manifest
       queue [manifest] [options] Enqueue a manifest for daily 7am extraction or list the queue
 
     Examples:
       mp clip-montage search "Dwight Schrute" --target ramblin-amblin
       mp clip-montage search "Software Craftsmanship" --archive
+      mp clip-montage discover --target ramblin-amblin --sample 8
       mp clip-montage build path/to/montage.yml
       mp clip-montage build path/to/montage.yml --stage
       mp clip-montage queue path/to/montage.yml
@@ -89,6 +91,36 @@ when "search"
       end
     end
     puts "No matching transcript hits found for #{query.inspect}." if catalog_results.empty? && archive_results.empty?
+  end
+when "discover"
+  options = { target: "ramblin-amblin", seed: nil, sample: 8, enqueue: false, json: false }
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp clip-montage discover [options]"
+    opts.on("-t", "--target SLUG", "Target series slug (default: ramblin-amblin)") { |v| options[:target] = v }
+    opts.on("-s", "--seed SEED", "Deterministic seed for candidate draw") { |v| options[:seed] = v }
+    opts.on("-n", "--sample N", Integer, "Number of candidate VTT assets to draw (default: 8)") { |v| options[:sample] = v }
+    opts.on("--enqueue", "Write validated manifests directly into storage/clip_montages/queue/") { options[:enqueue] = true }
+    opts.on("-j", "--json", "Output JSON") { options[:json] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end
+  parser.parse!(ARGV)
+
+  require_relative "../config/environment"
+  result = ClipMontageDiscoveryService.discover(
+    target_slug: options[:target],
+    seed: options[:seed],
+    sample_size: options[:sample],
+    enqueue: options[:enqueue]
+  )
+
+  if options[:json]
+    puts JSON.pretty_generate(result.to_h)
+  else
+    puts "Seed: #{result.seed} | Candidates: #{result.candidate_asset_ids.join(', ')}"
+    puts "Accepted (#{result.accepted_paths.length}):"
+    result.accepted_paths.each { |p| puts "  - #{p}" }
+    puts "Rejected (#{result.rejected_reasons.length}): #{result.rejected_reasons.join(', ')}" if result.rejected_reasons.any?
+    puts "Ledger: #{result.ledger_path}"
   end
 when "build"
   options = { output_dir: nil, stage: false, json: false }

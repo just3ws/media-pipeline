@@ -101,4 +101,15 @@ Staging hands the rendered Short to `ScanIntakeQueuesJob` like any other recordi
 
 - Drop one or more YAML or JSON manifests into the private local queue directory: `storage/clip_montages/queue/` (sorted alphabetically, e.g. `01-palantir-commute.yml`, `02-phone-audio.yml`).
 - Each morning at 7am, the worker pops the next manifest, renders the vertical Short with Strategy C audio conditioning, stages it into `whoistechcmty/<target_slug>/staged/`, and archives the manifest to `storage/clip_montages/completed/`.
-- When `storage/clip_montages/queue/` is empty, the job exits quietly with zero compute. Every staged Short still passes through standard `media-pipeline` review and quota gates.
+- When `storage/clip_montages/queue/` is empty, the job exits quietly with zero compute (or automatically runs `ClipMontageDiscoveryService` when `CLIP_MONTAGE_AUTO_DISCOVER=true`). Every staged Short still passes through standard `media-pipeline` review and quota gates.
+
+## 6. Intelligent AI Discovery (`mp clip-montage discover`)
+
+Like `Ramblin' & AImblin'`, you can draw a seeded sample of VTT transcripts and let `EpisodeAgyProvider` propose new vivid, funny, or humanly resonant multi-clip Short manifests under a strict JSON Schema:
+
+```bash
+bin/mp clip-montage discover --target ramblin-amblin --sample 8
+bin/mp clip-montage discover --target ramblin-amblin --seed 20261121-morning --enqueue
+```
+
+Every proposed clip is deterministically validated against real database `MediaAsset` IDs, durations, and overlapping VTT cues before any YAML manifest is written to `storage/clip_montages/proposals/` (or `queue/` with `--enqueue`). Every draw is logged content-free in `storage/clip_montages/discovery_ledger.jsonl`.
