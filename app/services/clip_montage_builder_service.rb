@@ -359,10 +359,13 @@ class ClipMontageBuilderService
         clipped_end = [cue[:end_sec] - clip.start_sec, duration].min + offset
         next if clipped_end <= clipped_start
 
+        cleaned = clean_sliced_cue_text(cue[:text])
+        next if cleaned.empty?
+
         timeline << {
           start_sec: clipped_start,
           end_sec: clipped_end,
-          text: wrap_caption(cue[:text])
+          text: wrap_caption(cleaned)
         }
       end
       offset += duration
@@ -378,7 +381,7 @@ class ClipMontageBuilderService
         style: "Header",
         start_sec: 0.2,
         end_sec: [6.0, total_dur].min,
-        text: spec["title"].to_s.upcase
+        text: wrap_header(spec["title"].to_s.upcase)
       }
     end
 
@@ -400,11 +403,13 @@ class ClipMontageBuilderService
     Array(spec["overlays"]).each do |raw|
       item = raw.transform_keys(&:to_s)
       style = OVERLAY_STYLES.fetch(item["style"].to_s.downcase, "Header")
+      raw_text = item.fetch("text").to_s
+      formatted_text = style == "Header" ? wrap_header(raw_text) : raw_text
       overlays << {
         style: style,
         start_sec: self.class.parse_timestamp(item.fetch("start")),
         end_sec: self.class.parse_timestamp(item.fetch("end")),
-        text: item.fetch("text").to_s
+        text: formatted_text
       }
     end
     overlays
@@ -555,6 +560,16 @@ class ClipMontageBuilderService
       content << "#{cue[:text]}\n\n"
     end
     File.write(vtt_path, content)
+  end
+
+  def wrap_header(text, max_chars: 26)
+    return text.to_s if text.to_s.include?("\n")
+
+    wrap_caption(text, max_chars: max_chars)
+  end
+
+  def clean_sliced_cue_text(text)
+    text.to_s.sub(/\A'(?:s|re|ve|ll|d|t|m)\b[\s,]*/i, "").strip
   end
 
   def wrap_caption(text, max_chars: 36)

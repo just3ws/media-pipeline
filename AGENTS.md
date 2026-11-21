@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-20
+     CURRENT FOCUS - last updated 2026-11-21
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,28 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - CLIP-MONTAGE TOOLCHAIN, STRATEGY C AUDIO CONDITIONING, AND PAIRED RELEASE ROLLBACK (2026-11-21):
+         Built and deployed the archive-wide clip-mining and vertical Shorts
+         montage subsystem (`ClipMontageBuilderService`, `ClipMontageDiscoveryService`,
+         `ClipMontageExtractJob`, `bin/mp-clip-montage`, `docs/clip-montages.md`):
+         supports catalog VTT search + 15-year `just3ws` UGtastic/Coderwall archive
+         search (`--archive`/`--all`), deterministic seeded AI discovery via
+         `EpisodeAgyProvider` with fail-closed DB/VTT validation, auto-pillarbox
+         `16:9` blurred framing (verified on `studio-workbench` `#401`), auto-wrapped
+         2-line headers, VTT boundary contraction cleanup, guest-attribution
+         provenance (`guest_review_required`), and a daily `7am America/Chicago`
+         extraction schedule (`clip_montage_extract_cycle`) with 7 queued Shorts.
+         Added `FieldAudioConditioningService` (`MP-007` Done, Strategy C
+         `broadcast_level` default, lossless `-c:v copy` derived upload copy for
+         `ramblin-amblin`). Fixed `zdots-brain` Ruby 4.0.10 self-heal canary
+         (`dotenv`) and privacy-safe `CanonicalTranscriptionEnqueueService`
+         failure logging. Audited Backlog.md (`MP-003`, `MP-004.01`, `MP-006`,
+         `MP-007` Done); confirmed `#457` (`MP-005`) is a genuine silent video
+         (1 stream video-only via `ffprobe`); implemented resumable paired
+         `just3ws.com` + YouTube release transaction and cross-system rollback
+         (`EpisodePairReleaseStore`, `EpisodePairReleaseService`) for `MP-004.06`
+         / `MP-004.08` (recurring schedule remains `private` pending 5-cycle pilot).
 
        - RAMBLIN' & AIMBLIN' AGY SHORTS, DITKO/PD MONTAGE, AND 13H STAGING CADENCE (2026-11-20):
          Upgraded the automated Ramblin' & AImblin' pipeline on Ruby 4.0.10

@@ -94,14 +94,14 @@ RSpec.describe ClipMontageBuilderService do
         WEBVTT
 
         00:00:00.200 --> 00:00:01.400
-        First segment hook
+        's First segment hook
 
         00:00:02.600 --> 00:00:03.800
         Second segment payoff
       VTT
 
       manifest = {
-        "title" => "Synthetic Montage Test",
+        "title" => "Synthetic Montage Test With Long Title",
         "output_slug" => "synthetic-montage-test",
         "audio_preset" => "broadcast_level",
         "crf" => 26,
@@ -121,8 +121,10 @@ RSpec.describe ClipMontageBuilderService do
       expect(result.duration_seconds).to eq(3.0)
       expect(result.sha256).to match(/\A[0-9a-f]{64}\z/)
       expect(result.keyframes.length).to eq(3)
-      expect(File.read(result.vtt_path)).to include("First segment hook", "Second segment payoff")
-      expect(File.read(result.ass_path)).to include("SYNTHETIC MONTAGE TEST", "> check passed", "Clip 1", "Clip 2")
+      vtt_out = File.read(result.vtt_path)
+      expect(vtt_out).to include("First segment hook", "Second segment payoff")
+      expect(vtt_out).not_to include("'s First")
+      expect(File.read(result.ass_path)).to include("SYNTHETIC MONTAGE TEST\\NWITH LONG TITLE", "> check passed", "Clip 1", "Clip 2")
       expect(File.file?(result.manifest_path)).to be(true)
       manifest_out = JSON.parse(File.read(result.manifest_path))
       expect(manifest_out["framing"]).to eq("auto")
