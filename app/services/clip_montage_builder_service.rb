@@ -17,7 +17,7 @@ class ClipMontageBuilderService
     :keyframes, :duration_seconds, :sha256, :loudness, :staged_path
   )
 
-  ClipSpec = Data.define(:source_path, :start_sec, :end_sec, :asset_id, :label, :vtt)
+  ClipSpec = Data.define(:source_path, :start_sec, :end_sec, :asset_id, :label, :vtt, :speaker, :archive_source, :framing)
 
   OVERLAY_STYLES = {
     "header" => "Header",
@@ -25,7 +25,9 @@ class ClipMontageBuilderService
     "badge" => "Badge"
   }.freeze
 
+  FRAMING_MODES = %w[auto crop pillarbox].freeze
   DEFAULT_CRF = 22
+  DEFAULT_FRAMING = "auto"
   DEFAULT_AUDIO_PRESET = FieldAudioConditioningService::DEFAULT_PRESET
 
   def self.build(manifest, output_dir: nil, stage: false, ffmpeg_bin: nil)
@@ -111,6 +113,63 @@ class ClipMontageBuilderService
     matches
   end
 
+  def self.search_archive(query, transcripts_dir: nil, limit: 15)
+    dir = transcripts_dir.presence || PipelineConfigService.transcripts_dir
+    return [] unless dir.present? && File.directory?(dir)
+
+    pattern = Regexp.new(query.to_s, Regexp::IGNORECASE)
+    matches = []
+
+    Dir.glob(File.join(dir, "*.yml")).sort.each do |path|
+      data = YAML.safe_load_file(path, permitted_classes: [Date, Time], aliases: false)
+      next unless data.is_a?(Hash)
+
+      speaker_map = data["speaker_map"].is_a?(Hash) ? data["speaker_map"] : {}
+      turns = Array(data["turns"])
+      hits = []
+      turns.each_with_index do |turn, idx|
+        next unless turn.is_a?(Hash)
+
+        text = turn["text"].to_s
+        next unless text.match?(pattern)
+
+        spk_code = turn["speaker"].to_s
+        spk_info = speaker_map[spk_code].is_a?(Hash) ? speaker_map[spk_code] : {}
+        spk_name = spk_info["name"].presence || spk_code.presence || "Unknown"
+        spk_role = spk_info["role"].presence
+        hits << {
+          turn: idx + 1,
+          timestamp: turn["timestamp"].presence || turn["start"].presence,
+          speaker: spk_role ? "#{spk_name} (#{spk_role})" : spk_name,
+          excerpt: excerpt_around_match(text, pattern)
+        }
+        break if hits.length >= 4
+      end
+      next if hits.empty?
+
+      matches << {
+        archive_slug: File.basename(path, ".yml"),
+        path: path,
+        speakers: speaker_map.values.filter_map { |v| v.is_a?(Hash) ? v["name"] : nil }.uniq,
+        hits: hits
+      }
+      break if matches.length >= limit
+    end
+    matches
+  end
+
+  def self.excerpt_around_match(text, pattern, radius: 95)
+    clean = text.gsub(/\s+/, " ").strip
+    m = clean.match(pattern)
+    return clean[0, radius * 2] unless m
+
+    start_i = [m.begin(0) - radius, 0].max
+    end_i = [m.end(0) + radius, clean.length].min
+    prefix = start_i.positive? ? "..." : ""
+    suffix = end_i < clean.length ? "..." : ""
+    "#{prefix}#{clean[start_i...end_i]}#{suffix}"
+  end
+
   def self.format_mmss(seconds)
     total = seconds.to_f
     mins = (total / 60).to_i
@@ -131,7 +190,7 @@ class ClipMontageBuilderService
     FileUtils.mkdir_p(dest_dir)
     FileUtils.chmod(0o700, dest_dir)
 
-    clips = resolve_clips(spec.fetch("clips"))
+    clips = resolve_clips(spec.fetch("clips"), default_framing: spec["framing"])
     timeline_cues = build_timeline_captions(clips, spec)
     overlays = build_overlays(clips, spec)
 
@@ -154,12 +213,16 @@ class ClipMontageBuilderService
     sha256 = Digest::SHA256.file(output_path).hexdigest
     staged_path = stage ? stage_to_intake!(output_path, spec["target_slug"]) : nil
 
+    guest_review_required = clips.any? { |clip| clip.speaker.present? || clip.archive_source.present? }
+
     result_payload = {
       schema_version: 1,
       title: spec["title"],
       output_slug: slug,
       target_slug: spec["target_slug"],
+      framing: spec["framing"],
       audio_preset: spec["audio_preset"],
+      guest_review_required: guest_review_required,
       duration_seconds: duration,
       sha256: sha256,
       loudness: loudness,
@@ -170,8 +233,11 @@ class ClipMontageBuilderService
           asset_id: clip.asset_id,
           start_sec: clip.start_sec,
           end_sec: clip.end_sec,
-          label: clip.label
-        }
+          label: clip.label,
+          speaker: clip.speaker,
+          archive_source: clip.archive_source,
+          framing: clip.framing
+        }.compact
       end
     }
     File.write(manifest_path, JSON.pretty_generate(result_payload))
@@ -200,17 +266,25 @@ class ClipMontageBuilderService
     raise ArgumentError, "Manifest must include a non-empty clips array" unless clips.is_a?(Array) && clips.any?
 
     spec["audio_preset"] = (spec["audio_preset"].presence || DEFAULT_AUDIO_PRESET).to_s
+    spec["framing"] = normalize_framing(spec["framing"])
     spec["crf"] = (spec["crf"] || DEFAULT_CRF).to_i
     spec["auto_captions"] = true unless spec.key?("auto_captions")
     spec
   end
 
-  def resolve_clips(raw_clips)
+  def normalize_framing(raw)
+    val = (raw.presence || DEFAULT_FRAMING).to_s.downcase
+    FRAMING_MODES.include?(val) ? val : DEFAULT_FRAMING
+  end
+
+  def resolve_clips(raw_clips, default_framing: DEFAULT_FRAMING)
     raw_clips.map.with_index(1) do |raw, idx|
       item = raw.transform_keys(&:to_s)
       start_sec = self.class.parse_timestamp(item.fetch("start"))
       end_sec = self.class.parse_timestamp(item.fetch("end"))
       raise ArgumentError, "Clip ##{idx} end (#{end_sec}) must exceed start (#{start_sec})" unless end_sec > start_sec
+
+      clip_framing = item["framing"].present? ? normalize_framing(item["framing"]) : default_framing
 
       if item["asset_id"].present?
         asset = MediaAsset.find(item["asset_id"])
@@ -222,7 +296,10 @@ class ClipMontageBuilderService
           end_sec: end_sec,
           asset_id: asset.id,
           label: item["label"],
-          vtt: asset.transcript_vtt
+          vtt: asset.transcript_vtt,
+          speaker: item["speaker"],
+          archive_source: item["archive_source"],
+          framing: clip_framing
         )
       elsif item["source_path"].present?
         expanded = File.expand_path(item["source_path"])
@@ -234,7 +311,10 @@ class ClipMontageBuilderService
           end_sec: end_sec,
           asset_id: nil,
           label: item["label"],
-          vtt: item["vtt_path"].present? ? File.read(File.expand_path(item["vtt_path"])) : nil
+          vtt: item["vtt_path"].present? ? File.read(File.expand_path(item["vtt_path"])) : nil,
+          speaker: item["speaker"],
+          archive_source: item["archive_source"],
+          framing: clip_framing
         )
       else
         raise ArgumentError, "Clip ##{idx} must specify asset_id or source_path"
@@ -305,12 +385,13 @@ class ClipMontageBuilderService
     offset = 0.0
     clips.each do |clip|
       duration = clip.end_sec - clip.start_sec
-      if clip.label.present?
+      badge_text = [clip.label.presence, clip.speaker.presence].compact.join(" | ")
+      if badge_text.present?
         overlays << {
           style: "Badge",
           start_sec: offset + 0.2,
-          end_sec: offset + [4.0, duration].min,
-          text: clip.label.to_s
+          end_sec: offset + [4.5, duration].min,
+          text: badge_text
         }
       end
       offset += duration
@@ -338,9 +419,20 @@ class ClipMontageBuilderService
     filter_parts = []
     concat_inputs = []
     clips.each_with_index do |clip, idx|
-      in_idx = path_to_idx.fetch(local_inputs[idx])
-      filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS," \
-                      "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1[v#{idx}]"
+      local_path = local_inputs[idx]
+      in_idx = path_to_idx.fetch(local_path)
+      use_pillarbox = clip_uses_pillarbox?(clip.framing, local_path)
+
+      if use_pillarbox
+        filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS,fps=30,split=2[vbg#{idx}][vfg#{idx}]"
+        filter_parts << "[vbg#{idx}]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4[vbgb#{idx}]"
+        filter_parts << "[vfg#{idx}]scale=1080:1920:force_original_aspect_ratio=decrease[vfgs#{idx}]"
+        filter_parts << "[vbgb#{idx}][vfgs#{idx}]overlay=(W-w)/2:(H-h)/2,setsar=1[v#{idx}]"
+      else
+        filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS," \
+                        "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1[v#{idx}]"
+      end
+
       filter_parts << "[#{in_idx}:a]atrim=start=#{clip.start_sec}:end=#{clip.end_sec},asetpts=PTS-STARTPTS," \
                       "aformat=sample_rates=48000:channel_layouts=stereo[a#{idx}]"
       concat_inputs << "[v#{idx}][a#{idx}]"
@@ -500,6 +592,43 @@ class ClipMontageBuilderService
   def sanitize_slug(raw)
     slug = raw.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
     slug.presence || "clip-montage"
+  end
+
+  def clip_uses_pillarbox?(framing, local_path)
+    return true if framing == "pillarbox"
+    return false if framing == "crop"
+
+    landscape_video?(local_path)
+  end
+
+  def landscape_video?(path)
+    ffprobe = resolve_ffprobe_binary
+    return false unless ffprobe
+
+    out, _err, status = Open3.capture3(
+      ffprobe, "-v", "error", "-select_streams", "v:0",
+      "-show_entries", "stream=width,height:stream_tags=rotate:stream_side_data=rotation",
+      "-of", "default=noprint_wrappers=1", path
+    )
+    return false unless status.success?
+
+    width = out[/^width=(\d+)/, 1].to_i
+    height = out[/^height=(\d+)/, 1].to_i
+    rotation = (out[/^(?:TAG:rotate|rotation)=(-?\d+)/, 1] || "0").to_i.abs % 180
+    return false if width.zero? || height.zero?
+
+    display_w, display_h = rotation == 90 ? [height, width] : [width, height]
+    display_w > display_h
+  end
+
+  def resolve_ffprobe_binary
+    sibling = File.join(File.dirname(@ffmpeg_bin), "ffprobe")
+    return sibling if File.file?(sibling) && File.executable?(sibling)
+
+    candidates = ["/opt/homebrew/opt/ffmpeg-full/bin/ffprobe", "/usr/local/opt/ffmpeg-full/bin/ffprobe", "ffprobe"]
+    candidates.find do |bin|
+      bin.include?("/") ? (File.file?(bin) && File.executable?(bin)) : system("which", bin, out: File::NULL, err: File::NULL)
+    end
   end
 
   def resolve_ffmpeg_binary

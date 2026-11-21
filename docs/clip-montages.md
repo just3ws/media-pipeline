@@ -4,18 +4,28 @@
 
 Every build leaves original source files untouched, strips container metadata (`-map_metadata -1`), applies **Strategy C (`broadcast_level`)** EBU R128 audio conditioning by default (`highpass`, `adeclick`, `dynaudnorm`, `loudnorm`), burns in safe-zone ASS captions (`MarginV=380`), and extracts three QC keyframes (`kf_start.jpg`, `kf_mid.jpg`, `kf_end.jpg`) into a private local preview directory.
 
-## 1. Search Transcripts for Gold
+## 1. Search Transcripts for Gold (Catalog + 15-Year UGtastic/Coderwall Archive)
 
-Search across all `MediaAsset` VTT transcripts (including vaulted/private and unpublished recordings, excluding `canceled` and `duplicate` assets):
+Search across all `MediaAsset` VTT transcripts (including vaulted/private and unpublished recordings, excluding `canceled` and `duplicate` assets), or search the `just3ws.github.io/_data/transcripts/` archive (200+ UGtastic interviews, Coderwall sessions, and conference talks):
 
 ```bash
 bin/mp clip-montage search "Dwight Schrute" --target ramblin-amblin
-bin/mp clip-montage search "Palantir|ghost town" --target ramblin-amblin --limit 10
+bin/mp clip-montage search "Software Craftsmanship" --archive
+bin/mp clip-montage search "Koans|pairing" --all --limit 10
 ```
 
-Each hit prints the `asset_id`, current status/privacy, duration, and exact `MM:SS -> MM:SS` VTT timestamps ready to paste into a montage manifest.
+Catalog hits print `asset_id`, status/privacy, duration, and exact `MM:SS -> MM:SS` VTT timestamps. Archive hits resolve speaker names and roles from `speaker_map` alongside the turn index and matching excerpt.
 
 ## 2. Author a Montage Manifest (YAML or JSON)
+
+### Framing Modes (`framing: auto | pillarbox | crop`)
+
+- `auto` (default): probes each clip's display aspect ratio (accounting for phone rotation). Vertical `9:16` clips fill the frame; landscape `16:9` clips (UGtastic two-person interviews, Coderwall demos, Phalanx Duel screen captures) automatically render with a **blurred 9:16 background + sharp full-width 16:9 foreground**, leaving clean space above for speaker/title badges and below for burned-in captions.
+- `pillarbox` / `crop`: force blurred-pillarbox or center-crop per manifest or per clip.
+
+### Guest Attribution and Consent Provenance
+
+For interview or multi-speaker clips, add `speaker:` and optional `archive_source:` on each clip. The builder renders a clean attribution badge and marks `guest_review_required: true` in `manifest_result.json` so guest-consent and editorial holds remain explicit.
 
 ### Example A: Mining and Chaining Catalog Clips (`asset_id`)
 

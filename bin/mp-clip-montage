@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "fileutils"
 require "json"
 require "optparse"
 
@@ -8,18 +9,24 @@ def print_usage
   puts <<~USAGE
     Usage: mp clip-montage <subcommand> [options]
 
-    Extract timestamped clips from published or vaulted videos (or external
-    tutorial clips) and chain them into vertical 1080x1920 Shorts/montages
-    with Strategy C audio conditioning, safe-zone ASS captions, and overlays.
+    Mine quotable moments across the media-pipeline catalog AND the 15-year
+    just3ws UGtastic/Coderwall transcript archive, build vertical 1080x1920
+    Shorts/montages (auto-pillarboxing 16:9 interviews/screencasts, Strategy C
+    audio, safe-zone captions, overlays), and queue manifests for daily 7am
+    extraction.
 
     Subcommands:
-      search <query> [options]   Search VTT transcripts for quotable clips and timestamps
+      search <query> [options]   Search catalog VTTs and/or UGtastic archive transcripts
       build <manifest> [options] Build a vertical Short/montage from a YAML or JSON manifest
+      queue [manifest] [options] Enqueue a manifest for daily 7am extraction or list the queue
 
     Examples:
       mp clip-montage search "Dwight Schrute" --target ramblin-amblin
+      mp clip-montage search "Software Craftsmanship" --archive
       mp clip-montage build path/to/montage.yml
       mp clip-montage build path/to/montage.yml --stage
+      mp clip-montage queue path/to/montage.yml
+      mp clip-montage queue --list
   USAGE
 end
 
@@ -32,11 +39,13 @@ subcommand = ARGV.shift
 
 case subcommand
 when "search"
-  options = { target: nil, limit: 15, json: false }
+  options = { target: nil, limit: 15, archive: false, all: false, json: false }
   parser = OptionParser.new do |opts|
     opts.banner = "Usage: mp clip-montage search <query> [options]"
-    opts.on("-t", "--target SLUG", "Restrict search to a single target series slug") { |v| options[:target] = v }
-    opts.on("-n", "--limit N", Integer, "Maximum matching assets to return (default: 15)") { |v| options[:limit] = v }
+    opts.on("-t", "--target SLUG", "Restrict catalog search to a single target series slug") { |v| options[:target] = v }
+    opts.on("-a", "--archive", "Search the just3ws UGtastic/Coderwall transcript archive YAML files") { options[:archive] = true }
+    opts.on("--all", "Search both PostgreSQL catalog VTTs and the just3ws transcript archive") { options[:all] = true }
+    opts.on("-n", "--limit N", Integer, "Maximum matching items per source (default: 15)") { |v| options[:limit] = v }
     opts.on("-j", "--json", "Output JSON") { options[:json] = true }
     opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
   end
@@ -48,19 +57,38 @@ when "search"
   end
 
   require_relative "../config/environment"
-  results = ClipMontageBuilderService.search_transcripts(query, target_slug: options[:target], limit: options[:limit])
+  catalog_results = if !options[:archive] || options[:all]
+    ClipMontageBuilderService.search_transcripts(query, target_slug: options[:target], limit: options[:limit])
+  else
+    []
+  end
+  archive_results = if options[:archive] || options[:all]
+    ClipMontageBuilderService.search_archive(query, limit: options[:limit])
+  else
+    []
+  end
 
   if options[:json]
-    puts JSON.pretty_generate(results)
-  elsif results.empty?
-    puts "No matching transcript cues found for #{query.inspect}."
+    puts JSON.pretty_generate({ catalog: catalog_results, archive: archive_results })
   else
-    results.each do |match|
-      puts "##{match[:asset_id]} [#{match[:status]}/#{match[:privacy]}] (#{match[:target_slug]}, #{match[:duration_seconds]}s) #{match[:title]}"
-      match[:hits].each do |hit|
-        puts "  [#{hit[:start]} -> #{hit[:end]}] #{hit[:text]}"
+    if catalog_results.any?
+      puts "=== CATALOG VTT MATCHES (#{catalog_results.length}) ==="
+      catalog_results.each do |match|
+        puts "##{match[:asset_id]} [#{match[:status]}/#{match[:privacy]}] (#{match[:target_slug]}, #{match[:duration_seconds]}s) #{match[:title]}"
+        match[:hits].each { |hit| puts "  [#{hit[:start]} -> #{hit[:end]}] #{hit[:text]}" }
       end
     end
+    if archive_results.any?
+      puts "=== ARCHIVE TRANSCRIPT MATCHES (#{archive_results.length}) ==="
+      archive_results.each do |match|
+        puts "#{match[:archive_slug]} (speakers: #{match[:speakers].join(', ')})"
+        match[:hits].each do |hit|
+          ts = hit[:timestamp] ? " #{hit[:timestamp]}" : ""
+          puts "  [turn #{hit[:turn]}#{ts} | #{hit[:speaker]}] #{hit[:excerpt]}"
+        end
+      end
+    end
+    puts "No matching transcript hits found for #{query.inspect}." if catalog_results.empty? && archive_results.empty?
   end
 when "build"
   options = { output_dir: nil, stage: false, json: false }
@@ -90,6 +118,42 @@ when "build"
     puts "Loudness: #{result.loudness.inspect}"
     puts "Keyframes: #{result.keyframes.join(', ')}"
     puts "Staged: #{result.staged_path}" if result.staged_path
+  end
+when "queue"
+  options = { list: false }
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp clip-montage queue [manifest.yml|json] [--list]"
+    opts.on("-l", "--list", "List queued and recently completed clip-montage manifests") { options[:list] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end
+  parser.parse!(ARGV)
+
+  require_relative "../config/environment"
+  qdir = ClipMontageExtractJob.queue_dir
+  cdir = ClipMontageExtractJob.completed_dir
+  FileUtils.mkdir_p(qdir)
+  FileUtils.chmod(0o700, qdir)
+
+  if options[:list] || ARGV.empty?
+    queued = Dir.glob(File.join(qdir, "*.{yml,yaml,json}")).sort.map { |f| File.basename(f) }
+    completed = File.directory?(cdir) ? Dir.glob(File.join(cdir, "*.{yml,yaml,json}")).sort.last(10).map { |f| File.basename(f) } : []
+    puts "Queued (#{queued.length}):"
+    queued.each { |name| puts "  - #{name}" }
+    puts "  (empty)" if queued.empty?
+    puts "Recently completed (#{completed.length}):"
+    completed.each { |name| puts "  - #{name}" }
+    puts "  (none)" if completed.empty?
+  else
+    src = ARGV.shift
+    unless File.file?(src)
+      warn "Error: manifest file does not exist: #{src}"
+      exit 1
+    end
+    ClipMontageBuilderService.load_manifest(src)
+    dest = File.join(qdir, File.basename(src))
+    FileUtils.cp(src, dest)
+    FileUtils.chmod(0o600, dest)
+    puts "Queued: #{dest}"
   end
 else
   warn "Unknown subcommand: #{subcommand}"

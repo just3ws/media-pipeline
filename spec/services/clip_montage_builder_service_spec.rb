@@ -124,6 +124,72 @@ RSpec.describe ClipMontageBuilderService do
       expect(File.read(result.vtt_path)).to include("First segment hook", "Second segment payoff")
       expect(File.read(result.ass_path)).to include("SYNTHETIC MONTAGE TEST", "> check passed", "Clip 1", "Clip 2")
       expect(File.file?(result.manifest_path)).to be(true)
+      manifest_out = JSON.parse(File.read(result.manifest_path))
+      expect(manifest_out["framing"]).to eq("auto")
+      expect(manifest_out["guest_review_required"]).to be(false)
+    end
+
+    it "records guest_review_required and speaker attribution badges for interview clips" do
+      skip "ffmpeg-full not installed" unless File.executable?(ffmpeg)
+
+      src = File.join(tmpdir, "interview_16x9.mp4")
+      out_dir = File.join(tmpdir, "interview_out")
+      ok = system(
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=darkgreen:s=640x360:d=2",
+        "-f", "lavfi", "-i", "sine=frequency=330:duration=2",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", src
+      )
+      expect(ok).to be(true)
+
+      manifest = {
+        "title" => "UGtastic Interview Clip",
+        "output_slug" => "ugtastic-interview-clip",
+        "framing" => "pillarbox",
+        "audio_preset" => "none",
+        "crf" => 26,
+        "clips" => [
+          {
+            "source_path" => src,
+            "start" => 0,
+            "end" => 1.5,
+            "label" => "UGtastic 2013",
+            "speaker" => "Aaron Bedra",
+            "archive_source" => "interview-with-aaron-bedra"
+          }
+        ]
+      }
+
+      result = described_class.build(manifest, output_dir: out_dir, ffmpeg_bin: ffmpeg)
+      manifest_out = JSON.parse(File.read(result.manifest_path))
+      expect(manifest_out["guest_review_required"]).to be(true)
+      expect(File.read(result.ass_path)).to include("UGtastic 2013 | Aaron Bedra")
+    end
+  end
+
+  describe ".search_archive" do
+    it "searches archive YAML transcripts and resolves speaker names and roles" do
+      Dir.mktmpdir("archive-transcripts-") do |dir|
+        File.write(File.join(dir, "interview-with-aaron-bedra.yml"), <<~YAML)
+          ---
+          speaker_map:
+            M1:
+              name: Mike Hall
+              role: Interviewer, UGtastic
+            S1:
+              name: Aaron Bedra
+              role: Clojure and functional programming
+          turns:
+          - speaker: S1
+            text: Jim Weirich put together the Ruby Koans for learning Ruby.
+        YAML
+
+        results = described_class.search_archive("Ruby Koans", transcripts_dir: dir)
+        expect(results.length).to eq(1)
+        expect(results.first[:archive_slug]).to eq("interview-with-aaron-bedra")
+        expect(results.first[:hits].first[:speaker]).to eq("Aaron Bedra (Clojure and functional programming)")
+        expect(results.first[:hits].first[:excerpt]).to include("Ruby Koans")
+      end
     end
   end
 end
