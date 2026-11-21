@@ -25,6 +25,7 @@ class PublishMediaAssetJob < ApplicationJob
     return if asset.honor_cancellation!
     target = asset.media_target
     working_file = nil
+    conditioned_file = nil
     run_id = nil
 
     # Idempotency Guard: if asset has already completed processing
@@ -156,8 +157,28 @@ class PublishMediaAssetJob < ApplicationJob
             }
           }
 
+          conditioning = FieldAudioConditioningService.prepare_upload_copy(
+            asset: asset,
+            target: target,
+            working_file: working_file,
+            audio_bypassed: guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_STREAM_RULE) ||
+              guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
+          )
+          conditioned_file = conditioning.path if conditioning.applied
+          if conditioning.applied
+            asset.record_event!("audio_conditioned", details: {
+              "preset" => conditioning.preset,
+              "video_copy" => true
+            })
+          elsif conditioning.reason == "ffmpeg_failed"
+            asset.record_event!("audio_conditioning_skipped", details: {
+              "preset" => conditioning.preset,
+              "reason" => conditioning.reason
+            })
+          end
+
           upload_result = client.upload_video(
-            working_file,
+            conditioning.path,
             payload,
             session_url: asset.youtube_upload_session_url
           ) do |session_url|
@@ -319,6 +340,7 @@ class PublishMediaAssetJob < ApplicationJob
     mark_lane_failed!(asset, e, from_status: "publishing", lane: :publish)
     raise
   ensure
+    FileUtils.rm_f(conditioned_file) if conditioned_file && conditioned_file != working_file
     release_working_file(asset, working_file) if working_file
     scrub_scratch!(asset) if asset
   end
