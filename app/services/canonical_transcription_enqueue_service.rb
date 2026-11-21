@@ -70,8 +70,9 @@ class CanonicalTranscriptionEnqueueService
     child_env = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
       .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
     command = ["nice", "-n", "15", brain_bin, "ingest-media"]
-    output, _error, status = Open3.capture3(child_env, *command, stdin_data: payload.to_json, chdir: File.dirname(brain_bin))
+    output, error, status = Open3.capture3(child_env, *command, stdin_data: payload.to_json, chdir: File.dirname(brain_bin))
     unless status.success?
+      log_failure("zdots-brain", status.exitstatus, error)
       exit_status = status.exitstatus
       return exit_status ? "failed_exit_#{exit_status}".to_sym : :failed_abnormally
     end
@@ -94,8 +95,9 @@ class CanonicalTranscriptionEnqueueService
 
     child_env = { "BUNDLE_GEMFILE" => nil, "BUNDLE_LOCKFILE" => nil, "RUBYOPT" => nil, "BUNDLE_FROZEN" => nil }
       .merge(PanoramicTrailService.subprocess_otel_env(run_id: run&.id))
-    output, _error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
+    output, error, status = Open3.capture3(child_env, *command, chdir: File.dirname(binary))
     unless status.success?
+      log_failure("zdots-ingest-media", status.exitstatus, error)
       exit_status = status.exitstatus
       return exit_status ? "failed_exit_#{exit_status}".to_sym : :failed_abnormally
     end
@@ -122,4 +124,10 @@ class CanonicalTranscriptionEnqueueService
     nil
   end
   private_class_method :ingestion_binary
+
+  def self.log_failure(tool, exit_status, stderr_text)
+    error_class = stderr_text.to_s[/\(([A-Z][A-Za-z0-9:]*Error)\)/, 1] || "unknown"
+    Rails.logger.warn("Canonical transcription enqueue failed (tool=#{tool} exit=#{exit_status.inspect} error_class=#{error_class})")
+  end
+  private_class_method :log_failure
 end

@@ -60,7 +60,8 @@ RSpec.describe CanonicalTranscriptionEnqueueService do
 
   it "reports the child exit status without exposing its output" do
     failed_status = instance_double(Process::Status, success?: false, exitstatus: 23)
-    allow(Open3).to receive(:capture3).and_return(["", "private child output", failed_status])
+    allow(Open3).to receive(:capture3).and_return(["", "private child output (LoadError)", failed_status])
+    expect(Rails.logger).to receive(:warn).with("Canonical transcription enqueue failed (tool=zdots-ingest-media exit=23 error_class=LoadError)")
 
     expect(described_class.enqueue(asset)).to eq(:failed_exit_23)
   end
