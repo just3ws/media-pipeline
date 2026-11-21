@@ -1,0 +1,98 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+
+def print_usage
+  puts <<~USAGE
+    Usage: mp clip-montage <subcommand> [options]
+
+    Extract timestamped clips from published or vaulted videos (or external
+    tutorial clips) and chain them into vertical 1080x1920 Shorts/montages
+    with Strategy C audio conditioning, safe-zone ASS captions, and overlays.
+
+    Subcommands:
+      search <query> [options]   Search VTT transcripts for quotable clips and timestamps
+      build <manifest> [options] Build a vertical Short/montage from a YAML or JSON manifest
+
+    Examples:
+      mp clip-montage search "Dwight Schrute" --target ramblin-amblin
+      mp clip-montage build path/to/montage.yml
+      mp clip-montage build path/to/montage.yml --stage
+  USAGE
+end
+
+if ARGV.empty? || %w[-h --help].include?(ARGV.first)
+  print_usage
+  exit 0
+end
+
+subcommand = ARGV.shift
+
+case subcommand
+when "search"
+  options = { target: nil, limit: 15, json: false }
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp clip-montage search <query> [options]"
+    opts.on("-t", "--target SLUG", "Restrict search to a single target series slug") { |v| options[:target] = v }
+    opts.on("-n", "--limit N", Integer, "Maximum matching assets to return (default: 15)") { |v| options[:limit] = v }
+    opts.on("-j", "--json", "Output JSON") { options[:json] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end
+  parser.parse!(ARGV)
+  query = ARGV.join(" ").strip
+  if query.empty?
+    warn "Error: query is required."
+    exit 1
+  end
+
+  require_relative "../config/environment"
+  results = ClipMontageBuilderService.search_transcripts(query, target_slug: options[:target], limit: options[:limit])
+
+  if options[:json]
+    puts JSON.pretty_generate(results)
+  elsif results.empty?
+    puts "No matching transcript cues found for #{query.inspect}."
+  else
+    results.each do |match|
+      puts "##{match[:asset_id]} [#{match[:status]}/#{match[:privacy]}] (#{match[:target_slug]}, #{match[:duration_seconds]}s) #{match[:title]}"
+      match[:hits].each do |hit|
+        puts "  [#{hit[:start]} -> #{hit[:end]}] #{hit[:text]}"
+      end
+    end
+  end
+when "build"
+  options = { output_dir: nil, stage: false, json: false }
+  parser = OptionParser.new do |opts|
+    opts.banner = "Usage: mp clip-montage build <manifest.yml|json> [options]"
+    opts.on("-o", "--output-dir DIR", "Directory for preview MP4, captions, keyframes, and manifest") { |v| options[:output_dir] = v }
+    opts.on("--stage", "Copy rendered MP4 into the target's staged/ intake folder after build") { options[:stage] = true }
+    opts.on("-j", "--json", "Output JSON") { options[:json] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end
+  parser.parse!(ARGV)
+  manifest_path = ARGV.shift
+  if manifest_path.nil? || !File.file?(manifest_path)
+    warn "Error: manifest file path is required and must exist."
+    exit 1
+  end
+
+  require_relative "../config/environment"
+  manifest = ClipMontageBuilderService.load_manifest(manifest_path)
+  result = ClipMontageBuilderService.build(manifest, output_dir: options[:output_dir], stage: options[:stage])
+
+  if options[:json]
+    puts JSON.pretty_generate(result.to_h)
+  else
+    puts "Rendered: #{result.output_path}"
+    puts "Duration: #{result.duration_seconds}s | SHA-256: #{result.sha256}"
+    puts "Loudness: #{result.loudness.inspect}"
+    puts "Keyframes: #{result.keyframes.join(', ')}"
+    puts "Staged: #{result.staged_path}" if result.staged_path
+  end
+else
+  warn "Unknown subcommand: #{subcommand}"
+  print_usage
+  exit 1
+end

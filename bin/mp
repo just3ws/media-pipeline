@@ -57,6 +57,7 @@ Commands:
   episode-auto-render-review Run the scoped Ramblin' & AImblin' media policy
   episode-handoff           Stage a cleared episode package through Drive intake
   episode-pair-check       Verify a reviewed article/video pair before release
+  clip-montage              Search transcripts and build vertical Shorts or multi-clip montages
 
 Options:
   -h, --help      Show this help message

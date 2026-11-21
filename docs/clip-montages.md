@@ -1,0 +1,86 @@
+# Clip Mining and Multi-Clip Montage Shorts
+
+`mp clip-montage` lets you mine quotable moments from published or vaulted/private `media-pipeline` catalog recordings (or assemble external tutorial clips from sibling repositories such as `phalanx-duel`) into vertical `1080x1920` Shorts and montages.
+
+Every build leaves original source files untouched, strips container metadata (`-map_metadata -1`), applies **Strategy C (`broadcast_level`)** EBU R128 audio conditioning by default (`highpass`, `adeclick`, `dynaudnorm`, `loudnorm`), burns in safe-zone ASS captions (`MarginV=380`), and extracts three QC keyframes (`kf_start.jpg`, `kf_mid.jpg`, `kf_end.jpg`) into a private local preview directory.
+
+## 1. Search Transcripts for Gold
+
+Search across all `MediaAsset` VTT transcripts (including vaulted/private and unpublished recordings, excluding `canceled` and `duplicate` assets):
+
+```bash
+bin/mp clip-montage search "Dwight Schrute" --target ramblin-amblin
+bin/mp clip-montage search "Palantir|ghost town" --target ramblin-amblin --limit 10
+```
+
+Each hit prints the `asset_id`, current status/privacy, duration, and exact `MM:SS -> MM:SS` VTT timestamps ready to paste into a montage manifest.
+
+## 2. Author a Montage Manifest (YAML or JSON)
+
+### Example A: Mining and Chaining Catalog Clips (`asset_id`)
+
+```yaml
+title: "The Dwight Schrute Principle"
+output_slug: "the-dwight-schrute-principle-short"
+target_slug: "ramblin-amblin"
+audio_preset: "broadcast_level"   # broadcast_level (Strategy C), gentle_smooth (Strategy B), or none
+crf: 22
+auto_captions: true               # slices and time-shifts source VTT cues automatically
+clips:
+  - asset_id: 277
+    start: "00:00"
+    end: "01:08.9"
+  - asset_id: 277
+    start: "01:11.4"
+    end: "01:23.5"
+overlays:
+  - style: "terminal"             # header, terminal, or badge
+    start: "00:49.7"
+    end: "01:08.6"
+    text: "> thinking: \"Would an idiot do this?\"\n> answer: YES -> aborting command."
+```
+
+### Example B: External Tutorial Series Participation (`source_path`, e.g., Phalanx Duel)
+
+External repositories (such as Phalanx Duel tutorial captures) can participate in the exact same rendering and intake workflow by referencing local `source_path` files (with optional `vtt_path` sidecars) and setting `target_slug: "phalanx-duel"`:
+
+```yaml
+title: "Phalanx Duel: Turn Resolution in 45 Seconds"
+output_slug: "phalanx-duel-turn-resolution-short"
+target_slug: "phalanx-duel"
+audio_preset: "broadcast_level"
+clips:
+  - source_path: "~/github.com/just3ws/phalanx-duel/recordings/turn-setup.mp4"
+    vtt_path: "~/github.com/just3ws/phalanx-duel/recordings/turn-setup.vtt"
+    start: "00:04.0"
+    end: "00:22.0"
+    label: "Step 1: Combat Declaration"
+  - source_path: "~/github.com/just3ws/phalanx-duel/recordings/turn-resolve.mp4"
+    vtt_path: "~/github.com/just3ws/phalanx-duel/recordings/turn-resolve.vtt"
+    start: "00:10.0"
+    end: "00:34.0"
+    label: "Step 2: Damage & State Sync"
+```
+
+## 3. Build a Local Preview and Review
+
+```bash
+bin/mp clip-montage build path/to/montage.yml
+```
+
+Outputs are written to `storage/clip_montages/<output_slug>/` (mode `0700`):
+
+- `<output_slug>.mp4` (vertical `1080x1920`, H.264/AAC, `+faststart`, metadata stripped)
+- `<output_slug>.ass` and `<output_slug>.vtt` (re-timed captions)
+- `kf_start.jpg`, `kf_mid.jpg`, `kf_end.jpg` (visual QC keyframes)
+- `manifest_result.json` (SHA-256, duration, EBU R128 loudness metrics, source clip audit)
+
+## 4. Stage into `media-pipeline` for Publication
+
+Only after reviewing the local preview, pass `--stage` (or copy the MP4 manually into `~/ai/media-pipeline/whoistechcmty/<target_slug>/staged/`):
+
+```bash
+bin/mp clip-montage build path/to/montage.yml --stage
+```
+
+Staging hands the rendered Short to `ScanIntakeQueuesJob` like any other recording: it still flows through hydration, transcription/enrichment, mandatory editorial and title review holds, and shared YouTube quota dispatch. Never bypass those gates.

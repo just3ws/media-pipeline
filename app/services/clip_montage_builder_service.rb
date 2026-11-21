@@ -1,0 +1,519 @@
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "tmpdir"
+require "yaml"
+
+# Extracts timestamped clips from one or more catalog MediaAssets (published or
+# vaulted/private) or external source files and chains them into a vertical
+# 1080x1920 Short or montage with Strategy C audio conditioning, safe-zone ASS
+# captions, and optional title/date/terminal overlays.
+class ClipMontageBuilderService
+  Result = Data.define(
+    :output_path, :ass_path, :vtt_path, :manifest_path,
+    :keyframes, :duration_seconds, :sha256, :loudness, :staged_path
+  )
+
+  ClipSpec = Data.define(:source_path, :start_sec, :end_sec, :asset_id, :label, :vtt)
+
+  OVERLAY_STYLES = {
+    "header" => "Header",
+    "terminal" => "Terminal",
+    "badge" => "Badge"
+  }.freeze
+
+  DEFAULT_CRF = 22
+  DEFAULT_AUDIO_PRESET = FieldAudioConditioningService::DEFAULT_PRESET
+
+  def self.build(manifest, output_dir: nil, stage: false, ffmpeg_bin: nil)
+    new(ffmpeg_bin: ffmpeg_bin).build(manifest, output_dir: output_dir, stage: stage)
+  end
+
+  def self.load_manifest(path)
+    raw = File.read(path)
+    parsed = path.end_with?(".json") ? JSON.parse(raw) : YAML.safe_load(raw, permitted_classes: [], aliases: false)
+    raise ArgumentError, "Manifest must be a YAML or JSON mapping" unless parsed.is_a?(Hash)
+
+    parsed
+  end
+
+  def self.parse_timestamp(value)
+    return value.to_f if value.is_a?(Numeric)
+
+    str = value.to_s.strip
+    raise ArgumentError, "Timestamp cannot be blank" if str.empty?
+    return str.to_f if str.match?(/\A\d+(?:\.\d+)?\z/)
+
+    parts = str.split(":").map(&:to_f)
+    case parts.length
+    when 2
+      (parts[0] * 60.0) + parts[1]
+    when 3
+      (parts[0] * 3600.0) + (parts[1] * 60.0) + parts[2]
+    else
+      raise ArgumentError, "Unsupported timestamp format: #{str}"
+    end
+  end
+
+  def self.parse_vtt_cues(vtt)
+    cues = []
+    vtt.to_s.split(/\r?\n\r?\n/).each do |block|
+      lines = block.lines.map(&:strip).reject(&:empty?)
+      ts_idx = lines.index { |line| line.include?("-->") }
+      next unless ts_idx
+
+      start_raw, end_raw = lines[ts_idx].split("-->").map { |s| s.strip.split(/\s+/).first }
+      text = lines[(ts_idx + 1)..].join(" ").gsub(/<[^>]+>/, "").strip
+      next if text.empty?
+
+      cues << {
+        start_sec: parse_timestamp(start_raw),
+        end_sec: parse_timestamp(end_raw),
+        text: text
+      }
+    end
+    cues
+  end
+
+  def self.search_transcripts(query, target_slug: nil, limit: 15)
+    pattern = Regexp.new(query.to_s, Regexp::IGNORECASE)
+    scope = MediaAsset.where.not(transcript_vtt: [nil, ""]).where.not(status: %w[canceled duplicate])
+    if target_slug.present?
+      target = MediaTarget.find_by!(slug: target_slug)
+      scope = scope.where(media_target_id: target.id)
+    end
+
+    matches = []
+    scope.order(id: :desc).find_each do |asset|
+      cues = parse_vtt_cues(asset.transcript_vtt).select { |cue| cue[:text].match?(pattern) }
+      next if cues.empty?
+
+      matches << {
+        asset_id: asset.id,
+        target_slug: asset.media_target&.slug,
+        status: asset.status,
+        privacy: asset.privacy,
+        title: asset.title,
+        duration_seconds: asset.duration_seconds.to_f.round(1),
+        hits: cues.first(5).map do |cue|
+          {
+            start: format_mmss(cue[:start_sec]),
+            end: format_mmss(cue[:end_sec]),
+            text: cue[:text]
+          }
+        end
+      }
+      break if matches.length >= limit
+    end
+    matches
+  end
+
+  def self.format_mmss(seconds)
+    total = seconds.to_f
+    mins = (total / 60).to_i
+    secs = total % 60
+    format("%02d:%05.2f", mins, secs)
+  end
+
+  def initialize(ffmpeg_bin: nil)
+    @ffmpeg_bin = ffmpeg_bin || resolve_ffmpeg_binary
+  end
+
+  def build(manifest, output_dir: nil, stage: false)
+    raise ArgumentError, "FFmpeg binary not found" unless @ffmpeg_bin
+
+    spec = normalize_manifest(manifest)
+    slug = sanitize_slug(spec["output_slug"].presence || spec["title"].presence || "clip-montage")
+    dest_dir = output_dir.present? ? File.expand_path(output_dir) : Rails.root.join("storage", "clip_montages", slug).to_s
+    FileUtils.mkdir_p(dest_dir)
+    FileUtils.chmod(0o700, dest_dir)
+
+    clips = resolve_clips(spec.fetch("clips"))
+    timeline_cues = build_timeline_captions(clips, spec)
+    overlays = build_overlays(clips, spec)
+
+    ass_path = File.join(dest_dir, "#{slug}.ass")
+    vtt_path = File.join(dest_dir, "#{slug}.vtt")
+    output_path = File.join(dest_dir, "#{slug}.mp4")
+    manifest_path = File.join(dest_dir, "manifest_result.json")
+
+    write_ass(ass_path, timeline_cues, overlays)
+    write_vtt(vtt_path, timeline_cues)
+
+    Dir.mktmpdir("clip-montage-src-", dest_dir) do |scratch_dir|
+      local_inputs = stage_local_sources(clips, scratch_dir)
+      render_montage!(clips, local_inputs, ass_path, output_path, spec)
+    end
+
+    duration = clips.sum { |clip| clip.end_sec - clip.start_sec }.round(2)
+    keyframes = extract_keyframes(output_path, dest_dir, duration)
+    loudness = measure_loudness(output_path)
+    sha256 = Digest::SHA256.file(output_path).hexdigest
+    staged_path = stage ? stage_to_intake!(output_path, spec["target_slug"]) : nil
+
+    result_payload = {
+      schema_version: 1,
+      title: spec["title"],
+      output_slug: slug,
+      target_slug: spec["target_slug"],
+      audio_preset: spec["audio_preset"],
+      duration_seconds: duration,
+      sha256: sha256,
+      loudness: loudness,
+      output_path: output_path,
+      staged_path: staged_path,
+      clips: clips.map do |clip|
+        {
+          asset_id: clip.asset_id,
+          start_sec: clip.start_sec,
+          end_sec: clip.end_sec,
+          label: clip.label
+        }
+      end
+    }
+    File.write(manifest_path, JSON.pretty_generate(result_payload))
+    FileUtils.chmod(0o600, manifest_path)
+
+    Result.new(
+      output_path: output_path,
+      ass_path: ass_path,
+      vtt_path: vtt_path,
+      manifest_path: manifest_path,
+      keyframes: keyframes,
+      duration_seconds: duration,
+      sha256: sha256,
+      loudness: loudness,
+      staged_path: staged_path
+    )
+  end
+
+  private
+
+  def normalize_manifest(manifest)
+    raise ArgumentError, "Manifest must be a Hash" unless manifest.is_a?(Hash)
+
+    spec = manifest.transform_keys(&:to_s)
+    clips = spec["clips"]
+    raise ArgumentError, "Manifest must include a non-empty clips array" unless clips.is_a?(Array) && clips.any?
+
+    spec["audio_preset"] = (spec["audio_preset"].presence || DEFAULT_AUDIO_PRESET).to_s
+    spec["crf"] = (spec["crf"] || DEFAULT_CRF).to_i
+    spec["auto_captions"] = true unless spec.key?("auto_captions")
+    spec
+  end
+
+  def resolve_clips(raw_clips)
+    raw_clips.map.with_index(1) do |raw, idx|
+      item = raw.transform_keys(&:to_s)
+      start_sec = self.class.parse_timestamp(item.fetch("start"))
+      end_sec = self.class.parse_timestamp(item.fetch("end"))
+      raise ArgumentError, "Clip ##{idx} end (#{end_sec}) must exceed start (#{start_sec})" unless end_sec > start_sec
+
+      if item["asset_id"].present?
+        asset = MediaAsset.find(item["asset_id"])
+        raise ArgumentError, "Asset ##{asset.id} has no recorded file_path" if asset.file_path.blank?
+
+        ClipSpec.new(
+          source_path: asset.file_path,
+          start_sec: start_sec,
+          end_sec: end_sec,
+          asset_id: asset.id,
+          label: item["label"],
+          vtt: asset.transcript_vtt
+        )
+      elsif item["source_path"].present?
+        expanded = File.expand_path(item["source_path"])
+        raise ArgumentError, "Source path does not exist: #{expanded}" unless File.file?(expanded)
+
+        ClipSpec.new(
+          source_path: expanded,
+          start_sec: start_sec,
+          end_sec: end_sec,
+          asset_id: nil,
+          label: item["label"],
+          vtt: item["vtt_path"].present? ? File.read(File.expand_path(item["vtt_path"])) : nil
+        )
+      else
+        raise ArgumentError, "Clip ##{idx} must specify asset_id or source_path"
+      end
+    end
+  end
+
+  def stage_local_sources(clips, scratch_dir)
+    cache = {}
+    clips.map do |clip|
+      cache[clip.source_path] ||= begin
+        ext = File.extname(clip.source_path).presence || ".mp4"
+        dest = File.join(scratch_dir, "src_#{cache.size}#{ext}")
+        FileUtils.cp(clip.source_path, dest)
+        dest
+      end
+    end
+  end
+
+  def build_timeline_captions(clips, spec)
+    if spec["captions"].is_a?(Array) && spec["captions"].any?
+      return spec["captions"].map do |raw|
+        item = raw.transform_keys(&:to_s)
+        {
+          start_sec: self.class.parse_timestamp(item.fetch("start")),
+          end_sec: self.class.parse_timestamp(item.fetch("end")),
+          text: item.fetch("text").to_s
+        }
+      end
+    end
+
+    return [] unless spec["auto_captions"]
+
+    offset = 0.0
+    timeline = []
+    clips.each do |clip|
+      duration = clip.end_sec - clip.start_sec
+      self.class.parse_vtt_cues(clip.vtt).each do |cue|
+        next if cue[:end_sec] <= clip.start_sec || cue[:start_sec] >= clip.end_sec
+
+        clipped_start = [cue[:start_sec] - clip.start_sec, 0.0].max + offset
+        clipped_end = [cue[:end_sec] - clip.start_sec, duration].min + offset
+        next if clipped_end <= clipped_start
+
+        timeline << {
+          start_sec: clipped_start,
+          end_sec: clipped_end,
+          text: wrap_caption(cue[:text])
+        }
+      end
+      offset += duration
+    end
+    timeline
+  end
+
+  def build_overlays(clips, spec)
+    overlays = []
+    if spec["title"].present? && spec.fetch("show_title_banner", true)
+      total_dur = clips.sum { |c| c.end_sec - c.start_sec }
+      overlays << {
+        style: "Header",
+        start_sec: 0.2,
+        end_sec: [6.0, total_dur].min,
+        text: spec["title"].to_s.upcase
+      }
+    end
+
+    offset = 0.0
+    clips.each do |clip|
+      duration = clip.end_sec - clip.start_sec
+      if clip.label.present?
+        overlays << {
+          style: "Badge",
+          start_sec: offset + 0.2,
+          end_sec: offset + [4.0, duration].min,
+          text: clip.label.to_s
+        }
+      end
+      offset += duration
+    end
+
+    Array(spec["overlays"]).each do |raw|
+      item = raw.transform_keys(&:to_s)
+      style = OVERLAY_STYLES.fetch(item["style"].to_s.downcase, "Header")
+      overlays << {
+        style: style,
+        start_sec: self.class.parse_timestamp(item.fetch("start")),
+        end_sec: self.class.parse_timestamp(item.fetch("end")),
+        text: item.fetch("text").to_s
+      }
+    end
+    overlays
+  end
+
+  def render_montage!(clips, local_inputs, ass_path, output_path, spec)
+    input_args = []
+    unique_paths = local_inputs.uniq
+    path_to_idx = unique_paths.each_with_index.to_h
+    unique_paths.each { |path| input_args.concat(["-i", path]) }
+
+    filter_parts = []
+    concat_inputs = []
+    clips.each_with_index do |clip, idx|
+      in_idx = path_to_idx.fetch(local_inputs[idx])
+      filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS," \
+                      "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1[v#{idx}]"
+      filter_parts << "[#{in_idx}:a]atrim=start=#{clip.start_sec}:end=#{clip.end_sec},asetpts=PTS-STARTPTS," \
+                      "aformat=sample_rates=48000:channel_layouts=stereo[a#{idx}]"
+      concat_inputs << "[v#{idx}][a#{idx}]"
+    end
+
+    filter_parts << "#{concat_inputs.join}concat=n=#{clips.length}:v=1:a=1[vcat][acat]"
+    escaped_ass = ass_path.gsub("\\", "\\\\\\\\").gsub(":", "\\:").gsub("'", "\\\\'")
+    filter_parts << "[vcat]ass='#{escaped_ass}'[vout]"
+
+    audio_filter = resolve_audio_filter(spec["audio_preset"])
+    if audio_filter
+      filter_parts << "[acat]#{audio_filter}[aout]"
+    else
+      filter_parts << "[acat]anull[aout]"
+    end
+
+    cmd = [
+      @ffmpeg_bin, "-hide_banner", "-loglevel", "error", "-y",
+      *input_args,
+      "-filter_complex", filter_parts.join(";"),
+      "-map", "[vout]", "-map", "[aout]",
+      "-c:v", "libx264", "-preset", "medium", "-crf", spec["crf"].to_s, "-pix_fmt", "yuv420p",
+      "-c:a", "aac", "-b:a", "192k",
+      "-movflags", "+faststart",
+      "-map_metadata", "-1",
+      output_path
+    ]
+
+    _out, err, status = Open3.capture3(*cmd)
+    raise "FFmpeg montage render failed: #{err.lines.first.to_s.strip}" unless status.success?
+  end
+
+  def resolve_audio_filter(preset)
+    return nil if preset == "none"
+
+    FieldAudioConditioningService::PRESETS.fetch(preset) do
+      FieldAudioConditioningService::PRESETS.fetch(DEFAULT_AUDIO_PRESET)
+    end
+  end
+
+  def extract_keyframes(output_path, dest_dir, duration)
+    timestamps = [
+      [1.5, duration * 0.1].min,
+      duration * 0.5,
+      [duration - 1.5, duration * 0.85].max
+    ].map { |t| [t, 0.0].max.round(2) }
+
+    names = %w[kf_start.jpg kf_mid.jpg kf_end.jpg]
+    names.each_with_index.filter_map do |name, idx|
+      path = File.join(dest_dir, name)
+      _o, _e, st = Open3.capture3(
+        @ffmpeg_bin, "-hide_banner", "-loglevel", "error", "-y",
+        "-ss", timestamps[idx].to_s, "-i", output_path, "-frames:v", "1", "-q:v", "3", path
+      )
+      path if st.success? && File.file?(path)
+    end
+  end
+
+  def measure_loudness(output_path)
+    _out, err, _status = Open3.capture3(
+      @ffmpeg_bin, "-hide_banner", "-i", output_path,
+      "-af", "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=summary", "-f", "null", "-"
+    )
+    {
+      integrated_lufs: err[/Input Integrated:\s+(-?\d+(?:\.\d+)?)/, 1]&.to_f,
+      true_peak_dbtp: err[/Input True Peak:\s+(-?\d+(?:\.\d+)?)/, 1]&.to_f,
+      lra_lu: err[/Input LRA:\s+(-?\d+(?:\.\d+)?)/, 1]&.to_f
+    }.compact
+  end
+
+  def stage_to_intake!(output_path, target_slug)
+    raise ArgumentError, "target_slug is required when staging a clip montage" if target_slug.blank?
+
+    target = MediaTarget.find_by!(slug: target_slug)
+    staged_dir = File.join(PipelineConfigService.intake_root, target.slug, "staged")
+    raise ArgumentError, "Staged intake directory does not exist: #{staged_dir}" unless File.directory?(staged_dir)
+
+    dest = File.join(staged_dir, File.basename(output_path))
+    FileUtils.cp(output_path, dest)
+    dest
+  end
+
+  def write_ass(ass_path, captions, overlays)
+    content = +<<~ASS
+      [Script Info]
+      ScriptType: v4.00+
+      PlayResX: 1080
+      PlayResY: 1920
+      WrapStyle: 2
+      ScaledBorderAndShadow: yes
+
+      [V4+ Styles]
+      Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+      Style: Caption,Helvetica Neue,56,&H00FFFFFF,&H0000FFFF,&H00000000,&H99000000,1,0,0,0,100,100,0,0,3,4,0,2,80,80,380,1
+      Style: Header,Helvetica Neue,52,&H0000E5FF,&H0000FFFF,&H00000000,&HB0000000,1,0,0,0,100,100,2,0,3,6,0,8,60,60,150,1
+      Style: Terminal,Menlo,40,&H0066FF99,&H0000FFFF,&H00000000,&HC8000000,1,0,0,0,100,100,0,0,3,8,0,8,70,70,260,1
+      Style: Badge,Helvetica Neue,42,&H00FFFFFF,&H0000FFFF,&H00000000,&HB0000000,1,0,0,0,100,100,1,0,3,6,0,7,60,60,250,1
+
+      [Events]
+      Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+    ASS
+
+    overlays.each do |ov|
+      text = ov[:text].to_s.gsub("\n", "\\N")
+      content << "Dialogue: 1,#{ass_time(ov[:start_sec])},#{ass_time(ov[:end_sec])},#{ov[:style]},,0,0,0,,#{text}\n"
+    end
+
+    captions.each do |cue|
+      text = cue[:text].to_s.gsub("\n", "\\N")
+      content << "Dialogue: 0,#{ass_time(cue[:start_sec])},#{ass_time(cue[:end_sec])},Caption,,0,0,0,,#{text}\n"
+    end
+
+    File.write(ass_path, content)
+  end
+
+  def write_vtt(vtt_path, captions)
+    content = +"WEBVTT\n\n"
+    captions.each do |cue|
+      content << "#{vtt_time(cue[:start_sec])} --> #{vtt_time(cue[:end_sec])}\n"
+      content << "#{cue[:text]}\n\n"
+    end
+    File.write(vtt_path, content)
+  end
+
+  def wrap_caption(text, max_chars: 36)
+    words = text.to_s.split(/\s+/)
+    lines = []
+    current = +""
+    words.each do |word|
+      if current.empty?
+        current << word
+      elsif (current.length + 1 + word.length) <= max_chars
+        current << " " << word
+      else
+        lines << current
+        current = +word
+      end
+    end
+    lines << current unless current.empty?
+    lines.join("\n")
+  end
+
+  def ass_time(sec)
+    h = (sec / 3600).to_i
+    m = ((sec % 3600) / 60).to_i
+    s = sec % 60
+    format("%d:%02d:%05.2f", h, m, s)
+  end
+
+  def vtt_time(sec)
+    h = (sec / 3600).to_i
+    m = ((sec % 3600) / 60).to_i
+    s = sec % 60
+    format("%02d:%02d:%06.3f", h, m, s)
+  end
+
+  def sanitize_slug(raw)
+    slug = raw.to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+    slug.presence || "clip-montage"
+  end
+
+  def resolve_ffmpeg_binary
+    candidates = [
+      "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
+      "/usr/local/opt/ffmpeg-full/bin/ffmpeg",
+      "ffmpeg"
+    ]
+    candidates.find do |bin|
+      if bin.include?("/")
+        File.file?(bin) && File.executable?(bin)
+      else
+        system("which", bin, out: File::NULL, err: File::NULL)
+      end
+    end
+  end
+end
