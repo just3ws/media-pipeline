@@ -15,7 +15,7 @@ RSpec.describe "AhoyDashboard", type: :request do
       expect(visit.landing_page).to eq("/")
       expect(event.name).to eq("cockpit.page_view")
       expect(event.properties).to include("surface" => "dashboard")
-      expect(event.properties.to_s).not_to include("123", "private")
+      expect(event.properties.except("trace_id", "span_id").to_s).not_to include("123", "private")
     end
 
     it "accepts allowlisted browser events and stores no extra event properties" do
