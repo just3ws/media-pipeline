@@ -68,7 +68,7 @@ nodes:
     description: Filters title and description using local LLM to generate whisper initial-prompt vocabulary
     service_task: Zdots::Jobs::IngestMedia#run_primed
     sli: Primer generation < 2.0s
-    runbook: Check llama-server responsiveness on port 8080
+    runbook: Check llama-server responsiveness on port 11500
 
   - id: raw
     kind: task

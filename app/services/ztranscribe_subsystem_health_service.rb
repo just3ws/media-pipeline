@@ -1,21 +1,24 @@
 # frozen_string_literal: true
 
+require "json"
 require "net/http"
 require "uri"
 require "open3"
 
 class ZtranscribeSubsystemHealthService
+  DOCTOR_SCHEMA_VERSION = "ztranscribe.doctor.v1"
   MODELS_DIR = File.expand_path(ENV.fetch("ZDOTS_WHISPER_MODELS_DIR", "~/.local/share/whisper-cpp/models"))
   PRIMARY_MODEL = "ggml-large-v3.bin"
   FALLBACK_MODEL = "ggml-large-v3-turbo.bin"
 
   class << self
     def check
+      doctor = fetch_doctor_report
       silicon = check_metal_gpu
-      binaries = check_binaries
-      weights = check_model_weights
+      binaries = check_binaries(doctor)
+      weights = check_model_weights(doctor)
       context_engine = check_context_engine
-      diarization = check_diarization_capability
+      diarization = check_diarization_capability(doctor)
       telemetry = check_recent_telemetry
 
       reasons = []
@@ -32,6 +35,8 @@ class ZtranscribeSubsystemHealthService
       {
         status: status,
         checked_at: Time.current.iso8601,
+        contract_version: doctor&.dig("schema_version"),
+        ztranscribe_version: doctor&.dig("version"),
         summary: status_summary(status, reasons),
         reasons: reasons,
         layers: {
@@ -73,21 +78,55 @@ class ZtranscribeSubsystemHealthService
       }
     end
 
-    def check_binaries
+    def find_ztranscribe_binary
+      [
+        ENV["ZTRANSCRIBE_BIN"].presence,
+        File.expand_path("~/github.com/just3ws/ztranscribe/bin/ztranscribe"),
+        File.expand_path("~/.config/zsh/bin/ztranscribe"),
+        *PipelineConfigService.transcription_binaries
+      ].compact.uniq.find { |p| File.exist?(p) && File.executable?(p) }
+    end
+
+    def fetch_doctor_report(ztranscribe_bin = find_ztranscribe_binary)
+      return nil unless ztranscribe_bin.present?
+
+      stdout, _stderr, _status = Open3.capture3(ztranscribe_bin, "doctor", "--json")
+      return nil if stdout.blank?
+
+      parsed = JSON.parse(stdout)
+      return nil unless parsed.is_a?(Hash) && parsed["schema_version"] == DOCTOR_SCHEMA_VERSION
+
+      parsed.merge("ztranscribe_bin" => ztranscribe_bin)
+    rescue StandardError
+      nil
+    end
+
+    def check_binaries(doctor = nil)
+      if doctor.is_a?(Hash)
+        bins = doctor["binaries"] || {}
+        whisper_bin = bins.dig("whisper_cli", "present") ? bins.dig("whisper_cli", "path") : nil
+        ffmpeg_bin = bins.dig("ffmpeg", "present") ? bins.dig("ffmpeg", "path") : nil
+        ffprobe_bin = bins.dig("ffprobe", "present") ? bins.dig("ffprobe", "path") : nil
+        ztranscribe_bin = doctor["ztranscribe_bin"] || find_ztranscribe_binary
+        all_present = whisper_bin.present? && ztranscribe_bin.present? && ffmpeg_bin.present? && ffprobe_bin.present?
+
+        return {
+          status: all_present ? :ok : :error,
+          source: DOCTOR_SCHEMA_VERSION,
+          whisper_cli: whisper_bin || "missing",
+          ztranscribe: ztranscribe_bin || "missing",
+          ffmpeg: ffmpeg_bin || "missing",
+          ffprobe: ffprobe_bin || "missing"
+        }
+      end
+
       whisper_bin = [
         "/opt/homebrew/bin/whisper-cli",
         "/usr/local/bin/whisper-cli",
         `which whisper-cli 2>/dev/null`.strip
       ].find { |p| p.present? && File.exist?(p) && File.executable?(p) }
 
-      ztranscribe_candidates = [
-        ENV["ZTRANSCRIBE_BIN"].presence,
-        File.expand_path("~/github.com/just3ws/ztranscribe/bin/ztranscribe"),
-        File.expand_path("~/.config/zsh/bin/ztranscribe"),
-        *PipelineConfigService.transcription_binaries
-      ].compact.uniq
-
-      ztranscribe_bin = ztranscribe_candidates.find { |p| File.exist?(p) && File.executable?(p) }
+      ztranscribe_bin = find_ztranscribe_binary
 
       ffmpeg_bin = [
         PipelineConfigService.ffmpeg_bin,
@@ -107,6 +146,7 @@ class ZtranscribeSubsystemHealthService
 
       {
         status: all_present ? :ok : :error,
+        source: "local_fallback",
         whisper_cli: whisper_bin || "missing",
         ztranscribe: ztranscribe_bin || "missing",
         ffmpeg: ffmpeg_bin || "missing",
@@ -114,7 +154,32 @@ class ZtranscribeSubsystemHealthService
       }
     end
 
-    def check_model_weights
+    def check_model_weights(doctor = nil)
+      if doctor.is_a?(Hash)
+        profiles = doctor["profiles"] || {}
+        default_profile = doctor["default_profile"] || "standard"
+        selected = [profiles[default_profile], profiles["max-accuracy"], profiles["standard"]].compact.find { |p| p["present"] }
+
+        if selected
+          return {
+            status: :ok,
+            source: DOCTOR_SCHEMA_VERSION,
+            active_model: selected["model_file"],
+            path: selected["path"],
+            size_mb: (selected["size_gb"].to_f * 1024.0).round(1)
+          }
+        end
+
+        models_dir = doctor["models_dir"] || MODELS_DIR
+        return {
+          status: :error,
+          source: DOCTOR_SCHEMA_VERSION,
+          active_model: nil,
+          path: models_dir,
+          details: "No installed Whisper profile reported by ztranscribe doctor in #{models_dir}"
+        }
+      end
+
       primary_path = File.join(MODELS_DIR, PRIMARY_MODEL)
       fallback_path = File.join(MODELS_DIR, FALLBACK_MODEL)
 
@@ -127,6 +192,7 @@ class ZtranscribeSubsystemHealthService
       if active_model
         {
           status: :ok,
+          source: "local_fallback",
           active_model: active_model[:name],
           path: active_model[:path],
           size_mb: active_model[:size_mb]
@@ -134,6 +200,7 @@ class ZtranscribeSubsystemHealthService
       else
         {
           status: :error,
+          source: "local_fallback",
           active_model: nil,
           path: MODELS_DIR,
           details: "No valid ggml-large-v3 model file found in #{MODELS_DIR}"
@@ -162,10 +229,15 @@ class ZtranscribeSubsystemHealthService
       { status: :degraded, endpoint: "http://#{host}:#{port}/health", details: "Unreachable: #{e.message}" }
     end
 
-    def check_diarization_capability
+    def check_diarization_capability(doctor = nil)
       token_present = ENV["HUGGINGFACE_TOKEN"].present?
-      diarize_script = File.expand_path("~/.config/zsh/bin/diarize")
-      script_present = File.exist?(diarize_script) && File.executable?(diarize_script)
+      doctor_diarize = doctor&.dig("binaries", "diarize", "present") ? doctor.dig("binaries", "diarize", "path") : nil
+      diarize_candidates = [
+        doctor_diarize,
+        File.expand_path("~/github.com/just3ws/ztranscribe/bin/diarize"),
+        File.expand_path("~/.config/zsh/bin/diarize")
+      ].compact.uniq
+      script_present = diarize_candidates.any? { |p| File.exist?(p) && File.executable?(p) }
 
       if token_present && script_present
         { status: :ok, details: "Pyannote acoustic diarization ready" }

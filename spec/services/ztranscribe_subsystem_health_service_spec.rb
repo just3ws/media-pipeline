@@ -67,6 +67,39 @@ RSpec.describe ZtranscribeSubsystemHealthService do
       expect(binaries[:ffmpeg]).to eq("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
       expect(binaries[:ffprobe]).to eq("/opt/homebrew/opt/ffmpeg-full/bin/ffprobe")
     end
+
+    it "consumes the ztranscribe.doctor.v1 JSON contract for binaries and profile weights" do
+      doctor_payload = {
+        "schema_version" => "ztranscribe.doctor.v1",
+        "status" => "ok",
+        "version" => "0879026.M3",
+        "models_dir" => "/tmp/models",
+        "default_profile" => "standard",
+        "ztranscribe_bin" => "/usr/local/bin/ztranscribe",
+        "binaries" => {
+          "whisper_cli" => { "present" => true, "path" => "/opt/homebrew/bin/whisper-cli" },
+          "ffmpeg" => { "present" => true, "path" => "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg" },
+          "ffprobe" => { "present" => true, "path" => "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe" }
+        },
+        "profiles" => {
+          "standard" => {
+            "model_file" => "ggml-large-v3-turbo.bin",
+            "path" => "/tmp/models/ggml-large-v3-turbo.bin",
+            "present" => true,
+            "size_gb" => 1.5
+          }
+        }
+      }
+      allow(described_class).to receive(:fetch_doctor_report).and_return(doctor_payload)
+
+      result = described_class.check
+
+      expect(result[:contract_version]).to eq("ztranscribe.doctor.v1")
+      expect(result[:ztranscribe_version]).to eq("0879026.M3")
+      expect(result.dig(:layers, :binaries, :source)).to eq("ztranscribe.doctor.v1")
+      expect(result.dig(:layers, :weights, :active_model)).to eq("ggml-large-v3-turbo.bin")
+      expect(result.dig(:layers, :weights, :status)).to eq(:ok)
+    end
   end
 
   describe ".badge" do
