@@ -4,7 +4,7 @@ require "yaml"
 
 class PipelineConfigService
   CONFIG_PATH = File.expand_path("../../config/pipeline_stages.yml", __dir__)
-  REQUIRED_QUEUES = %w[staged hydrating pending processing processed failed corrupt blocked].freeze
+  REQUIRED_QUEUES = %w[staged hydrating pending processing enriched processed failed corrupt blocked].freeze
 
   class << self
     def config
@@ -265,6 +265,14 @@ class PipelineConfigService
 
     def intake_roots
       ([local_base] + cloud_bases).compact.uniq
+    end
+
+    def unique_intake_roots
+      intake_roots.uniq do |root|
+        File.realpath(root)
+      rescue Errno::ENOENT, Errno::EACCES, Errno::EPERM
+        File.expand_path(root.to_s)
+      end
     end
 
     def staging_dir

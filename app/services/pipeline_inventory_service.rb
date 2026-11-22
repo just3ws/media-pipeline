@@ -94,11 +94,11 @@ class PipelineInventoryService
       seen_filenames[asset.filename] = item
     end
 
-    # 2. Filesystem staging, pending, corrupt, and processed archives across local and cloud
-    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    # 2. Filesystem staging, hydrating, pending, processing, enriched, blocked, failed, corrupt, and processed archives across local and cloud
+    bases = PipelineConfigService.unique_intake_roots
     MediaTarget.find_each do |target|
       bases.each do |base|
-        %w[staged pending processing corrupt processed].each do |stage|
+        %w[staged hydrating pending processing enriched blocked failed corrupt processed].each do |stage|
           pattern = if stage == "processed"
                       File.join(base, target.slug, "processed", "**", "*.{mp4,mov,m4v,mkv}")
           else
@@ -112,6 +112,10 @@ class PipelineInventoryService
             size = (File.size(path) rescue 0)
             status_label = case stage
             when "staged" then "staged"
+            when "hydrating" then "hydrating"
+            when "enriched" then "enriched"
+            when "blocked" then "blocked"
+            when "failed" then "failed"
             when "corrupt" then "corrupt"
             when "processing" then "processing"
             when "processed" then "unregistered_processed"

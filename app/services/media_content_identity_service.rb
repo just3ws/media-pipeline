@@ -62,6 +62,7 @@ class MediaContentIdentityService
 
     def flag_duplicate!(asset, canonical)
       asset.update!(status: :duplicate, duplicate_of: canonical, error_message: nil, error_context: nil)
+      asset.transition_queue_dir!("duplicates")
       asset.record_event!("duplicate_detected", to_status: "duplicate", details: {
         "canonical_asset_id" => canonical.id,
         "reason_code" => "duplicate_content"

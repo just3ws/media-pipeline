@@ -26382,7 +26382,7 @@
       "node_kind": "heading",
       "norm_label": "1. place in the ecosystem",
       "source_file": "AGENTS.md",
-      "source_location": "L934"
+      "source_location": "L951"
     },
     {
       "id": "agents_2_where_to_find_information_context",
@@ -26394,7 +26394,7 @@
       "node_kind": "heading",
       "norm_label": "2. where to find information & context",
       "source_file": "AGENTS.md",
-      "source_location": "L987"
+      "source_location": "L1004"
     },
     {
       "id": "agents_3_how_to_get_help_diagnostics",
@@ -26406,7 +26406,7 @@
       "node_kind": "heading",
       "norm_label": "3. how to get help & diagnostics",
       "source_file": "AGENTS.md",
-      "source_location": "L1021"
+      "source_location": "L1038"
     },
     {
       "id": "agents_4_required_invariants_ground_truth",
@@ -26418,7 +26418,7 @@
       "node_kind": "heading",
       "norm_label": "4. required invariants & ground truth",
       "source_file": "AGENTS.md",
-      "source_location": "L1096"
+      "source_location": "L1113"
     },
     {
       "id": "agents_5_background_jobs_two_lane_decoupled_workflow",
@@ -26430,7 +26430,7 @@
       "node_kind": "heading",
       "norm_label": "5. background jobs & two-lane decoupled workflow",
       "source_file": "AGENTS.md",
-      "source_location": "L1152"
+      "source_location": "L1169"
     },
     {
       "id": "agents_6_pre_commit_verification_contract",
@@ -26442,7 +26442,7 @@
       "node_kind": "heading",
       "norm_label": "6. pre-commit verification contract",
       "source_file": "AGENTS.md",
-      "source_location": "L1194"
+      "source_location": "L1211"
     },
     {
       "id": "agents_agent_guardrails_for_user_directed_publication",
@@ -26454,7 +26454,7 @@
       "node_kind": "heading",
       "norm_label": "agent guardrails for user-directed publication",
       "source_file": "AGENTS.md",
-      "source_location": "L1170"
+      "source_location": "L1187"
     },
     {
       "id": "agents_agents_md_media_pipeline_agent_profile_architecture",
@@ -26466,7 +26466,7 @@
       "node_kind": "heading",
       "norm_label": "agents.md: media pipeline agent profile & architecture",
       "source_file": "AGENTS.md",
-      "source_location": "L924"
+      "source_location": "L941"
     },
     {
       "id": "agents_ai_agent_stdio_protocol_mcp",
@@ -26478,7 +26478,7 @@
       "node_kind": "heading",
       "norm_label": "ai agent stdio protocol (mcp)",
       "source_file": "AGENTS.md",
-      "source_location": "L1090"
+      "source_location": "L1107"
     },
     {
       "id": "agents_canonical_entity_naming",
@@ -26490,7 +26490,7 @@
       "node_kind": "heading",
       "norm_label": "canonical entity naming",
       "source_file": "AGENTS.md",
-      "source_location": "L1098"
+      "source_location": "L1115"
     },
     {
       "id": "agents_careeros_datalake_historical_content_transcripts_dossiers",
@@ -26502,7 +26502,7 @@
       "node_kind": "heading",
       "norm_label": "careeros datalake & historical content (transcripts & dossiers)",
       "source_file": "AGENTS.md",
-      "source_location": "L1004"
+      "source_location": "L1021"
     },
     {
       "id": "agents_centralized_pipeline_configuration_pipelineconfigservice",
@@ -26514,7 +26514,7 @@
       "node_kind": "heading",
       "norm_label": "centralized pipeline configuration (`pipelineconfigservice`)",
       "source_file": "AGENTS.md",
-      "source_location": "L1012"
+      "source_location": "L1029"
     },
     {
       "id": "agents_companion_repositories_their_roles",
@@ -26526,7 +26526,7 @@
       "node_kind": "heading",
       "norm_label": "companion repositories & their roles",
       "source_file": "AGENTS.md",
-      "source_location": "L976"
+      "source_location": "L993"
     },
     {
       "id": "agents_cross_tool_handoffs_immediate_working_context",
@@ -26538,7 +26538,7 @@
       "node_kind": "heading",
       "norm_label": "cross-tool handoffs (immediate working context)",
       "source_file": "AGENTS.md",
-      "source_location": "L991"
+      "source_location": "L1008"
     },
     {
       "id": "agents_fast_diagnostic_doctor",
@@ -26550,7 +26550,7 @@
       "node_kind": "heading",
       "norm_label": "fast diagnostic doctor",
       "source_file": "AGENTS.md",
-      "source_location": "L1023"
+      "source_location": "L1040"
     },
     {
       "id": "agents_groma",
@@ -26562,7 +26562,7 @@
       "node_kind": "heading",
       "norm_label": "groma",
       "source_file": "AGENTS.md",
-      "source_location": "L1215"
+      "source_location": "L1232"
     },
     {
       "id": "agents_no_ai_attribution_anywhere",
@@ -26574,7 +26574,7 @@
       "node_kind": "heading",
       "norm_label": "no ai attribution, anywhere",
       "source_file": "AGENTS.md",
-      "source_location": "L928"
+      "source_location": "L945"
     },
     {
       "id": "agents_panoramic_view_instrumentation",
@@ -26586,7 +26586,7 @@
       "node_kind": "heading",
       "norm_label": "panoramic view instrumentation",
       "source_file": "AGENTS.md",
-      "source_location": "L1203"
+      "source_location": "L1220"
     },
     {
       "id": "agents_status_queue_diagnosis_intelligent_recovery",
@@ -26598,7 +26598,7 @@
       "node_kind": "heading",
       "norm_label": "status, queue diagnosis & intelligent recovery",
       "source_file": "AGENTS.md",
-      "source_location": "L1029"
+      "source_location": "L1046"
     },
     {
       "id": "agents_storage_conventions_on_demand_invariants",
@@ -26610,7 +26610,7 @@
       "node_kind": "heading",
       "norm_label": "storage conventions & on-demand invariants",
       "source_file": "AGENTS.md",
-      "source_location": "L1105"
+      "source_location": "L1122"
     },
     {
       "id": "agents_storage_triage_incident_runbook",
@@ -26622,7 +26622,7 @@
       "node_kind": "heading",
       "norm_label": "storage triage & incident runbook",
       "source_file": "AGENTS.md",
-      "source_location": "L1127"
+      "source_location": "L1144"
     },
     {
       "id": "agents_system_architecture_knowledge_graphs_graphify",
@@ -26634,7 +26634,7 @@
       "node_kind": "heading",
       "norm_label": "system & architecture knowledge graphs (`graphify`)",
       "source_file": "AGENTS.md",
-      "source_location": "L995"
+      "source_location": "L1012"
     },
     {
       "id": "agents_the_ponytail_principle",
@@ -26646,7 +26646,7 @@
       "node_kind": "heading",
       "norm_label": "the ponytail principle",
       "source_file": "AGENTS.md",
-      "source_location": "L1139"
+      "source_location": "L1156"
     },
     {
       "id": "agents_web_cockpits_observability_endpoints",
@@ -26658,7 +26658,7 @@
       "node_kind": "heading",
       "norm_label": "web cockpits & observability endpoints",
       "source_file": "AGENTS.md",
-      "source_location": "L1081"
+      "source_location": "L1098"
     },
     {
       "id": "agents_zero_em_dashes",
@@ -26670,7 +26670,7 @@
       "node_kind": "heading",
       "norm_label": "zero em dashes",
       "source_file": "AGENTS.md",
-      "source_location": "L1147"
+      "source_location": "L1164"
     },
     {
       "id": "app_controllers_reports_controller",
@@ -76295,7 +76295,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L924",
+      "source_location": "L941",
       "weight": 1.0
     },
     {
@@ -76306,29 +76306,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L976",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_2_where_to_find_information_context",
-      "target": "agents_careeros_datalake_historical_content_transcripts_dossiers",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1004",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_2_where_to_find_information_context",
-      "target": "agents_centralized_pipeline_configuration_pipelineconfigservice",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1012",
+      "source_location": "L993",
       "weight": 1.0
     },
     {
@@ -76339,7 +76317,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L991",
+      "source_location": "L1008",
       "weight": 1.0
     },
     {
@@ -76350,23 +76328,23 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L995",
+      "source_location": "L1012",
       "weight": 1.0
     },
     {
-      "source": "agents_3_how_to_get_help_diagnostics",
-      "target": "agents_fast_diagnostic_doctor",
+      "source": "agents_2_where_to_find_information_context",
+      "target": "agents_careeros_datalake_historical_content_transcripts_dossiers",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1023",
+      "source_location": "L1021",
       "weight": 1.0
     },
     {
-      "source": "agents_3_how_to_get_help_diagnostics",
-      "target": "agents_status_queue_diagnosis_intelligent_recovery",
+      "source": "agents_2_where_to_find_information_context",
+      "target": "agents_centralized_pipeline_configuration_pipelineconfigservice",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
@@ -76377,13 +76355,35 @@
     },
     {
       "source": "agents_3_how_to_get_help_diagnostics",
+      "target": "agents_fast_diagnostic_doctor",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1040",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_3_how_to_get_help_diagnostics",
+      "target": "agents_status_queue_diagnosis_intelligent_recovery",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1046",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_3_how_to_get_help_diagnostics",
       "target": "agents_web_cockpits_observability_endpoints",
       "relation": "contains",
       "_origin": "ast",
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1081",
+      "source_location": "L1098",
       "weight": 1.0
     },
     {
@@ -76394,7 +76394,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1090",
+      "source_location": "L1107",
       "weight": 1.0
     },
     {
@@ -76405,7 +76405,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1098",
+      "source_location": "L1115",
       "weight": 1.0
     },
     {
@@ -76416,7 +76416,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1105",
+      "source_location": "L1122",
       "weight": 1.0
     },
     {
@@ -76427,7 +76427,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1127",
+      "source_location": "L1144",
       "weight": 1.0
     },
     {
@@ -76438,7 +76438,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1139",
+      "source_location": "L1156",
       "weight": 1.0
     },
     {
@@ -76449,7 +76449,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1147",
+      "source_location": "L1164",
       "weight": 1.0
     },
     {
@@ -76460,95 +76460,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L1170",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_3_how_to_get_help_diagnostics",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1021",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_4_required_invariants_ground_truth",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1096",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_5_background_jobs_two_lane_decoupled_workflow",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1152",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_6_pre_commit_verification_contract",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1194",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_panoramic_view_instrumentation",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1203",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_groma",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L1215",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_no_ai_attribution_anywhere",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L928",
-      "weight": 1.0
-    },
-    {
-      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
-      "target": "agents_1_place_in_the_ecosystem",
-      "relation": "contains",
-      "_origin": "ast",
-      "confidence": "EXTRACTED",
-      "confidence_score": 1.0,
-      "source_file": "AGENTS.md",
-      "source_location": "L934",
+      "source_location": "L1187",
       "weight": 1.0
     },
     {
@@ -76559,7 +76471,95 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "AGENTS.md",
-      "source_location": "L987",
+      "source_location": "L1004",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_3_how_to_get_help_diagnostics",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1038",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_4_required_invariants_ground_truth",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1113",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_5_background_jobs_two_lane_decoupled_workflow",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1169",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_6_pre_commit_verification_contract",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1211",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_panoramic_view_instrumentation",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1220",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_groma",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L1232",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_no_ai_attribution_anywhere",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L945",
+      "weight": 1.0
+    },
+    {
+      "source": "agents_agents_md_media_pipeline_agent_profile_architecture",
+      "target": "agents_1_place_in_the_ecosystem",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "AGENTS.md",
+      "source_location": "L951",
       "weight": 1.0
     },
     {
@@ -116812,5 +116812,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "c7cef28d11f5df506e2b38f532789a6be185c790"
+  "built_at_commit": "8bc3a9ef129e5822747c0e2200104c874fbc8725"
 }

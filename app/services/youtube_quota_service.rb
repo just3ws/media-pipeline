@@ -229,14 +229,20 @@ class YoutubeQuotaService
             pending_dir = File.join(target_dir, "pending")
             FileUtils.mkdir_p(pending_dir)
 
-            # Move media and companion files from blocked/ to pending/
+            # Move media and companion files from blocked/ to pending/ only if no active DB hold remains
             Dir.glob(File.join(blocked_dir, "*")).each do |f|
               next if f.end_with?(".blocked.json")
+
+              fname = File.basename(f)
+              stem = fname.sub(/\.(?:state\.json|error\.log|blocked\.json|manifest\.json|metadata\.json|card\.md|yml|yaml|json|vtt|txt|prompt|md|jpg|jpeg|png)\z/i, "")
+                          .sub(/\.(?:mp4|mov|m4v|mkv)\z/i, "")
+              candidate_names = [fname, "#{stem}.mp4", "#{stem}.mov", "#{stem}.m4v", "#{stem}.mkv"].uniq
               lifecycle_hold = MediaAsset.joins(:media_target)
-                .where(filename: File.basename(f), media_targets: { slug: File.basename(target_dir) })
-                .where("media_assets.status = ? OR media_assets.cancel_requested_at IS NOT NULL", "canceled")
+                .where(filename: candidate_names, media_targets: { slug: File.basename(target_dir) })
+                .where("media_assets.status IN (?) OR media_assets.cancel_requested_at IS NOT NULL", %w[blocked canceled duplicate])
               next if lifecycle_hold.exists?
-              dest = File.join(pending_dir, File.basename(f))
+
+              dest = File.join(pending_dir, fname)
               FileUtils.mv(f, dest) unless File.exist?(dest)
               count += 1 if f =~ /\.(mp4|mov|m4v|mkv)\z/i
             end

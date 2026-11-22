@@ -41,6 +41,11 @@
 class MediaAsset < ApplicationRecord
   include AASM
 
+  COMPANION_EXTENSIONS = %w[
+    .yml .yaml .state.json .json .manifest.json .metadata.json
+    .vtt .txt .prompt .md .card.md .jpg .jpeg .png .error.log .blocked.json
+  ].freeze
+
   belongs_to :duplicate_of, class_name: "MediaAsset", optional: true
   belongs_to :media_target, counter_cache: true
   has_one :editorial_review, dependent: :destroy
@@ -179,6 +184,7 @@ class MediaAsset < ApplicationRecord
       restore_status = { "hydrating" => "pending", "processing" => "pending", "enriching" => "pending", "publishing" => "enriched" }.fetch(previous_status, previous_status)
       data["cancellation"] = { "previous_status" => restore_status, "source" => source, "reason_code" => reason }
       update!(status: :canceled, sidecar_data: data, error_message: nil, error_context: nil, cancel_requested_at: nil, cancel_requested_by: nil, cancel_reason: nil)
+      transition_queue_dir!("canceled")
       PanoramicRun.where(media_asset: self, status: %w[running held]).find_each do |previous_run|
         PanoramicTrailService.checkpoint!(asset: self, run_id: previous_run.id,
           point_id: "lifecycle.operator_cancel", stage: "intake", component: "operator",
@@ -216,6 +222,7 @@ class MediaAsset < ApplicationRecord
       previous_status = sidecar_data.to_h.dig("cancellation", "previous_status")
       raise ArgumentError, "Cancellation history is missing." unless %w[staged pending enriched blocked failed].include?(previous_status)
 
+      transition_queue_dir!(previous_status)
       update!(status: previous_status)
       record_event!("asset_restored", from_status: "canceled", to_status: previous_status, details: { "source" => source })
     end
@@ -285,6 +292,7 @@ class MediaAsset < ApplicationRecord
       "approved_at" => Time.current.iso8601
     )
     release_block = was_blocked && editorial_publication_cleared?
+    transition_queue_dir!("enriched") if release_block
     update!(sidecar_data: review, status: (release_block ? :enriched : status), error_message: (release_block ? nil : error_message))
     record_event!("title_review_approved", from_status: (was_blocked ? "blocked" : status), to_status: status, details: { "source" => source })
     export_sidecar_yaml! if file_path.present?
@@ -322,6 +330,7 @@ class MediaAsset < ApplicationRecord
         sidecar_data.to_h.dig("title_review", "status") != "review_required"
       previous_status = status
       if released
+        transition_queue_dir!("enriched")
         update!(status: :enriched, error_message: nil, error_context: nil)
       end
       record_event!("editorial_review_completed", from_status: previous_status, to_status: status,
@@ -526,9 +535,10 @@ class MediaAsset < ApplicationRecord
     if file_path != dest_path
       FileUtils.mv(file_path, dest_path)
       stem = File.basename(filename, ".*")
-      [".yml", ".yaml", ".state.json", ".json", ".txt", ".prompt", ".jpg", ".jpeg", ".png"].each do |ext|
-        sidecar = File.join(parent_dir, "#{stem}#{ext}")
-        FileUtils.mv(sidecar, File.join(dest_dir, "#{stem}#{ext}")) if File.exist?(sidecar)
+      COMPANION_EXTENSIONS.each do |ext|
+        [File.join(parent_dir, "#{stem}#{ext}"), File.join(parent_dir, "#{filename}#{ext}")].uniq.each do |sidecar|
+          FileUtils.mv(sidecar, File.join(dest_dir, File.basename(sidecar))) if File.exist?(sidecar)
+        end
       end
       update!(file_path: dest_path)
     end

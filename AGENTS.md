@@ -10,6 +10,29 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
+       - GOOGLE DRIVE & WORKSPACE CONTROL PLANE, MOBILE DOSSIERS, NOTEBOOKLM CORPUS, AND SSD EVICTION (2026-11-22):
+         Audited and reconciled the Google Drive / Apple FileProvider topology
+         (`GoogleDriveWorkspaceService`, `GoogleDriveClient` v2, `bin/mp-drive`):
+         fixed a latent `YoutubeQuotaService.unblock_maildir_queues!` bug that
+         swept editorial/title-held files out of `blocked/` back into `pending/`
+         every 60s; deduplicated `PipelineConfigService.unique_intake_roots` by
+         `File.realpath` so the `My Drive/ai` Drive shortcut is never double-
+         scanned; added `"enriched"` to `REQUIRED_QUEUES` and expanded
+         `MediaAsset::COMPANION_EXTENSIONS` to include `.vtt`, `.manifest.json`,
+         `.metadata.json`, and `.card.md`. Reconciled all 56 misplaced video
+         assets (`24` blocked into `blocked/`, `13` duplicate into `duplicates/`,
+         `19` canceled into `canceled/`) and 138 companion/orphan sidecars (`0`
+         drift, `0` orphan sidecars), adopted stray `My Drive/VID_20261116_063721.mp4`
+         into `ramblin-amblin/staged/`, generated 48 mobile `<stem>.card.md`
+         Share & Review Cards, channel root `whoistechcmty/README.md` +
+         `index.html` mobile cockpit, and 7 per-series NotebookLM / Gemini
+         transcript anthologies in `whoistechcmty/_notebooklm_corpus/`.
+         Reclaimed `940.8 MB` of local NVMe storage via macOS
+         `FileManager.default.evictUbiquitousItem` (`mp drive evict` + automatic
+         post-publish eviction in `PublishMediaAssetJob`). Authorized dedicated
+         OAuth token `~/.config/just3ws/google_drive_oauth.json` (`drive`,
+         `documents`, `spreadsheets` scopes on `http://localhost:8080`).
+
        - ARCHITECTURAL CONSOLIDATION, AOP SEAMS, DRIFT GUARDRAILS, AND ZTRANSCRIBE.DOCTOR.V1 (2026-11-22):
          Consolidated cross-cutting configuration, binary resolution, and private
          persistence seams (`2b20a5b`): centralized `ffmpeg_bin`, `ffprobe_bin`,

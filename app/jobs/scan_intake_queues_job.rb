@@ -208,7 +208,7 @@ class ScanIntakeQueuesJob < ApplicationJob
   end
 
   def find_intake_roots
-    PipelineConfigService.intake_roots
+    PipelineConfigService.unique_intake_roots
   end
 
   def recover_orphaned_hydrations!

@@ -9,7 +9,7 @@ require "fileutils"
 # and zero external cloud egress.
 class StagingPromotionService
   CAMERA_TIMESTAMP_REGEX = /(?:VID_)?(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/
-  COMPANION_EXTENSIONS = %w[.yml .yaml .state.json .json .txt .prompt .jpg .jpeg .png].freeze
+  COMPANION_EXTENSIONS = MediaAsset::COMPANION_EXTENSIONS
 
   class << self
     def promote(filename: nil, file_path: nil, target_slug: nil)

@@ -1,0 +1,197 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-drive: Audit, reconcile, evict, authorize, and synchronize the Google Drive & Workspace control plane
+
+require "optparse"
+require "socket"
+require "uri"
+require "cgi"
+
+options = {
+  adopt_strays: false,
+  dry_run: false,
+  all_queues: false,
+  json: false,
+  port: 8080,
+  code: nil,
+  no_browser: false,
+  poll: true
+}
+
+subcommand = ARGV.shift || "audit"
+if %w[-h --help help].include?(subcommand)
+  puts <<~HELP
+    Usage: mp drive <subcommand> [options]
+
+    Google Drive, Google Docs, Google Sheets, & Mobile Workspace Control Plane.
+
+    Subcommands:
+      audit       Audit Google Drive queues against PostgreSQL, sidecars, OAuth scopes, and local SSD footprint
+      reconcile   Align Drive folders with PostgreSQL (move blocked/duplicate/canceled assets & sweep orphan sidecars)
+      cards       Generate mobile <stem>.card.md dossiers, channel README.md/index.html cockpit, and NotebookLM anthologies
+      evict       Evict settled non-dataless local FileProvider blocks back to online_only to reclaim NVMe space
+      auth        Authorize ~/.config/just3ws/google_drive_oauth.json for Drive v3, Docs v1, and Sheets v4
+      sync        Synchronize local cards + remote Drive v3 indexableText/appProperties, Google Docs Cockpit, and Command Sheet
+
+    Options:
+      --adopt-strays   Move stray root My Drive/VID_*.mp4 recordings into ramblin-amblin/staged/ during reconcile
+      --all-queues     Include active queues during FileProvider local block eviction (default: processed/duplicates/canceled)
+      -n, --dry-run    Preview reconcile or evict actions without modifying files
+      --code CODE      Exchange an OAuth authorization code directly during 'mp drive auth'
+      --port PORT      Local loopback port for OAuth callback (default: 8080)
+      --no-browser     Print the OAuth authorization URL without opening the browser
+      --json           Format output as JSON
+  HELP
+  exit 0
+end
+
+OptionParser.new do |opts|
+  opts.on("--adopt-strays") { options[:adopt_strays] = true }
+  opts.on("--all-queues") { options[:all_queues] = true }
+  opts.on("-n", "--dry-run") { options[:dry_run] = true }
+  opts.on("--code CODE", String) { |c| options[:code] = c }
+  opts.on("--port PORT", Integer) { |p| options[:port] = p }
+  opts.on("--no-browser") { options[:no_browser] = true }
+  opts.on("--no-poll") { options[:poll] = false }
+  opts.on("--json") { options[:json] = true }
+end.parse!(ARGV)
+
+require_relative "../config/environment"
+
+service = GoogleDriveWorkspaceService.new
+
+case subcommand
+when "audit"
+  rep = service.audit
+  if options[:json]
+    puts JSON.pretty_generate(rep)
+  else
+    puts "=== Google Drive & Workspace Topology Audit ==="
+    puts "Archive Base:         #{rep[:base_dir]}"
+    puts "Unique Intake Roots:  #{rep[:unique_intake_roots].join(', ')}"
+    puts "OAuth Authenticated:  #{rep[:oauth_authenticated]} (Drive/Docs/Sheets Scopes: #{rep[:oauth_drive_authorized]})"
+    puts "Local SSD Footprint:  #{rep[:total_allocated_mb]} MB allocated / #{rep[:total_logical_mb]} MB logical (#{rep[:non_dataless_files_count]} materialized files)"
+    puts "Folder-to-DB Drift:   #{rep[:drift_count]} misplaced video(s)"
+    puts "Orphan Sidecars:      #{rep[:orphan_sidecars_count]} file(s)"
+    puts "Stray My Drive Root:  #{rep[:stray_root_videos].size} video(s)"
+    rep[:stray_root_videos].each do |s|
+      puts "  - #{s[:filename]} (#{(s[:size_bytes] / 1_048_576.0).round(1)} MB, in_db=#{s[:in_database]})"
+    end
+  end
+when "reconcile"
+  res = service.reconcile_filesystem!(adopt_strays: options[:adopt_strays], dry_run: options[:dry_run])
+  if options[:json]
+    puts JSON.pretty_generate(res)
+  else
+    tag = options[:dry_run] ? "[DRY-RUN] " : ""
+    puts "=== #{tag}Google Drive Filesystem Reconciliation ==="
+    puts "Created Directories:      #{res[:created_dirs].size}"
+    puts "Relocated Video Assets:   #{res[:relocated_assets].size}"
+    res[:relocated_assets].each do |a|
+      puts "  - ##{a[:asset_id]} #{a[:filename]}: #{a[:from]}/ -> #{a[:to]}/"
+    end
+    puts "Relocated Sidecars:       #{res[:relocated_sidecars].size}"
+    puts "Archived Orphan Sidecars: #{res[:removed_orphan_sidecars].size}"
+    puts "Adopted Stray Videos:     #{res[:adopted_strays].size}"
+    res[:adopted_strays].each do |s|
+      puts "  - #{s[:filename]} -> #{s[:to]}"
+    end
+  end
+when "cards"
+  res = service.export_companion_cards_and_cockpit!
+  if options[:json]
+    puts JSON.pretty_generate(res)
+  else
+    puts "=== Google Drive Mobile Cards, Cockpit, & NotebookLM Corpus ==="
+    puts "Episode .card.md Written: #{res[:cards_written]}"
+    puts "Channel Mobile README:    #{res[:cockpit_readme]}"
+    puts "Channel Mobile HTML:      #{res[:cockpit_html]}"
+    puts "NotebookLM Anthologies:   #{res[:anthologies_written]}"
+    res[:anthology_paths].each { |p| puts "  - #{p}" }
+  end
+when "evict"
+  res = service.evict_settled_local_blocks!(all_queues: options[:all_queues], dry_run: options[:dry_run])
+  if options[:json]
+    puts JSON.pretty_generate(res)
+  else
+    tag = options[:dry_run] ? "[DRY-RUN] " : ""
+    puts "=== #{tag}FileProvider Local Block Eviction ==="
+    puts "Evicted Files:  #{res[:evicted_count]}"
+    puts "Reclaimed SSD:  #{res[:reclaimed_mb]} MB"
+    puts "Errors:         #{res[:errors].size}"
+  end
+when "auth"
+  client = GoogleDriveClient.new
+  redirect_uri = "http://localhost:#{options[:port]}"
+  if options[:code].present?
+    client.exchange_authorization_code!(options[:code], redirect_uri: redirect_uri)
+    puts "Authorized Google Drive, Docs, and Sheets credentials saved to #{GoogleDriveClient::DEDICATED_CREDENTIALS_PATH}"
+    exit 0
+  end
+
+  state = SecureRandom.hex(16)
+  auth_url = client.build_authorization_url(redirect_uri: redirect_uri, state: state)
+  puts "=== Google Drive, Docs, & Sheets OAuth Authorization ==="
+  puts "Scopes requested:"
+  GoogleDriveClient::DRIVE_SCOPES.each { |s| puts "  - #{s}" }
+  puts "\nAuthorization URL:\n#{auth_url}\n\n"
+
+  if options[:no_browser]
+    puts "Open the URL above, then run: mp drive auth --code <CODE> --port #{options[:port]}"
+    exit 0
+  end
+
+  received_code = nil
+  servers = Socket.tcp_server_sockets("localhost", options[:port])
+  system("/usr/bin/open", auth_url)
+  puts "Waiting for OAuth callback on #{redirect_uri} (press Ctrl+C to cancel)..."
+  trap("INT") { servers.each { |s| s.close rescue nil }; exit 1 }
+
+  Socket.accept_loop(servers) do |client_sock, _addr|
+    request_line = client_sock.gets.to_s
+    path = request_line.split(" ")[1].to_s
+    if path.start_with?("/favicon.ico")
+      client_sock.print "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+      client_sock.close rescue nil
+      next
+    end
+    params = URI.decode_www_form(URI.parse("http://localhost#{path}").query.to_s).to_h
+    if params["state"] == state && params["code"].to_s != ""
+      received_code = params["code"]
+      body = "<html><body style='font-family:system-ui;padding:32px'><h2>Google Drive, Docs, &amp; Sheets Authorized!</h2><p>You can close this tab and return to your terminal.</p></body></html>"
+      client_sock.print "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}"
+      client_sock.close rescue nil
+      break
+    else
+      body = "Invalid OAuth callback state or missing code."
+      client_sock.print "HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n\r\n#{body}"
+      client_sock.close rescue nil
+      next
+    end
+  end
+  servers.each { |s| s.close rescue nil }
+
+  if received_code
+    client.exchange_authorization_code!(received_code, redirect_uri: redirect_uri)
+    puts "Success! Saved credentials to #{GoogleDriveClient::DEDICATED_CREDENTIALS_PATH}"
+  else
+    warn "Authorization was not completed."
+    exit 1
+  end
+when "sync"
+  res = service.sync_cloud_workspace!(poll_mutations: options[:poll])
+  if options[:json]
+    puts JSON.pretty_generate(res)
+  else
+    puts "=== Google Workspace Sync (#{res[:status]}) ==="
+    puts res[:message] if res[:message]
+    puts "Cockpit Google Doc:   #{res[:cockpit_doc_url]}" if res[:cockpit_doc_url]
+    puts "Command Google Sheet: #{res[:command_sheet_url]}" if res[:command_sheet_url]
+    puts "Drive Files Enriched: #{res[:enriched_drive_files]}" if res[:enriched_drive_files]
+    puts "Sheet Mutations:      #{res[:mutations_applied]&.size || 0}" if res[:mutations_applied]
+  end
+else
+  warn "Unknown subcommand '#{subcommand}'. Run 'mp drive --help'."
+  exit 1
+end

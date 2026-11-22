@@ -51,6 +51,7 @@ storage:
     - "~/github.com/just3ws/media-pipeline/.credentials/youtube_oauth.json"
     - "~/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"
   drive_credentials_paths:
+    - "~/.config/just3ws/google_drive_oauth.json"
     - "~/github.com/just3ws/media-pipeline/.credentials/google_drive_oauth.json"
     - "~/github.com/just3ws/media-pipeline/.credentials/youtube_oauth.json"
     - "~/github.com/just3ws/just3ws.github.io/.credentials/youtube_oauth.json"

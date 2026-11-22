@@ -30,6 +30,7 @@ Commands:
   titles       Curate, review, and reconcile YouTube titles from transcripts
   panoramic    Inspect journeys, compare runs, calibrate SLIs, and evaluate versioned SLO policies
   scan         Trigger an immediate scan of Maildir ingress queues
+  drive        Audit, reconcile, evict, and sync Google Drive, Docs, Sheets, & NotebookLM corpus
   sync-drive   Sync candidate videos from Google Drive cloud to local NVMe ingress
   corrupt      List zero-byte or unreadable intake files moved to corrupt/
   metadata     Inspect, edit, and propagate video titles, descriptions, and tags

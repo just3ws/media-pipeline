@@ -42,6 +42,7 @@ class PublishMediaAssetJob < ApplicationJob
 
     if asset.editorial_review_required? && !asset.editorial_publication_cleared?
       asset.with_lock do
+        asset.transition_queue_dir!("blocked")
         asset.update!(status: :blocked, error_message: "Editorial review required before publication.", error_context: nil)
         asset.record_event!("editorial_review_required", from_status: "enriched", to_status: "blocked",
           details: { "reason_code" => "publication_review_missing_or_incomplete" })
@@ -199,6 +200,7 @@ class PublishMediaAssetJob < ApplicationJob
         title_sync = YoutubeTitleSyncService.new.sync!(asset, client: (client ||= YoutubeClient.new),
           remote_video: (defined?(upload_result) ? upload_result : nil), source: "publish_job")
         if title_sync == :review_required
+          asset.transition_queue_dir!("blocked")
           asset.update!(status: :blocked, error_message: "Title review required before publication can continue.")
           asset.record_event!("title_review_required", from_status: "publishing", to_status: "blocked",
                               details: { "reason" => "Title changed to a review-required candidate during upload." })
@@ -406,5 +408,8 @@ class PublishMediaAssetJob < ApplicationJob
     asset.export_sidecar_yaml!(archive_sidecar)
 
     asset.update_column(:file_path, archive_dest)
+    ws = GoogleDriveWorkspaceService.new
+    ws.write_asset_companion_card!(asset) rescue nil
+    ws.send(:evict_file_provider_item, archive_dest) if cloud_backed_path?(archive_dest)
   end
 end

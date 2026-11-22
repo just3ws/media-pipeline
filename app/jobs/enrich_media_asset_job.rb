@@ -262,14 +262,14 @@ class EnrichMediaAssetJob < ApplicationJob
 
       return if asset.honor_cancellation!
 
-      # 7. Move master from pending/processing to enriched/ buffer
-      asset.transition_queue_dir!("enriched")
+      # 7. Move master from pending/processing to enriched/ (or blocked/ if held for review)
       title_review_required = metadata.dig(:title_review, :status) == "review_required"
       if asset.editorial_review_required? && !asset.editorial_publication_cleared?
         EpisodeAutomatedPipelineReleasePolicyService.new.clear_editorial_review!(asset)
       end
       editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
       if title_review_required || editorial_review_required
+        asset.transition_queue_dir!("blocked")
         reason = if title_review_required
           metadata.dig(:title_review, :reason)
         else
@@ -290,8 +290,9 @@ class EnrichMediaAssetJob < ApplicationJob
           outcome: "exit",
           details: { "component_status" => (title_review_required ? "title_review_required" : "editorial_review_required") }
         )
-        Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for title review (#{reason}).")
+        Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for review (#{reason}).")
       else
+        asset.transition_queue_dir!("enriched")
         asset.update!(status: :enriched, error_message: nil, error_context: nil)
         asset.record_event!("enrichment_completed", from_status: "processing", to_status: "enriched")
         PanoramicTrailService.checkpoint!(
@@ -305,6 +306,8 @@ class EnrichMediaAssetJob < ApplicationJob
         )
         Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")
       end
+
+      GoogleDriveWorkspaceService.new.write_asset_companion_card!(asset) rescue nil
 
       # Release staged copy
       release_working_file(asset, working_file)
