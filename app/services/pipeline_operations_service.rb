@@ -5,6 +5,7 @@ class PipelineOperationsService
     def queue_report
       counts = {
         staged: count_staged,
+        hydrating: MediaAsset.where(status: :hydrating).count,
         pending: MediaAsset.where(status: :pending).count,
         processing: MediaAsset.where(status: :processing).count,
         enriched: MediaAsset.where(status: :enriched).count,

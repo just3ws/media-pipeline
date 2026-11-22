@@ -287,8 +287,10 @@ class PanoramicSubprocessVerifier
     def proof_live_http_and_svg_dom
       checks = []
 
-      # 1. Test live endpoint https://media-pipeline.localhost/panoramic/diagram
-      diagram_code, diagram_body = http_get("https://media-pipeline.localhost/panoramic/diagram")
+      base_url = PipelineConfigService.public_url
+
+      # 1. Test live endpoint /panoramic/diagram
+      diagram_code, diagram_body = http_get("#{base_url}/panoramic/diagram")
       checks << {
         name: "HTTP GET /panoramic/diagram returns 200",
         expected: 200,
@@ -310,8 +312,8 @@ class PanoramicSubprocessVerifier
         status: diagram_body.include?("ztranscribe Subsystem:") ? "ok" : "fail"
       }
 
-      # 2. Test live endpoint https://media-pipeline.localhost/panoramic/ztranscribe
-      ztranscribe_code, ztranscribe_body = http_get("https://media-pipeline.localhost/panoramic/ztranscribe")
+      # 2. Test live endpoint /panoramic/ztranscribe
+      ztranscribe_code, ztranscribe_body = http_get("#{base_url}/panoramic/ztranscribe")
       checks << {
         name: "HTTP GET /panoramic/ztranscribe returns 200",
         expected: 200,
@@ -341,7 +343,7 @@ class PanoramicSubprocessVerifier
       }
 
       # 3. Test BPMN 2.0 XML Export endpoint for child flow
-      xml_code, xml_body = http_get("https://media-pipeline.localhost/panoramic/flow.bpmn?flow_id=ztranscribe.v1")
+      xml_code, xml_body = http_get("#{base_url}/panoramic/flow.bpmn?flow_id=ztranscribe.v1")
       checks << {
         name: "HTTP GET /panoramic/flow.bpmn?flow_id=ztranscribe.v1 returns 200",
         expected: 200,
@@ -368,7 +370,7 @@ class PanoramicSubprocessVerifier
     def http_get(path_or_url)
       @session ||= begin
         sess = ActionDispatch::Integration::Session.new(Rails.application)
-        sess.host = "media-pipeline.localhost"
+        sess.host = PipelineConfigService.host
         sess
       end
       headers = {

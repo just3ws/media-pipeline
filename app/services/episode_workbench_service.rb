@@ -30,7 +30,7 @@ class EpisodeWorkbenchService
   end
 
   def run(question:, seed:, filters: {}, limit: 1, automation_policy_id: nil,
-    scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+    scanner_path: PipelineConfigService.public_surface_scanner_path)
     return held(nil, "invalid_question") unless valid_question?(question)
     return held(nil, "source_kind_not_retrievable") unless requested_kinds_supported?(filters)
 

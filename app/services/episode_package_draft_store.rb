@@ -5,16 +5,20 @@ require "fileutils"
 require "json"
 require "tempfile"
 require "time"
+require_relative "episode_config"
 require_relative "episode_package_contract"
+require_relative "private_json_store"
 
 class EpisodePackageDraftStore
-  STORAGE_ROOT = File.expand_path("../../storage/episode-package-drafts", __dir__)
+  include PrivateJsonStore
+
+  STORAGE_ROOT = EpisodeConfig.storage_path(:package_drafts)
   PACKAGE_ID = /\Aepisode-[a-f0-9]{24}\z/
   MAX_RECORD_BYTES = EpisodePackageContract::MAX_PACKAGE_BYTES + 20_000
   AUTOMATED_SELECTION_POLICY_ID = "ramblin-aimblin-package-selection-v1"
   AUTOMATED_RELEASE_POLICY_ID = "ramblin-aimblin-package-release-v1"
-  AUTOMATED_CLAIM_POLICY_ID = "ramblin-aimblin-verbatim-claims-v1"
-  AUTOMATED_ARTIFACT_POLICY_ID = "ramblin-aimblin-artifact-review-v1"
+  AUTOMATED_CLAIM_POLICY_ID = EpisodeConfig.policy_id(:claim_verification)
+  AUTOMATED_ARTIFACT_POLICY_ID = EpisodeConfig.policy_id(:artifact_review)
   AUTOMATED_RIGHTS_POLICY_ID = "ramblin-aimblin-rights-v1"
   AUTOMATED_EDITORIAL_POLICY_ID = "ramblin-aimblin-editorial-v1"
 
@@ -566,35 +570,21 @@ class EpisodePackageDraftStore
     end
   end
 
-  def with_lock(mode)
-    raise "episode_package_store_invalid" if File.symlink?(@storage_root)
-
-    FileUtils.mkdir_p(@storage_root, mode: 0o700)
-    File.chmod(0o700, @storage_root)
-    lock_path = File.join(@storage_root, ".lock")
-    raise "episode_package_store_invalid" if File.symlink?(lock_path)
-
-    File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-      lock.chmod(0o600)
-      lock.flock(mode)
-      yield
-    end
+  def with_lock(mode, &)
+    with_private_lock(
+      File.join(@storage_root, ".lock"),
+      mode,
+      root_symlink_error: "episode_package_store_invalid",
+      lock_symlink_error: "episode_package_store_invalid",
+      &
+    )
   end
 
   def write_unlocked(record)
     return false unless valid_record?(record)
     return false if JSON.generate(record).bytesize > MAX_RECORD_BYTES
 
-    path = record_path(record.fetch("package_id"))
-    Tempfile.create(["episode-package-draft", ".json"], @storage_root) do |temporary|
-      temporary.chmod(0o600)
-      temporary.write(JSON.pretty_generate(record))
-      temporary.write("\n")
-      temporary.flush
-      temporary.fsync
-      File.rename(temporary.path, path)
-    end
-    File.chmod(0o600, path)
+    atomic_write_private_json(record_path(record.fetch("package_id")), record, prefix: "episode-package-draft")
     true
   end
 end

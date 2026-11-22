@@ -56,7 +56,7 @@ class EpisodeWritingProvider
 
   class << self
     def write(question:, angle:, claims:, source_inputs:, source_catalog:, automation_policy_id: nil,
-      scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+      scanner_path: PipelineConfigService.public_surface_scanner_path)
       return result("held", error_code: "invalid_writing_input") unless valid_input?(question, angle, claims, source_inputs)
 
       passages = []

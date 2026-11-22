@@ -34,7 +34,7 @@ class EpisodeAutomatedArtifactReviewService
     @classifier = classifier || method(:classify_context)
   end
 
-  def review(content:, artifact_kind:, expected_content_sha256:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def review(content:, artifact_kind:, expected_content_sha256:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     return held(artifact_kind, expected_content_sha256, ["invalid_artifact"]) unless
       ARTIFACT_KINDS.include?(artifact_kind) && content.is_a?(String) && content.present? &&
       content.bytesize <= EpisodeArtifactScreenService::MAX_INPUT_BYTES

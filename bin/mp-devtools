@@ -2,7 +2,7 @@
 # bin/mp-devtools: Chrome DevTools MCP automation and debugging helper for media-pipeline
 set -euo pipefail
 
-DEFAULT_URL="https://media-pipeline.localhost"
+DEFAULT_URL="${MEDIA_PIPELINE_PUBLIC_URL:-https://media-pipeline.localhost}"
 DEBUG_PORT="9222"
 
 show_help() {

@@ -15,7 +15,9 @@ class VideoTitleCurationService
   MIN_TOPIC_WORDS = 2
   MAX_TOPIC_WORDS = 9
   MODEL_REQUEST_TIMEOUT_SECONDS = 45
-  APFEL_CHAT_COMPLETIONS_URL = "http://127.0.0.1:11434/v1/chat/completions"
+  # ponytail: Apple Foundation Model bridge runs on localhost:11434 outside llama-server;
+  # upgrade trigger: move into PipelineConfigService.network validation if apfel becomes required.
+  APFEL_CHAT_COMPLETIONS_URL = PipelineConfigService.apfel_chat_url
   APFEL_MODEL = "apple-foundationmodel"
   TITLE_WRITER_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are an editorial title writer for a personal media publishing system.

@@ -8,15 +8,15 @@ class CanonicalTranscriptionStatusService
   def self.fetch(source_id)
     return { "state" => "not_applicable" } unless source_id.to_s.match?(/\A[A-Za-z0-9_-]{11}\z/)
 
-    host = ENV.fetch("CONTEXT_ENGINE_HOST", "127.0.0.1")
-    port = Integer(ENV.fetch("CONTEXT_ENGINE_PORT", "7010"))
+    host = PipelineConfigService.context_engine_host
+    port = PipelineConfigService.context_engine_port
     uri = URI::HTTP.build(
       host: host,
       port: port,
       path: "/api/v1/transcriptions/source/#{source_id}"
     )
     request = Net::HTTP::Get.new(uri)
-    token = ENV.fetch("CONTEXT_ENGINE_BEARER_TOKEN", "")
+    token = PipelineConfigService.context_engine_bearer_token
     request["Authorization"] = "Bearer #{token}" if token.present?
     request["Accept"] = "application/json"
 
@@ -45,13 +45,13 @@ class CanonicalTranscriptionStatusService
   end
 
   def self.calibration(workflow_id:, flow_id:, run_class: "operational", since: nil)
-    host = ENV.fetch("CONTEXT_ENGINE_HOST", "127.0.0.1")
-    port = Integer(ENV.fetch("CONTEXT_ENGINE_PORT", "7010"))
+    host = PipelineConfigService.context_engine_host
+    port = PipelineConfigService.context_engine_port
     query = { workflow_id: workflow_id, flow_id: flow_id, run_class: run_class }
     query[:since] = since.iso8601 if since.present?
     uri = URI::HTTP.build(host: host, port: port, path: "/api/v1/panoramic/observations", query: URI.encode_www_form(query))
     request = Net::HTTP::Get.new(uri)
-    token = ENV.fetch("CONTEXT_ENGINE_BEARER_TOKEN", "")
+    token = PipelineConfigService.context_engine_bearer_token
     request["Authorization"] = "Bearer #{token}" if token.present?
     request["Accept"] = "application/json"
     response = Net::HTTP.start(uri.host, uri.port, nil, open_timeout: 0.4, read_timeout: 0.8) { |http| http.request(request) }

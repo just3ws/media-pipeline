@@ -88,8 +88,9 @@ network:
   otel_endpoint: "http://127.0.0.1:4318"
   jaeger_port: 16686
   jaeger_url: "http://127.0.0.1:16686"
-  openobserve_port: 5080
-  openobserve_url: "http://127.0.0.1:5080"
+  context_engine_host: "127.0.0.1"
+  context_engine_port: 7010
+  apfel_chat_url: "http://127.0.0.1:11434/v1/chat/completions"
   youtube_api_base: "https://www.googleapis.com/youtube/v3"
   google_drive_api_base: "https://www.googleapis.com/drive/v3"
 

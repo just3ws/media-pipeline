@@ -90,16 +90,14 @@ class ZtranscribeSubsystemHealthService
       ztranscribe_bin = ztranscribe_candidates.find { |p| File.exist?(p) && File.executable?(p) }
 
       ffmpeg_bin = [
-        "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
-        "/usr/local/opt/ffmpeg-full/bin/ffmpeg",
+        PipelineConfigService.ffmpeg_bin,
         `which ffmpeg 2>/dev/null`.strip,
         "/opt/homebrew/bin/ffmpeg",
         "/usr/local/bin/ffmpeg"
       ].find { |p| p.present? && File.exist?(p) && File.executable?(p) }
 
       ffprobe_bin = [
-        "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe",
-        "/usr/local/opt/ffmpeg-full/bin/ffprobe",
+        PipelineConfigService.ffprobe_bin,
         `which ffprobe 2>/dev/null`.strip,
         "/opt/homebrew/bin/ffprobe",
         "/usr/local/bin/ffprobe"
@@ -144,8 +142,8 @@ class ZtranscribeSubsystemHealthService
     end
 
     def check_context_engine
-      host = ENV.fetch("CONTEXT_ENGINE_HOST", "127.0.0.1")
-      port = Integer(ENV.fetch("CONTEXT_ENGINE_PORT", "7010"))
+      host = PipelineConfigService.context_engine_host
+      port = PipelineConfigService.context_engine_port
       uri = URI::HTTP.build(host: host, port: port, path: "/health")
 
       request = Net::HTTP::Get.new(uri)

@@ -6,7 +6,7 @@ require "json"
 
 class CanonicalTranscriptionEnqueueService
   def self.enqueue(asset)
-    return :dry_run if ENV["PIPELINE_DRY_RUN"] == "true" || asset.sidecar_data.to_h.dig("dry_run") == true
+    return :dry_run if PipelineConfigService.dry_run? || asset.sidecar_data.to_h.dig("dry_run") == true
     return :missing_video_id unless asset.video_id.present? && !asset.video_id.start_with?("sim_")
     return :invalid_video_id unless asset.video_id.match?(/\A[A-Za-z0-9_-]{11}\z/)
 

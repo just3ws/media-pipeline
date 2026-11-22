@@ -4,6 +4,7 @@ require "digest"
 require "json"
 require "json_schemer"
 require_relative "episode_artifact_screen_service"
+require_relative "pipeline_config_service"
 require_relative "episode_package_contract"
 require_relative "episode_source_content_store"
 
@@ -19,7 +20,7 @@ class EpisodeModelInputGate
 
   class << self
     def with_model_input(source:, source_catalog:, human_review:, content:, automated_review: nil,
-      automation_policy_id: nil, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+      automation_policy_id: nil, scanner_path: PipelineConfigService.public_surface_scanner_path)
       error = source_error(source, source_catalog, human_review, automated_review, automation_policy_id, content)
       return result("held", error_code: error) if error
 

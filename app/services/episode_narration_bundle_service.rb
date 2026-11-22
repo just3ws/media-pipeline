@@ -9,22 +9,19 @@ require "tempfile"
 require "tmpdir"
 require "yaml"
 require_relative "episode_artifact_screen_service"
+require_relative "episode_config"
 require_relative "episode_package_draft_store"
+require_relative "pipeline_config_service"
 
 class EpisodeNarrationBundleService
-  INPUT_ROOT = File.expand_path("../../storage/episode-render-inputs", __dir__)
+  INPUT_ROOT = EpisodeConfig.storage_path(:render_inputs)
   PRONUNCIATIONS_PATH = File.expand_path("../../config/episode_pronunciations.yml", __dir__)
   ESPEAK_NG = "/opt/homebrew/opt/espeak-ng/bin/espeak-ng"
   MACOS_SAY = "/usr/bin/say"
-  FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
-  FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
-  ALLOWED_VOICES = [
-    "en-us",
-    "macos:Zoe (Premium)",
-    "macos:Samantha",
-    "macos:Daniel (English (UK))"
-  ].freeze
-  PLAN_SCHEMA_PATH = File.expand_path("../../docs/schemas/episode-narration-plan.v1.schema.json", __dir__)
+  FFMPEG = PipelineConfigService.ffmpeg_bin
+  FFPROBE = PipelineConfigService.ffprobe_bin
+  ALLOWED_VOICES = EpisodeConfig::ALLOWED_VOICES
+  PLAN_SCHEMA_PATH = EpisodeConfig.schema_path("episode-narration-plan.v1.schema.json")
   MAX_PLAN_BYTES = 100_000
   Result = Data.define(:status, :package_id, :package_sha256, :beats, :error_codes) do
     def ready? = status == "narration_ready"
@@ -42,7 +39,7 @@ class EpisodeNarrationBundleService
     @command_runner, @artifact_screen = command_runner, artifact_screen
   end
 
-  def narrate(plan, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def narrate(plan, scanner_path: PipelineConfigService.public_surface_scanner_path)
     return held("invalid_narration_plan") unless valid_plan?(plan)
 
     record = @package_store.read(plan.fetch("package_id"))

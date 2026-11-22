@@ -14,10 +14,9 @@ RSpec.describe CanonicalTranscriptionStatusService do
     )
     http = instance_double(Net::HTTP)
     allow(http).to receive(:request).and_return(response)
-    allow(ENV).to receive(:fetch).and_call_original
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_HOST", "127.0.0.1").and_return("127.0.0.1")
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_PORT", "7010").and_return("7010")
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_BEARER_TOKEN", "").and_return("test-token")
+    allow(PipelineConfigService).to receive(:context_engine_host).and_return("127.0.0.1")
+    allow(PipelineConfigService).to receive(:context_engine_port).and_return(7010)
+    allow(PipelineConfigService).to receive(:context_engine_bearer_token).and_return("test-token")
     expect(Net::HTTP).to receive(:start).with("127.0.0.1", 7010, nil, open_timeout: 0.4, read_timeout: 0.8).and_yield(http)
 
     result = described_class.fetch("abcDEF12345")
@@ -28,10 +27,9 @@ RSpec.describe CanonicalTranscriptionStatusService do
   end
 
   it "returns a safe unavailable state when Context Engine cannot be reached" do
-    allow(ENV).to receive(:fetch).and_call_original
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_HOST", "127.0.0.1").and_return("127.0.0.1")
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_PORT", "7010").and_return("7010")
-    allow(ENV).to receive(:fetch).with("CONTEXT_ENGINE_BEARER_TOKEN", "").and_return("")
+    allow(PipelineConfigService).to receive(:context_engine_host).and_return("127.0.0.1")
+    allow(PipelineConfigService).to receive(:context_engine_port).and_return(7010)
+    allow(PipelineConfigService).to receive(:context_engine_bearer_token).and_return("")
     allow(Net::HTTP).to receive(:start).and_raise(Errno::ECONNREFUSED)
 
     expect(described_class.fetch("abcDEF12345")).to eq("state" => "unavailable")

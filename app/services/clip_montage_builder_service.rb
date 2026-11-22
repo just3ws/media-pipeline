@@ -640,24 +640,18 @@ class ClipMontageBuilderService
     sibling = File.join(File.dirname(@ffmpeg_bin), "ffprobe")
     return sibling if File.file?(sibling) && File.executable?(sibling)
 
-    candidates = ["/opt/homebrew/opt/ffmpeg-full/bin/ffprobe", "/usr/local/opt/ffmpeg-full/bin/ffprobe", "ffprobe"]
-    candidates.find do |bin|
-      bin.include?("/") ? (File.file?(bin) && File.executable?(bin)) : system("which", bin, out: File::NULL, err: File::NULL)
-    end
+    bin = PipelineConfigService.ffprobe_bin
+    executable_binary?(bin) ? bin : nil
   end
 
   def resolve_ffmpeg_binary
-    candidates = [
-      "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
-      "/usr/local/opt/ffmpeg-full/bin/ffmpeg",
-      "ffmpeg"
-    ]
-    candidates.find do |bin|
-      if bin.include?("/")
-        File.file?(bin) && File.executable?(bin)
-      else
-        system("which", bin, out: File::NULL, err: File::NULL)
-      end
-    end
+    bin = PipelineConfigService.ffmpeg_bin
+    executable_binary?(bin) ? bin : nil
+  end
+
+  def executable_binary?(bin)
+    return false if bin.blank?
+
+    bin.include?("/") ? (File.file?(bin) && File.executable?(bin)) : system("which", bin, out: File::NULL, err: File::NULL)
   end
 end

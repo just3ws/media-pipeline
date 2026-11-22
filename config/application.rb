@@ -19,8 +19,8 @@ end
 
 # Resolve the sibling site's public-surface scanner for Rails jobs and CLI
 # runners. An explicit operator setting wins; a missing file still fails closed.
-scanner_path = File.expand_path("../../just3ws.github.io/bin/audit_public_surface.rb", __dir__)
-ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"] ||= scanner_path
+require_relative "../app/services/pipeline_config_service"
+ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"] ||= File.join(PipelineConfigService.site_root, "bin/audit_public_surface.rb")
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.

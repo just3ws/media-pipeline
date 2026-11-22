@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "episode_source_catalog_store"
+require_relative "pipeline_config_service"
 require_relative "episode_source_content_store"
 require_relative "episode_source_content_service"
 require_relative "episode_automated_source_review_service"
@@ -26,7 +27,7 @@ class EpisodeSourcePoolPrewarmService
     @reviewer = reviewer
   end
 
-  def prewarm(limit: DEFAULT_LIMIT, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def prewarm(limit: DEFAULT_LIMIT, scanner_path: PipelineConfigService.public_surface_scanner_path)
     bounded = [[limit.to_i, 1].max, MAX_LIMIT].min
     catalog = @catalog_store.respond_to?(:call) ? @catalog_store.call : @catalog_store.read
     return Result.new(0, 0, 0, 0, "source_catalog_unavailable") unless catalog.is_a?(Hash)

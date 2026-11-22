@@ -2,6 +2,7 @@
 
 require "digest"
 require_relative "episode_automated_artifact_review_service"
+require_relative "pipeline_config_service"
 require_relative "episode_claim_evidence_verification_service"
 require_relative "episode_package_contract"
 require_relative "episode_package_draft_store"
@@ -31,7 +32,7 @@ class EpisodeAutomatedPackageReviewService
     @clock = clock
   end
 
-  def approve_for_render(package_id:, expected_package_sha256:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def approve_for_render(package_id:, expected_package_sha256:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     record = @package_store.read(package_id)
     return held(package_id, "package_unavailable") unless record
     return held(package_id, "package_not_selected_for_fact_check") unless record["status"] == "selected_for_fact_check"

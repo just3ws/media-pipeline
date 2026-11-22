@@ -6,9 +6,14 @@ require "json"
 require "tempfile"
 require "time"
 
+require_relative "episode_config"
+require_relative "private_json_store"
+
 class EpisodeDailyCycleStore
-  STORAGE_ROOT = File.expand_path("../../storage/episode-daily-cycles", __dir__)
-  TIMEZONE = "America/Chicago"
+  include PrivateJsonStore
+
+  STORAGE_ROOT = EpisodeConfig.storage_path(:daily_cycles)
+  TIMEZONE = EpisodeConfig::TIMEZONE
   MINIMUM_INTERVAL = (12 * 60 * 60) + (30 * 60)
   ACTIVE_LEASE = 30 * 60
   MAX_ATTEMPTS = 3
@@ -191,20 +196,14 @@ class EpisodeDailyCycleStore
     end
   end
 
-  def with_lock
-    FileUtils.mkdir_p(@storage_root, mode: 0o700)
-    raise "cycle_store_root_symlink" if File.symlink?(@storage_root)
-
-    File.chmod(0o700, @storage_root)
-    lock_path = File.join(@storage_root, ".lock")
-    raise "cycle_store_lock_symlink" if File.symlink?(lock_path)
-
-    File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-      lock.flock(File::LOCK_EX)
-      yield
-    ensure
-      lock.flock(File::LOCK_UN)
-    end
+  def with_lock(&)
+    with_private_lock(
+      File.join(@storage_root, ".lock"),
+      File::LOCK_EX,
+      root_symlink_error: "cycle_store_root_symlink",
+      lock_symlink_error: "cycle_store_lock_symlink",
+      &
+    )
   end
 
   def cycle_path(cycle_key)
@@ -255,14 +254,7 @@ class EpisodeDailyCycleStore
   end
 
   def write_unlocked(path, record)
-    Tempfile.create([".episode-cycle-", ".tmp"], @storage_root) do |temporary|
-      temporary.chmod(0o600)
-      temporary.write(JSON.generate(record))
-      temporary.flush
-      temporary.fsync
-      File.rename(temporary.path, path)
-      File.chmod(0o600, path)
-    end
+    atomic_write_private_json(path, record, prefix: ".episode-cycle-", compact: true)
   end
 
   def held(code, record = nil)

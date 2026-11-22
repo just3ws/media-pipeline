@@ -4,6 +4,7 @@ require "digest"
 require "json"
 require "open3"
 require_relative "episode_automated_artifact_review_service"
+require_relative "pipeline_config_service"
 require_relative "episode_package_contract"
 require_relative "episode_package_draft_store"
 require_relative "episode_render_bundle_review_service"
@@ -33,7 +34,7 @@ class EpisodeAutomatedRenderBundleReviewService
     @ffprobe, @ffmpeg, @command_runner = ffprobe, ffmpeg, command_runner
   end
 
-  def review(bundle_id:, expected_bundle_sha256:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def review(bundle_id:, expected_bundle_sha256:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     verified = @bundle_review.verified_bundle(bundle_id: bundle_id, expected_bundle_sha256: expected_bundle_sha256)
     return held(bundle_id, "bundle_unavailable") unless verified
 

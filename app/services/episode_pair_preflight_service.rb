@@ -15,12 +15,14 @@ require_relative "episode_package_contract"
 require_relative "episode_render_bundle_review_service"
 require_relative "youtube_client"
 require_relative "youtube_quota_service"
+require_relative "pipeline_config_service"
+require_relative "episode_config"
 
 class EpisodePairPreflightService
-  SITE_ROOT = File.expand_path("../../../just3ws.github.io/_site", __dir__)
-  STORE_ROOT = File.expand_path("../../storage/episode-pair-preflights", __dir__)
-  PLAYLIST_ID = "PLBL0frEzrqqQ"
-  URL_HOST = "www.just3ws.com"
+  SITE_ROOT = PipelineConfigService.site_build_root
+  STORE_ROOT = EpisodeConfig.storage_path(:pair_preflights)
+  PLAYLIST_ID = EpisodeConfig::PLAYLIST_ID
+  URL_HOST = EpisodeConfig::SITE_URL_HOST
   RESULT = Data.define(:status, :preflight_id, :result_sha256, :error_codes) do
     def clear? = status == "preflight_clear"
   end

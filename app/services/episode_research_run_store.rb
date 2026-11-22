@@ -5,10 +5,14 @@ require "fileutils"
 require "json"
 require "tempfile"
 require "time"
+require_relative "episode_config"
 require_relative "episode_source_content_store"
+require_relative "private_json_store"
 
 class EpisodeResearchRunStore
-  STORAGE_ROOT = File.expand_path("../../storage/episode-research-runs", __dir__)
+  include PrivateJsonStore
+
+  STORAGE_ROOT = EpisodeConfig.storage_path(:research_runs)
   MAX_RUN_BYTES = 1_000_000
   RUN_ID = /\Aepisode-run-[a-f0-9]{32}\z/
   AUTOMATED_SELECTION_POLICY_ID = "ramblin-aimblin-development-selection-v1"
@@ -130,34 +134,20 @@ class EpisodeResearchRunStore
     File.join(@storage_root, "#{run_id}.json")
   end
 
-  def with_lock(mode)
-    raise "research_run_store_invalid" if File.symlink?(@storage_root)
-
-    FileUtils.mkdir_p(@storage_root, mode: 0o700)
-    File.chmod(0o700, @storage_root)
-    lock_path = File.join(@storage_root, ".lock")
-    raise "research_run_store_invalid" if File.symlink?(lock_path)
-
-    File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-      lock.chmod(0o600)
-      lock.flock(mode)
-      yield
-    end
+  def with_lock(mode, &)
+    with_private_lock(
+      File.join(@storage_root, ".lock"),
+      mode,
+      root_symlink_error: "research_run_store_invalid",
+      lock_symlink_error: "research_run_store_invalid",
+      &
+    )
   end
 
   def write_unlocked(record)
     return false unless valid_record?(record)
 
-    path = run_path(record.fetch("run_id"))
-    Tempfile.create(["episode-research-run", ".json"], @storage_root) do |temporary|
-      temporary.chmod(0o600)
-      temporary.write(JSON.pretty_generate(record))
-      temporary.write("\n")
-      temporary.flush
-      temporary.fsync
-      File.rename(temporary.path, path)
-    end
-    File.chmod(0o600, path)
+    atomic_write_private_json(run_path(record.fetch("run_id")), record, prefix: "episode-research-run")
     true
   end
 

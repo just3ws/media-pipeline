@@ -79,7 +79,7 @@ class EpisodeResearchProvider
 
   class << self
     def propose(question:, sources:, source_catalog:, automation_policy_id: nil,
-      scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+      scanner_path: PipelineConfigService.public_surface_scanner_path)
       return result("held", error_code: "invalid_question") unless question.is_a?(String) && question.strip != "" && question.bytesize <= MAX_QUESTION_BYTES
       return result("held", error_code: "invalid_sources") unless sources.is_a?(Array) && sources.any? && sources.length <= MAX_SOURCES
 

@@ -3,9 +3,10 @@
 require "json"
 require "fileutils"
 require "time"
+require_relative "episode_config"
 
 class EpisodeSourceDrawLedger
-  LEDGER_PATH = File.expand_path("../../storage/episode-source-draws.jsonl", __dir__)
+  LEDGER_PATH = EpisodeConfig.storage_path(:source_draws)
 
   class << self
     def append(draw, path: LEDGER_PATH, recorded_at: Time.now.utc)

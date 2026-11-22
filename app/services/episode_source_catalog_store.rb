@@ -1,14 +1,16 @@
 # frozen_string_literal: true
 
-require "fileutils"
 require "json"
 require "json_schemer"
-require "tempfile"
+require_relative "episode_config"
+require_relative "private_json_store"
 
 class EpisodeSourceCatalogStore
-  CATALOG_PATH = File.expand_path("../../storage/episode-source-catalog.json", __dir__)
-  LOCK_PATH = File.expand_path("../../storage/.episode-source-catalog.lock", __dir__)
-  SCHEMA_PATH = File.expand_path("../../docs/schemas/episode-source-catalog.v1.schema.json", __dir__)
+  include PrivateJsonStore
+
+  CATALOG_PATH = EpisodeConfig.storage_path(:source_catalog)
+  LOCK_PATH = EpisodeConfig.storage_path(:source_catalog_lock)
+  SCHEMA_PATH = EpisodeConfig.schema_path("episode-source-catalog.v1.schema.json")
 
   class << self
     def read = default.read
@@ -52,26 +54,19 @@ class EpisodeSourceCatalogStore
 
   private
 
-  def with_lock(mode)
-    FileUtils.mkdir_p(File.dirname(@lock_path), mode: 0o700)
-    File.open(@lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-      lock.chmod(0o600)
-      lock.flock(mode)
-      yield
-    end
+  def with_lock(mode, &)
+    with_private_lock(@lock_path, mode, &)
   end
 
   def read_unlocked
-    return nil unless File.exist?(@catalog_path)
-    raise "catalog_invalid" if File.symlink?(@catalog_path)
-
-    catalog = JSON.parse(File.read(@catalog_path))
+    catalog = read_private_json(@catalog_path, symlink_error: "catalog_invalid")
+    return nil unless catalog
     raise "catalog_invalid" unless schema.validate(catalog).none?
     source_ids = catalog.fetch("sources").map { |source| source.fetch("source_id") }
     raise "catalog_invalid" unless source_ids.uniq.length == source_ids.length
 
     catalog
-  rescue JSON::ParserError, KeyError
+  rescue ArgumentError, JSON::ParserError, KeyError
     raise "catalog_invalid"
   end
 
@@ -80,16 +75,7 @@ class EpisodeSourceCatalogStore
     source_ids = catalog.fetch("sources").map { |source| source.fetch("source_id") }
     raise "catalog_invalid" unless source_ids.uniq.length == source_ids.length
 
-    FileUtils.mkdir_p(File.dirname(@catalog_path), mode: 0o700)
-    Tempfile.create(["episode-source-catalog", ".json"], File.dirname(@catalog_path)) do |temporary|
-      temporary.chmod(0o600)
-      temporary.write(JSON.pretty_generate(catalog))
-      temporary.write("\n")
-      temporary.flush
-      temporary.fsync
-      File.rename(temporary.path, @catalog_path)
-    end
-    File.chmod(0o600, @catalog_path)
+    atomic_write_private_json(@catalog_path, catalog, prefix: "episode-source-catalog")
     true
   end
 

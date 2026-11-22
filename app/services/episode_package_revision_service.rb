@@ -3,6 +3,7 @@
 require "digest"
 require "time"
 require_relative "episode_artifact_screen_service"
+require_relative "pipeline_config_service"
 require_relative "episode_claim_evidence_verification_service"
 require_relative "episode_package_draft_store"
 require_relative "episode_source_catalog_store"
@@ -29,7 +30,7 @@ class EpisodePackageRevisionService
   end
 
   def revise(package_id:, expected_package_sha256:, article_content:, script_content:, claim_texts: nil,
-    scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+    scanner_path: PipelineConfigService.public_surface_scanner_path)
     return held("invalid_revision") unless valid_content?(article_content) && valid_content?(script_content)
     return held("revision_too_large") if article_content.bytesize + script_content.bytesize > EpisodePackageContract::MAX_PACKAGE_BYTES
 

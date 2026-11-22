@@ -6,12 +6,16 @@ require "json"
 require "tempfile"
 require "time"
 require "uri"
+require_relative "episode_config"
+require_relative "private_json_store"
 
 class EpisodeSourceContentStore
-  STORAGE_ROOT = File.expand_path("../../storage/episode-source-content", __dir__)
+  include PrivateJsonStore
+
+  STORAGE_ROOT = EpisodeConfig.storage_path(:source_content)
   MAX_CONTENT_BYTES = 1_000_000
   REVIEW_POLICY_IDS = %w[public-source-v1 tmi-audience-review-v1].freeze
-  AUTOMATED_REVIEW_POLICY_ID = "ramblin-aimblin-source-review-v1"
+  AUTOMATED_REVIEW_POLICY_ID = EpisodeConfig.policy_id(:source_review)
 
   def initialize(storage_root: STORAGE_ROOT)
     @storage_root = File.expand_path(storage_root)
@@ -130,34 +134,20 @@ class EpisodeSourceContentStore
     File.join(@storage_root, "#{Digest::SHA256.hexdigest(source_id)}.json")
   end
 
-  def with_lock(mode)
-    raise "content_store_invalid" if File.symlink?(@storage_root)
-
-    FileUtils.mkdir_p(@storage_root, mode: 0o700)
-    File.chmod(0o700, @storage_root)
-    lock_path = File.join(@storage_root, ".lock")
-    raise "content_store_invalid" if File.symlink?(lock_path)
-
-    File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
-      lock.chmod(0o600)
-      lock.flock(mode)
-      yield
-    end
+  def with_lock(mode, &)
+    with_private_lock(
+      File.join(@storage_root, ".lock"),
+      mode,
+      root_symlink_error: "content_store_invalid",
+      lock_symlink_error: "content_store_invalid",
+      &
+    )
   end
 
   def write_unlocked(record)
     return false unless valid_record?(record, record["source_id"])
 
-    path = record_path(record.fetch("source_id"))
-    Tempfile.create(["episode-source-content", ".json"], @storage_root) do |temporary|
-      temporary.chmod(0o600)
-      temporary.write(JSON.pretty_generate(record))
-      temporary.write("\n")
-      temporary.flush
-      temporary.fsync
-      File.rename(temporary.path, path)
-    end
-    File.chmod(0o600, path)
+    atomic_write_private_json(record_path(record.fetch("source_id")), record, prefix: "episode-source-content")
     true
   end
 

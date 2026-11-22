@@ -10,6 +10,7 @@ require "timeout"
 require "uri"
 require "json_schemer"
 require_relative "episode_artifact_screen_service"
+require_relative "pipeline_config_service"
 require_relative "episode_source_catalog_store"
 require_relative "episode_source_content_store"
 require_relative "episode_github_file_source_service"
@@ -41,7 +42,7 @@ class EpisodeSourceContentService
     @clock = clock
   end
 
-  def retrieve(source_id:, catalog:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def retrieve(source_id:, catalog:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     source = approved_source(source_id, catalog)
     return result("held", source_id, error_code: "source_not_eligible") unless source
 
@@ -147,7 +148,7 @@ class EpisodeSourceContentService
     nil
   end
 
-  def autonomous_model_input_record(source_id:, catalog:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def autonomous_model_input_record(source_id:, catalog:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     existing = model_input_record(
       source_id: source_id, catalog: catalog,
       automation_policy_id: EpisodeAutomatedSourceReviewService::POLICY_ID

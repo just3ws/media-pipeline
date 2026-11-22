@@ -133,7 +133,7 @@ class PublishMediaAssetJob < ApplicationJob
 
       # 1. Video Upload (or simulation if dry run or already uploaded)
       video_id = asset.video_id
-      is_dry_run = ENV["PIPELINE_DRY_RUN"] == "true" || asset.sidecar_data&.dig("dry_run") == true
+      is_dry_run = PipelineConfigService.dry_run? || asset.sidecar_data&.dig("dry_run") == true
 
       if video_id.blank?
         if is_dry_run

@@ -46,7 +46,7 @@ class EpisodeAutomatedSourceReviewService
     @clock = clock
   end
 
-  def review(source_id:, expected_content_sha256:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def review(source_id:, expected_content_sha256:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     catalog = @catalog_store.respond_to?(:call) ? @catalog_store.call : @catalog_store.read
     catalog_snapshot_id = catalog&.fetch("snapshot_id", nil)
     source = approved_source(source_id, catalog)

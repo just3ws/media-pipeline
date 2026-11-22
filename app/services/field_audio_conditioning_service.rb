@@ -99,17 +99,13 @@ class FieldAudioConditioningService
   end
 
   def resolve_ffmpeg_binary
-    candidates = [
-      "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg",
-      "/usr/local/opt/ffmpeg-full/bin/ffmpeg",
-      "ffmpeg"
-    ]
-    candidates.find do |bin|
-      if bin.include?("/")
-        File.file?(bin) && File.executable?(bin)
-      else
-        system("which", bin, out: File::NULL, err: File::NULL)
-      end
+    bin = PipelineConfigService.ffmpeg_bin
+    return nil if bin.blank?
+
+    if bin.include?("/")
+      File.file?(bin) && File.executable?(bin) ? bin : nil
+    else
+      system("which", bin, out: File::NULL, err: File::NULL) ? bin : nil
     end
   end
 

@@ -267,7 +267,6 @@ puts "  📈 Ahoy Analytics Dashboard | href=#{PUBLIC_HOST}/ahoy"
 puts "  🐘 PgHero Database Performance | href=#{PUBLIC_HOST}/pghero"
 puts "  💼 Mission Control Jobs | href=#{PUBLIC_HOST}/jobs"
 puts "  Open Jaeger Traces | href=#{PipelineConfigService.jaeger_url}"
-puts "  Open OpenObserve Telemetry | href=#{PipelineConfigService.openobserve_url}"
 puts "  🔄 Refresh SwiftBar Pulse | refresh=true"
 puts "---"
 

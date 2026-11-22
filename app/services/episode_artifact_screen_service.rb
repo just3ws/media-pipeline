@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "pipeline_config_service"
 require "json"
 require "open3"
 require "rbconfig"
@@ -16,7 +17,7 @@ class EpisodeArtifactScreenService
   end
 
   class << self
-    def screen(input, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+    def screen(input, scanner_path: PipelineConfigService.public_surface_scanner_path)
       return result("rejected", error_code: "invalid_input") unless input.is_a?(String)
       return result("rejected", error_code: "input_too_large") if input.bytesize > MAX_INPUT_BYTES
       return result("unavailable", error_code: "scanner_unavailable") unless valid_scanner?(scanner_path)

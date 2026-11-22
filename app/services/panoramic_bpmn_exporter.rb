@@ -7,7 +7,7 @@ class PanoramicBpmnExporter
   BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI"
   DC_NS = "http://www.omg.org/spec/DD/20100524/DC"
   DI_NS = "http://www.omg.org/spec/DD/20100524/DI"
-  TARGET_NAMESPACE = "https://media-pipeline.localhost/panoramic"
+  TARGET_NAMESPACE = "#{PipelineConfigService.public_url}/panoramic"
 
   MEDIA_PUB_BOUNDS = {
     "start" => [34, 54, 32, 32],

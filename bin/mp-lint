@@ -94,6 +94,23 @@ else
   echo "[OK] Zero em dashes verified."
 fi
 
+echo "==> 12. Verifying Configuration & Binary Drift Guardrails..."
+drift_hits=$(
+  {
+    grep -rn --exclude="pipeline_config_service.rb" "/opt/homebrew/opt/ffmpeg-full/bin/\|/usr/local/opt/ffmpeg-full/bin/" app/ 2>/dev/null || true
+    grep -rn --exclude="pipeline_config_service.rb" 'ENV\["JUST3WS_PUBLIC_SURFACE_SCANNER"\]\|ENV\.fetch("CONTEXT_ENGINE_HOST"\|ENV\["PIPELINE_DRY_RUN"\]' app/ 2>/dev/null || true
+    grep -rn --exclude="pipeline_config_service.rb" --exclude="_tab_architecture.html.erb" "media-pipeline\.localhost" app/ 2>/dev/null || true
+    grep -rn "openobserve" app/ config/ 2>/dev/null || true
+  }
+)
+if [[ -n "$drift_hits" ]]; then
+  echo "[FAIL] Configuration drift detected outside PipelineConfigService:" >&2
+  echo "$drift_hits" >&2
+  exit 1
+else
+  echo "[OK] Configuration & binary drift guardrails verified."
+fi
+
 echo "========================================="
 echo "All media-pipeline linters passed cleanly!"
 echo "========================================="

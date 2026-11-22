@@ -72,7 +72,7 @@ puts "==========================================================================
 puts "MEDIA PIPELINE OPERATIONS & QUEUE QUERY"
 puts "=========================================================================="
 c = report[:counts]
-puts "Queue Summary: #{c[:staged]} staged | #{c[:pending]} pending | #{c[:processing]} processing | #{c[:enriched]} enriched | #{c[:publishing]} publishing | #{c[:blocked]} blocked | #{c[:failed]} failed | #{c[:processed]} processed"
+puts "Queue Summary: #{c[:staged]} staged | #{c[:hydrating]} hydrating | #{c[:pending]} pending | #{c[:processing]} processing | #{c[:enriched]} enriched | #{c[:publishing]} publishing | #{c[:blocked]} blocked | #{c[:failed]} failed | #{c[:processed]} processed"
 
 if %i[all workers].include?(options[:view])
   puts "\nACTIVE WORKERS (#{report[:workers].count})"

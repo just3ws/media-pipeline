@@ -5,6 +5,7 @@ require "json"
 require "securerandom"
 require "time"
 require_relative "episode_research_run_store"
+require_relative "pipeline_config_service"
 require_relative "episode_source_catalog_store"
 require_relative "episode_source_content_service"
 require_relative "episode_artifact_screen_service"
@@ -38,7 +39,7 @@ class EpisodePackageDraftService
     @writing_provider = writing_provider
   end
 
-  def build(run_id:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def build(run_id:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     run = @run_store.read(run_id)
     return held("research_candidate_unavailable") unless run
     return held("fact_check_selection_required") unless run.dig("review", "status") == "selected_for_fact_check"

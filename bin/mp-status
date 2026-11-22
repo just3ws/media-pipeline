@@ -220,11 +220,20 @@ if stalled_items.any?
 end
 
 quota = data["quota"] || {}
-quota_state = quota["in_cooldown"] ? "COOLDOWN (Resets at 2:00 AM CT)" : "READY"
-puts "YouTube Quota:     #{quota_state} (#{quota['spent_today'] || 0}/#{quota['daily_budget'] || 10_000} endpoint units; #{quota['remaining_units'] || 0} remain; #{quota['video_insert_calls_used'] || 0}/#{quota['video_insert_daily_limit'] || 100} video inserts; #{quota['video_insert_calls_remaining'] || 0} remain)"
+remaining_units = quota["remaining_units"].to_i
+remaining_inserts = quota["video_insert_calls_remaining"].to_i
+reset_display = PipelineConfigService.reset_local_display
+quota_state = if quota["in_cooldown"]
+                "COOLDOWN (Resets at #{reset_display})"
+              elsif remaining_units <= 0 || remaining_inserts <= 0
+                "EXHAUSTED (Resets at #{reset_display})"
+              else
+                "READY"
+              end
+puts "YouTube Quota:     #{quota_state} (#{quota['spent_today'] || 0}/#{quota['daily_budget'] || PipelineConfigService.daily_budget} endpoint units; #{remaining_units} remain; #{quota['video_insert_calls_used'] || 0}/#{quota['video_insert_daily_limit'] || PipelineConfigService.daily_video_upload_limit} video inserts; #{remaining_inserts} remain)"
 
 telemetry = data["telemetry"] || {}
-puts "OpenTelemetry:     #{telemetry['collector_online'] ? 'ONLINE (Port 4318)' : 'OFFLINE'}"
+puts "OpenTelemetry:     #{telemetry['collector_online'] ? "ONLINE (Port #{PipelineConfigService.otel_port})" : 'OFFLINE'}"
 
 targets = data["targets"] || []
 if targets.any?

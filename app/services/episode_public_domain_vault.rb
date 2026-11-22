@@ -6,12 +6,13 @@ require "json"
 require "tempfile"
 require "time"
 require "uri"
+require_relative "episode_config"
 
 # Local curated Public Domain / CC0 asset vault for Ramblin' & AImblin'.
 # Stores verified images and audio files with mode 0600 and exact SHA-256
 # provenance so unattended 7-hour renders never rely on live web scraping.
 class EpisodePublicDomainVault
-  VAULT_ROOT = File.expand_path("../../storage/episode-pd-assets", __dir__)
+  VAULT_ROOT = EpisodeConfig.storage_path(:pd_assets)
   ALLOWED_LICENSES = %w[CC0-1.0 PD-USGov PD-Old PD-Mark].freeze
   ALLOWED_KINDS = %w[image audio].freeze
   IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze

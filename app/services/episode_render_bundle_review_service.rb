@@ -5,12 +5,13 @@ require "fileutils"
 require "json"
 require "tempfile"
 require "time"
+require_relative "episode_config"
 require_relative "episode_render_bundle_service"
 require_relative "episode_package_contract"
 
 class EpisodeRenderBundleReviewService
   BUNDLE_ROOT = EpisodeRenderBundleService::OUTPUT_ROOT
-  HOLD_ROOT = File.expand_path("../../storage/episode-render-holds", __dir__)
+  HOLD_ROOT = EpisodeConfig.storage_path(:render_holds)
   BUNDLE_ID = /\Arender-[a-f0-9]{24}\z/
   CHECKS = %w[
     claim_context audio_attribution caption_accuracy ai_disclosure tmi_privacy

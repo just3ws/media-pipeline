@@ -113,6 +113,39 @@ class PipelineConfigService
       File.expand_path(env_val("JUST3WS_SITE_ROOT") || pipeline["site_root"] || "~/github.com/just3ws/just3ws.github.io")
     end
 
+    def site_build_root
+      File.expand_path(storage["site_build_root"] || File.join(site_root, "_site"))
+    end
+
+    def public_surface_scanner_path
+      return env_val("JUST3WS_PUBLIC_SURFACE_SCANNER") if ENV.key?("JUST3WS_PUBLIC_SURFACE_SCANNER")
+      return nil if defined?(Rails) && Rails.respond_to?(:env) && Rails.env.test?
+
+      File.expand_path(storage["public_surface_scanner_path"] || File.join(site_root, "bin/audit_public_surface.rb"))
+    end
+
+    def dry_run?
+      env_val("PIPELINE_DRY_RUN") == "true"
+    end
+
+    def ffmpeg_bin
+      resolve_media_binary("FFMPEG_BIN", "ffmpeg")
+    end
+
+    def ffprobe_bin
+      resolve_media_binary("FFPROBE_BIN", "ffprobe")
+    end
+
+    def resolve_media_binary(env_key, binary_name)
+      explicit = env_val(env_key)
+      return explicit if explicit
+
+      [
+        "/opt/homebrew/opt/ffmpeg-full/bin/#{binary_name}",
+        "/usr/local/opt/ffmpeg-full/bin/#{binary_name}"
+      ].find { |path| File.executable?(path) } || binary_name
+    end
+
     def concurrency_limit
       pipeline["concurrency_limit"] || 1
     end
@@ -397,8 +430,20 @@ class PipelineConfigService
       env_val("JAEGER_URL") || network["jaeger_url"] || "http://127.0.0.1:16686"
     end
 
-    def openobserve_url
-      env_val("OPENOBSERVE_URL") || network["openobserve_url"] || "http://127.0.0.1:5080"
+    def context_engine_host
+      env_val("CONTEXT_ENGINE_HOST") || network["context_engine_host"] || bind_host
+    end
+
+    def context_engine_port
+      (env_val("CONTEXT_ENGINE_PORT") || network["context_engine_port"] || 7010).to_i
+    end
+
+    def context_engine_bearer_token
+      env_val("CONTEXT_ENGINE_BEARER_TOKEN") || ""
+    end
+
+    def apfel_chat_url
+      env_val("APFEL_CHAT_COMPLETIONS_URL") || network["apfel_chat_url"] || "http://#{bind_host}:11434/v1/chat/completions"
     end
 
     def youtube_api_base
@@ -560,7 +605,11 @@ class PipelineConfigService
           llm_port: { value: llm_port, source: env_val("LLM_PORT") ? "env" : "baseline_yaml" },
           embed_port: { value: embed_port, source: env_val("EMBED_PORT") ? "env" : "baseline_yaml" },
           postgres_port: { value: postgres_port, source: env_val("PGPORT") ? "env" : "baseline_yaml" },
-          otel_port: { value: otel_port, source: env_val("OTEL_PORT") ? "env" : "baseline_yaml" }
+          otel_port: { value: otel_port, source: env_val("OTEL_PORT") ? "env" : "baseline_yaml" },
+          context_engine_port: { value: context_engine_port, source: env_val("CONTEXT_ENGINE_PORT") ? "env" : "baseline_yaml" },
+          ffmpeg_bin: { value: ffmpeg_bin, source: env_val("FFMPEG_BIN") ? "env" : "resolved_binary" },
+          ffprobe_bin: { value: ffprobe_bin, source: env_val("FFPROBE_BIN") ? "env" : "resolved_binary" },
+          public_surface_scanner_path: { value: public_surface_scanner_path, source: env_val("JUST3WS_PUBLIC_SURFACE_SCANNER") ? "env" : "baseline_yaml" }
         }
       }
     end

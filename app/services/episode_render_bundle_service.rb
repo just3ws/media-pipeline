@@ -14,15 +14,17 @@ require_relative "episode_package_contract"
 require_relative "episode_package_draft_store"
 require_relative "episode_source_catalog_store"
 require_relative "episode_artifact_screen_service"
+require_relative "episode_config"
 require_relative "episode_public_domain_vault"
+require_relative "pipeline_config_service"
 
 class EpisodeRenderBundleService
-  OUTPUT_ROOT = File.expand_path("../../storage/episode-render-bundles", __dir__)
-  INPUT_ROOT = File.expand_path("../../storage/episode-render-inputs", __dir__)
-  FFMPEG = "/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg"
-  FFPROBE = "/opt/homebrew/opt/ffmpeg-full/bin/ffprobe"
+  OUTPUT_ROOT = EpisodeConfig.storage_path(:render_bundles)
+  INPUT_ROOT = EpisodeConfig.storage_path(:render_inputs)
+  FFMPEG = PipelineConfigService.ffmpeg_bin
+  FFPROBE = PipelineConfigService.ffprobe_bin
   RSVG_CONVERT = "/opt/homebrew/bin/rsvg-convert"
-  PLAN_SCHEMA_PATH = File.expand_path("../../docs/schemas/episode-render-plan.v1.schema.json", __dir__)
+  PLAN_SCHEMA_PATH = EpisodeConfig.schema_path("episode-render-plan.v1.schema.json")
   MAX_PLAN_BYTES = 100_000
   MAX_MEDIA_BYTES = 5_000_000_000
   MAX_CAPTION_BYTES = 2_000_000
@@ -64,7 +66,7 @@ class EpisodeRenderBundleService
 
   # render_plan is a local-only edit manifest. It is never fetched from a source URL.
   # Its beats must match the approved package storyboard in order and identity.
-  def render(package_id:, expected_package_sha256:, render_plan:, scanner_path: ENV["JUST3WS_PUBLIC_SURFACE_SCANNER"])
+  def render(package_id:, expected_package_sha256:, render_plan:, scanner_path: PipelineConfigService.public_surface_scanner_path)
     completed = false
     record = @package_store.read(package_id)
     return held("package_unavailable") unless record
