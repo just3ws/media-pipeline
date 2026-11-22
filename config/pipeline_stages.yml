@@ -35,7 +35,7 @@ scheduling:
 storage:
   local_root: "~/ai/media-pipeline"
   cloud_root_pattern: "~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline"
-  channel_dir: "whoistechcmty"
+  channel_dir: "just3ws-mike"
   staging_dir: "tmp/staging"
   state_dir: "~/.local/state/just3ws"
   sidecars_dir: "~/.local/state/just3ws/sidecars"

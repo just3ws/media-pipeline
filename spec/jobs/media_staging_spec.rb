@@ -8,8 +8,8 @@ RSpec.describe MediaStaging do
       Dir.mktmpdir("media_staging_capacity") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")
         local_root = File.join(root, "ai", "media-pipeline")
-        local_base = File.join(local_root, "whoistechcmty")
-        source_dir = File.join(cloud_root, "whoistechcmty", "series", "pending")
+        local_base = File.join(local_root, "just3ws-mike")
+        source_dir = File.join(cloud_root, "just3ws-mike", "series", "pending")
         FileUtils.mkdir_p(source_dir)
         FileUtils.mkdir_p(File.dirname(local_root))
         File.symlink(cloud_root, local_root)
@@ -88,8 +88,8 @@ RSpec.describe MediaStaging do
       Dir.mktmpdir("media_staging_symlink") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")
         local_root = File.join(root, "ai", "media-pipeline")
-        local_base = File.join(local_root, "whoistechcmty")
-        source_dir = File.join(cloud_root, "whoistechcmty", "ramblin-amblin", "pending")
+        local_base = File.join(local_root, "just3ws-mike")
+        source_dir = File.join(cloud_root, "just3ws-mike", "ramblin-amblin", "pending")
         FileUtils.mkdir_p(source_dir)
         FileUtils.mkdir_p(File.dirname(local_root))
         File.symlink(cloud_root, local_root)
@@ -134,7 +134,7 @@ RSpec.describe MediaStaging do
     it "leaves files in a non-symlinked local ingress root in place" do
       Dir.mktmpdir("media_staging_local") do |root|
         local_root = File.join(root, "media-pipeline")
-        local_base = File.join(local_root, "whoistechcmty")
+        local_base = File.join(local_root, "just3ws-mike")
         FileUtils.mkdir_p(local_base)
         source_path = File.join(local_base, "recording.mp4")
         File.binwrite(source_path, "local media")
@@ -154,8 +154,8 @@ RSpec.describe MediaStaging do
       Dir.mktmpdir("media_staging_locked") do |root|
         cloud_root = File.join(root, "drive", "ai", "media-pipeline")
         local_root = File.join(root, "ai", "media-pipeline")
-        local_base = File.join(local_root, "whoistechcmty")
-        FileUtils.mkdir_p(File.join(cloud_root, "whoistechcmty", "series", "pending"))
+        local_base = File.join(local_root, "just3ws-mike")
+        FileUtils.mkdir_p(File.join(cloud_root, "just3ws-mike", "series", "pending"))
         FileUtils.mkdir_p(File.dirname(local_root))
         File.symlink(cloud_root, local_root)
         source_path = File.join(local_base, "series", "pending", "recording.mp4")

@@ -60,7 +60,7 @@ bin/mp-episode-pd-vault fetch \
 
 When verified PD assets exist in the vault, `EpisodeRenderBundleService` automatically composites tag-matched PD images behind translucent Shorts cards (duotone grade + Ken Burns motion) and mixes verified CC0 audio beds under narration, recording every used asset's `asset_id`, `sha256`, `license`, and `source_url` in `manifest.json`.
 
-On every Drive handoff, `EpisodeDriveAssetArchiveService` automatically mirrors used PD assets (content-addressed and deduplicated) plus per-episode provenance ledgers into Google Drive at `My Drive/ai/media-pipeline/whoistechcmty/ramblin-aimblin/assets/`:
+On every Drive handoff, `EpisodeDriveAssetArchiveService` automatically mirrors used PD assets (content-addressed and deduplicated) plus per-episode provenance ledgers into Google Drive at `My Drive/ai/media-pipeline/just3ws-mike/ramblin-aimblin/assets/`:
 
 - `assets/files/<asset_id>-<sha12><ext>`: immutable deduplicated backup of every used PD/CC0 image or audio file.
 - `assets/library.json`: master index mapping each archived asset to its license, source URL, SHA-256, and `used_in_episodes`.

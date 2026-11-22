@@ -87,7 +87,7 @@ RSpec.describe YoutubeQuotaService do
   end
 
   describe ".unblock_expired_assets!" do
-    let(:target) { MediaTarget.create!(series_name: "Errata", slug: "errata", channel_handle: "@whoistechcmty", playlist_id: "PL123") }
+    let(:target) { MediaTarget.create!(series_name: "Errata", slug: "errata", channel_handle: "@just3ws-mike", playlist_id: "PL123") }
 
     before do
       allow(described_class).to receive(:unblock_maildir_queues!).and_return(0)

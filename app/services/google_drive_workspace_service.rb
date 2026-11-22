@@ -599,7 +599,7 @@ class GoogleDriveWorkspaceService
     quota_state = (quota[:in_cooldown] || quota[:remaining_units].to_i <= 0) ? "EXHAUSTED (Resets at 02:00 CT)" : "READY"
 
     lines = [
-      "# Media Pipeline Live Cockpit (@whoistechcmty)",
+      "# Media Pipeline Live Cockpit (@just3ws-mike)",
       "",
       "**Updated:** #{Time.current.strftime('%Y-%m-%d %H:%M:%S %Z')}  ",
       "**YouTube Quota:** `#{quota_state}` (`#{quota[:spent_today]}/#{quota[:daily_budget]}` units; `#{quota[:video_insert_calls_used]}/#{quota[:video_insert_daily_limit]}` uploads)  ",
@@ -613,10 +613,10 @@ class GoogleDriveWorkspaceService
       "",
       "## 2. Mobile Quick-Drop Folders",
       "",
-      "- **Unassigned Quick-Drop Inbox:** `whoistechcmty/staged/`",
-      "- **Ramblin' & Amblin' Drop:** `whoistechcmty/ramblin-amblin/staged/`",
-      "- **Studio Workbench Drop:** `whoistechcmty/studio-workbench/staged/`",
-      "- **NotebookLM & Gemini Corpus:** `whoistechcmty/_notebooklm_corpus/`",
+      "- **Unassigned Quick-Drop Inbox:** `just3ws-mike/staged/`",
+      "- **Ramblin' & Amblin' Drop:** `just3ws-mike/ramblin-amblin/staged/`",
+      "- **Studio Workbench Drop:** `just3ws-mike/studio-workbench/staged/`",
+      "- **NotebookLM & Gemini Corpus:** `just3ws-mike/_notebooklm_corpus/`",
       ""
     ]
 
@@ -705,7 +705,7 @@ class GoogleDriveWorkspaceService
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <meta name="theme-color" content="#142827">
-      <title>Media Pipeline Mobile Cockpit - @whoistechcmty</title>
+      <title>Media Pipeline Mobile Cockpit - @just3ws-mike</title>
       <style>
       :root{color-scheme:light;--ink:#182321;--muted:#52615c;--paper:#f4f1e9;--card:#fffdf8;--teal:#0d655e;--line:#d6ddd4;--gold:#bd7e24}
       *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -722,7 +722,7 @@ class GoogleDriveWorkspaceService
       </head>
       <body><main>
       <header>
-        <div class="eyebrow">@whoistechcmty · Google Drive Mobile Cockpit</div>
+        <div class="eyebrow">@just3ws-mike · Google Drive Mobile Cockpit</div>
         <h1>Media Pipeline Live Pulse</h1>
         <p class="small" style="color:#cae1d7">Updated #{CGI.escapeHTML(Time.current.strftime('%Y-%m-%d %H:%M %Z'))} · Quota: <strong>#{CGI.escapeHTML(quota_state)}</strong> (#{quota[:spent_today]}/#{quota[:daily_budget]} units)</p>
       </header>
@@ -745,7 +745,7 @@ class GoogleDriveWorkspaceService
       </section>
       <section class="card">
         <h2>Staged Airlock Candidates (#{staged_items.size})</h2>
-        <p class="small">Drop mobile videos into <code>whoistechcmty/staged/</code> or any series <code>staged/</code> folder.</p>
+        <p class="small">Drop mobile videos into <code>just3ws-mike/staged/</code> or any series <code>staged/</code> folder.</p>
         <ul>#{staged_rows.presence || '<li>None</li>'}</ul>
       </section>
       <section>

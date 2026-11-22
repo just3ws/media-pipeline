@@ -23,6 +23,7 @@ class TargetSyncService
       targets.each do |slug, cfg|
         target = MediaTarget.find_or_initialize_by(slug: slug.to_s)
         target.assign_attributes(
+          channel_handle: channel_info[:channel_handle] || "@just3ws-mike",
           playlist_id: cfg[:playlist_id],
           series_name: cfg[:series_name],
           archetype: cfg[:archetype],

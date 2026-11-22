@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe YoutubeTitleSyncService do
-  let(:target) { MediaTarget.create!(slug: "errata", series_name: "Errata", channel_handle: "@whoistechcmty", playlist_id: "PL123") }
+  let(:target) { MediaTarget.create!(slug: "errata", series_name: "Errata", channel_handle: "@just3ws-mike", playlist_id: "PL123") }
   let(:asset) { MediaAsset.create!(media_target: target, filename: "recording.mp4", status: :processed,
     title: "A clear title", video_id: "youtube12345") }
   let(:client) { instance_double(YoutubeClient) }

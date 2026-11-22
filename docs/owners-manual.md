@@ -151,12 +151,12 @@ UGtastic and WHOIS Tech Community are the same community and oral-history
 project across historical naming and branding changes. The media pipeline is
 an integration owned under Mike's identity, alongside his other projects.
 
-The YouTube API integration currently targets the channel addressed as
-`@whoistechcmty`. Treat that as the configured channel endpoint, not a separate
-owner identity. The Drive root `whoistechcmty` and any Patreon-era identifier
-with that name are legacy labels; keep existing storage paths stable unless a
-separately planned migration changes them. Playlist titles and historical
-records can retain their period branding.
+The YouTube API integration targets Mike Hall's official channel addressed as
+`@just3ws-mike` (consolidated from `@whoistechcmty`). The Drive root is
+`just3ws-mike` (migrated from the legacy `whoistechcmty` folder), while
+WHOIS Tech Community and UGtastic remain historical project names associated
+with Mike's identity. Playlist titles and historical records retain their
+period branding and project provenance.
 
 For community development and support, the current priorities are UGtastic /
 WHOIS Tech Community and Phalanx Duel. This does not change the separate

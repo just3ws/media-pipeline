@@ -39,12 +39,11 @@ zdots, adots, `my`, vdots, and the just3ws.github.io site. `mp --version`
 reports this epoch alongside the CLI's independent semantic version. The
 frontmatter `version` above remains the documentation contract version.
 
-Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, and YouTube publication for Mike Hall's projects under his canonical `just3ws` identity. The YouTube API integration currently targets the channel addressed as `@whoistechcmty`; it is a publication endpoint, not a separate owner identity.
+Autonomous video intake, speech-to-text transcription, OpenTelemetry telemetry, and YouTube publication for Mike Hall's projects under his canonical `just3ws` identity. The YouTube API integration targets the official channel addressed as `@just3ws-mike` (consolidated from `@whoistechcmty`).
 
 UGtastic and WHOIS Tech Community are the same community and oral-history
-project across historical naming and branding changes. The Drive root
-`whoistechcmty` is a legacy storage identifier and remains unchanged for
-operational compatibility.
+project across historical naming and branding changes, owned by Mike Hall (`just3ws`).
+The active channel storage root is `just3ws-mike` (renamed from the legacy `whoistechcmty` storage identifier).
 
 ## Architectural Topology
 

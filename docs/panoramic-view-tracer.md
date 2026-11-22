@@ -46,7 +46,7 @@ The canonical target is `panoramic-view-tracer` in
 Local files use the normal target storage layout:
 
 ```text
-~/ai/media-pipeline/whoistechcmty/panoramic-view-tracer/
+~/ai/media-pipeline/just3ws-mike/panoramic-view-tracer/
   staged/
   pending/
   processing/

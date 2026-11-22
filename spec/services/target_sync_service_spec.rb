@@ -6,7 +6,8 @@ RSpec.describe TargetSyncService do
   let(:mock_yaml) do
     <<~YAML
       channels:
-        whoistechcmty:
+        just3ws-mike:
+          channel_handle: "@just3ws-mike"
           targets:
             test-series:
               series_name: "Test Series"

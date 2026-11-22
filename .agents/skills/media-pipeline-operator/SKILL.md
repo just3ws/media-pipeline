@@ -63,7 +63,7 @@ mp-backup
 
 ## Queue State Machine & Maildir Layout
 
-Queues exist across both local NVMe SSD (`~/ai/media-pipeline/whoistechcmty/<target>/`) and Google Drive cloud storage (`My Drive/ai/media-pipeline/whoistechcmty/<target>/`):
+Queues exist across both local NVMe SSD (`~/ai/media-pipeline/just3ws-mike/<target>/`) and Google Drive cloud storage (`My Drive/ai/media-pipeline/just3ws-mike/<target>/`):
 
 1. `staged/`: Initial drop folder from phone or recording device (explicit operator hold).
 2. `hydrating/`: Promoted recording undergoing coordinated File Provider materialization and `ffprobe` validation.

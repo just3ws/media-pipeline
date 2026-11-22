@@ -10,6 +10,27 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
+       - OFFICIAL @JUST3WS-MIKE CHANNEL & STORAGE ROOT CONSOLIDATION (2026-11-22):
+         Consolidated Mike Hall's official YouTube channel handle and storage
+         directory root from `whoistechcmty` (`@whoistechcmty`) to `just3ws-mike`
+         (`@just3ws-mike`, channel name `Mike Hall`), preserving UGtastic and
+         WHOIS Tech Community as historical project provenance under Mike's
+         canonical `just3ws` identity (while `@just3ws-archive` retains the
+         legacy `/user/just3ws` archive account). Renamed the physical intake
+         and Google Drive root `~/ai/media-pipeline/whoistechcmty` ->
+         `~/ai/media-pipeline/just3ws-mike`, re-anchored all 195 `MediaAsset`
+         `file_path` rows and all 9 `MediaTarget` `channel_handle` rows in
+         PostgreSQL to `just3ws-mike` / `@just3ws-mike`, updated
+         `TargetSyncService` to persist `channel_handle`, and regenerated the
+         Google Drive Mobile Cockpit (`just3ws-mike/README.md` + `index.html`,
+         `0` drift, `0` orphan sidecars). Aligned YouTube channel, project
+         playlists (`PLNtb969T2-l0`, `PLBL0frEzrqqQ`, `PLHsdpV47tSqk`,
+         `PLVcmLmfz2uyA`, `PLKPAHha6I990`, `PLHenvAZhJjHo`, `PLFRktsUF3P4o`,
+         `PLCun5kLIQkSQ`), GitHub Sponsors, and Patreon (`patreon.com/c/just3ws`)
+         across `media-pipeline`, `just3ws.github.io`, `just3ws/just3ws`,
+         `phalanxduel/site`, `phalanxduel/game`, `just3ws/ccs`, `just3ws/dehum`,
+         `just3ws/ztranscribe`, and `zdots`.
+
        - GOOGLE DRIVE & WORKSPACE CONTROL PLANE, MOBILE DOSSIERS, NOTEBOOKLM CORPUS, AND SSD EVICTION (2026-11-22):
          Audited and reconciled the Google Drive / Apple FileProvider topology
          (`GoogleDriveWorkspaceService`, `GoogleDriveClient` v2, `bin/mp-drive`):
@@ -973,9 +994,9 @@ Never add AI-tool attribution to anything you produce - no `Co-Authored-By:` tra
 
 ## 1. Place in the Ecosystem
 
-Mike Hall operates a personal operating system ("zdots") across interconnected repositories. His canonical owner identity is Mike Hall (`just3ws`, `mike@just3ws.com`). `media-pipeline` is an integration under that identity: it processes and publishes to the configured YouTube channel currently addressed as `@whoistechcmty` and synchronizes the associated oral-history projects.
+Mike Hall operates a personal operating system ("zdots") across interconnected repositories. His canonical owner identity is Mike Hall (`just3ws`, `mike@just3ws.com`). `media-pipeline` is an integration under that identity: it processes and publishes to his official YouTube channel `@just3ws-mike` (`Mike Hall`, consolidated from `@whoistechcmty`) and synchronizes the associated oral-history and engineering projects.
 
-UGtastic and WHOIS Tech Community are the same community and oral-history project under historical name and branding changes. The `@whoistechcmty` YouTube handle and the Drive/Patreon-era `whoistechcmty` identifier are project/channel or legacy storage labels, not separate owner identities. For community development and support, Mike's current priorities are UGtastic / WHOIS Tech Community and Phalanx Duel. Repository organizations and project branding remain intact.
+UGtastic and WHOIS Tech Community are the same community and oral-history project under historical name and branding changes, owned by Mike Hall (`just3ws`). The former `@whoistechcmty` YouTube handle and Patreon-era `whoistechcmty` identifier are preserved as historical project provenance, while the active channel handle (`@just3ws-mike`) and storage directory root (`just3ws-mike`) are consolidated under Mike's canonical identity. For community development and support, Mike's current priorities are UGtastic / WHOIS Tech Community and Phalanx Duel. Repository organizations and project branding remain intact.
 
 ```text
 +-------------------------------------------------------------------------+
@@ -998,7 +1019,7 @@ UGtastic and WHOIS Tech Community are the same community and oral-history projec
 |                       media-pipeline (This System)                      |
 |  - Sole engine for video intake, ztranscribe STT, pgvector indexing     |
 |  - Manages two-lane workflow: Quota-free enrich vs quota-gated publish  |
-|  - Publishes to the configured @whoistechcmty YouTube channel           |
+|  - Publishes to the official @just3ws-mike YouTube channel              |
 |    as a Mike Hall / just3ws-owned project integration                   |
 |  - Runs on https://media-pipeline.localhost:32000 (launchd daemon)      |
 +------------------------------------+------------------------------------+
@@ -1143,11 +1164,9 @@ bin/mp service logs
 - **zdots** is the root local-system platform for the Panoramic View initiative and capabilities.
 
 ### Storage Conventions & On-Demand Invariants
-- **Legacy Drive Root**: strictly `whoistechcmty`; preserve this operational
-  path unless a separate storage migration is planned. It is not the owner
-  identity or a reason to rename project directories.
+- **Channel Drive Root**: strictly `just3ws-mike` (renamed from the legacy `whoistechcmty` directory root during the `@just3ws-mike` identity consolidation).
 - **Local Ingress Symlink**: `~/ai/media-pipeline` is a symbolic link pointing directly to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
-- **Cloud Base Pattern**: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
+- **Cloud Base Pattern**: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/just3ws-mike/<series_slug>/<lifecycle_dir>/`.
 - **Google Drive Sync Invariant**:
   `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
 - **Target Series Slugs**:

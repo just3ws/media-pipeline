@@ -208,7 +208,7 @@ class PipelineConfigService
     end
 
     def channel_dir
-      storage["channel_dir"] || "whoistechcmty"
+      storage["channel_dir"] || "just3ws-mike"
     end
 
     def local_root
@@ -536,8 +536,8 @@ class PipelineConfigService
       errors << "quota.daily_video_upload_limit must be positive" unless daily_video_upload_limit.positive?
 
       # 5. Storage Hierarchy & Lifecycle Queue Conventions
-      unless channel_dir.to_s.strip == "whoistechcmty"
-        errors << "storage.channel_dir must strictly be 'whoistechcmty', got: #{channel_dir.inspect}"
+      unless channel_dir.to_s.strip == "just3ws-mike"
+        errors << "storage.channel_dir must strictly be 'just3ws-mike', got: #{channel_dir.inspect}"
       end
 
       unless cloud_root_pattern.to_s.include?("ai/media-pipeline")

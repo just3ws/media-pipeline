@@ -12,8 +12,8 @@ RSpec.describe "Media Pipeline Storage Conventions" do
   end
 
   describe "canonical hierarchy invariants" do
-    it "anchors channel root strictly to whoistechcmty" do
-      expect(PipelineConfigService.channel_dir).to eq("whoistechcmty")
+    it "anchors channel root strictly to just3ws-mike" do
+      expect(PipelineConfigService.channel_dir).to eq("just3ws-mike")
     end
 
     it "configures local root baseline to ~/ai/media-pipeline" do
@@ -32,7 +32,7 @@ RSpec.describe "Media Pipeline Storage Conventions" do
   end
 
   describe "physical directory contracts on host" do
-    let(:host_local_base) { File.expand_path("~/ai/media-pipeline/whoistechcmty") }
+    let(:host_local_base) { File.expand_path("~/ai/media-pipeline/just3ws-mike") }
 
     it "verifies all target series directories exist under local host storage" do
       # On operator host, verify all target series folders exist
@@ -66,7 +66,7 @@ RSpec.describe "Media Pipeline Storage Conventions" do
 
       report = PipelineConfigService.storage_conventions_report
       expect(report[:valid]).to be(true)
-      expect(report[:channel_dir]).to eq("whoistechcmty")
+      expect(report[:channel_dir]).to eq("just3ws-mike")
       expect(report[:targets]).to include(*expected_series)
       expect(report[:queues]).to eq(required_queues)
     end

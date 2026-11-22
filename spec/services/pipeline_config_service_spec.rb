@@ -40,8 +40,8 @@ RSpec.describe PipelineConfigService do
 
     it "provides configurable storage root and channel directory" do
       expect(described_class.storage["local_root"]).to eq("~/ai/media-pipeline")
-      expect(described_class.channel_dir).to eq("whoistechcmty")
-      expect(described_class.local_base).to end_with("/whoistechcmty")
+      expect(described_class.channel_dir).to eq("just3ws-mike")
+      expect(described_class.local_base).to end_with("/just3ws-mike")
     end
 
     it "provides configurable working directory, companion site root, and state paths" do

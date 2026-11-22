@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe YoutubeTitleReconciliationService do
-  let(:target) { MediaTarget.create!(slug: "errata", series_name: "Errata", channel_handle: "@whoistechcmty", playlist_id: "PL123") }
+  let(:target) { MediaTarget.create!(slug: "errata", series_name: "Errata", channel_handle: "@just3ws-mike", playlist_id: "PL123") }
   let(:client) { instance_double(YoutubeClient) }
 
   it "reports title drift read-only and preserves review holds" do

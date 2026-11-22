@@ -13,7 +13,7 @@ Before changing this repository:
 4. Read `docs/architecture.md` for the two-tier local NVMe and cloud storage hierarchy.
 5. Read `docs/enrich-publish-partition-specification.md` for the decoupled two-lane pipeline specification.
 
-Do not treat this repository as an isolated web application. Its installed localhost service (`media-pipeline.localhost:32000`) is part of Mike's local system and is the sole ingestion and YouTube publication engine for the `@whoistechcmty` channel.
+Do not treat this repository as an isolated web application. Its installed localhost service (`media-pipeline.localhost:32000`) is part of Mike's local system and is the sole ingestion and YouTube publication engine for the `@just3ws-mike` channel (historically `@whoistechcmty`).
 
 ---
 
@@ -57,12 +57,12 @@ Do not treat this repository as an isolated web application. Its installed local
 
 - **SCMC** is strictly **Software Craftsmanship McHenry County**. It is NEVER "Software Craftsmanship Movement", "Software Craftsmanship Meetup", "Software Craftsmanship Midwest", "Supply Chain Management", or anything else. Mike Hall co-founded SCMC in late 2009 with Ryan Gerry and Jim Suchy, hosted at Follett Software Company in McHenry, IL.
 - **Media Pipeline Storage Hierarchy & Conventions**:
-  - Channel Root: strictly `whoistechcmty`.
+  - Channel Root: strictly `just3ws-mike` (consolidated from legacy `whoistechcmty`).
   - Local Ingress Symlink: `~/ai/media-pipeline` is a symbolic link pointing to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
-  - Cloud Base Pattern: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/whoistechcmty/<series_slug>/<lifecycle_dir>/`.
+  - Cloud Base Pattern: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/just3ws-mike/<series_slug>/<lifecycle_dir>/`.
   - Target Series Slugs: `ramblin-amblin`, `the-sound-above`, `errata`, `phalanx-duel`, `marginalia`, `studio-workbench` (plus isolated synthetic test target `panoramic-view-tracer`).
   - Lifecycle Queues: `staged/`, `hydrating/`, `pending/`, `processing/`, `enriched/`, `processed/`, `failed/`, `corrupt/`, `blocked/`.
-  - Invariant: Mobile phone and desktop uploads into Google Drive land in `My Drive/ai/media-pipeline/whoistechcmty/<target>/staged/`. The cloud path MUST target the `ai/` namespace.
+  - Invariant: Mobile phone and desktop uploads into Google Drive land in `My Drive/ai/media-pipeline/just3ws-mike/<target>/staged/`. The cloud path MUST target the `ai/` namespace.
   - Invariant: `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
 
 ---
