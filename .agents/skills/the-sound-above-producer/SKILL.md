@@ -7,6 +7,16 @@ description: Prepares, templates, verifies, and closes out weekly episodes of Th
 
 Standardizes weekly production of **The Sound Above** (`@just3ws-mike`, playlist `PLVcmLmfz2uyA`) and its companion **Errata** series (playlist `PLKPAHha6I990`) around a single data-driven source of truth (`_data/episodes/episode-NN.yml` in `just3ws.github.io`) so every episode follows the proven Episode 1 blueprint with minimal friction.
 
+## Modular Documentation Suite
+
+This skill is organized into four focused guides:
+1. **[SCHEMA_SPECIFICATION.md](SCHEMA_SPECIFICATION.md)**: Exhaustive technical schema for `_data/episodes/episode-NN.yml`, validation contracts, and field mappings across Jekyll surfaces, OBS overlays, and Textream files.
+2. **[RESEARCH_GUIDE.md](RESEARCH_GUIDE.md)**: Deep research methodology for oral-history rewatches (transcript forensics, ear-checking phonetic mishearings, Wayback CDX HTTP 200 capture recovery, git commit forensics, and framing the 2026 AI-era echo).
+3. **[SCRIPTING_PLAYBOOK.md](SCRIPTING_PLAYBOOK.md)**: Spoken voice guidelines for Mike Hall (first-person singular, sibilant cluster smoothing, 2-3 sentence breath blocks, `showParagraphDividers = 1`), 6-act broadcast arc, and unscripted Errata prompt formulation.
+4. **[REFERENCE.md](REFERENCE.md)**: Quick CLI cheat sheet for preparation, validation, and media-pipeline closeout.
+
+---
+
 ## Dual-Track Cadence Architecture
 
 To establish a calm, confident, and sustainable weekly production cadence, each episode is produced across two complementary tracks:
@@ -28,6 +38,8 @@ To establish a calm, confident, and sustainable weekly production cadence, each 
    - **YouTube Playlist:** `PLKPAHha6I990` (`The Sound Above: Errata`), unlisted by default as a companion artifact.
    - **Non-Negotiable Convergence:** Never leave an Errata video detached. Always link back to the primary episode page (`/series/the-sound-above/episode-NN/`) and its canonical hosted interview.
 
+---
+
 ## Non-Negotiable Principles
 
 1. **Canonical Interview Convergence:** All video rewatches and chapter jumps converge on the hosted interview page (`/interviews/<slug>/`) with its chapters and diarized transcript. Never add detached raw YouTube iframes or duplicate `youtube.com/watch` bookmarks for Episodes 1-35.
@@ -39,13 +51,15 @@ To establish a calm, confident, and sustainable weekly production cadence, each 
    - Zero em dashes (`\u2014`) anywhere.
 4. **Broadcast Arc:** `01. Starting Soon` (voiceover hook + series premise) -> `02. Monologue` (greeting + context) -> `03. Reaction` / `04. Split Screen` (open-ended unscripted rewatch driven by the 3-Pane Workbench via `BroadcastChannel('just3ws-interview-sync')`) -> `02. Monologue` (synthesis) -> `08. Outro` (credits + next episode tease).
 
+---
+
 ## Weekly 5-Stage Production Workflow
 
-1. **Stage 1: Deep Dossier & Transcript Forensics:**
-   - Audit `_data/transcripts/<slug>.yml`, recover era-specific IA/WBM captures, cross-check git/Manifesto receipts, and populate `_data/episodes/episode-NN.yml` with structured `rewatch_cues`, `archival_receipts`, `research_attachments`, and `errata` prompts.
+1. **Stage 1: Deep Research & Transcript Forensics:**
+   - Audit `_data/transcripts/<slug>.yml`, recover era-specific IA/WBM captures via CDX, cross-check git/Manifesto receipts, and populate `_data/episodes/episode-NN.yml` with structured `rewatch_cues`, `archival_receipts`, `research_attachments`, and `errata` prompts (see [RESEARCH_GUIDE.md](RESEARCH_GUIDE.md)).
 2. **Stage 2: Spoken Script & Textream Prep (Track A):**
    - Draft 6 acts (`Acts 1-3` intro and archival receipts, `Act 4` unscripted rewatch cue summary, `Acts 5-6` synthesis & outro).
-   - Apply spoken voice and sibilant polish, and compile `obs/teleprompter/episode-NN.textream`.
+   - Apply spoken voice and sibilant polish, and compile `obs/teleprompter/episode-NN.textream` (see [SCRIPTING_PLAYBOOK.md](SCRIPTING_PLAYBOOK.md)).
 3. **Stage 3: Rendered Surfaces & Bookmarks:**
    - Run `ruby bin/prepare_sound_above_episode.rb <NN>` to validate the dossier contract, generate Textream files, build Jekyll surfaces (`/series/the-sound-above/episode-NN/` and `/workbench/`), sync localhost webroot, and install Chromium bookmarks (`bin/episode_bookmarks.rb --install`).
 4. **Stage 4: Studio Pre-Flight & Recording:**
@@ -58,5 +72,3 @@ To establish a calm, confident, and sustainable weekly production cadence, each 
    - Extract verified chapter timestamps from `MediaAsset#transcript_vtt`.
    - Curate YouTube title/description/tags/social copy via `media-metadata-curator` rules while preserving editorial holds.
    - Review and sign off in `https://media-pipeline.localhost/media_assets/<id>`.
-
-For the full Episode YAML schema, template reference, and Wayback CDX verification commands, see [REFERENCE.md](REFERENCE.md).

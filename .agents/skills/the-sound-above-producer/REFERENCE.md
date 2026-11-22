@@ -1,8 +1,16 @@
 # The Sound Above Producer: Data Schema & Template Reference
 
+This reference is part of **The Sound Above Producer** skillset:
+- **[SKILL.md](SKILL.md)**: Main workflow overview & 5-stage production lifecycle.
+- **[SCHEMA_SPECIFICATION.md](SCHEMA_SPECIFICATION.md)**: Exhaustive YAML schema & field-to-surface mapping matrix.
+- **[RESEARCH_GUIDE.md](RESEARCH_GUIDE.md)**: Transcript forensics, ear-checking, and exact Wayback CDX capture recovery.
+- **[SCRIPTING_PLAYBOOK.md](SCRIPTING_PLAYBOOK.md)**: Spoken voice guidelines for Mike Hall, 6-act broadcast arc, and Errata formulation.
+
+---
+
 ## 1. Canonical Episode YAML Schema (`_data/episodes/episode-NN.yml`)
 
-To eliminate hand-coded HTML per episode, every episode converges on one canonical YAML contract in `just3ws.github.io/_data/episodes/episode-NN.yml`:
+Every episode converges on one canonical YAML contract in `just3ws.github.io/_data/episodes/episode-NN.yml`:
 
 ```yaml
 episode: 2
@@ -74,27 +82,30 @@ research_attachments:
     url: "https://web.archive.org/web/<YYYYMMDDHHMMSS>/..."
 ```
 
+---
+
 ## 2. Zero Hand-Coded HTML Architecture
 
 Every episode from Episode 1 through Episode 35 follows a standardized data-driven rendering pipeline:
 
-1. **`_plugins/generate_series_episodes.rb`:**
-   - Reads `site.data['sound_above_sequence']` and `site.data['episodes']['episode-NN']`.
-   - Emits `/series/the-sound-above/episode-NN/` using `_layouts/series_episode.html`.
-   - Emits `/series/the-sound-above/episode-NN/workbench/` using `_layouts/series_workbench.html`.
-2. **`_layouts/series_episode.html` (Public Editorial Page):**
+1. **`_layouts/series_episode.html` (Public Editorial Page)**:
    - Consumes `page.dossier` to render:
-     - Canonical Hosted Interview Stage Card with direct `#t=` chapter jump buttons.
-     - Structured Rewatch Cue Board (`rewatch_cues`).
-     - Archival Receipts & Evidence Ledger (`archival_receipts`).
-     - Companion Errata Card (`errata`).
-     - Research Attachments (`research_attachments`).
-3. **`_layouts/series_workbench.html` (3-Pane Live Broadcast Workbench):**
+     - **Broadcast Cockpit HUD**: Part A (Acts 1-3), Part B (Act 4 Rewatch), Part C (Acts 5-6), plus direct Textream action bar (`Act 1`, `Act 2`, `Act 3`, `Act 5`, `Act 6`, Launch Intro, Launch Outro, Launch Full Script).
+     - **Canonical Hosted Interview Stage Card**: Direct `#t=` chapter jump buttons syncing to `/interviews/<slug>/`.
+     - **Structured Rewatch Cue Board**: Dialogue quotes and watch-for moments.
+     - **Archival Receipts & Evidence Ledger**: Verified HTTP 200 Wayback receipts.
+     - **Track B Companion Errata Card**: Focus statement and unscripted discussion prompts.
+     - **Research Attachments**: Primary historical sources.
+     - **Dynamic Client Scripting**: Auto-encodes spoken prompter copy into `textream://read?text=...` URI parameters and wires `BroadcastChannel('just3ws-interview-sync')` to all jump buttons.
+     - **Unique Retrospective Prose**: Injected cleanly via `{{ content }}` without duplicating page boilerplate.
+2. **`_layouts/series_workbench.html` (3-Pane Live Broadcast Workbench)**:
    - Left Pane: OBS Scene cues (Acts 1-6 + Errata card).
    - Middle Pane: Filterable prompter rundown, live rewatch cue table, and errata prompt cards.
-   - Right Pane: Textream launchers, canonical interview controller (`BroadcastChannel('just3ws-interview-sync')`), and live research tabs.
-4. **`bin/prepare_sound_above_episode.rb <NN>`:**
+   - Right Pane: Textream launchers, canonical interview controller (`BroadcastChannel`), and live research tabs.
+3. **`bin/prepare_sound_above_episode.rb <NN>`**:
    - Single CLI command that validates YAML rules (checks zero em dashes, no wildcard Wayback URLs, first-person voice), compiles `obs/teleprompter/episode-NN.textream`, rebuilds Jekyll, and syncs the localhost webroot.
+
+---
 
 ## 3. Ingestion Targets & Pipeline Configuration
 
@@ -104,6 +115,8 @@ Every episode from Episode 1 through Episode 35 follows a standardized data-driv
 | **Track B: Companion Errata** | `errata` | `PLKPAHha6I990` | Unlisted (companion) | `structured_errata` |
 
 Both targets are configured in `_data/media_intake_targets.yml` and point to the channel `@just3ws-mike` with the physical root `~/ai/media-pipeline/just3ws-mike/`.
+
+---
 
 ## 4. Verification & CLI Commands
 
