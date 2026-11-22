@@ -1,11 +1,32 @@
 ---
 name: the-sound-above-producer
-description: Prepares, templates, verifies, and closes out weekly episodes of The Sound Above oral-history rewatch series from canonical episode YAML dossiers, diarized transcripts, era-specific Wayback Machine captures, Textream scripts, 3-Pane Broadcast Workbenches, and media-pipeline publication metadata. Use when preparing a new Sound Above episode (e.g., Episode 2), generating episode surfaces/bookmarks, polishing Textream spoken scripts, or closing out a recorded episode in media-pipeline.
+description: Prepares, templates, verifies, and closes out weekly episodes of The Sound Above oral-history rewatch series and its companion Errata series from canonical episode YAML dossiers, diarized transcripts, era-specific Wayback Machine captures, Textream scripts, 3-Pane Broadcast Workbenches, and media-pipeline publication metadata. Use when preparing a new Sound Above episode (e.g., Episode 2), preparing an unscripted Errata deep dive, generating episode surfaces/bookmarks, polishing Textream spoken scripts, or closing out a recorded episode in media-pipeline.
 ---
 
 # The Sound Above Producer
 
-Standardizes weekly production of **The Sound Above** (`@just3ws-mike`, playlist `PLVcmLmfz2uyA`) around a single data-driven source of truth (`_data/episodes/episode-NN.yml` in `just3ws.github.io`) so every episode follows the proven Episode 1 blueprint with minimal friction.
+Standardizes weekly production of **The Sound Above** (`@just3ws-mike`, playlist `PLVcmLmfz2uyA`) and its companion **Errata** series (playlist `PLKPAHha6I990`) around a single data-driven source of truth (`_data/episodes/episode-NN.yml` in `just3ws.github.io`) so every episode follows the proven Episode 1 blueprint with minimal friction.
+
+## Dual-Track Cadence Architecture
+
+To establish a calm, confident, and sustainable weekly production cadence, each episode is produced across two complementary tracks:
+
+1. **Track A: The Sound Above (Primary Episode):**
+   - **Tone & Pacing:** Disciplined, forensic, narrative arc (~25-35 minutes).
+   - **Scripting:** 6 scripted acts in Textream (`obs/teleprompter/`) with smooth sibilants, first-person singular voice, and 2-3 sentence breath blocks.
+   - **Studio Setup:** OBS Scene switching (`01. Starting Soon` -> `02. Monologue` -> `03. Reaction` / `04. Split Screen` -> `02. Monologue` -> `08. Outro`) using the locked 910x1080 split-screen geometry.
+   - **Workbench:** 3-Pane Live Broadcast Workbench (`/series/the-sound-above/episode-NN/workbench/`) driving the canonical interview player via `BroadcastChannel('just3ws-interview-sync')`.
+   - **Ingestion Target:** `the-sound-above` (ingestion root: `~/ai/media-pipeline/just3ws-mike/the-sound-above/pending/`).
+   - **YouTube Playlist:** `PLVcmLmfz2uyA` (`The Sound Above`), public post-review.
+
+2. **Track B: The Sound Above: Errata (Companion Episode):**
+   - **Tone & Pacing:** Relaxed, unscripted, freeform practitioner deep dive (~15-45 minutes).
+   - **Scripting:** Zero teleprompter script. Driven by unordered discussion prompts in `errata.unscripted_prompts` and demonstrations in `errata.demonstrations`.
+   - **Focus Areas:** Deep dive into recovered 2007-2015 historical links, legacy git repositories (`twatio.com`, `just3ws/ccs`, `fluffle`), audio DSP / restoration demonstrations (`dehum`), and transcript ear-check forensics (verifying phonetic mishearings against primary sources).
+   - **Studio Setup:** OBS Scene `02. Monologue` or Display Capture, showing browser tabs, terminals, and audio tools.
+   - **Ingestion Target:** `errata` (ingestion root: `~/ai/media-pipeline/just3ws-mike/errata/pending/`).
+   - **YouTube Playlist:** `PLKPAHha6I990` (`The Sound Above: Errata`), unlisted by default as a companion artifact.
+   - **Non-Negotiable Convergence:** Never leave an Errata video detached. Always link back to the primary episode page (`/series/the-sound-above/episode-NN/`) and its canonical hosted interview.
 
 ## Non-Negotiable Principles
 
@@ -20,10 +41,22 @@ Standardizes weekly production of **The Sound Above** (`@just3ws-mike`, playlist
 
 ## Weekly 5-Stage Production Workflow
 
-1. **Stage 1: Deep Dossier & Transcript Forensics** -> Audit `_data/transcripts/<slug>.yml`, recover era-specific IA/WBM captures, cross-check git/Manifesto receipts, and populate `_data/episodes/episode-NN.yml`.
-2. **Stage 2: Spoken Script & Textream Prep** -> Draft 6 acts (`Acts 1-3` intro, `Act 4` unscripted rewatch cues, `Acts 5-6` synthesis & outro), apply voice/sibilant polish, and compile `obs/teleprompter/episode-NN.textream`.
-3. **Stage 3: Rendered Surfaces & Bookmarks** -> Render public Episode page + 3-Pane Live Broadcast Workbench (`/series/the-sound-above/episode-NN/workbench/`), update `assets/data/site-search-index.json` (`Cmd+Shift+K`), rebuild Jekyll, run `bundle exec rake localhost:sync`, and run `ruby bin/episode_bookmarks.rb --install`.
-4. **Stage 4: Studio Pre-Flight & Recording** -> Verify OBS `910x1080` Split Screen, Logitech C920 Background Replacement (not Portrait), `The Sound Above - Staging` profile, Textream pinned to `XV275K P3` (`fixedDisplay`), and `overlay-state.json` cued to Episode NN.
-5. **Stage 5: Post-Recording Closeout (`media-pipeline`)** -> Move `.mov` master into `~/ai/media-pipeline/just3ws-mike/the-sound-above/pending/`, run `bin/mp scan`, extract verified chapter timestamps from `MediaAsset#transcript_vtt`, curate YouTube title/description/tags/social copy via `media-metadata-curator` rules, and leave editorial approval for Mike in `https://media-pipeline.localhost/media_assets/<id>`.
+1. **Stage 1: Deep Dossier & Transcript Forensics:**
+   - Audit `_data/transcripts/<slug>.yml`, recover era-specific IA/WBM captures, cross-check git/Manifesto receipts, and populate `_data/episodes/episode-NN.yml` with structured `rewatch_cues`, `archival_receipts`, `research_attachments`, and `errata` prompts.
+2. **Stage 2: Spoken Script & Textream Prep (Track A):**
+   - Draft 6 acts (`Acts 1-3` intro and archival receipts, `Act 4` unscripted rewatch cue summary, `Acts 5-6` synthesis & outro).
+   - Apply spoken voice and sibilant polish, and compile `obs/teleprompter/episode-NN.textream`.
+3. **Stage 3: Rendered Surfaces & Bookmarks:**
+   - Run `ruby bin/prepare_sound_above_episode.rb <NN>` to validate the dossier contract, generate Textream files, build Jekyll surfaces (`/series/the-sound-above/episode-NN/` and `/workbench/`), sync localhost webroot, and install Chromium bookmarks (`bin/episode_bookmarks.rb --install`).
+4. **Stage 4: Studio Pre-Flight & Recording:**
+   - Track A: Verify OBS `910x1080` Split Screen, Logitech C920 Background Replacement (not Portrait), `The Sound Above - Staging` profile, Textream pinned to `XV275K P3` (`fixedDisplay`), and `overlay-state.json` cued to Episode NN.
+   - Track B: Verify OBS Monologue / Display Capture, open the Workbench Errata card (`data-scene="errata"`), and record unscripted deep dive.
+5. **Stage 5: Post-Recording Closeout (`media-pipeline`):**
+   - Move Track A master `.mov` into `~/ai/media-pipeline/just3ws-mike/the-sound-above/pending/`.
+   - Move Track B master `.mov` into `~/ai/media-pipeline/just3ws-mike/errata/pending/`.
+   - Run `bin/mp scan` to ingest both recordings.
+   - Extract verified chapter timestamps from `MediaAsset#transcript_vtt`.
+   - Curate YouTube title/description/tags/social copy via `media-metadata-curator` rules while preserving editorial holds.
+   - Review and sign off in `https://media-pipeline.localhost/media_assets/<id>`.
 
-For the full Episode YAML schema, template roadmap, and Wayback CDX verification commands, see [REFERENCE.md](REFERENCE.md).
+For the full Episode YAML schema, template reference, and Wayback CDX verification commands, see [REFERENCE.md](REFERENCE.md).
