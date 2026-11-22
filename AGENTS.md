@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-21
+     CURRENT FOCUS - last updated 2026-11-22
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,23 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - ARCHITECTURAL CONSOLIDATION, AOP SEAMS, DRIFT GUARDRAILS, AND ZTRANSCRIBE.DOCTOR.V1 (2026-11-22):
+         Consolidated cross-cutting configuration, binary resolution, and private
+         persistence seams (`2b20a5b`): centralized `ffmpeg_bin`, `ffprobe_bin`,
+         `public_surface_scanner_path` (15 services + `config/application.rb`),
+         `site_build_root`, `context_engine_*`, `dry_run?`, and `apfel_chat_url`
+         in `PipelineConfigService`; extracted the `PrivateJsonStore` AOP mixin
+         across all 6 private atomic JSON stores and centralized `Ramblin' &
+         AImblin'` paths/policies/voices in `EpisodeConfig`; retired dead
+         OpenObserve and phantom `media_enrich` queue config; fixed `mp-status`
+         exhausted quota display and `mp-query` `hydrating` parity; added CI
+         Gate 12 in `bin/mp-lint` to prevent configuration and binary drift.
+         Adopted `ztranscribe doctor --json` (`ztranscribe.doctor.v1`, including
+         `binaries.diarize`) in `ZtranscribeSubsystemHealthService` and aligned
+         `config/panoramic_flows/ztranscribe.v1.yml` to port `11500` (`c7cef28`).
+         Full verification green: `bin/mp-lint` (12/12 gates, 0 Brakeman
+         warnings), `bin/mp-typecheck` (36/36), `bundle exec rspec` (797/797).
 
        - CLIP-MONTAGE TOOLCHAIN, STRATEGY C AUDIO CONDITIONING, AND PAIRED RELEASE ROLLBACK (2026-11-21):
          Built and deployed the archive-wide clip-mining and vertical Shorts
