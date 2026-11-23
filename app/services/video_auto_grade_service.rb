@@ -55,24 +55,26 @@ class VideoAutoGradeService
   WPM_WARN_LOW  = 60.0   # very sparse / silence-heavy
   WPM_WARN_HIGH = 220.0  # unusually rapid / possible transcription noise
 
-  def self.grade(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil)
+  def self.grade(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil, asset: nil)
     new(
       video_path: video_path,
       transcript_text: transcript_text,
       transcript_vtt: transcript_vtt,
       duration_seconds: duration_seconds,
       ffmpeg_bin: ffmpeg_bin,
-      ffprobe_bin: ffprobe_bin
+      ffprobe_bin: ffprobe_bin,
+      asset: asset
     ).grade
   end
 
-  def initialize(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil)
+  def initialize(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil, asset: nil)
     @video_path       = video_path
     @transcript_text  = transcript_text.to_s
     @transcript_vtt   = transcript_vtt.to_s
     @duration_seconds = duration_seconds
     @ffmpeg_bin       = ffmpeg_bin  || resolve_bin("ffmpeg",  PipelineConfigService.ffmpeg_bin)
     @ffprobe_bin      = ffprobe_bin || resolve_bin("ffprobe", PipelineConfigService.ffprobe_bin)
+    @asset            = asset
   end
 
   def grade
@@ -313,7 +315,40 @@ class VideoAutoGradeService
     when "fail" then "hold_for_edit"
     end
 
-    { "score" => overall_score, "summary" => summary, "recommend_decision" => recommend }
+    hold_reasons = evaluate_editorial_hold(video, audio, xscript)
+
+    result = { "score" => overall_score, "summary" => summary, "recommend_decision" => recommend }
+    result["editorial_hold_reasons"] = hold_reasons if hold_reasons.any?
+    result
+  end
+
+  def evaluate_editorial_hold(video, audio, xscript)
+    reasons = []
+
+    if @asset
+      if @asset.editorial_review_required? && !@asset.editorial_publication_cleared?
+        series_label = @asset.media_target&.series_name.presence || @asset.media_target&.slug.presence || "this series"
+        reasons << "Target Policy: Raw recordings for '#{series_label}' require operator verification of consent, rights, and sensitive content prior to public release."
+      end
+      title_rev = @asset.sidecar_data.to_h.dig("title_review")
+      if title_rev.is_a?(Hash) && title_rev["status"] == "review_required"
+        reasons << "Title Review Gate: #{title_rev['reason'].presence || 'Title flagged for operator review'}."
+      end
+    end
+
+    Array(audio["notes"]).each do |note|
+      reasons << "Audio Quality Flag: #{note}."
+    end
+
+    Array(video["notes"]).each do |note|
+      reasons << "Video Quality Flag: #{note}."
+    end
+
+    Array(xscript["notes"]).each do |note|
+      reasons << "Transcript Quality Flag: #{note}."
+    end
+
+    reasons
   end
 
   # -- helpers ----------------------------------------------------------------

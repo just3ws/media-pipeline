@@ -259,7 +259,8 @@ class EnrichMediaAssetJob < ApplicationJob
           video_path: working_file,
           transcript_text: asset.transcript_text,
           transcript_vtt: asset.transcript_vtt,
-          duration_seconds: asset.duration_seconds
+          duration_seconds: asset.duration_seconds,
+          asset: asset
         )
         asset.update!(sidecar_data: (asset.sidecar_data || {}).merge("auto_grade" => auto_grade))
         asset.record_event!("auto_graded", details: {

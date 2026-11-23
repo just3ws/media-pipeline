@@ -66,6 +66,13 @@ RSpec.describe PipelineClassifierService do
       expect(res[:rationale]).to include("Matched diagnostic rule")
     end
 
+    it "classifies editorial review holds as editorial_review_hold" do
+      res = described_class.classify_error_triage("Editorial review required: confirm recording quality, consent, rights, sensitive content, and metadata.")
+      expect(res[:decision]).to eq("editorial_review_hold")
+      expect(res[:matched_rules]).to eq(["editorial_review_hold"])
+      expect(res[:remediation]).to include("editorial review")
+    end
+
     it "explains when operator review is only the no-match fallback" do
       res = described_class.classify_error_triage("unrecognized failure")
 

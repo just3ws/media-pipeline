@@ -135,6 +135,30 @@ RSpec.describe VideoAutoGradeService do
         expect(result.dig("video", "score")).to eq("fail")
         expect(result.dig("overall", "score")).to eq("fail")
         expect(result.dig("overall", "recommend_decision")).to eq("hold_for_edit")
+        expect(result.dig("overall", "editorial_hold_reasons")).to include(/Video Quality Flag/)
+      end
+
+      it "includes target policy and quality hold reasons when asset requires editorial review" do
+        target = instance_double("MediaTarget", series_name: "Ramblin' & AImblin'", slug: "ramblin-amblin")
+        asset = instance_double(
+          "MediaAsset",
+          editorial_review_required?: true,
+          editorial_publication_cleared?: false,
+          media_target: target,
+          sidecar_data: { "title_review" => { "status" => "review_required", "reason" => "Profanity check" } }
+        )
+        result = described_class.grade(
+          video_path:       video_path,
+          transcript_text:  "Hello " * 200,
+          duration_seconds: 3600.0,
+          ffprobe_bin:      "/usr/bin/ffprobe",
+          ffmpeg_bin:       nil,
+          asset:            asset
+        )
+        hold_reasons = result.dig("overall", "editorial_hold_reasons")
+        expect(hold_reasons).to include(/Target Policy: Raw recordings for 'Ramblin' & AImblin'/)
+        expect(hold_reasons).to include(/Title Review Gate: Profanity check/)
+        expect(hold_reasons).to include(/Transcript Quality Flag/)
       end
     end
 

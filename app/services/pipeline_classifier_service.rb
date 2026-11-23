@@ -13,6 +13,7 @@ class PipelineClassifierService
     local_source_read_recovery
     audio_codec_resample
     credential_refresh
+    editorial_review_hold
     quarantine_operator_review
   ].freeze
 
@@ -104,6 +105,15 @@ class PipelineClassifierService
       ],
       weight: 3.5,
       remediation: "OAuth2 token expired or revoked; refresh YouTube OAuth credentials before re-queuing."
+    },
+    "editorial_review_hold" => {
+      patterns: [
+        /editorial review required/i,
+        /title review required/i,
+        /confirm recording quality, consent, rights/i
+      ],
+      weight: 5.0,
+      remediation: "Operational publication hold; complete editorial review in the cockpit to release or discard."
     },
     "quarantine_operator_review" => {
       patterns: [
