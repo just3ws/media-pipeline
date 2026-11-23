@@ -253,6 +253,26 @@ class EnrichMediaAssetJob < ApplicationJob
       asset.record_version_snapshot(source: "stt_initial")
       asset.export_sidecar_yaml!
 
+      # 5.5 AV Auto-Grade (non-blocking; stored in sidecar_data["auto_grade"])
+      begin
+        auto_grade = VideoAutoGradeService.grade(
+          video_path: working_file,
+          transcript_text: asset.transcript_text,
+          transcript_vtt: asset.transcript_vtt,
+          duration_seconds: asset.duration_seconds
+        )
+        asset.update!(sidecar_data: (asset.sidecar_data || {}).merge("auto_grade" => auto_grade))
+        asset.record_event!("auto_graded", details: {
+          "overall_score"      => auto_grade.dig("overall", "score"),
+          "video_score"        => auto_grade.dig("video", "score"),
+          "audio_score"        => auto_grade.dig("audio", "score"),
+          "transcript_score"   => auto_grade.dig("transcript", "score"),
+          "recommend_decision" => auto_grade.dig("overall", "recommend_decision")
+        })
+      rescue StandardError => e
+        Rails.logger.warn("EnrichMediaAssetJob: VideoAutoGradeService error: #{e.message}")
+      end
+
       # 6. Semantic Vector Chunk Indexing (Local pgvector - quota-free)
       begin
         AssetVectorIndexService.index_asset!(asset)

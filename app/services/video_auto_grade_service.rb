@@ -1,0 +1,342 @@
+# frozen_string_literal: true
+
+require "open3"
+require "json"
+
+# Automated AV quality grader that runs during enrichment and stores results in
+# sidecar_data["auto_grade"]. Provides traffic-light scores for audio level,
+# audio clarity, video completeness, and transcript coverage so the operator
+# can make an informed editorial decision without watching the full recording.
+#
+# All analysis is local and quota-free (ffprobe + ffmpeg loudnorm pass).
+# Failure is non-fatal: a partial or empty grade is still stored.
+#
+# Grade schema (stored as sidecar_data["auto_grade"]):
+#   graded_at       ISO-8601 timestamp
+#   duration_s      Float -- confirmed recording duration in seconds
+#   video:
+#     resolution    "1920x1080"
+#     codec         "h264"
+#     fps           Float
+#     score         "good" | "warn" | "fail"
+#     notes         [String]
+#   audio:
+#     track_count   Integer
+#     integrated_lufs Float   (EBU R128 integrated loudness)
+#     true_peak_dbfs  Float
+#     lra             Float   (loudness range)
+#     sample_rate     Integer
+#     score           "good" | "warn" | "fail"
+#     notes           [String]
+#   transcript:
+#     word_count    Integer
+#     cue_count     Integer
+#     words_per_minute Float
+#     score         "good" | "warn" | "fail"
+#     notes         [String]
+#   overall:
+#     score         "good" | "warn" | "fail"
+#     summary       String  -- one-line human rationale suggestion
+#     recommend_decision  String  -- "publish" | "hold_for_edit" | nil
+class VideoAutoGradeService
+  # Acceptable video thresholds
+  MIN_FPS              = 23.0
+  MIN_HEIGHT_PX        = 480
+  PREFERRED_HEIGHT_PX  = 720
+
+  # EBU R128 / YouTube loudness targets
+  TARGET_INTEGRATED_LUFS  = -14.0
+  INTEGRATED_WARN_LOW     = -23.0
+  INTEGRATED_WARN_HIGH    = -9.0
+  TRUE_PEAK_WARN_DBFS     = -1.0
+  LRA_WARN_HIGH           = 20.0
+
+  # Transcript coverage thresholds (words per minute -- spoken presentation pace)
+  WPM_WARN_LOW  = 60.0   # very sparse / silence-heavy
+  WPM_WARN_HIGH = 220.0  # unusually rapid / possible transcription noise
+
+  def self.grade(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil)
+    new(
+      video_path: video_path,
+      transcript_text: transcript_text,
+      transcript_vtt: transcript_vtt,
+      duration_seconds: duration_seconds,
+      ffmpeg_bin: ffmpeg_bin,
+      ffprobe_bin: ffprobe_bin
+    ).grade
+  end
+
+  def initialize(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil)
+    @video_path       = video_path
+    @transcript_text  = transcript_text.to_s
+    @transcript_vtt   = transcript_vtt.to_s
+    @duration_seconds = duration_seconds
+    @ffmpeg_bin       = ffmpeg_bin  || resolve_bin("ffmpeg",  PipelineConfigService.ffmpeg_bin)
+    @ffprobe_bin      = ffprobe_bin || resolve_bin("ffprobe", PipelineConfigService.ffprobe_bin)
+  end
+
+  def grade
+    probe        = run_ffprobe
+    audio_stats  = run_loudnorm(probe)
+    video_grade  = grade_video(probe)
+    audio_grade  = grade_audio(probe, audio_stats)
+    xscript_grade = grade_transcript(probe)
+    overall      = grade_overall(video_grade, audio_grade, xscript_grade)
+
+    duration = probe.dig("format", "duration").to_f
+    duration = @duration_seconds.to_f if duration.zero? && @duration_seconds.to_f.positive?
+
+    {
+      "graded_at"  => Time.current.iso8601,
+      "duration_s" => duration.positive? ? duration.round(1) : nil,
+      "video"      => video_grade,
+      "audio"      => audio_grade,
+      "transcript" => xscript_grade,
+      "overall"    => overall
+    }
+  rescue StandardError => e
+    Rails.logger.warn("VideoAutoGradeService: grading failed for #{@video_path}: #{e.message}")
+    {
+      "graded_at" => Time.current.iso8601,
+      "error"     => e.message,
+      "overall"   => { "score" => "warn", "summary" => "Auto-grade failed; review manually.", "recommend_decision" => nil }
+    }
+  end
+
+  private
+
+  # -- ffprobe ----------------------------------------------------------------
+
+  def run_ffprobe
+    return {} unless @ffprobe_bin && File.exist?(@video_path.to_s)
+
+    cmd = [
+      @ffprobe_bin, "-v", "quiet",
+      "-print_format", "json",
+      "-show_format", "-show_streams",
+      @video_path
+    ]
+    stdout, _err, status = Open3.capture3(*cmd)
+    return {} unless status.success?
+
+    JSON.parse(stdout)
+  rescue JSON::ParserError
+    {}
+  end
+
+  # -- ffmpeg loudnorm (audio pass, reads first audio track only) ------------
+
+  def run_loudnorm(probe)
+    return {} unless @ffmpeg_bin && File.exist?(@video_path.to_s)
+
+    audio_streams = Array(probe["streams"]).select { |s| s["codec_type"] == "audio" }
+    return {} if audio_streams.empty?
+
+    # Use the first audio track (index 0:a:0)
+    cmd = [
+      @ffmpeg_bin, "-hide_banner", "-nostats",
+      "-i", @video_path,
+      "-map", "0:a:0",
+      "-af", "loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json",
+      "-f", "null", "-"
+    ]
+    _out, stderr, status = Open3.capture3(*cmd)
+    return {} unless status.success? || stderr.include?("input_i")
+
+    # loudnorm JSON is embedded in stderr between { and }
+    if (json_match = stderr.match(/\{[^{}]+\}/m))
+      JSON.parse(json_match[0])
+    else
+      {}
+    end
+  rescue JSON::ParserError, StandardError
+    {}
+  end
+
+  # -- video grading ----------------------------------------------------------
+
+  def grade_video(probe)
+    streams = Array(probe["streams"])
+    video_stream = streams.find { |s| s["codec_type"] == "video" }
+    notes = []
+
+    unless video_stream
+      return { "score" => "fail", "notes" => ["No video stream detected"] }
+    end
+
+    codec  = video_stream["codec_name"].to_s
+    width  = video_stream["width"].to_i
+    height = video_stream["height"].to_i
+    fps    = evaluate_fps(video_stream["avg_frame_rate"].to_s)
+
+    resolution = "#{width}x#{height}"
+
+    notes << "Low frame rate (#{fps.round(1)} fps; expected >= #{MIN_FPS})" if fps.positive? && fps < MIN_FPS
+    notes << "Low resolution (#{height}p; preferred >= #{PREFERRED_HEIGHT_PX}p)" if height.positive? && height < PREFERRED_HEIGHT_PX
+
+    score = if !notes.empty? && height < MIN_HEIGHT_PX
+              "fail"
+    elsif notes.any?
+              "warn"
+    else
+              "good"
+    end
+
+    { "resolution" => resolution, "codec" => codec, "fps" => fps.positive? ? fps.round(2) : nil,
+      "score" => score, "notes" => notes }
+  end
+
+  # -- audio grading ----------------------------------------------------------
+
+  def grade_audio(probe, loudnorm_stats)
+    streams = Array(probe["streams"])
+    audio_streams = streams.select { |s| s["codec_type"] == "audio" }
+    notes = []
+
+    if audio_streams.empty?
+      return { "track_count" => 0, "score" => "fail", "notes" => ["No audio streams detected"] }
+    end
+
+    track_count = audio_streams.size
+    first = audio_streams.first
+    sample_rate = first["sample_rate"].to_i
+
+    integrated  = loudnorm_stats["input_i"].to_f
+    true_peak   = loudnorm_stats["input_tp"].to_f
+    lra         = loudnorm_stats["input_lra"].to_f
+
+    # Assess only when loudnorm actually ran
+    if loudnorm_stats["input_i"].present?
+      if integrated < INTEGRATED_WARN_LOW
+        notes << "Audio very quiet (#{integrated.round(1)} LUFS integrated; target #{TARGET_INTEGRATED_LUFS})"
+      elsif integrated > INTEGRATED_WARN_HIGH
+        notes << "Audio very loud / clipping risk (#{integrated.round(1)} LUFS integrated)"
+      elsif (integrated - TARGET_INTEGRATED_LUFS).abs > 6
+        notes << "Audio level off target (#{integrated.round(1)} LUFS; target #{TARGET_INTEGRATED_LUFS})"
+      end
+
+      notes << "True peak at risk (#{true_peak.round(1)} dBFS)" if true_peak > TRUE_PEAK_WARN_DBFS
+      notes << "High loudness range -- dynamic mic or multiple speakers (#{lra.round(1)} LU)" if lra > LRA_WARN_HIGH
+    end
+
+    score = if audio_streams.empty?
+              "fail"
+    elsif notes.any? { |n| n.include?("clipping") || n.include?("No audio") }
+              "fail"
+    elsif notes.any?
+              "warn"
+    else
+              "good"
+    end
+
+    result = {
+      "track_count"  => track_count,
+      "sample_rate"  => sample_rate.positive? ? sample_rate : nil,
+      "score"        => score,
+      "notes"        => notes
+    }
+    if loudnorm_stats["input_i"].present?
+      result["integrated_lufs"] = integrated.round(2)
+      result["true_peak_dbfs"]  = true_peak.round(2)
+      result["lra"]             = lra.round(2)
+    end
+    result
+  end
+
+  # -- transcript grading -----------------------------------------------------
+
+  def grade_transcript(probe)
+    notes      = []
+    word_count = @transcript_text.split.size
+    cue_count  = @transcript_vtt.scan(/\d{2}:\d{2}:\d{2}/).size
+
+    duration = probe.dig("format", "duration").to_f
+    duration = @duration_seconds.to_f if duration.zero? && @duration_seconds.to_f.positive?
+
+    wpm = if duration.positive? && word_count.positive?
+            (word_count / (duration / 60.0)).round(1)
+    end
+
+    if word_count < 50
+      notes << "Very few transcript words (#{word_count}); may be silent, music-only, or failed transcription"
+    elsif wpm && wpm < WPM_WARN_LOW
+      notes << "Low words-per-minute (#{wpm}); recording may contain long silent passages"
+    elsif wpm && wpm > WPM_WARN_HIGH
+      notes << "High words-per-minute (#{wpm}); check for transcription noise or repeated phrases"
+    end
+
+    notes << "No VTT cues found; captions may be absent" if cue_count.zero? && word_count.positive?
+
+    score = if word_count < 10
+              "fail"
+    elsif notes.any?
+              "warn"
+    else
+              "good"
+    end
+
+    result = { "word_count" => word_count, "cue_count" => cue_count, "score" => score, "notes" => notes }
+    result["words_per_minute"] = wpm if wpm
+    result
+  end
+
+  # -- overall grade ----------------------------------------------------------
+
+  def grade_overall(video, audio, xscript)
+    scores = [video["score"], audio["score"], xscript["score"]]
+
+    overall_score = if scores.include?("fail")
+                      "fail"
+    elsif scores.include?("warn")
+                      "warn"
+    else
+                      "good"
+    end
+
+    all_notes = [
+      *Array(video["notes"]).map { |n| "Video: #{n}" },
+      *Array(audio["notes"]).map { |n| "Audio: #{n}" },
+      *Array(xscript["notes"]).map { |n| "Transcript: #{n}" }
+    ]
+
+    summary = if overall_score == "good"
+                "AV quality looks good. Recording appears complete and publishable."
+    elsif overall_score == "warn"
+                "Minor issues detected: #{all_notes.first}. Review before publishing."
+    else
+                "Significant issues: #{all_notes.first(2).join('; ')}. Hold for edit recommended."
+    end
+
+    recommend = case overall_score
+    when "good" then "publish"
+    when "warn" then nil
+    when "fail" then "hold_for_edit"
+    end
+
+    { "score" => overall_score, "summary" => summary, "recommend_decision" => recommend }
+  end
+
+  # -- helpers ----------------------------------------------------------------
+
+  def evaluate_fps(avg_frame_rate)
+    return 0.0 if avg_frame_rate.blank? || avg_frame_rate == "0/0"
+
+    parts = avg_frame_rate.split("/")
+    return 0.0 if parts.size != 2
+
+    num   = parts[0].to_f
+    denom = parts[1].to_f
+    denom.zero? ? 0.0 : (num / denom)
+  end
+
+  def resolve_bin(name, configured)
+    return configured if configured.present? && File.executable?(configured.to_s)
+
+    # Use Open3 with an array argv so no shell interpolation occurs (Brakeman-safe).
+    stdout, _err, status = Open3.capture3("which", name.to_s)
+    candidate = status.success? ? stdout.strip : ""
+    candidate.present? ? candidate : nil
+  rescue Errno::ENOENT
+    nil
+  end
+end

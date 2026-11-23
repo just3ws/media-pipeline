@@ -43,7 +43,8 @@
 <% sync_details = @media_asset.sync_details.to_h %>
 <% sync_field_labels = { "title_drift" => "Title", "description_drift" => "Description", "privacy_drift" => "Privacy" } %>
 <% sync_fields = Array(sync_details["diffs"]).filter_map { |diff| sync_field_labels[diff] }.uniq %>
-<% title_review = @media_asset.sidecar_data.to_h.dig("title_review").to_h %>
+<% title_review  = @media_asset.sidecar_data.to_h.dig("title_review").to_h %>
+<% auto_grade   = @media_asset.sidecar_data.to_h.dig("auto_grade").to_h %>
 <% ztranscribe_url = if @media_asset.video_id.present?
    query = { primer_text: @media_asset.media_target.publication_context, tags: Array(@media_asset.media_target.tags).join(", ") }.compact_blank
    "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}?#{query.to_query}"
@@ -172,6 +173,63 @@
         </div>
         <%= link_to "Review title", edit_media_asset_path(@media_asset), style: "background: #ffffff; border: 1px solid #d97706; color: #92400e; padding: 0.4rem 0.7rem; border-radius: 5px; font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;" %>
       </div>
+    </section>
+  <% end %>
+
+  <% if auto_grade.any? %>
+    <%
+      grade_color = { "good" => "#dcfce7", "warn" => "#fef9c3", "fail" => "#fee2e2" }
+      grade_border = { "good" => "#86efac", "warn" => "#fde047", "fail" => "#fca5a5" }
+      grade_text = { "good" => "#166534", "warn" => "#854d0e", "fail" => "#991b1b" }
+      grade_icon = { "good" => "OK", "warn" => "WARN", "fail" => "FAIL" }
+      overall_score = auto_grade.dig("overall", "score") || "warn"
+    %>
+    <section aria-labelledby="auto-grade-heading" style="background: <%= grade_color[overall_score] %>; border: 1px solid <%= grade_border[overall_score] %>; padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;">
+      <h2 id="auto-grade-heading" style="font-size: 1rem; font-weight: 800; margin: 0 0 0.4rem; color: <%= grade_text[overall_score] %>;">
+        AV Auto-Grade: <span style="text-transform: uppercase;"><%= overall_score %></span>
+        <% if auto_grade["graded_at"] %>
+          <span style="font-weight: 400; font-size: 0.78rem; margin-left: 0.6rem; color: #64748b;">graded <%= Time.parse(auto_grade["graded_at"]).in_time_zone("America/Chicago").strftime("%-m/%-d %H:%M CT") rescue auto_grade["graded_at"] %></span>
+        <% end %>
+      </h2>
+      <p style="margin: 0 0 0.75rem; font-size: 0.82rem; color: #374151;"><%= auto_grade.dig("overall", "summary") %></p>
+      <% if auto_grade["duration_s"] %>
+        <p style="margin: 0 0 0.6rem; font-size: 0.8rem; color: #475569;">Duration confirmed: <%= (auto_grade["duration_s"] / 60).floor %>m <%= (auto_grade["duration_s"] % 60).round %>s</p>
+      <% end %>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; margin-top: 0.5rem;">
+        <% [["video", "Video"], ["audio", "Audio"], ["transcript", "Transcript"]].each do |key, label| %>
+          <% dim = auto_grade[key].to_h %>
+          <% dim_score = dim["score"] || "warn" %>
+          <div style="background: white; border: 1px solid <%= grade_border[dim_score] || "#e2e8f0" %>; border-radius: 6px; padding: 0.6rem 0.8rem;">
+            <div style="font-size: 0.75rem; font-weight: 800; color: <%= grade_text[dim_score] || "#64748b" %>; text-transform: uppercase; margin-bottom: 0.3rem;">
+              <%= label %> &mdash; <%= grade_icon[dim_score] || dim_score %>
+            </div>
+            <% if key == "video" && dim["resolution"] %>
+              <div style="font-size: 0.78rem; color: #374151;"><%= dim["resolution"] %> &bull; <%= dim["codec"] %> &bull; <%= dim["fps"] %>fps</div>
+            <% end %>
+            <% if key == "audio" %>
+              <div style="font-size: 0.78rem; color: #374151;">
+                <%= dim["track_count"] %> track<%= dim["track_count"] == 1 ? "" : "s" %>
+                <% if dim["integrated_lufs"] %>&bull; <%= dim["integrated_lufs"] %> LUFS<% end %>
+                <% if dim["true_peak_dbfs"] %>&bull; TP <%= dim["true_peak_dbfs"] %> dBFS<% end %>
+              </div>
+            <% end %>
+            <% if key == "transcript" %>
+              <div style="font-size: 0.78rem; color: #374151;">
+                <%= dim["word_count"].to_i %> words &bull; <%= dim["cue_count"].to_i %> cues
+                <% if dim["words_per_minute"] %>&bull; <%= dim["words_per_minute"] %> wpm<% end %>
+              </div>
+            <% end %>
+            <% Array(dim["notes"]).each do |note| %>
+              <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.2rem;">&bull; <%= note %></div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <% if auto_grade.dig("overall", "recommend_decision").present? %>
+        <p style="margin: 0.75rem 0 0; font-size: 0.8rem; color: #374151;">
+          <strong>Recommendation:</strong> set Editorial decision to <code><%= auto_grade.dig("overall", "recommend_decision") %></code> below.
+        </p>
+      <% end %>
     </section>
   <% end %>
 
