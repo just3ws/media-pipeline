@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-22
+     CURRENT FOCUS - last updated 2026-11-23
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,23 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - AUTOMATED AV QUALITY GRADING, EDITORIAL HOLD RATIONALE, AND SYSTEM-ONE REVIEW TRIAGE (2026-11-23):
+         Built and shipped `VideoAutoGradeService` with step 5.5 hook in `EnrichMediaAssetJob`
+         and cockpit card in `app/views/media_assets/show.html.erb` (`4b8f291`, `57d36ad`).
+         Grader executes quota-free local `ffprobe` + `ffmpeg -af loudnorm` analysis, scoring
+         video (resolution, codec, fps), audio (tracks, sample rate, EBU R128 integrated LUFS,
+         true peak, LRA), and transcript density (WPM, word count, cue count). Enhanced
+         `VideoAutoGradeService` and the cockpit view to explicitly itemize *why* an asset was
+         held back for editorial review (target policy gates requiring human consent/rights/quality
+         clearance, AV quality warnings such as true peak clipping risk, and title review gates).
+         Resolved false `quarantine_operator_review` alert by adding `editorial_review_hold` to
+         `PipelineClassifierService::ERROR_ACTIONS` and `ERROR_MARKERS`, rendering an amber
+         Operational Review Gate notice rather than a fatal crash triage block. Backfilled and
+         verified Asset #468 (`VID_20261120_081133.mp4`, true peak +3.82 dBFS) and Asset #493
+         (`The Sound Above Ep 1: Sergio Pereira & Chicago Alt.NET`, -23.5 LUFS). Full verification
+         green: 811 RSpec examples passed (0 failures), 12/12 `bin/mp-lint` gates passed (0 Brakeman
+         warnings, 0 em dashes). Commits pushed to `origin/codex/ui-activity-first`.
 
        - OFFICIAL @JUST3WS-MIKE CHANNEL & STORAGE ROOT CONSOLIDATION (2026-11-22):
          Consolidated Mike Hall's official YouTube channel handle and storage
