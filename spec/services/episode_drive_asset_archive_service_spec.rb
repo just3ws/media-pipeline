@@ -31,6 +31,16 @@ RSpec.describe EpisodeDriveAssetArchiveService do
       render_bundle_id: "render-#{"c" * 24}", render_bundle_sha256: "d" * 64,
       public_sources: public_sources, public_domain_assets: [pd_asset]
     )
+    archive_file = Dir.glob(File.join(@archive_root, "files", "*")).fetch(0)
+    allow(Digest::SHA256).to receive(:file).and_call_original
+    timed_out = false
+    allow(Digest::SHA256).to receive(:file).with(archive_file).and_wrap_original do |original, path|
+      unless timed_out
+        timed_out = true
+        raise IO::TimeoutError
+      end
+      original.call(path)
+    end
     second = @service.archive(
       article_slug: "episode-two-20261120t14", article_url: "https://www.just3ws.com/ai/series/ramblin-aimblin/episode-two-20261120t14/",
       episode_id: "episode-#{"e" * 24}", package_sha256: "f" * 64,

@@ -138,7 +138,7 @@ RSpec.describe VideoAutoGradeService do
         expect(result.dig("overall", "editorial_hold_reasons")).to include(/Video Quality Flag/)
       end
 
-      it "includes target policy and quality hold reasons when asset requires editorial review" do
+      it "reports operational holds while keeping transcript warnings in their quality grade" do
         target = instance_double("MediaTarget", series_name: "Ramblin' & AImblin'", slug: "ramblin-amblin")
         asset = instance_double(
           "MediaAsset",
@@ -158,7 +158,8 @@ RSpec.describe VideoAutoGradeService do
         hold_reasons = result.dig("overall", "editorial_hold_reasons")
         expect(hold_reasons).to include(/Target Policy: Raw recordings for 'Ramblin' & AImblin'/)
         expect(hold_reasons).to include(/Title Review Gate: Profanity check/)
-        expect(hold_reasons).to include(/Transcript Quality Flag/)
+        expect(hold_reasons).not_to include(/Transcript Quality Flag/)
+        expect(result.dig("transcript", "score")).to eq("warn")
       end
     end
 

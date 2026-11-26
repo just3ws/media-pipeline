@@ -184,7 +184,8 @@ class ClipMontageDiscoveryService
   private
 
   def draw_candidates(target_slug:, seed:, sample_size:)
-    scope = MediaAsset.where.not(transcript_vtt: [nil, ""]).where.not(status: %w[canceled duplicate])
+    scope = MediaAsset.where(privacy: "public").where.not(video_id: [nil, ""])
+      .where.not(transcript_vtt: [nil, ""]).where.not(status: %w[canceled duplicate])
     if target_slug.present?
       target = MediaTarget.find_by!(slug: target_slug)
       scope = scope.where(media_target_id: target.id)

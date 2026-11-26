@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_113536) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_25_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -221,6 +221,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_113536) do
     t.boolean "test_only", default: false, null: false
     t.string "panoramic_flow_id", default: "media-publication.v3", null: false
     t.string "default_audio_language"
+    t.boolean "editorial_review_required", default: true, null: false
+    t.boolean "youtube_contains_synthetic_media", default: false, null: false
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 

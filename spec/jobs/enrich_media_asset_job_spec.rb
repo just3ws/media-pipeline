@@ -45,6 +45,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "enriches asset to :enriched and moves master without touching YoutubeClient" do
+      allow(VideoAutoGradeService).to receive(:grade).and_return({ "overall" => { "score" => "good" } })
       asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),
@@ -111,6 +112,7 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
     end
 
     it "re-transcribes an incomplete saved transcript before title review" do
+      allow(VideoAutoGradeService).to receive(:grade).and_return({ "overall" => { "score" => "good" } })
       asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
         filename: File.basename(temp_video.path),

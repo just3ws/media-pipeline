@@ -1,0 +1,5 @@
+target_slug: ramblin-aimblin
+default_audio_language: en-US
+default_privacy: public
+editorial_review_required: false
+youtube_contains_synthetic_media: true

@@ -1,6 +1,6 @@
 # Clip Mining and Multi-Clip Montage Shorts
 
-`mp clip-montage` lets you mine quotable moments from published or vaulted/private `media-pipeline` catalog recordings (or assemble external tutorial clips from sibling repositories such as `phalanx-duel`) into vertical `1080x1920` Shorts and montages.
+`mp clip-montage` lets you mine quotable moments from catalog recordings and assemble external tutorial clips from sibling repositories such as `phalanx-duel` into vertical `1080x1920` Shorts and montages. Scheduled discovery uses only currently public sources. Private or rotated recordings can be searched and previewed locally, but they cannot be reused in a public clip until their source publication is restored.
 
 Every build leaves original source files untouched, strips container metadata (`-map_metadata -1`), applies **Strategy C (`broadcast_level`)** EBU R128 audio conditioning by default (`highpass`, `adeclick`, `dynaudnorm`, `loudnorm`), burns in safe-zone ASS captions (`MarginV=380`), and extracts three QC keyframes (`kf_start.jpg`, `kf_mid.jpg`, `kf_end.jpg`) into a private local preview directory.
 
@@ -93,15 +93,18 @@ Only after reviewing the local preview, pass `--stage` (or copy the MP4 manually
 bin/mp clip-montage build path/to/montage.yml --stage
 ```
 
-Staging hands the rendered Short to `ScanIntakeQueuesJob` like any other recording: it still flows through hydration, transcription/enrichment, mandatory editorial and title review holds, and shared YouTube quota dispatch. Never bypass those gates.
+Manual `--stage` leaves the rendered Short in `staged/`. The scheduled extractor promotes a generated clip directly into hydration when its target is configured with `editorial_review_required: false`. It then follows normal identity, title, technical-quality, named release-policy, and shared YouTube quota guards. A guest or archive attribution creates a `guest_review_required` hold; a catalog source that is no longer public creates a `source_not_public` hold.
+
+Automated discovery samples only catalog videos with a remote ID and current `public` visibility. A rotated private source is not reused for a new public clip unless it is made public again through the ordinary target policy.
 
 ## 5. Recurring Daily Extraction Schedule
 
 `ClipMontageExtractJob` is scheduled in `config/recurring.yml` (`clip_montage_extract_cycle`, every day at `7am America/Chicago`).
 
 - Drop one or more YAML or JSON manifests into the private local queue directory: `storage/clip_montages/queue/` (sorted alphabetically, e.g. `01-palantir-commute.yml`, `02-phone-audio.yml`).
-- Each morning at 7am, the worker pops the next manifest, renders the vertical Short with Strategy C audio conditioning, stages it into `just3ws-mike/<target_slug>/staged/`, and archives the manifest to `storage/clip_montages/completed/`.
-- When `storage/clip_montages/queue/` is empty, the job exits quietly with zero compute (or automatically runs `ClipMontageDiscoveryService` when `CLIP_MONTAGE_AUTO_DISCOVER=true`). Every staged Short still passes through standard `media-pipeline` review and quota gates.
+- Each morning at 7am, the worker renders the next vertical Short with Strategy C audio conditioning. For targets configured for automatic publication, it promotes the rendered recording into hydration; otherwise it leaves the file in `staged/`.
+- A private or otherwise ineligible source moves its manifest to `storage/clip_montages/held/` with a JSON reason record. Successful manifests move to `storage/clip_montages/completed/`.
+- When the queue is empty, the job discovers and enqueues clips from currently public Ramblin' & Amblin' sources by default. Set `CLIP_MONTAGE_AUTO_DISCOVER=false` to disable scheduled discovery.
 
 ## 6. Intelligent AI Discovery (`mp clip-montage discover`)
 

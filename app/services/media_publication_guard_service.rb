@@ -25,8 +25,15 @@ class MediaPublicationGuardService
     transcript_missing = asset.video_id.blank? && (asset.transcript_text.blank? || asset.transcript_vtt.blank?)
     audio_missing = asset.video_id.blank? && asset.error_message.to_s.match?(/audio extraction failed|does not contain any stream/i)
     title_required = title_review["status"] == "review_required" || asset.error_message.to_s.match?(/\ATitle review required/i)
-    editorial_required = (asset.editorial_review_required? && !asset.editorial_publication_cleared?) ||
-      asset.error_message.to_s.match?(/\AEditorial review required/i)
+    editorial_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
+    episode_release_required = asset.episode_release_evidence_required? && !asset.editorial_publication_cleared?
+    episode_release_codes = if episode_release_required
+      EpisodeAutomatedPipelineReleasePolicyService.new.verify(asset, verify_media: false).error_codes
+    else
+      []
+    end
+    auto_grade = sidecar.dig("auto_grade", "overall").to_h
+    technical_quality_failed = auto_grade["score"] == "fail"
     identity_required = asset.duplicate? || asset.error_message.to_s.match?(/Content identity review required|duplicate conflict/i)
     cancellation_required = asset.cancel_requested_at.present? || asset.canceled?
     upload_reconciliation = asset.youtube_upload_session_url.present?
@@ -35,6 +42,10 @@ class MediaPublicationGuardService
     guards = [
       guard("editorial_review", "Editorial, rights, and sensitive-content review", editorial_required,
         bypassable: false, resolution: "Complete the editorial review and clear quality, consent, rights, sensitive-content, and metadata checks."),
+      guard("episode_release_evidence", "Episode release evidence", episode_release_required,
+        bypassable: false, resolution: "Resolve named episode release checks: #{episode_release_codes.any? ? episode_release_codes.join(', ') : 'episode_release_clearance_record_failed'}"),
+      guard("technical_quality_failure", "Technical quality failure: #{auto_grade['summary'].presence || 'AV auto-grade failed'}", technical_quality_failed,
+        bypassable: false, resolution: auto_grade["summary"].presence || "Repair the failed AV quality measurement before publication."),
       guard("title_review", "Title review", title_required,
         bypassable: false, resolution: "Review the transcript and title suggestion; edit or approve the title."),
       guard("duplicate_identity", "Duplicate or content-identity review", identity_required,
@@ -103,6 +114,10 @@ class MediaPublicationGuardService
     error = asset.error_message.to_s
     preferred = if error.match?(/Editorial review/i)
                   "editorial_review"
+    elsif error.match?(/Episode release evidence/i)
+                  "episode_release_evidence"
+    elsif error.match?(/Technical quality guard/i)
+                  "technical_quality_failure"
     elsif error.match?(/Title review/i)
                   "title_review"
     elsif error.match?(/Content identity|duplicate/i)

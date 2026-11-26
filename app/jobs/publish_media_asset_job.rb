@@ -40,12 +40,29 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
-    if asset.editorial_review_required? && !asset.editorial_publication_cleared?
+    if (asset.editorial_review_required? || asset.episode_release_evidence_required?) && !asset.editorial_publication_cleared?
+      episode_release = asset.episode_release_evidence_required?
+      release_codes = EpisodeAutomatedPipelineReleasePolicyService.new.verify(asset, verify_media: false).error_codes if episode_release
       asset.with_lock do
         asset.transition_queue_dir!("blocked")
-        asset.update!(status: :blocked, error_message: "Editorial review required before publication.", error_context: nil)
-        asset.record_event!("editorial_review_required", from_status: "enriched", to_status: "blocked",
-          details: { "reason_code" => "publication_review_missing_or_incomplete" })
+        reason_code = episode_release ? (release_codes.presence || ["episode_release_clearance_record_failed"]).join(", ") : "publication_review_missing_or_incomplete"
+        error_message = episode_release ? "Episode release guard: #{reason_code}." : "Editorial review required before publication."
+        event_type = episode_release ? "episode_release_guard" : "editorial_review_required"
+        asset.update!(status: :blocked, error_message: error_message, error_context: nil)
+        asset.record_event!(event_type, from_status: "enriched", to_status: "blocked",
+          details: { "reason_code" => reason_code })
+      end
+      return
+    end
+
+    auto_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
+    if auto_grade["score"] == "fail"
+      reason = auto_grade["summary"].presence || "AV auto-grade reported a technical failure."
+      asset.with_lock do
+        asset.transition_queue_dir!("blocked")
+        asset.update!(status: :blocked, error_message: "Technical quality guard: #{reason}", error_context: nil)
+        asset.record_event!("technical_quality_guard", from_status: "enriched", to_status: "blocked",
+          details: { "reason_code" => "auto_grade_failed", "explanation" => reason })
       end
       return
     end
@@ -101,6 +118,15 @@ class PublishMediaAssetJob < ApplicationJob
 
       # Stage working file locally for upload in publish lane staging dir
       working_file = stage_working_file(asset.file_path, lane: :publish, asset_id: asset.id)
+
+      unless EditorialSidecarReviewService.reviewed_media_matches?(asset, working_file)
+        asset.with_lock do
+          asset.transition_queue_dir!("blocked")
+          asset.update!(status: :blocked, error_message: "Editorial review required: reviewed media or metadata changed.", error_context: nil)
+          asset.record_event!("editorial_review_required", details: { "reason_code" => "sidecar_editorial_evidence_mismatch" })
+        end
+        return
+      end
 
       return if asset.video_id.blank? && !MediaContentIdentityService.register!(asset, working_file)
 
@@ -350,7 +376,7 @@ class PublishMediaAssetJob < ApplicationJob
   private
 
   def contains_synthetic_media?(asset, target)
-    target.test_only? || asset.sidecar_data.to_h.dig("episode_release", "policy_id") ==
+    target.test_only? || target.youtube_contains_synthetic_media? || asset.sidecar_data.to_h.dig("episode_release", "policy_id") ==
       EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID
   end
 

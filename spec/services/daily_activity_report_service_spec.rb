@@ -64,6 +64,19 @@ RSpec.describe DailyActivityReportService do
         described_class.generate_report(target_date)
       end.not_to change(DailyActivityReport, :count)
     end
+
+    it "returns a daily report saved by another generator during collection" do
+      service = described_class.new(date: target_date, trigger: "scheduled")
+      catch_up_report = nil
+      allow(service).to receive(:build_markdown_report).and_wrap_original do |build, *args|
+        catch_up_report = described_class.generate_report(target_date, trigger: "catch_up")
+        build.call(*args)
+      end
+
+      expect(service.generate).to eq(catch_up_report)
+      expect(DailyActivityReport.daily.where(report_date: target_date).count).to eq(1)
+      expect(test_reports_dir.join("report-2026-11-10.md").read).to eq(catch_up_report.summary_markdown)
+    end
   end
 
   describe ".backfill" do

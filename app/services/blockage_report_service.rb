@@ -58,6 +58,8 @@ class BlockageReportService
 
   def reason_code(asset)
     error = asset.error_message.to_s
+    return "episode_release_evidence" if error.match?(/Episode release guard|Episode release evidence required/i)
+    return "technical_quality_failure" if error.match?(/Technical quality guard/i) || asset.sidecar_data.to_h.dig("auto_grade", "overall", "score") == "fail"
     return "editorial_review" if error.match?(/Editorial review/i)
     return "title_review" if error.match?(/Title review/i)
     return "duplicate_identity" if error.match?(/Content identity|duplicate conflict/i)
@@ -71,6 +73,8 @@ class BlockageReportService
   def reason_summary(code)
     {
       "editorial_review" => "Publication is held for a human decision on quality, consent, rights, sensitive content, and metadata.",
+      "episode_release_evidence" => "A named source, package, render, caption, or article verification failed.",
+      "technical_quality_failure" => "The AV auto-grade found a technical failure that needs repair before publication.",
       "title_review" => "The title needs operator review before upload or title synchronization can continue.",
       "duplicate_identity" => "The pipeline cannot establish whether this recording duplicates an existing asset.",
       "quota_wait" => "YouTube quota or cooldown is delaying publication; this is a temporary dispatch hold.",
@@ -82,6 +86,8 @@ class BlockageReportService
   end
 
   def safe_detail(code, asset)
+    return asset.error_message.to_s.lines.last.to_s.strip.presence || asset.error_message.to_s if code == "episode_release_evidence"
+    return asset.sidecar_data.to_h.dig("auto_grade", "overall", "summary").presence || asset.error_message.to_s if code == "technical_quality_failure"
     return "FFmpeg audio extraction failed because the input exposed no audio stream." if code == "audio_stream_missing"
     return "Transcript text: #{asset.transcript_text.present? ? 'present' : 'missing'}; WebVTT: #{asset.transcript_vtt.present? ? 'present' : 'missing'}." if code == "missing_transcription"
     return "Current lifecycle state: #{asset.status}." if code == "technical_failure"
@@ -91,6 +97,13 @@ class BlockageReportService
 
   def remediation(code, asset, guard_report)
     case code
+    when "episode_release_evidence"
+      codes = EpisodeAutomatedPipelineReleasePolicyService.new.verify(asset, verify_media: false).error_codes
+      { kind: "repair_named_guard", self_resolves: false,
+        steps: ["Resolve the named episode release checks: #{codes.any? ? codes.join(', ') : 'episode_release_clearance_record_failed'}.", "Re-run enrichment after the package, source catalog, render, captions, and paired article agree."], bypassable_rules: [] }
+    when "technical_quality_failure"
+      { kind: "repair_media", self_resolves: false,
+        steps: [asset.sidecar_data.to_h.dig("auto_grade", "overall", "summary").presence || "Repair the AV quality failure and reprocess the asset."], bypassable_rules: [] }
     when "editorial_review"
       { kind: "human_review", self_resolves: false, steps: ["Complete the asset's editorial and rights review in the cockpit.", "If cleared, the pipeline dispatches publication automatically."], bypassable_rules: [] }
     when "title_review"

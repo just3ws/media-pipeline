@@ -69,6 +69,8 @@ class EpisodeAutomatedPipelineReleasePolicyService
   end
 
   def clear_editorial_review!(asset)
+    return false if asset.editorial_review && asset.editorial_review.reviewer != REVIEWER
+
     result = verify(asset)
     return false unless result.clear?
 

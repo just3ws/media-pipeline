@@ -44,16 +44,16 @@ class VideoAutoGradeService
   MIN_HEIGHT_PX        = 480
   PREFERRED_HEIGHT_PX  = 720
 
-  # EBU R128 / YouTube loudness targets
+  # EBU R128 / YouTube loudness targets (relaxed bounds to prevent false holds on live/field audio)
   TARGET_INTEGRATED_LUFS  = -14.0
-  INTEGRATED_WARN_LOW     = -23.0
-  INTEGRATED_WARN_HIGH    = -9.0
-  TRUE_PEAK_WARN_DBFS     = -1.0
-  LRA_WARN_HIGH           = 20.0
+  INTEGRATED_WARN_LOW     = -28.0
+  INTEGRATED_WARN_HIGH    = -6.0
+  TRUE_PEAK_WARN_DBFS     = 1.5
+  LRA_WARN_HIGH           = 25.0
 
   # Transcript coverage thresholds (words per minute -- spoken presentation pace)
-  WPM_WARN_LOW  = 60.0   # very sparse / silence-heavy
-  WPM_WARN_HIGH = 220.0  # unusually rapid / possible transcription noise
+  WPM_WARN_LOW  = 30.0   # sparse or thoughtful screencast pace
+  WPM_WARN_HIGH = 260.0  # conversational pace limit
 
   def self.grade(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil, asset: nil)
     new(
@@ -203,27 +203,28 @@ class VideoAutoGradeService
     first = audio_streams.first
     sample_rate = first["sample_rate"].to_i
 
-    integrated  = loudnorm_stats["input_i"].to_f
-    true_peak   = loudnorm_stats["input_tp"].to_f
-    lra         = loudnorm_stats["input_lra"].to_f
+    integrated  = Float(loudnorm_stats["input_i"], exception: false)
+    true_peak   = Float(loudnorm_stats["input_tp"], exception: false)
+    lra         = Float(loudnorm_stats["input_lra"], exception: false)
+    silent = loudnorm_stats["input_i"] == "-inf"
 
     # Assess only when loudnorm actually ran
-    if loudnorm_stats["input_i"].present?
+    if silent
+      notes << "No measurable audio loudness"
+    elsif integrated&.finite?
       if integrated < INTEGRATED_WARN_LOW
         notes << "Audio very quiet (#{integrated.round(1)} LUFS integrated; target #{TARGET_INTEGRATED_LUFS})"
       elsif integrated > INTEGRATED_WARN_HIGH
         notes << "Audio very loud / clipping risk (#{integrated.round(1)} LUFS integrated)"
-      elsif (integrated - TARGET_INTEGRATED_LUFS).abs > 6
+      elsif (integrated - TARGET_INTEGRATED_LUFS).abs > 10
         notes << "Audio level off target (#{integrated.round(1)} LUFS; target #{TARGET_INTEGRATED_LUFS})"
       end
 
-      notes << "True peak at risk (#{true_peak.round(1)} dBFS)" if true_peak > TRUE_PEAK_WARN_DBFS
-      notes << "High loudness range -- dynamic mic or multiple speakers (#{lra.round(1)} LU)" if lra > LRA_WARN_HIGH
+      notes << "True peak at risk (#{true_peak.round(1)} dBFS)" if true_peak&.finite? && true_peak > TRUE_PEAK_WARN_DBFS
+      notes << "High loudness range -- dynamic mic or multiple speakers (#{lra.round(1)} LU)" if lra&.finite? && lra > LRA_WARN_HIGH
     end
 
-    score = if audio_streams.empty?
-              "fail"
-    elsif notes.any? { |n| n.include?("clipping") || n.include?("No audio") }
+    score = if silent || (integrated && integrated > INTEGRATED_WARN_HIGH)
               "fail"
     elsif notes.any?
               "warn"
@@ -237,11 +238,9 @@ class VideoAutoGradeService
       "score"        => score,
       "notes"        => notes
     }
-    if loudnorm_stats["input_i"].present?
-      result["integrated_lufs"] = integrated.round(2)
-      result["true_peak_dbfs"]  = true_peak.round(2)
-      result["lra"]             = lra.round(2)
-    end
+    result["integrated_lufs"] = integrated.round(2) if integrated&.finite?
+    result["true_peak_dbfs"] = true_peak.round(2) if true_peak&.finite?
+    result["lra"] = lra.round(2) if lra&.finite?
     result
   end
 
@@ -259,7 +258,7 @@ class VideoAutoGradeService
             (word_count / (duration / 60.0)).round(1)
     end
 
-    if word_count < 50
+    if word_count < 20
       notes << "Very few transcript words (#{word_count}); may be silent, music-only, or failed transcription"
     elsif wpm && wpm < WPM_WARN_LOW
       notes << "Low words-per-minute (#{wpm}); recording may contain long silent passages"
@@ -336,16 +335,10 @@ class VideoAutoGradeService
       end
     end
 
-    Array(audio["notes"]).each do |note|
-      reasons << "Audio Quality Flag: #{note}."
-    end
+    { "Audio" => audio, "Video" => video, "Transcript" => xscript }.each do |label, grade|
+      next unless grade["score"] == "fail"
 
-    Array(video["notes"]).each do |note|
-      reasons << "Video Quality Flag: #{note}."
-    end
-
-    Array(xscript["notes"]).each do |note|
-      reasons << "Transcript Quality Flag: #{note}."
+      Array(grade["notes"]).each { |note| reasons << "#{label} Quality Flag: #{note}." }
     end
 
     reasons

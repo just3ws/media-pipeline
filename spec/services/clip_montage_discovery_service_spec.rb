@@ -21,7 +21,8 @@ RSpec.describe ClipMontageDiscoveryService do
       file_path: "/tmp/clip_one.mp4",
       title: "Dwight Tip",
       status: :processed,
-      privacy: "private",
+      privacy: "public",
+      video_id: "clip-one",
       duration_seconds: 84.0,
       transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:25.000\nIt is the Dwight Schrute Principle.\n"
     )
@@ -32,8 +33,9 @@ RSpec.describe ClipMontageDiscoveryService do
       filename: "clip_two.mp4",
       file_path: "/tmp/clip_two.mp4",
       title: "Pipeline Origin",
-      status: :enriched,
+      status: :processed,
       privacy: "public",
+      video_id: "clip-two",
       duration_seconds: 60.0,
       transcript_vtt: "WEBVTT\n\n00:00:10.000 --> 00:00:35.000\nBuilt a daily synthesis pipeline.\n"
     )
@@ -42,6 +44,11 @@ RSpec.describe ClipMontageDiscoveryService do
   after { FileUtils.remove_entry(tmpdir) }
 
   it "persists validated multi-clip YAML manifests and rejects hallucinated asset IDs or bad ranges" do
+    private_asset = asset_one.dup
+    private_asset.update!(filename: "private_clip.mp4", privacy: "private", video_id: "private-clip", panoramic_journey_id: nil)
+    unpublished_asset = asset_two.dup
+    unpublished_asset.update!(filename: "unpublished_clip.mp4", status: :enriched, video_id: nil, panoramic_journey_id: nil)
+
     fake_response = EpisodeAgyProvider::Response.new(
       content: JSON.generate(
         proposals: [
@@ -63,6 +70,20 @@ RSpec.describe ClipMontageDiscoveryService do
             rationale: "References an asset outside the drawn pool.",
             clips: [
               { asset_id: 999_999, start: "00:00.0", end: "00:30.0" }
+            ]
+          },
+          {
+            title: "Private Source",
+            output_slug: "private-source",
+            clips: [
+              { asset_id: private_asset.id, start: "00:00.0", end: "00:20.0" }
+            ]
+          },
+          {
+            title: "Unpublished Source",
+            output_slug: "unpublished-source",
+            clips: [
+              { asset_id: unpublished_asset.id, start: "00:10.0", end: "00:30.0" }
             ]
           },
           {
@@ -89,7 +110,7 @@ RSpec.describe ClipMontageDiscoveryService do
     )
 
     expect(result.accepted_paths.length).to eq(1)
-    expect(result.rejected_reasons).to eq(%w[unknown_asset_id duration_too_short])
+    expect(result.rejected_reasons).to eq(%w[unknown_asset_id unknown_asset_id unknown_asset_id duration_too_short])
     expect(File.file?(result.accepted_paths.first)).to be(true)
 
     manifest = YAML.safe_load_file(result.accepted_paths.first)
@@ -99,6 +120,6 @@ RSpec.describe ClipMontageDiscoveryService do
 
     ledger_line = JSON.parse(File.readlines(ledger_path).last)
     expect(ledger_line["accepted_slugs"].length).to eq(1)
-    expect(ledger_line["rejected_reasons"]).to eq(%w[unknown_asset_id duration_too_short])
+    expect(ledger_line["rejected_reasons"]).to eq(result.rejected_reasons)
   end
 end

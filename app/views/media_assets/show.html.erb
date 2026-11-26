@@ -47,9 +47,9 @@
 <% auto_grade   = @media_asset.sidecar_data.to_h.dig("auto_grade").to_h %>
 <% ztranscribe_url = if @media_asset.video_id.present?
    query = { primer_text: @media_asset.media_target.publication_context, tags: Array(@media_asset.media_target.tags).join(", ") }.compact_blank
-   "https://my.localhost/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}?#{query.to_query}"
+   "#{PipelineConfigService.context_engine_url}/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}?#{query.to_query}"
    end %>
-<% intelligence_url = "https://my.localhost/intelligence?source_id=#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
+<% intelligence_url = "#{PipelineConfigService.context_engine_url}/intelligence?source_id=#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
 
 <div class="asset-detail-page">
   <!-- Breadcrumb Navigation -->
@@ -258,7 +258,9 @@
     </section>
   <% end %>
 
-  <% if @media_asset.editorial_review_required? || @media_asset.editorial_review.present? %>
+  <% if @media_asset.editorial_review_waived? %>
+    <p role="status">The operator waived editorial review for this recording and title.</p>
+  <% elsif @media_asset.editorial_review_required? || @media_asset.editorial_review.present? %>
     <% review = @editorial_review %>
     <% review_ready = review.persisted? && review.publication_cleared? %>
     <details class="asset-disclosure asset-editorial-review <%= review_ready ? "is-cleared" : "is-required" %>">

@@ -88,20 +88,28 @@ RSpec.describe PublishDispatchJob, type: :job do
   end
 
   describe "#publish_in_flight?" do
+    it "ignores a failed execution when its asset is back in the enriched queue" do
+      asset = MediaAsset.create!(media_target: target, filename: "retry-ready.mp4", status: :enriched)
+      job = SolidQueue::Job.create!(
+        queue_name: PipelineConfigService.publish_queue,
+        class_name: "PublishMediaAssetJob",
+        arguments: PublishMediaAssetJob.new(asset.id).serialize
+      )
+      SolidQueue::FailedExecution.create!(job: job, exception: StandardError.new("interrupted"))
+
+      expect(described_class.new.send(:publish_in_flight?)).to be false
+    end
+
     it "ignores unfinished duplicate jobs for an already processed asset" do
       asset = MediaAsset.create!(media_target: target, filename: "done.mp4", status: :processed, video_id: "yt_done")
-      job = instance_double(SolidQueue::Job, arguments: { "arguments" => [asset.id] })
-      allow(SolidQueue::ClaimedExecution).to receive_message_chain(:joins, :where, :exists?).and_return(false)
-      allow(SolidQueue::Job).to receive(:where).and_return([job])
+      SolidQueue::Job.enqueue(PublishMediaAssetJob.new(asset.id))
 
       expect(described_class.new.send(:publish_in_flight?)).to be false
     end
 
     it "keeps queued work for an enriched asset inside the global WIP limit" do
       asset = MediaAsset.create!(media_target: target, filename: "ready.mp4", status: :enriched)
-      job = instance_double(SolidQueue::Job, arguments: { "arguments" => [asset.id] })
-      allow(SolidQueue::ClaimedExecution).to receive_message_chain(:joins, :where, :exists?).and_return(false)
-      allow(SolidQueue::Job).to receive(:where).and_return([job])
+      SolidQueue::Job.enqueue(PublishMediaAssetJob.new(asset.id))
 
       expect(described_class.new.send(:publish_in_flight?)).to be true
     end

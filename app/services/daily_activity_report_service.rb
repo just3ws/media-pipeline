@@ -189,15 +189,30 @@ class DailyActivityReportService
       details: details
     )
 
-    if @persist
-      report.save!
-      persist_to_disk!(report, markdown, details)
-    end
-
-    report
+    @persist ? save_report(report, markdown, details) : report
   end
 
   private
+
+  def save_report(report, markdown, details)
+    saved = save_report_record(report)
+    persist_to_disk!(report, markdown, details) if saved.equal?(report)
+    saved
+  end
+
+  def save_report_record(report)
+    report.save!
+    report
+  rescue ActiveRecord::RecordInvalid => error
+    raise unless report.daily? && report.new_record? && error.record.errors.details.keys == [:report_date] &&
+      error.record.errors.of_kind?(:report_date, :taken)
+
+    DailyActivityReport.daily.find_by(report_date: report.report_date) || raise
+  rescue ActiveRecord::RecordNotUnique
+    raise unless report.daily? && report.new_record?
+
+    DailyActivityReport.daily.find_by(report_date: report.report_date) || raise
+  end
 
   def today?
     @target_date == Date.current

@@ -55,7 +55,8 @@ class PublishDispatchJob < ApplicationJob
     # Ready/scheduled duplicates for completed or operator-blocked assets must
     # not hold the global publish lane forever. Unknown job arguments remain a
     # conservative WIP hold.
-    SolidQueue::Job.where(queue_name: PipelineConfigService.publish_queue, finished_at: nil).any? do |job|
+    SolidQueue::Job.where(queue_name: PipelineConfigService.publish_queue, finished_at: nil)
+      .where.missing(:failed_execution).any? do |job|
       arguments = job.arguments
       asset_id = if arguments.is_a?(Hash)
                    Array(arguments["arguments"]).first

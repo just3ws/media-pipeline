@@ -12,6 +12,16 @@ require "yaml"
 # 1080x1920 Short or montage with Strategy C audio conditioning, safe-zone ASS
 # captions, and optional title/date/terminal overlays.
 class ClipMontageBuilderService
+  class SourceGuard < StandardError
+    attr_reader :code, :asset_id
+
+    def initialize(asset_id:, code:)
+      @asset_id = asset_id
+      @code = code
+      super("#{code}: source asset ##{asset_id} is not currently public in its playlist")
+    end
+  end
+
   Result = Data.define(
     :output_path, :ass_path, :vtt_path, :manifest_path,
     :keyframes, :duration_seconds, :sha256, :loudness, :staged_path
@@ -289,6 +299,7 @@ class ClipMontageBuilderService
       if item["asset_id"].present?
         asset = MediaAsset.find(item["asset_id"])
         raise ArgumentError, "Asset ##{asset.id} has no recorded file_path" if asset.file_path.blank?
+        raise SourceGuard.new(asset_id: asset.id, code: "source_not_public") unless asset.video_id.present? && asset.privacy == "public"
 
         ClipSpec.new(
           source_path: asset.file_path,
@@ -328,10 +339,58 @@ class ClipMontageBuilderService
       cache[clip.source_path] ||= begin
         ext = File.extname(clip.source_path).presence || ".mp4"
         dest = File.join(scratch_dir, "src_#{cache.size}#{ext}")
-        FileUtils.cp(clip.source_path, dest)
-        dest
+        stage_source_file(clip.source_path, dest)
       end
     end
+  end
+
+  def stage_source_file(source_path, dest)
+    if cloud_backed_path?(source_path) || dataless_file?(source_path)
+      helper = Rails.root.join("bin", "media_pipeline_coordinated_copy.swift").to_s
+      target_size = (File.size(source_path) rescue nil)
+      raise MediaStaging::StagingDeferred, "Source file missing or inaccessible: #{File.basename(source_path)}" unless target_size
+
+      if File.exist?(helper)
+        out, err, status = Open3.capture3("/usr/bin/swift", helper, source_path, dest, target_size.to_s)
+        unless status.success?
+          reason = err.strip.presence || out.strip.presence || "coordinated copy exited with status #{status.exitstatus}"
+          raise MediaStaging::StagingDeferred, "Cloud File Provider read deferred for #{File.basename(source_path)}: #{reason}"
+        end
+      else
+        raise MediaStaging::StagingDeferred, "Swift coordinated copy helper missing at #{helper}"
+      end
+    else
+      File.open(source_path, "rb") do |src_io|
+        File.open(dest, "wb") do |dst_io|
+          while (chunk = src_io.read(1024 * 1024))
+            dst_io.write(chunk)
+          end
+        end
+      end
+    end
+    dest
+  rescue Errno::EDEADLK, Errno::ETIMEDOUT => e
+    raise MediaStaging::StagingDeferred, "Staging #{File.basename(source_path)} deferred due to filesystem lock or timeout: #{e.message}"
+  end
+
+  def cloud_backed_path?(source_path)
+    path = File.expand_path(source_path.to_s)
+    return true if path.include?("/CloudStorage/")
+
+    local_base = (File.expand_path(PipelineConfigService.local_base) rescue nil)
+    if local_base && (path == local_base || path.start_with?("#{local_base}#{File::SEPARATOR}"))
+      local_root = (PipelineConfigService.local_root rescue nil)
+      return File.symlink?(File.expand_path(local_root)) if local_root
+    end
+
+    false
+  end
+
+  def dataless_file?(path)
+    st = File.stat(path)
+    st.blocks.zero? && st.size.positive?
+  rescue StandardError
+    false
   end
 
   def build_timeline_captions(clips, spec)

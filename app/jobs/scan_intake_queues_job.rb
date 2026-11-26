@@ -58,8 +58,17 @@ class ScanIntakeQueuesJob < ApplicationJob
           media_target: target,
           filename: filename
         )
+        initial_target_defaults = if asset.new_record?
+                                    {
+                                      privacy: target.default_privacy || "unlisted",
+                                      editorial_review_required: target.editorial_review_required?
+                                    }
+        else
+                                    {}
+        end
 
         asset.assign_attributes(
+          **initial_target_defaults,
           original_filename: asset.original_filename.presence || filename,
           file_path: video_path,
           file_size_bytes: File.size(video_path)

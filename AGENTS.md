@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-23
+     CURRENT FOCUS - last updated 2026-11-26
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,103 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - LIVE PUBLICATION QUEUE RECHECK (2026-11-26 07:11 CST):
+         Web health returned 200 and both workers had fresh heartbeats. The
+         status API reports pipeline state BLOCKED with no stalled assets;
+         publication quota is depleted (10,057/10,000 units, 0 remaining),
+         expected to reset at 02:00 CST November 27. Queue: 42 enriched (35
+         Phalanx Duel, 7 Ramblin' & AImblin'), 1 hydrating, 2 editorial
+         blocked, 1 failed, and 435 processed. Phalanx #514 is public; #515–547
+         and Short #548 await quota. Shorts #549–550 are enriched and await
+         quota. Hydration #513 is deferred with zero bytes received. The two
+         editorial holds (#494, #505) and silent failed source (#457) remain.
+
+       - PHALANX DUEL GUIDE RELEASE AND SHORTS REVIEW (2026-11-26):
+         Verified 34 updated masters, including 33 hash-bound tutorial bundles. Preserved
+         the staged producer originals and earlier uploads. Queued assets #514 through #547
+         under distinct release filenames with public metadata and the supplied captions.
+         Audited the titles, repaired two broken companion links, and verified episode order
+         in the dispatcher. All 34 reached enrichment without a hold. YouTube confirmed
+         public visibility, companion description, and playlist membership for episode 1
+         (#514). The remaining releases follow the single-worker lane and daily quota.
+         After operator approval, queued three Shorts (#548 to #550) with source provenance
+         and captions. All enriched with good AV grades. Field derivatives use bounded
+         sections of the public editions, leaving full archived masters online-only.
+         Quota is exhausted until 02:00 CST on November 27. Updated titles for #494 and
+         #505, which remain in review for editorial and audio follow-up.
+
+       - PIPELINE HEALTH RECHECK (2026-11-26):
+         Intake, publication dispatch, and the scheduled morning report completed.
+         Three assets reached cloud archive closeout after the quota reset. At 06:08 CST,
+         4,209 YouTube units remained. The web status endpoint answered twice and timed out
+         once during the check. Two editorial holds (#494 and #505), one failed silent
+         source (#457), 34 staged Phalanx bundles, and 10 historical failed executions remain.
+         #494 and #505 retain stored per-asset review requirements. The publish guard found
+         no recorded approval for either when dispatch resumed.
+
+       - PIPELINE FIX-FORWARD AUDIT (2026-11-25):
+         Daily report generation now returns the winning same-date snapshot when concurrent
+         generators collide. Publication dispatch excludes historical failed job executions
+         from its in-flight limit. Asset-level editorial review flags and prior holds survive
+         target default changes. An exact-recording waiver ceases to clear review if its
+         evidence changes. Recurring clip discovery skips an unconfigured target and limits
+         sources to public catalog assets with a video ID.
+         The interrupted private episode cycle was marked held after its window expired.
+         Four historical media job failures were superseded by later work, and both report
+         failures already had a saved report. The seven failed executions remain as evidence.
+         All 827 RSpec examples, 12 lint gates, and 36 type contract checks passed.
+         Deduplicated intake roots and removed redundant alias enumeration from status and
+         quota scans. After service recycle, /up and worker heartbeats are healthy, but web
+         status and recurring filesystem scans still wait in native directory opens.
+         The CLI sees 34 staged, 13 enriched, one failed, and 428 processed at zero quota.
+         Resolve the service-context File Provider wait before relying on post-reset dispatch.
+         Of 34 staged Phalanx Duel masters, 22 have catalog filename matches with different
+         SHA-256 hashes (18 processed and four enriched), and 12 have no filename match.
+         The later recordings remain staged pending a replacement decision.
+
+       - PUBLISHING QUEUE HANDOFF AND HEALTH SNAPSHOT (2026-11-25):
+         The morning report and unified operator queue have a specification and plan.
+         Ordering, optional not-before timing, report delivery, metadata scope, and migration
+         remain design decisions. The existing report and dispatcher still own their paths.
+         Playlist review, synthetic-media disclosure, and staging changes are in the working
+         tree. Preserve them and verify the combined diff before committing.
+         At 23:16 CST the web app and both workers were healthy. The catalog showed 34
+         staged Phalanx Duel bundles, seven enriched assets waiting for YouTube quota,
+         one hydrating asset, one failed asset (#457, confirmed silent), and 428 processed.
+         Mission Control showed seven failed job executions to reconcile separately.
+         Review old versus replacement Phalanx assets before promoting the staged batch.
+         Ramblin' & AImblin' remains in private recurring staging pending the five-cycle
+         pilot and cadence decision. See MP-004.08 and MP-005 in Backlog.
+
+       - PLAYLIST EDITORIAL CONTROL IMPLEMENTATION (2026-11-24):
+         Added `bin/mp review list`, `inspect`, `clear`, and `batch`. Batch previews by default
+         and applies only to eligible assets with passing reviews. The release service verifies
+         source identity, resumes interrupted queue moves, and dispatches publication after commit.
+         The six-tier policy covers all nine targets and preserves explicit editorial holds.
+         Tier 1/2 enrichment accepts trusted signed sidecars bound to media, captions, and title
+         after a current AV grade passes. Tier 3 retains its exact-hash release policy.
+         The operator authorized scoped editorial exceptions for 22 Phalanx Duel and 10 Chicago
+         Code Camp recordings. All cleared editorial review. Thirteen and four, respectively,
+         were processed before the remaining budget fell to 126 units for a 501-unit publish.
+         Retried the affected pruned jobs and restored the media worker after system sleep.
+         Restored the verified Ramblin' & AImblin' Drive index, completed paired release for
+         asset 466, and moved two verified duplicate intake copies aside. Existing AI releases
+         require their paired article and current evidence before public visibility changes.
+         See `docs/specs/playlist-editorial-control-levels-specification.md` for the release contract.
+
+       - SOLIDQUEUE MISSION CONTROL FAILED JOBS TRIAGE AND CLOUD-STAGING RESILIENCE (2026-11-23):
+         Evaluated and reconciled all 20 failed executions on Mission Control (`https://media-pipeline.localhost/jobs/failed/jobs`):
+         (1) 10 stale `ProcessPrunedError` entries (assets #334, #445, #446, #453 already processed; #467 in editorial hold; recurring jobs);
+         (2) 8 `ScanIntakeQueuesJob` `NoMethodError: undefined method 'unique_intake_roots'` entries from in-flight deploy during commit `2b20a5b`;
+         (3) 1 `DailyActivityReportJob` `Errno::EPERM` during physical directory rename `whoistechcmty` -> `just3ws-mike` (report #18 regenerated 3m later);
+         (4) 1 `ClipMontageExtractJob` `Errno::EDEADLK` from `FileUtils.cp` on dataless APFS cloud file.
+         Hardened `ClipMontageBuilderService` to detect cloud-backed and dataless files, stage via `media_pipeline_coordinated_copy.swift`,
+         chunk stream non-cloud files, and raise `MediaStaging::StagingDeferred` on FileProvider/APFS lock delays.
+         Updated `ClipMontageExtractJob` to catch `MediaStaging::StagingDeferred`, logging a warning and retaining the manifest in queue.
+         Hardened `PipelineStatusService.staged_card_payloads` to catch `SystemCallError` on staging directories.
+         Cleanly discarded all 20 obsolete failed jobs via Mission Control ActiveJob API; verified `/jobs/failed/jobs` reports 0 failed jobs.
+         Full verification green: 812 RSpec examples passed (0 failures), 12/12 `bin/mp-lint` gates passed (0 Brakeman warnings, 0 em dashes).
 
        - AUTOMATED AV QUALITY GRADING, EDITORIAL HOLD RATIONALE, AND SYSTEM-ONE REVIEW TRIAGE (2026-11-23):
          Built and shipped `VideoAutoGradeService` with step 5.5 hook in `EnrichMediaAssetJob`

@@ -98,7 +98,7 @@ class PipelineStatusService
   end
 
   def self.staged_card_payloads
-    bases = [PipelineConfigService.local_base, PipelineConfigService.cloud_base].compact.uniq
+    bases = PipelineConfigService.unique_intake_roots
     cards = []
     seen = {}
     MediaTarget.find_each do |target|
@@ -106,7 +106,14 @@ class PipelineStatusService
         dir = File.join(base, target.slug, "staged")
         next unless Dir.exist?(dir) rescue false
 
-        Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+        candidate_paths = begin
+          Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}"))
+        rescue SystemCallError => e
+          Rails.logger.warn("PipelineStatusService: cannot read staged dir #{dir}: #{e.message}")
+          []
+        end
+
+        candidate_paths.each do |path|
           fname = File.basename(path)
           next if seen[fname]
 
@@ -139,7 +146,14 @@ class PipelineStatusService
     parent_staging_dirs.each do |dir|
       next unless Dir.exist?(dir) rescue false
 
-      Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}")).each do |path|
+      candidate_paths = begin
+        Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}"))
+      rescue SystemCallError => e
+        Rails.logger.warn("PipelineStatusService: cannot read parent staged dir #{dir}: #{e.message}")
+        []
+      end
+
+      candidate_paths.each do |path|
         fname = File.basename(path)
         next if seen[fname]
 

@@ -89,6 +89,10 @@ RSpec.describe PipelineConfigService do
       expect(described_class.hydrate_concurrency_key).not_to eq(described_class.concurrency_key)
       expect(described_class.hydrate_concurrency_key).not_to eq(described_class.publish_concurrency_key)
     end
+
+    it "exposes canonical context_engine_url on loopback port" do
+      expect(described_class.context_engine_url).to eq("http://127.0.0.1:7010")
+    end
   end
 
   describe ".stage" do
@@ -97,6 +101,23 @@ RSpec.describe PipelineConfigService do
       expect(stage).not_to be_nil
       expect(stage["task_name"]).to include("ffmpeg")
       expect(stage["slo"]).to eq("0 NVMe waste")
+    end
+  end
+
+  it "recognizes a cloud-backed local alias without enumerating the same root" do
+    Dir.mktmpdir do |root|
+      cloud = File.join(root, "cloud")
+      local = File.join(root, "local")
+      channel = File.join(cloud, described_class.channel_dir)
+      FileUtils.mkdir_p(channel)
+      File.symlink(cloud, local)
+      allow(described_class).to receive(:local_root).and_return(local)
+      allow(described_class).to receive(:env_val).with("MEDIA_PIPELINE_CLOUD_ROOT").and_return(cloud)
+      allow(Dir).to receive(:children).and_call_original
+
+      expect(Dir).not_to receive(:children).with(channel)
+      expect(described_class.cloud_base).to eq(channel)
+      expect(described_class.unique_intake_roots).to eq([File.join(local, described_class.channel_dir)])
     end
   end
 end

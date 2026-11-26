@@ -117,6 +117,7 @@ class EnrichMediaAssetJob < ApplicationJob
       end
 
       # 3. Audio Extraction & 4. Transcription Resumption Guard
+      sidecar_review = EditorialSidecarReviewService.new
       transcript =
         if asset.transcript_text.present? && asset.transcript_vtt.present? &&
            asset.transcript_text.split.size >= VideoTitleCurationService::MINIMUM_TRANSCRIPT_WORDS
@@ -136,6 +137,11 @@ class EnrichMediaAssetJob < ApplicationJob
             }
           )
           { text: asset.transcript_text, vtt: asset.transcript_vtt }
+        elsif (attested = sidecar_review.transcript_for(asset))
+          asset.update!(transcript_text: attested.fetch(:text), transcript_vtt: attested.fetch(:vtt))
+          sidecar_data = { title: attested.fetch(:title) }.with_indifferent_access.merge(sidecar_data.to_h)
+          asset.record_event!("editorial_captions_reused")
+          attested
         elsif (episode_transcript = EpisodeAutomatedPipelineReleasePolicyService.new.transcript_for(asset))
           asset.update!(transcript_text: episode_transcript.fetch(:text), transcript_vtt: episode_transcript.fetch(:vtt))
           asset.record_event!("episode_captions_reused", details: {
@@ -271,6 +277,7 @@ class EnrichMediaAssetJob < ApplicationJob
           "recommend_decision" => auto_grade.dig("overall", "recommend_decision")
         })
       rescue StandardError => e
+        auto_grade = nil
         Rails.logger.warn("EnrichMediaAssetJob: VideoAutoGradeService error: #{e.message}")
       end
 
@@ -284,21 +291,53 @@ class EnrichMediaAssetJob < ApplicationJob
       return if asset.honor_cancellation!
 
       # 7. Move master from pending/processing to enriched/ (or blocked/ if held for review)
-      title_review_required = metadata.dig(:title_review, :status) == "review_required"
-      if asset.editorial_review_required? && !asset.editorial_publication_cleared?
-        EpisodeAutomatedPipelineReleasePolicyService.new.clear_editorial_review!(asset)
+      title_review_required = metadata.fetch(:title_review).with_indifferent_access[:status] == "review_required"
+      episode_release_result = nil
+      if (asset.editorial_review_required? || asset.episode_release_evidence_required?) && !asset.editorial_publication_cleared?
+        if asset.episode_release_evidence_required?
+          release_policy = EpisodeAutomatedPipelineReleasePolicyService.new
+          episode_release_result = release_policy.verify(asset)
+          release_policy.clear_editorial_review!(asset) if episode_release_result.clear?
+        elsif !title_review_required
+          sidecar_review.clear!(asset, auto_grade: auto_grade)
+        end
       end
+      episode_release_required = asset.episode_release_evidence_required? && !asset.editorial_publication_cleared?
+      technical_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
+      technical_quality_failed = technical_grade["score"] == "fail"
       editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
-      if title_review_required || editorial_review_required
+      if title_review_required || episode_release_required || technical_quality_failed || editorial_review_required
         asset.transition_queue_dir!("blocked")
         reason = if title_review_required
           metadata.dig(:title_review, :reason)
+        elsif episode_release_required
+          codes = Array(episode_release_result&.error_codes)
+          codes = ["episode_release_clearance_record_failed"] if codes.empty?
+          "Episode release guard: #{codes.join(', ')}."
+        elsif technical_quality_failed
+          "Technical quality guard: #{technical_grade['summary'].presence || 'AV auto-grade reported a technical failure.'}"
         else
           "Editorial review required: confirm recording quality, consent, rights, sensitive content, and metadata."
         end
-        hold_label = title_review_required ? "Title review required" : "Editorial review required"
+        hold_label = if title_review_required
+          "Title review required"
+        elsif episode_release_required
+          "Episode release evidence required"
+        elsif technical_quality_failed
+          "Technical quality guard"
+        else
+          "Editorial review required"
+        end
         asset.update!(status: :blocked, error_message: "#{hold_label}: #{reason}", error_context: nil)
-        event_type = title_review_required ? "title_review_required" : "editorial_review_required"
+        event_type = if title_review_required
+          "title_review_required"
+        elsif episode_release_required
+          "episode_release_guard"
+        elsif technical_quality_failed
+          "technical_quality_guard"
+        else
+          "editorial_review_required"
+        end
         asset.record_event!(event_type, from_status: "processing", to_status: "blocked",
           details: { "title_review_required" => title_review_required, "editorial_review_required" => editorial_review_required,
             "reason" => reason })
@@ -309,7 +348,7 @@ class EnrichMediaAssetJob < ApplicationJob
           stage: "enrichment",
           component: "media-pipeline",
           outcome: "exit",
-          details: { "component_status" => (title_review_required ? "title_review_required" : "editorial_review_required") }
+          details: { "component_status" => event_type }
         )
         Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for review (#{reason}).")
       else
@@ -335,7 +374,7 @@ class EnrichMediaAssetJob < ApplicationJob
       scrub_scratch!(asset)
 
       # Trigger dispatch to publish and next intake scan
-      PublishDispatchJob.perform_later unless title_review_required || editorial_review_required
+      PublishDispatchJob.perform_later unless title_review_required || episode_release_required || technical_quality_failed || editorial_review_required
       ScanIntakeQueuesJob.set(wait: 2.seconds).perform_later
     end
   rescue StagingDeferred => e

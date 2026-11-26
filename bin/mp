@@ -24,6 +24,7 @@ Commands:
   assets       Query, inspect, and export media assets in TSV or JSON format
   duplicates   Score duplicate evidence and gate costly comparisons
   blockages    Explain blocked/failed assets and remediation paths
+  review       Inspect publication review holds and release reviewed assets
   inventory    Audit catalog manifest, check source videos, and retry corrupt files
   reconcile    Compare records or resolve an ambiguous upload outcome
   recover      Inspect cloud-backed source hydration and media integrity (read-only)

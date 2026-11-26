@@ -1,0 +1,82 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+
+options = {}
+review = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp review <list | inspect ID | clear ID... | batch --target SLUG> [options]"
+  opts.separator "Batch previews by default and releases only assets allowed by target policy with all named guards clear."
+  opts.separator "Clear can record a human review. Provide every review field and a rationale."
+  opts.on("--target SLUG", "Filter list or select a batch target") { |value| options[:target] = value }
+  opts.on("--apply", "Release the eligible assets in the selected batch") { options[:apply] = true }
+  opts.on("--decision DECISION", "publish or publish_short") { |value| review[:decision] = value }
+  opts.on("--quality QUALITY", "complete or short_form") { |value| review[:recording_quality] = value }
+  opts.on("--consent STATUS", "confirmed or not_applicable") { |value| review[:consent_status] = value }
+  opts.on("--rights STATUS", "cleared or not_applicable") { |value| review[:rights_status] = value }
+  opts.on("--sensitive-content STATUS", "cleared") { |value| review[:sensitive_content_status] = value }
+  opts.on("--metadata-approved", "Attest that the metadata is approved") { review[:metadata_approved] = true }
+  opts.on("--rationale TEXT", "Record the operator's review or release rationale") { |value| options[:rationale] = value }
+  opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+end
+
+begin
+  args = parser.parse!(ARGV)
+  command = args.shift
+  case command
+  when "list", "batch"
+    raise ArgumentError, "Unexpected asset IDs." unless args.empty?
+    raise ArgumentError, "Batch requires --target." if command == "batch" && options[:target].to_s.empty?
+  when "inspect", "clear"
+    valid_count = command == "inspect" ? args.one? : !args.empty?
+    unless valid_count && args.all? { |id| /\A[1-9]\d*\z/.match?(id) }
+      raise ArgumentError, "Provide a positive numeric ID for inspect or one or more IDs for clear."
+    end
+    raise ArgumentError, "--target is available for list and batch." if options[:target]
+  else
+    raise ArgumentError, "Choose list, inspect, clear, or batch."
+  end
+  raise ArgumentError, "--apply is available for batch." if options[:apply] && command != "batch"
+  unless review.empty?
+    unless command == "clear" && review.size == 6 && !options[:rationale].to_s.strip.empty?
+      raise ArgumentError, "A manual review requires clear, all six review fields, and a rationale."
+    end
+    review[:rationale] = options[:rationale]
+  end
+
+  require_relative "../config/environment"
+
+  service = EditorialReviewReleaseService.new
+  begin
+    target = MediaTarget.find_by!(slug: options[:target]) if options[:target]
+    assets = case command
+    when "list", "batch" then EditorialReviewReleaseService.holds(target: target)
+    else MediaAsset.find(args.uniq)
+    end
+  rescue ActiveRecord::RecordNotFound
+    warn "mp review: No matching target or asset."
+    exit 1
+  end
+
+  failed = false
+  assets.each do |asset|
+    row = service.inspect_asset(asset, batch: command == "batch")
+    if command == "clear" || (command == "batch" && options[:apply] && row[:release_blocker].nil?)
+      begin
+        service.release!(asset, batch: command == "batch", review_attributes: review.presence, rationale: options[:rationale])
+        row = service.inspect_asset(asset).except(:release_blocker).merge(released: true)
+      rescue EditorialReviewReleaseService::Held, ActiveRecord::RecordInvalid => error
+        failed = true
+        row[:release_blocker] = error.message
+      end
+    end
+    puts JSON.generate(row)
+  end
+  exit(failed ? 1 : 0)
+rescue OptionParser::ParseError, ArgumentError => error
+  warn "mp review: #{error.message}"
+  warn parser
+  exit 2
+end

@@ -52,11 +52,8 @@ class EpisodeDriveAssetArchiveService
       destination = File.join(files_dir, archive_filename)
       return error("archive_file_symlink") if File.symlink?(destination)
 
-      unless File.file?(destination) && Digest::SHA256.file(destination).hexdigest == sha256
-        tmp = File.join(files_dir, ".#{archive_filename}.#{SecureRandom.hex(6)}.tmp")
-        FileUtils.cp(vault_item.fetch("path"), tmp)
-        File.chmod(0o600, tmp)
-        File.rename(tmp, destination)
+      unless archived_copy_matches?(destination, sha256)
+        copy_verified_asset(vault_item.fetch("path"), destination, sha256)
       end
 
       archived_entries << {
@@ -94,6 +91,23 @@ class EpisodeDriveAssetArchiveService
   end
 
   private
+
+  def archived_copy_matches?(path, sha256)
+    File.file?(path) && Digest::SHA256.file(path).hexdigest == sha256
+  rescue IO::TimeoutError, Errno::EDEADLK
+    false
+  end
+
+  def copy_verified_asset(source, destination, sha256)
+    raise "archive_source_hash_mismatch" unless Digest::SHA256.file(source).hexdigest == sha256
+
+    tmp = "#{destination}.#{SecureRandom.hex(6)}.tmp"
+    FileUtils.cp(source, tmp)
+    File.chmod(0o600, tmp)
+    File.rename(tmp, destination)
+  ensure
+    FileUtils.rm_f(tmp) if tmp
+  end
 
   def resolve_archive_root
     return File.expand_path(@archive_root) if @archive_root

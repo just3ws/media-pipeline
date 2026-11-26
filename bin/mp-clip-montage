@@ -163,18 +163,23 @@ when "queue"
   require_relative "../config/environment"
   qdir = ClipMontageExtractJob.queue_dir
   cdir = ClipMontageExtractJob.completed_dir
+  hdir = ClipMontageExtractJob.held_dir
   FileUtils.mkdir_p(qdir)
   FileUtils.chmod(0o700, qdir)
 
   if options[:list] || ARGV.empty?
     queued = Dir.glob(File.join(qdir, "*.{yml,yaml,json}")).sort.map { |f| File.basename(f) }
     completed = File.directory?(cdir) ? Dir.glob(File.join(cdir, "*.{yml,yaml,json}")).sort.last(10).map { |f| File.basename(f) } : []
+    held = File.directory?(hdir) ? Dir.glob(File.join(hdir, "*.{yml,yaml,json}")).sort.last(10).map { |f| File.basename(f) } : []
     puts "Queued (#{queued.length}):"
     queued.each { |name| puts "  - #{name}" }
     puts "  (empty)" if queued.empty?
     puts "Recently completed (#{completed.length}):"
     completed.each { |name| puts "  - #{name}" }
     puts "  (none)" if completed.empty?
+    puts "Held by named source guards (#{held.length}):"
+    held.each { |name| puts "  - #{name}" }
+    puts "  (none)" if held.empty?
   else
     src = ARGV.shift
     unless File.file?(src)

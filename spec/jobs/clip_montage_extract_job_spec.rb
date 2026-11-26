@@ -45,4 +45,16 @@ RSpec.describe ClipMontageExtractJob, type: :job do
     expect(File.exist?(second_manifest)).to be(true)
     expect(Dir.glob(File.join(completed_dir, "*_01-first.yml")).length).to eq(1)
   end
+
+  it "catches StagingDeferred and retains the manifest in queue without failing" do
+    manifest = File.join(queue_dir, "01-deferred.yml")
+    File.write(manifest, "title: Deferred\ntarget_slug: ramblin-amblin\nclips:\n  - asset_id: 277\n    start: 0\n    end: 10\n")
+
+    expect(ClipMontageBuilderService).to receive(:build)
+      .and_raise(MediaStaging::StagingDeferred, "Cloud File Provider read deferred")
+
+    expect(described_class.perform_now(queue_dir: queue_dir, completed_dir: completed_dir, stage: true)).to be_nil
+    expect(File.exist?(manifest)).to be(true)
+    expect(Dir.glob(File.join(completed_dir, "*")).length).to eq(0)
+  end
 end

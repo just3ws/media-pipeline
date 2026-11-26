@@ -216,13 +216,7 @@ class YoutubeQuotaService
 
     def unblock_maildir_queues!
       count = 0
-      intake_roots = PipelineConfigService.intake_roots.select do |d|
-        Dir.exist?(d) && Dir.children(d)
-      rescue Errno::EPERM, Errno::EACCES, Errno::ENOENT
-        false
-      end
-
-      intake_roots.each do |root|
+      PipelineConfigService.unique_intake_roots.each do |root|
         begin
           Dir.glob(File.join(root, "*", "blocked")).each do |blocked_dir|
             target_dir = File.dirname(blocked_dir)

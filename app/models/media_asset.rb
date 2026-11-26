@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+
 # == Schema Information
 #
 # Table name: media_assets
@@ -45,6 +47,7 @@ class MediaAsset < ApplicationRecord
     .yml .yaml .state.json .json .manifest.json .metadata.json
     .vtt .txt .prompt .md .card.md .jpg .jpeg .png .error.log .blocked.json
   ].freeze
+  EDITORIAL_WAIVER_TARGETS = %w[phalanx-duel chicago-code-camp].freeze
 
   belongs_to :duplicate_of, class_name: "MediaAsset", optional: true
   belongs_to :media_target, counter_cache: true
@@ -291,7 +294,7 @@ class MediaAsset < ApplicationRecord
       "approved_by" => source,
       "approved_at" => Time.current.iso8601
     )
-    release_block = was_blocked && editorial_publication_cleared?
+    release_block = publication_review_hold? && editorial_publication_cleared?
     transition_queue_dir!("enriched") if release_block
     update!(sidecar_data: review, status: (release_block ? :enriched : status), error_message: (release_block ? nil : error_message))
     record_event!("title_review_approved", from_status: (was_blocked ? "blocked" : status), to_status: status, details: { "source" => source })
@@ -301,18 +304,79 @@ class MediaAsset < ApplicationRecord
     true
   end
 
+  def editorial_review_required?
+    return true if editorial_review&.persisted? && !episode_release_evidence_required?
+    return false if editorial_review_waived?
+    return true if blocked? && error_message.to_s.start_with?("Editorial review required")
+    return true if EDITORIAL_WAIVER_TARGETS.include?(media_target&.slug) &&
+      media_asset_events.exists?(event_type: "editorial_review_waived")
+
+    return false if media_target&.synthetic_editorial_bypass?
+    return true if super
+    return false unless media_target&.editorial_review_required?
+
+    %i[curated_vault solo_desk policy_synthesis].include?(media_target.editorial_tier)
+  end
+
+  def episode_release_evidence_required?
+    media_target&.slug == "ramblin-aimblin"
+  end
+
+  def editorial_review_waived?
+    return false unless eligible_for_editorial_waiver?
+
+    event = media_asset_events.where(event_type: "editorial_review_waived").reorder(id: :desc).first
+    details = event&.details.to_h
+    details.fetch("target_slug", "phalanx-duel") == media_target.slug &&
+      details["content_sha256"] == content_sha256 && details["title_sha256"] == Digest::SHA256.hexdigest(title)
+  end
+
+  def waive_editorial_review!(rationale:)
+    raise ArgumentError, "An operator rationale is required." if rationale.blank?
+
+    with_lock do
+      unless publication_review_hold? && eligible_for_editorial_waiver?
+        raise ArgumentError, "This asset is outside the configured editorial exception."
+      end
+
+      unless editorial_review_waived?
+        record_event!("editorial_review_waived", details: {
+          "reviewer" => "local_operator", "rationale" => rationale, "target_slug" => media_target.slug, "content_sha256" => content_sha256,
+          "title_sha256" => Digest::SHA256.hexdigest(title)
+        })
+      end
+    end
+  end
+
   def editorial_publication_cleared?
+    if episode_release_evidence_required?
+      review = editorial_review
+      return false unless review&.reviewer == EpisodeAutomatedPipelineReleasePolicyService::REVIEWER
+
+      return EpisodeAutomatedPipelineReleasePolicyService.new.verify(self).clear?
+    end
+
     return true unless editorial_review_required?
 
     review = editorial_review
     return false unless review&.publication_cleared?
-    return EpisodeAutomatedPipelineReleasePolicyService.new.verify(self).clear? if
-      review.reviewer == EpisodeAutomatedPipelineReleasePolicyService::REVIEWER
+
+    automated_reviewer = review.reviewer == EpisodeAutomatedPipelineReleasePolicyService::REVIEWER
+    if media_target&.editorial_tier == :policy_synthesis || automated_reviewer
+      return automated_reviewer && EpisodeAutomatedPipelineReleasePolicyService.new.verify(self).clear?
+    end
+    if review.reviewer == EditorialSidecarReviewService::REVIEWER
+      return EditorialSidecarReviewService.catalog_evidence_current?(self)
+    end
 
     true
   end
 
-  def complete_editorial_review!(attributes, reviewer:)
+  def publication_review_hold?
+    blocked? && error_message.to_s.start_with?("Editorial review required", "Title review required")
+  end
+
+  def complete_editorial_review!(attributes, reviewer:, release: true)
     raise ArgumentError, "Wait for active work to finish before reviewing publication." if %w[hydrating processing enriching publishing uploaded].include?(status)
     raise ArgumentError, "Canceled and duplicate assets cannot be cleared for publication." if canceled? || duplicate? || cancel_requested_at
 
@@ -325,8 +389,7 @@ class MediaAsset < ApplicationRecord
       review.reviewed_at = Time.current
       review.save!
 
-      review_gate_hold = error_message.to_s.start_with?("Editorial review required", "Title review required")
-      released = blocked? && review_gate_hold && review.publication_cleared? &&
+      released = release && publication_review_hold? && editorial_publication_cleared? &&
         sidecar_data.to_h.dig("title_review", "status") != "review_required"
       previous_status = status
       if released
@@ -643,6 +706,13 @@ class MediaAsset < ApplicationRecord
   end
 
   private
+
+  def eligible_for_editorial_waiver?
+    EDITORIAL_WAIVER_TARGETS.include?(media_target&.slug) && !media_target.editorial_review_required? &&
+      !editorial_review&.persisted? && !canceled? && !duplicate? && cancel_requested_at.nil? && duplicate_of_id.nil? &&
+      content_sha256.present? && title.present? && sidecar_data.to_h.dig("title_review", "status") == "approved" &&
+      sidecar_data.to_h.dig("auto_grade", "overall", "score") != "fail"
+  end
 
   def assign_panoramic_journey_id
     self.panoramic_journey_id ||= SecureRandom.uuid

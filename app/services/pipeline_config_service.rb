@@ -244,7 +244,7 @@ class PipelineConfigService
         Dir.glob(File.join(pat, channel_dir))
       end.uniq.select do |match|
         next false unless match && Dir.exist?(match)
-        next false if (File.realpath(match) == File.realpath(local_base) rescue false) && !File.symlink?(local_root)
+        next File.symlink?(local_root) if File.identical?(match, local_base)
 
         begin
           Dir.children(match)
@@ -444,6 +444,10 @@ class PipelineConfigService
 
     def context_engine_port
       (env_val("CONTEXT_ENGINE_PORT") || network["context_engine_port"] || 7010).to_i
+    end
+
+    def context_engine_url
+      "http://#{context_engine_host}:#{context_engine_port}"
     end
 
     def context_engine_bearer_token
