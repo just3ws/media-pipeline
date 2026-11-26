@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -96,11 +96,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_140000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["media_asset_id"], name: "index_editorial_reviews_on_media_asset_id", unique: true
-    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_consent_status_valid"
-    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying, 'publish_short'::character varying, 'hold_for_edit'::character varying, 'private_candidate'::character varying, 'discard_candidate'::character varying]::text[])", name: "editorial_reviews_decision_valid"
-    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying, 'short_form'::character varying, 'incomplete'::character varying]::text[])", name: "editorial_reviews_recording_quality_valid"
-    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_rights_status_valid"
-    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying, 'needs_edit'::character varying, 'hold'::character varying]::text[])", name: "editorial_reviews_sensitive_status_valid"
+    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_consent_status_valid"
+    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying::text, 'publish_short'::character varying::text, 'hold_for_edit'::character varying::text, 'private_candidate'::character varying::text, 'discard_candidate'::character varying::text])", name: "editorial_reviews_decision_valid"
+    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying::text, 'short_form'::character varying::text, 'incomplete'::character varying::text])", name: "editorial_reviews_recording_quality_valid"
+    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_rights_status_valid"
+    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying::text, 'needs_edit'::character varying::text, 'hold'::character varying::text])", name: "editorial_reviews_sensitive_status_valid"
   end
 
   create_table "media_asset_chunks", force: :cascade do |t|
@@ -304,6 +304,69 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_140000) do
     t.index ["policy_id", "policy_version", "window_started_at", "window_ended_at"], name: "index_panoramic_slo_evaluations_on_policy_window", unique: true
   end
 
+  create_table "youtube_playlists", force: :cascade do |t|
+    t.string "playlist_id", null: false
+    t.bigint "media_target_id"
+    t.string "title"
+    t.text "description"
+    t.string "privacy_status"
+    t.integer "item_count", default: 0, null: false
+    t.jsonb "video_ids", default: [], null: false
+    t.string "etag"
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_target_id"], name: "index_youtube_playlists_on_media_target_id"
+    t.index ["playlist_id"], name: "index_youtube_playlists_on_playlist_id", unique: true
+  end
+
+  create_table "youtube_video_snapshots", force: :cascade do |t|
+    t.bigint "youtube_video_id", null: false
+    t.date "captured_on", null: false
+    t.string "privacy_status"
+    t.bigint "view_count", default: 0, null: false
+    t.bigint "like_count", default: 0, null: false
+    t.bigint "comment_count", default: 0, null: false
+    t.string "title_sha256"
+    t.string "description_sha256"
+    t.jsonb "playlist_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["captured_on"], name: "index_youtube_video_snapshots_on_captured_on"
+    t.index ["youtube_video_id", "captured_on"], name: "index_yt_video_snapshots_on_video_and_date", unique: true
+  end
+
+  create_table "youtube_videos", force: :cascade do |t|
+    t.string "video_id", null: false
+    t.bigint "media_asset_id"
+    t.string "channel_id"
+    t.string "title"
+    t.text "description"
+    t.jsonb "tags", default: [], null: false
+    t.string "category_id"
+    t.string "privacy_status"
+    t.string "upload_status"
+    t.string "default_language"
+    t.string "default_audio_language"
+    t.integer "duration_seconds"
+    t.datetime "published_at"
+    t.bigint "view_count", default: 0, null: false
+    t.bigint "like_count", default: 0, null: false
+    t.bigint "comment_count", default: 0, null: false
+    t.jsonb "playlist_ids", default: [], null: false
+    t.string "etag"
+    t.jsonb "raw_payload", default: {}, null: false
+    t.datetime "synced_at"
+    t.datetime "missing_on_youtube_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["media_asset_id"], name: "index_youtube_videos_on_media_asset_id"
+    t.index ["privacy_status"], name: "index_youtube_videos_on_privacy_status"
+    t.index ["published_at"], name: "index_youtube_videos_on_published_at"
+    t.index ["synced_at"], name: "index_youtube_videos_on_synced_at"
+    t.index ["video_id"], name: "index_youtube_videos_on_video_id", unique: true
+  end
+
   add_foreign_key "editorial_reviews", "media_assets"
   add_foreign_key "media_asset_chunks", "media_assets"
   add_foreign_key "media_asset_events", "media_assets"
@@ -314,4 +377,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_140000) do
   add_foreign_key "panoramic_observations", "panoramic_runs"
   add_foreign_key "panoramic_runs", "media_assets"
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
+  add_foreign_key "youtube_playlists", "media_targets", on_delete: :nullify
+  add_foreign_key "youtube_video_snapshots", "youtube_videos", on_delete: :cascade
+  add_foreign_key "youtube_videos", "media_assets", on_delete: :nullify
 end

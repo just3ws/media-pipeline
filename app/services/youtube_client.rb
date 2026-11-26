@@ -12,6 +12,8 @@ class YoutubeClient
   API_OPEN_TIMEOUT_SECONDS = 10
   API_READ_TIMEOUT_SECONDS = 30
   API_WRITE_TIMEOUT_SECONDS = 30
+  VIDEO_CACHE_TTL = 1.hour
+  PLAYLIST_CACHE_TTL = 15.minutes
   class QuotaExceededError < StandardError; end
   class UploadSessionExpiredError < StandardError; end
 
@@ -91,7 +93,15 @@ class YoutubeClient
   end
 
   def get_video(video_id, force_refresh: false)
-    return @video_cache[video_id] if !force_refresh && @video_cache.key?(video_id)
+    unless force_refresh
+      return @video_cache[video_id] if @video_cache.key?(video_id)
+
+      cached = read_shared_cache(video_cache_key(video_id))
+      if cached.is_a?(Hash)
+        @video_cache[video_id] = cached
+        return cached
+      end
+    end
 
     fetch_access_token! if @access_token.nil?
 
@@ -103,7 +113,7 @@ class YoutubeClient
       data = JSON.parse(res.body)
       items = data["items"] || []
       video = items.first
-      @video_cache[video_id] = video if video
+      cache_and_persist_video(video_id, video) if video
       video
     else
       raise "YouTube API Error fetching video #{video_id}: #{res.code} #{res.body}"
@@ -113,6 +123,15 @@ class YoutubeClient
   def get_videos(video_ids, force_refresh: false)
     ids = video_ids.compact.uniq
     return [] if ids.empty?
+
+    unless force_refresh
+      ids.each do |id|
+        next if @video_cache.key?(id)
+
+        cached = read_shared_cache(video_cache_key(id))
+        @video_cache[id] = cached if cached.is_a?(Hash)
+      end
+    end
 
     missing_ids = force_refresh ? ids : ids.reject { |id| @video_cache.key?(id) }
 
@@ -135,7 +154,7 @@ class YoutubeClient
 
         YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_batch_lookup"] || 1, operation: "get_videos")
         JSON.parse(response.body).fetch("items", []).each do |item|
-          @video_cache[item["id"]] = item if item["id"].present?
+          cache_and_persist_video(item["id"], item) if item["id"].present?
         end
       end
     end
@@ -166,7 +185,7 @@ class YoutubeClient
     if res.is_a?(Net::HTTPSuccess)
       YoutubeQuotaService.record_spend!(cost, operation: "update_video")
       parsed = JSON.parse(res.body)
-      @video_cache[video_id] = parsed if parsed.is_a?(Hash) && parsed["id"].present?
+      cache_and_persist_video(video_id, parsed) if parsed.is_a?(Hash) && parsed["id"].present?
       parsed
     else
       raise "YouTube API Error updating video #{video_id}: #{res.code} #{res.body}"
@@ -188,7 +207,12 @@ class YoutubeClient
     update_video(video_id, payload)
   end
 
-  def get_playlist_items(playlist_id)
+  def get_playlist_items(playlist_id, force_refresh: false)
+    unless force_refresh
+      cached = read_shared_cache(playlist_items_cache_key(playlist_id))
+      return cached if cached.is_a?(Array)
+    end
+
     fetch_access_token! if @access_token.nil?
 
     items = []
@@ -216,6 +240,7 @@ class YoutubeClient
       end
     end
 
+    write_shared_cache(playlist_items_cache_key(playlist_id), items, expires_in: PLAYLIST_CACHE_TTL)
     items
   end
 
@@ -379,6 +404,8 @@ class YoutubeClient
     )
     if res.is_a?(Net::HTTPSuccess)
       YoutubeQuotaService.record_spend!(cost, operation: "add_playlist_item")
+      delete_shared_cache(playlist_items_cache_key(playlist_id))
+      YoutubeDatalakeSyncService.record_playlist_membership!(playlist_id, video_id, action: :add)
       JSON.parse(res.body)
     else
       raise "YouTube API Error adding item to playlist #{playlist_id} (#{res.code}): #{res.body}"
@@ -750,5 +777,45 @@ class YoutubeClient
     when "get_playlist_items" then PipelineConfigService.quota_costs["playlist_items_lookup"] || 1
     else 0
     end
+  end
+
+  def video_cache_key(video_id)
+    "youtube:v1:video:#{video_id}"
+  end
+
+  def playlist_items_cache_key(playlist_id)
+    "youtube:v1:playlist_items:#{playlist_id}"
+  end
+
+  def read_shared_cache(key)
+    return nil unless defined?(Rails) && Rails.respond_to?(:cache) && Rails.cache
+
+    Rails.cache.read(key)
+  rescue StandardError
+    nil
+  end
+
+  def write_shared_cache(key, value, expires_in:)
+    return unless defined?(Rails) && Rails.respond_to?(:cache) && Rails.cache
+
+    Rails.cache.write(key, value, expires_in: expires_in)
+  rescue StandardError
+    nil
+  end
+
+  def delete_shared_cache(key)
+    return unless defined?(Rails) && Rails.respond_to?(:cache) && Rails.cache
+
+    Rails.cache.delete(key)
+  rescue StandardError
+    nil
+  end
+
+  def cache_and_persist_video(video_id, payload)
+    @video_cache[video_id] = payload
+    write_shared_cache(video_cache_key(video_id), payload, expires_in: VIDEO_CACHE_TTL)
+    YoutubeDatalakeSyncService.upsert_video_payload!(payload, record_snapshot: false)
+  rescue StandardError
+    nil
   end
 end
