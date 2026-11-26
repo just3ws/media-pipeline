@@ -8,7 +8,7 @@ require "optparse"
 require "json"
 
 SUBCOMMANDS = %w[
-  overview status videos video search youtube queues blockages targets reports health capabilities context
+  overview status videos video search youtube datalake drift plan queues blockages targets reports health capabilities context
 ].freeze
 
 options = {
@@ -25,6 +25,7 @@ options = {
   operation: nil,
   error_only: false,
   include_transcript: false,
+  include_captions: true,
   max_chars: 12_000,
   slug: nil
 }
@@ -42,6 +43,9 @@ def usage_banner
       video <ID|VIDEO_ID|FILE>    Inspect full video dossier, guards, editorial review, and events
       search <QUERY>              Hybrid lexical + pgvector transcript search with YouTube jump links
       youtube                     YouTube quota, daily upload budget, API telemetry, and playlists
+      datalake                    Sovereign YouTube datalake summary, playlists, and top views (0 API units)
+      drift                       Local vs cached YouTube metadata drift and unlinked orphans (0 API units)
+      plan                        Quota-aware multi-day YouTube publish schedule (0 API units)
       queues                      Detailed queue breakdown, workers, failed recovery, and holds
       blockages                   Structured blockage analysis and remediation guidance
       targets                     Configured YouTube series targets, playlists, and asset counts
@@ -71,6 +75,7 @@ parser = OptionParser.new do |opts|
   opts.on("--operation OP", "Filter YouTube API requests by operation") { |v| options[:operation] = v }
   opts.on("--errors", "Filter YouTube API requests to errors only") { options[:error_only] = true }
   opts.on("--transcript", "Include full transcript text when inspecting a video") { options[:include_transcript] = true }
+  opts.on("--no-captions", "Model publish plan without 400-unit caption uploads") { options[:include_captions] = false }
   opts.on("--max-chars N", Integer, "Maximum characters when reading a context doc (default: 12000)") { |v| options[:max_chars] = v }
   opts.on("--slug SLUG", "Filter targets by slug") { |v| options[:slug] = v }
   opts.on("-h", "--help", "Show this help message") do
@@ -331,6 +336,34 @@ when "youtube"
   )
   emit_json(data) if options[:json]
   render_youtube(data)
+
+when "datalake"
+  data = PipelineInquiryService.datalake(limit: options[:limit] || 20)
+  emit_json(data) if options[:json]
+  puts "YOUTUBE DATALAKE (0 API units)"
+  puts "Videos:    total=#{data[:total_videos]} linked=#{data[:linked_to_catalog]} unlinked=#{data[:unlinked_orphans]} missing=#{data[:missing_on_youtube]}"
+  puts "Playlists: #{data[:total_playlists]} | Snapshots: #{data[:total_snapshots]} | Last synced: #{data[:last_synced_at] || 'seeded only'}"
+  puts "Privacy:   #{data[:by_privacy].map { |k, v| "#{k || 'unknown'}=#{v}" }.join(' ')}"
+
+when "drift"
+  data = PipelineInquiryService.drift(target: options[:target], limit: options[:limit] || 50)
+  emit_json(data) if options[:json]
+  puts "YOUTUBE DRIFT AUDIT (0 API units)"
+  puts "Drift: #{data[:drift_count]} | Unlinked YouTube orphans: #{data[:orphan_youtube_count]} | Uncached local published: #{data[:uncached_local_count]}"
+  data[:drift_items].first(10).each do |item|
+    puts "  - [##{item[:asset_id]}] #{item[:video_id]} fields=#{item[:fields].join(',')} (#{item[:target_slug]})"
+  end
+
+when "plan"
+  data = PipelineInquiryService.plan(include_captions: options[:include_captions], target: options[:target])
+  emit_json(data) if options[:json]
+  a = data[:assumptions]
+  s = data[:summary]
+  puts "YOUTUBE PUBLISH PLAN (unit_cost=#{a[:unit_cost_per_publish]}, capacity=#{a[:daily_publish_capacity]}/day, today=#{a[:today_publish_capacity]})"
+  puts "Queue: ready=#{s[:ready_to_publish]} guarded=#{s[:held_by_guards]} superseded_episodes=#{s[:superseded_episodes]} days_to_drain=#{s[:days_to_drain]}"
+  data[:schedule].each do |day|
+    puts "  #{day[:window_label]}: #{day[:planned_count]} videos (~#{day[:estimated_units]} units)"
+  end
 
 when "queues"
   data = PipelineInquiryService.queues

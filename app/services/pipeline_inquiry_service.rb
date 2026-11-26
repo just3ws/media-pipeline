@@ -35,7 +35,8 @@ class PipelineInquiryService
 
   CLI_CAPABILITIES = [
     { command: "mp capabilities", category: "discovery", summary: "Emit the machine- and human-readable pipeline capabilities and discovery manifest (CLI, MCP, REST, GraphQL, docs)." },
-    { command: "mp inquire", category: "inquiry", summary: "Unified read-only inquiry CLI for pipeline status, videos, transcripts, YouTube quota, blockages, targets, reports, health, and docs." },
+    { command: "mp datalake", category: "datalake", summary: "Sync, seed, and query the sovereign YouTube datalake (status, drift, quota-aware publish plan)." },
+    { command: "mp inquire", category: "inquiry", summary: "Unified read-only inquiry CLI for pipeline status, videos, transcripts, YouTube quota, datalake, drift, plan, blockages, targets, reports, health, and docs." },
     { command: "mp mcp", category: "mcp", summary: "Model Context Protocol (MCP) stdio server exposing pipeline inquiry tools, resources, and prompts." },
     { command: "mp status", category: "operations", summary: "Real-time queue metrics, worker status, and YouTube quota." },
     { command: "mp query", category: "operations", summary: "Detailed queue breakdown, Solid Queue worker heartbeats, failed assets, and blocked holds." },
@@ -414,6 +415,7 @@ class PipelineInquiryService
           cli: {
             dispatcher: "bin/mp",
             capabilities: "bin/mp-capabilities",
+            datalake: "bin/mp-datalake",
             inquire: "bin/mp-inquire",
             mcp_stdio: "bin/mcp_server.rb"
           },
@@ -429,6 +431,9 @@ class PipelineInquiryService
             capabilities: "#{public_url}/api/capabilities",
             well_known: "#{public_url}/.well-known/media-pipeline-capabilities.json",
             status: "#{public_url}/api/status",
+            datalake: "#{public_url}/api/datalake",
+            drift: "#{public_url}/api/drift",
+            plan: "#{public_url}/api/plan",
             youtube_requests: "#{public_url}/api/youtube_requests",
             reports: "#{public_url}/api/reports",
             search: "#{public_url}/api/search",
@@ -478,6 +483,127 @@ class PipelineInquiryService
       }
     end
 
+    def datalake(limit: 20)
+      clamped = clamp_limit(limit, default: 20, max: 100)
+      videos_scope = YoutubeVideo.all
+      last_synced = videos_scope.maximum(:synced_at)
+
+      top_videos = YoutubeVideo.present_on_youtube.includes(media_asset: :media_target).by_views.limit(clamped).map do |v|
+        {
+          video_id: v.video_id,
+          youtube_url: v.youtube_url,
+          media_asset_id: v.media_asset_id,
+          target_slug: v.media_asset&.media_target&.slug,
+          title: v.title,
+          privacy_status: v.privacy_status,
+          view_count: v.view_count,
+          like_count: v.like_count,
+          comment_count: v.comment_count,
+          duration_seconds: v.duration_seconds,
+          published_at: v.published_at&.iso8601,
+          synced_at: v.synced_at&.iso8601
+        }
+      end
+
+      playlists = YoutubePlaylist.includes(:media_target).order(:playlist_id).map do |p|
+        {
+          playlist_id: p.playlist_id,
+          target_slug: p.media_target&.slug,
+          title: p.title,
+          privacy_status: p.privacy_status,
+          item_count: p.item_count,
+          synced_at: p.synced_at&.iso8601
+        }
+      end
+
+      {
+        generated_at: Time.current.iso8601,
+        read_only: true,
+        api_units_used: 0,
+        total_videos: videos_scope.count,
+        linked_to_catalog: videos_scope.where.not(media_asset_id: nil).count,
+        unlinked_orphans: videos_scope.unlinked.count,
+        missing_on_youtube: videos_scope.missing_on_youtube.count,
+        total_playlists: YoutubePlaylist.count,
+        total_snapshots: YoutubeVideoSnapshot.count,
+        last_synced_at: last_synced&.iso8601,
+        by_privacy: videos_scope.group(:privacy_status).count,
+        playlists: playlists,
+        top_videos: top_videos
+      }
+    end
+
+    def drift(target: nil, limit: 50)
+      clamped = clamp_limit(limit, default: 50, max: 200)
+      scope = YoutubeVideo.present_on_youtube.includes(media_asset: :media_target).where.not(media_asset_id: nil)
+      if target.present?
+        scope = scope.joins(media_asset: :media_target).where(media_targets: { slug: target.to_s })
+      end
+
+      drift_items = []
+      scope.find_each do |yt|
+        asset = yt.media_asset
+        next unless asset
+
+        fields = yt.drift_against_asset(asset)
+        next if fields.empty?
+
+        drift_items << {
+          asset_id: asset.id,
+          video_id: yt.video_id,
+          target_slug: asset.media_target&.slug,
+          fields: fields,
+          local_title: asset.title,
+          remote_title: yt.title,
+          local_privacy: asset.privacy,
+          remote_privacy: yt.privacy_status,
+          synced_at: yt.synced_at&.iso8601
+        }
+      end
+
+      orphan_videos = YoutubeVideo.present_on_youtube.unlinked.order(published_at: :desc, id: :desc).limit(clamped).map do |yt|
+        {
+          video_id: yt.video_id,
+          youtube_url: yt.youtube_url,
+          title: yt.title,
+          privacy_status: yt.privacy_status,
+          playlist_ids: yt.playlist_ids,
+          view_count: yt.view_count
+        }
+      end
+
+      cached_ids = YoutubeVideo.pluck(:video_id)
+      local_published_scope = MediaAsset.where.not(video_id: [nil, ""])
+      local_published_scope = local_published_scope.where.not(video_id: cached_ids) if cached_ids.any?
+
+      {
+        generated_at: Time.current.iso8601,
+        read_only: true,
+        api_units_used: 0,
+        target: target.presence,
+        drift_count: drift_items.size,
+        orphan_youtube_count: YoutubeVideo.present_on_youtube.unlinked.count,
+        uncached_local_count: local_published_scope.count,
+        drift_items: drift_items.first(clamped),
+        orphan_youtube_videos: orphan_videos
+      }
+    end
+
+    def plan(include_captions: true, target: nil)
+      YoutubePublishPlannerService.call(include_captions: include_captions, target: target)
+    end
+
+    def episode_key_for(asset)
+      sidecar = asset.respond_to?(:sidecar_data) && asset.sidecar_data.is_a?(Hash) ? asset.sidecar_data : {}
+      explicit = sidecar["episode_key"] || sidecar["episode_id"]
+      return explicit.to_s.strip if explicit.present?
+
+      stem = File.basename(asset.filename.to_s, ".*").strip
+      return nil if stem.empty?
+
+      stem.sub(/-guide-\d{8}\z/, "")
+    end
+
     private
 
     def clamp_limit(value, default:, max: MAX_LIST_LIMIT)
@@ -519,17 +645,6 @@ class PipelineInquiryService
         updated_at: asset.updated_at&.iso8601,
         error_message: asset.error_message
       }
-    end
-
-    def episode_key_for(asset)
-      sidecar = asset.respond_to?(:sidecar_data) && asset.sidecar_data.is_a?(Hash) ? asset.sidecar_data : {}
-      explicit = sidecar["episode_key"] || sidecar["episode_id"]
-      return explicit.to_s.strip if explicit.present?
-
-      stem = File.basename(asset.filename.to_s, ".*").strip
-      return nil if stem.empty?
-
-      stem.sub(/-guide-\d{8}\z/, "")
     end
 
     def youtube_url_for(video_id)

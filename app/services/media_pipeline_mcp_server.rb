@@ -71,6 +71,38 @@ class MediaPipelineMcpServer
       }
     },
     {
+      name: "media_pipeline_datalake",
+      description: "Inspect the sovereign YouTube datalake at 0 API units: synced video coverage, privacy breakdown, playlists, snapshots, and top videos by views.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          limit: { type: "integer", default: 20, minimum: 1, maximum: 100 }
+        }
+      }
+    },
+    {
+      name: "media_pipeline_drift",
+      description: "Compare local MediaAsset catalog records against cached youtube_videos at 0 API units, surfacing title/description/privacy/playlist drift and unlinked YouTube orphans.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Optional series target slug filter." },
+          limit: { type: "integer", default: 50, minimum: 1, maximum: 200 }
+        }
+      }
+    },
+    {
+      name: "media_pipeline_publish_plan",
+      description: "Compute a quota-aware multi-day YouTube publish schedule for enriched assets at 0 API units, respecting round-robin order, guards, and superseded episodes.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          target: { type: "string", description: "Optional series target slug filter." },
+          include_captions: { type: "boolean", default: true, description: "Model 501-unit captioned publishes (true) or 101-unit deferred-caption publishes (false)." }
+        }
+      }
+    },
+    {
       name: "media_pipeline_query_queues",
       description: "Query detailed queue breakdown, Solid Queue worker heartbeats, failed asset recovery strategies, and blocked holds.",
       inputSchema: { type: "object", properties: {} }
@@ -162,6 +194,18 @@ class MediaPipelineMcpServer
       uri: "media-pipeline://youtube",
       name: "YouTube Quota & API Telemetry",
       description: "Current YouTube quota budget, cooldown status, API request telemetry, and playlist mappings.",
+      mimeType: "application/json"
+    },
+    {
+      uri: "media-pipeline://datalake",
+      name: "YouTube Sovereign Datalake",
+      description: "Zero-API-cost snapshot of cached YouTube videos, playlists, privacy breakdown, and top views.",
+      mimeType: "application/json"
+    },
+    {
+      uri: "media-pipeline://plan",
+      name: "Quota-Aware YouTube Publish Plan",
+      description: "Multi-day release schedule for enriched assets based on remaining daily quota and series cadence.",
       mimeType: "application/json"
     },
     {
@@ -351,6 +395,13 @@ class MediaPipelineMcpServer
           error_only: args["error_only"] == true
         )
       )
+    when "media_pipeline_datalake"
+      JSON.pretty_generate(PipelineInquiryService.datalake(limit: args["limit"] || 20))
+    when "media_pipeline_drift"
+      JSON.pretty_generate(PipelineInquiryService.drift(target: args["target"], limit: args["limit"] || 50))
+    when "media_pipeline_publish_plan"
+      include_captions = args.key?("include_captions") ? args["include_captions"] != false : true
+      JSON.pretty_generate(PipelineInquiryService.plan(include_captions: include_captions, target: args["target"]))
     when "media_pipeline_query_queues"
       JSON.pretty_generate(PipelineInquiryService.queues)
     when "media_pipeline_blockages"
@@ -396,6 +447,10 @@ class MediaPipelineMcpServer
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.overview))
     when "media-pipeline://youtube"
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.youtube))
+    when "media-pipeline://datalake"
+      resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.datalake))
+    when "media-pipeline://plan"
+      resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.plan))
     when "media-pipeline://targets"
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.targets))
     when "media-pipeline://blockages"

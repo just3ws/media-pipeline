@@ -29,4 +29,20 @@ RSpec.describe "API Capabilities Discovery", type: :request do
       expect(body.dig("discovery", "http", "well_known")).to include("/.well-known/media-pipeline-capabilities.json")
     end
   end
+
+  describe "GET /api/datalake, /api/drift, and /api/plan" do
+    it "returns zero-API-unit datalake, drift, and publish plan payloads" do
+      get "/api/datalake"
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to include("api_units_used" => 0, "total_videos" => 0)
+
+      get "/api/drift"
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to include("api_units_used" => 0, "drift_count" => 0)
+
+      get "/api/plan"
+      expect(response).to have_http_status(:ok)
+      expect(JSON.parse(response.body)).to include("assumptions", "summary", "schedule")
+    end
+  end
 end

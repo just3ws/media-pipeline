@@ -162,6 +162,18 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
     end
   end
 
+  describe "bin/mp-datalake" do
+    it "outputs help flag information and status JSON" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp-datalake", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp datalake <command>")
+
+      json_out, _json_err, json_status = Open3.capture3("#{bin_dir}/mp-datalake", "status", "--json")
+      expect(json_status.success?).to be true
+      expect(JSON.parse(json_out)["api_units_used"]).to eq(0)
+    end
+  end
+
   describe "bin/mcp_server.rb" do
     it "outputs help flag information" do
       stdout, _stderr, status = Open3.capture3("#{bin_dir}/mcp_server.rb", "--help")

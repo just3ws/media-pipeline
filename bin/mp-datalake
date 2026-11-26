@@ -1,0 +1,107 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-datalake: Manage and query the sovereign YouTube cache and datalake
+# (sync, seed, status, drift, plan).
+
+require "optparse"
+require "json"
+
+SUBCOMMANDS = %w[status sync seed drift plan].freeze
+
+options = {
+  json: false,
+  target: nil,
+  limit: 25,
+  min_reserve: 100,
+  force: false,
+  include_captions: true
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp datalake <command> [options] or mp-datalake <command> [options]"
+  opts.separator ""
+  opts.separator "Commands:"
+  opts.separator "  status    Show datalake coverage, privacy breakdown, playlists, and top videos (0 API units)"
+  opts.separator "  sync      Sync remote YouTube playlists and videos into PostgreSQL (~25 API units)"
+  opts.separator "  seed      Seed youtube_videos from local MediaAsset catalog (0 API units)"
+  opts.separator "  drift     Compare local MediaAsset metadata against cached youtube_videos (0 API units)"
+  opts.separator "  plan      Compute multi-day quota-aware release schedule for enriched videos (0 API units)"
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-j", "--json", "Output machine-readable JSON") { options[:json] = true }
+  opts.on("-t", "--target SLUG", "Filter by series target slug") { |v| options[:target] = v }
+  opts.on("-l", "--limit N", Integer, "Maximum rows to return (default: 25)") { |v| options[:limit] = v }
+  opts.on("--min-reserve N", Integer, "Minimum quota reserve required before syncing (default: 100)") { |v| options[:min_reserve] = v }
+  opts.on("--force", "Bypass quota reserve check during sync") { options[:force] = true }
+  opts.on("--no-captions", "Model publish plan without 400-unit caption uploads") { options[:include_captions] = false }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+rescue OptionParser::ParseError => e
+  warn "mp datalake: #{e.message}"
+  exit 1
+end
+
+command = ARGV.shift || "status"
+unless SUBCOMMANDS.include?(command)
+  warn "mp datalake: unknown command '#{command}'. Valid commands: #{SUBCOMMANDS.join(', ')}"
+  exit 1
+end
+
+require_relative "../config/environment"
+
+result = case command
+         when "status"
+           PipelineInquiryService.datalake(limit: options[:limit])
+         when "sync"
+           YoutubeDatalakeSyncService.sync!(min_reserve: options[:min_reserve], force: options[:force])
+         when "seed"
+           YoutubeDatalakeSyncService.seed_from_catalog!
+         when "drift"
+           PipelineInquiryService.drift(target: options[:target], limit: options[:limit])
+         when "plan"
+           PipelineInquiryService.plan(include_captions: options[:include_captions], target: options[:target])
+         end
+
+if options[:json]
+  puts JSON.pretty_generate(result)
+  exit 0
+end
+
+case command
+when "status"
+  puts "YOUTUBE DATALAKE STATUS"
+  puts "Videos:    total=#{result[:total_videos]} linked=#{result[:linked_to_catalog]} unlinked=#{result[:unlinked_orphans]} missing=#{result[:missing_on_youtube]}"
+  puts "Playlists: #{result[:total_playlists]} | Snapshots: #{result[:total_snapshots]} | Last synced: #{result[:last_synced_at] || 'seeded only'}"
+  puts "Privacy:   #{result[:by_privacy].map { |k, v| "#{k || 'unknown'}=#{v}" }.join(' ')}"
+when "sync"
+  puts "YOUTUBE DATALAKE SYNC: #{result[:status]}"
+  puts "Playlists: #{result[:playlists_synced]} | Videos: #{result[:videos_synced]} | Snapshots: #{result[:snapshots_recorded]} | Remaining quota: #{result[:remaining_units]}"
+when "seed"
+  puts "YOUTUBE DATALAKE SEED: seeded=#{result[:seeded]} total=#{result[:total_youtube_videos]}"
+when "drift"
+  puts "YOUTUBE DRIFT AUDIT (0 API units)"
+  puts "Metadata drift: #{result[:drift_count]} | Unlinked YouTube orphans: #{result[:orphan_youtube_count]} | Uncached local published: #{result[:uncached_local_count]}"
+  result[:drift_items].first(10).each do |item|
+    puts "  - [##{item[:asset_id]}] #{item[:video_id]} fields=#{item[:fields].join(',')} (#{item[:target_slug]})"
+  end
+when "plan"
+  s = result[:summary]
+  a = result[:assumptions]
+  puts "YOUTUBE PUBLISH PLAN (unit_cost=#{a[:unit_cost_per_publish]}, capacity=#{a[:daily_publish_capacity]}/day, today=#{a[:today_publish_capacity]})"
+  puts "Queue: ready=#{s[:ready_to_publish]} guarded=#{s[:held_by_guards]} superseded_episodes=#{s[:superseded_episodes]} days_to_drain=#{s[:days_to_drain]}"
+  result[:schedule].each do |day|
+    puts "  #{day[:window_label]}: #{day[:planned_count]} videos (~#{day[:estimated_units]} units)"
+    day[:items].first(5).each do |item|
+      sup = item[:supersedes_video_id] ? " [supersedes #{item[:supersedes_video_id]}]" : ""
+      puts "    - [##{item[:asset_id]}] #{item[:target_slug]} #{item[:title]}#{sup}"
+    end
+  end
+end

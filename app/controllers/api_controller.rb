@@ -9,6 +9,21 @@ class ApiController < ApplicationController
     render json: PipelineInquiryService.capabilities
   end
 
+  def datalake
+    limit = params[:limit].present? ? params[:limit].to_i : 20
+    render json: PipelineInquiryService.datalake(limit: limit)
+  end
+
+  def drift
+    limit = params[:limit].present? ? params[:limit].to_i : 50
+    render json: PipelineInquiryService.drift(target: params[:target].presence, limit: limit)
+  end
+
+  def plan
+    include_captions = params[:include_captions].nil? ? true : ActiveModel::Type::Boolean.new.cast(params[:include_captions])
+    render json: PipelineInquiryService.plan(include_captions: include_captions, target: params[:target].presence)
+  end
+
   def youtube_requests
     limit = params[:limit].present? ? [params[:limit].to_i, 100].min : 25
     limit = 25 if limit <= 0
