@@ -24,6 +24,11 @@
 .Nm mp-devtools
 .Op Ar command
 .Nm mp-mcp
+.Nm mp-inquire
+.Op Ar topic
+.Op Ar options
+.Nm mp-capabilities
+.Op Fl -json | Fl -section Ar name | Fl -check
 .Nm mp-swiftbar
 .Nm mp-verify
 .Nm mp-playlists
@@ -96,7 +101,16 @@ retaining the 10 most recent snapshots.
 Provides Chrome DevTools MCP integration,
 remote debugging, and browser automation.
 .It Cm mcp
-Runs the Model Context Protocol stdio server for LLM agent integration.
+Runs the Model Context Protocol stdio server for LLM agent integration,
+exposing pipeline inquiry tools, resources, and prompts.
+.It Cm inquire
+Unified read-only inquiry CLI (alias
+.Cm ask )
+for inspecting pipeline status, videos, transcripts, YouTube quota,
+blockages, targets, reports, health, capabilities, and context docs.
+.It Cm capabilities
+Emits the canonical media-pipeline capabilities and discovery manifest
+(CLI commands, MCP tools/resources/prompts, HTTP endpoints, and context docs).
 .It Cm swiftbar
 Outputs single-line color-coded status pulses and dropdown menus for SwiftBar.
 .It Cm verify

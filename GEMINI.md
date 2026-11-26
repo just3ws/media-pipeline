@@ -49,7 +49,9 @@ Do not treat this repository as an isolated web application. Its installed local
 - **System Inventory**: Run `bin/mp inventory manifest` or `bin/mp inventory check <path>`.
 - **Mission Control Jobs**: Browse `https://media-pipeline.localhost/jobs` to inspect, retry, or redress failed background jobs.
 - **PgHero**: Browse `https://media-pipeline.localhost/pghero` for database metrics and query profiling.
-- **MCP Stdio Server**: Run `bin/mp mcp` (`bin/mcp_server.rb`) for native AI tool calling (`media_pipeline_status`, `media_pipeline_query_queues`, `media_pipeline_retry_asset`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_trigger_scan`).
+- **Capabilities & Discovery Manifest**: Run `bin/mp capabilities` (`bin/mp-capabilities`, `--json`, `--check`) or query `GET https://media-pipeline.localhost/api/capabilities` (`/.well-known/media-pipeline-capabilities.json`).
+- **Unified Pipeline Inquiry CLI**: Run `bin/mp inquire <topic>` (or `bin/mp ask <topic>`) for read-only inquiries across `overview`, `videos`, `video`, `search`, `youtube`, `queues`, `blockages`, `targets`, `reports`, `health`, `capabilities`, and `context`.
+- **MCP Stdio Server**: Run `bin/mp mcp` (`bin/mcp_server.rb`, registered in `mcp.json` and `.agents/mcp_config.json`) for native AI tool calling (14 tools including `media_pipeline_status`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_search_transcripts`, `media_pipeline_youtube_inquiry`, `media_pipeline_query_queues`, `media_pipeline_blockages`, `media_pipeline_targets`, `media_pipeline_reports`, `media_pipeline_health`, `media_pipeline_capabilities`, `media_pipeline_read_context_doc`, `media_pipeline_trigger_scan`, `media_pipeline_retry_asset`; plus 8 resources and 3 prompts).
 
 ---
 

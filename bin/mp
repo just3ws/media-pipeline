@@ -16,6 +16,9 @@ Media Publication Pipeline (mp) management CLI.
 
 Commands:
   service      Manage launchd service lifecycle (status, restart, start, stop, logs, doctor)
+  capabilities Emit canonical pipeline capabilities and discovery manifest (CLI, MCP, HTTP, docs)
+  inquire      Unified read-only inquiry CLI for YouTube pipeline, videos, transcripts, context, and capabilities
+  ask          Alias for inquire (read-only pipeline and video inquiries)
   status       Display real-time queue metrics, worker status, and quota
   query        Query queues, inspect failed assets, and explain hold reasons
   queue        Alias for query (inspect queue breakdown and worker health)
@@ -109,6 +112,10 @@ case "$1" in
   logs)
     shift
     exec "$BIN_DIR/mp-service" logs "$@"
+    ;;
+  ask)
+    shift
+    exec "$BIN_DIR/mp-inquire" "$@"
     ;;
   *)
     cmd="mp-$1"

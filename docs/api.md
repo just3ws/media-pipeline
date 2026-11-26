@@ -103,6 +103,8 @@ mutation RetryFailedAsset {
 
 ## 2. REST & SSE Endpoints
 
+- `GET /api/capabilities`: Returns the canonical capabilities and discovery manifest (CLI commands, MCP tools/resources/prompts, HTTP endpoints, operational tenets, stages, and context docs).
+- `GET /.well-known/media-pipeline-capabilities.json`: Well-known alias for `/api/capabilities` for automated discovery by external systems.
 - `GET /api/status`: Returns JSON telemetry pulse conforming to `docs/schemas/status.schema.json`.
 - `GET /live/stream`: Server-Sent Events stream emitting `pulse` events every 2 seconds.
 - `POST /operations/scan`: Triggers immediate Maildir queue scan.

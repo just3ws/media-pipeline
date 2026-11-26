@@ -226,8 +226,18 @@ Creates and manages timestamped database snapshots.
 
 ### 8. `mp-mcp`
 
-Model Context Protocol stdio server for LLM integration.
-Enables AI agents to query status, inspect assets, and trigger operations over JSON-RPC.
+Model Context Protocol stdio server for LLM integration (backed by `MediaPipelineMcpServer` and `PipelineInquiryService`).
+Exposes 14 inquiry and operational tools, 8 resources, and 3 prompts over JSON-RPC 2.0 (`2024-11-05`).
+
+### 8a. `mp-inquire` (`mp ask`)
+
+Unified read-only inquiry CLI sharing `PipelineInquiryService` with `mp-mcp`.
+Supports human-readable output and `--json` across topics: `overview`, `videos`, `video`, `search`, `youtube`, `queues`, `blockages`, `targets`, `reports`, `health`, `capabilities`, and `context`.
+
+### 8b. `mp-capabilities`
+
+Emits the canonical capabilities and discovery manifest for external systems and agents (`--json`, `--section <name>`, `--check`).
+Also served over HTTP at `GET /api/capabilities` and `GET /.well-known/media-pipeline-capabilities.json`.
 
 ### 9. `mp-swiftbar`
 

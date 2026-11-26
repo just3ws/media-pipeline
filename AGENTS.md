@@ -1259,12 +1259,16 @@ bin/mp service logs
 - **Database Profiling**: `https://media-pipeline.localhost/pghero`
 - **GraphQL / GraphiQL Explorer**: `https://media-pipeline.localhost/graphiql`
 - **Health Check**: `https://media-pipeline.localhost/up`
+- **Capabilities & Discovery Manifest**: `https://media-pipeline.localhost/api/capabilities` and `https://media-pipeline.localhost/.well-known/media-pipeline-capabilities.json` (CLI: `bin/mp capabilities`, `bin/mp-capabilities`)
+- **Unified Read-Only Inquiry CLI**: `bin/mp inquire <topic>` (alias `bin/mp ask`)
 - **YouTube API Telemetry Feed**: `https://media-pipeline.localhost/api/youtube_requests`
 - **OpenTelemetry Traces**: Jaeger query at `http://127.0.0.1:16686`, OpenObserve at `http://127.0.0.1:5080`
 
 ### AI Agent stdio Protocol (MCP)
-- Stdio MCP server registered in `mcp.json` and executable at `bin/mp mcp` (`bin/mcp_server.rb`).
-- Tools exposed: `media_pipeline_status`, `media_pipeline_query_queues`, `media_pipeline_retry_asset`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_trigger_scan`.
+- Stdio MCP server registered in `mcp.json` and `.agents/mcp_config.json`, executable at `bin/mp mcp` (`bin/mcp_server.rb`), backed by `MediaPipelineMcpServer` and `PipelineInquiryService`.
+- Tools exposed (14): `media_pipeline_status`, `media_pipeline_list_assets`, `media_pipeline_inspect_asset`, `media_pipeline_search_transcripts`, `media_pipeline_youtube_inquiry`, `media_pipeline_query_queues`, `media_pipeline_blockages`, `media_pipeline_targets`, `media_pipeline_reports`, `media_pipeline_health`, `media_pipeline_capabilities`, `media_pipeline_read_context_doc`, `media_pipeline_trigger_scan`, `media_pipeline_retry_asset`.
+- Resources exposed (8): `media-pipeline://status`, `media-pipeline://youtube`, `media-pipeline://targets`, `media-pipeline://blockages`, `media-pipeline://reports/latest`, `media-pipeline://capabilities`, `media-pipeline://docs/purpose-specification`, `media-pipeline://docs/architecture`.
+- Prompts exposed (3): `pipeline_health_briefing`, `investigate_video`, `youtube_quota_and_queue_check`.
 
 ---
 

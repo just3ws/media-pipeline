@@ -5,7 +5,7 @@
       "args": [
         "bin/mcp_server.rb"
       ],
-      "description": "Model Context Protocol (MCP) server exposing real-time media pipeline status, asset lifecycle query, and queue scanning."
+      "description": "Model Context Protocol (MCP) server exposing media pipeline inquiries: live status, video search/inspection, transcript search, YouTube quota and telemetry, blockages, targets, reports, health, context docs, and capabilities."
     },
     "chrome-devtools": {
       "command": "npx",

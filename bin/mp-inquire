@@ -1,0 +1,387 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-inquire: Unified read-only inquiry CLI for the YouTube media pipeline,
+# video catalog, transcripts, quota telemetry, context docs, and capabilities.
+
+require "optparse"
+require "json"
+
+SUBCOMMANDS = %w[
+  overview status videos video search youtube queues blockages targets reports health capabilities context
+].freeze
+
+options = {
+  json: false,
+  status: nil,
+  target: nil,
+  query: nil,
+  video_id: nil,
+  published: nil,
+  latest_per_episode: false,
+  limit: nil,
+  days: 7,
+  requests_limit: 20,
+  operation: nil,
+  error_only: false,
+  include_transcript: false,
+  max_chars: 12_000,
+  slug: nil
+}
+
+def usage_banner
+  <<~USAGE
+    Usage: mp inquire <topic> [argument] [options]
+           mp ask <topic> [argument] [options]
+
+    Unified read-only inquiry CLI backed by PipelineInquiryService (shared with mp mcp).
+
+    Topics:
+      overview | status           Live queues, YouTube quota, Solid Queue workers, and targets
+      videos                      List/filter videos by status, target, query, or video ID
+      video <ID|VIDEO_ID|FILE>    Inspect full video dossier, guards, editorial review, and events
+      search <QUERY>              Hybrid lexical + pgvector transcript search with YouTube jump links
+      youtube                     YouTube quota, daily upload budget, API telemetry, and playlists
+      queues                      Detailed queue breakdown, workers, failed recovery, and holds
+      blockages                   Structured blockage analysis and remediation guidance
+      targets                     Configured YouTube series targets, playlists, and asset counts
+      reports                     Recent daily activity reports and rate-limit history
+      health                      Host metrics, local daemons, queue metrics, and throughput
+      capabilities                Pipeline tenets, stages, swimlanes, CLI/MCP tools, and doc catalog
+      context [DOC_KEY]           List available context docs or read one by allowlisted key
+
+    Options:
+  USAGE
+end
+
+parser = OptionParser.new do |opts|
+  opts.banner = usage_banner
+
+  opts.on("-j", "--json", "Output machine-readable JSON") { options[:json] = true }
+  opts.on("-s", "--status STATUS", "Filter videos by lifecycle status") { |v| options[:status] = v }
+  opts.on("-t", "--target SLUG", "Filter by series target slug") { |v| options[:target] = v }
+  opts.on("-q", "--query TEXT", "Filter videos by title, filename, description, or video ID") { |v| options[:query] = v }
+  opts.on("--video-id ID", "Filter videos by exact YouTube video ID") { |v| options[:video_id] = v }
+  opts.on("--published", "Filter to videos already published to YouTube (has video_id)") { options[:published] = true }
+  opts.on("--unpublished", "Filter to assets without a YouTube video_id") { options[:published] = false }
+  opts.on("--latest-per-episode", "Keep only the newest matching asset per canonical episode_key") { options[:latest_per_episode] = true }
+  opts.on("-l", "--limit N", Integer, "Maximum results to return") { |v| options[:limit] = v }
+  opts.on("--days N", Integer, "Days of YouTube telemetry history (default: 7)") { |v| options[:days] = v }
+  opts.on("--requests N", Integer, "Recent YouTube API requests to include (default: 20)") { |v| options[:requests_limit] = v }
+  opts.on("--operation OP", "Filter YouTube API requests by operation") { |v| options[:operation] = v }
+  opts.on("--errors", "Filter YouTube API requests to errors only") { options[:error_only] = true }
+  opts.on("--transcript", "Include full transcript text when inspecting a video") { options[:include_transcript] = true }
+  opts.on("--max-chars N", Integer, "Maximum characters when reading a context doc (default: 12000)") { |v| options[:max_chars] = v }
+  opts.on("--slug SLUG", "Filter targets by slug") { |v| options[:slug] = v }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+rescue OptionParser::ParseError => e
+  warn "mp inquire: #{e.message}"
+  warn "Run 'mp inquire --help' for usage."
+  exit 1
+end
+
+topic = ARGV.shift
+if topic.nil? || topic == "help"
+  puts parser
+  exit 0
+end
+
+unless SUBCOMMANDS.include?(topic)
+  warn "mp inquire: unknown topic '#{topic}'. Valid topics: #{SUBCOMMANDS.join(', ')}"
+  exit 1
+end
+
+require_relative "../config/environment"
+
+def emit_json(payload)
+  puts JSON.pretty_generate(payload)
+  exit 0
+end
+
+def render_overview(data)
+  q = data[:queues] || {}
+  quota = data[:quota] || {}
+  workers = Array(data[:workers])
+
+  puts "MEDIA PIPELINE OVERVIEW (#{data[:timestamp]})"
+  puts "Service: #{data[:public_url]} (queue_paused: #{data[:queue_paused]})"
+  puts "Queues:  staged=#{q[:staged]} hydrating=#{q[:hydrating]} pending=#{q[:pending]} " \
+       "processing=#{q[:processing]} enriched=#{q[:enriched]} quota_wait=#{q[:quota_wait]} " \
+       "publishing=#{q[:publishing]} blocked=#{q[:blocked]} failed=#{q[:failed]} processed=#{q[:processed]}"
+  puts "Quota:   spent=#{quota[:spent_today]}/#{quota[:daily_budget]} remaining=#{quota[:remaining_units]} " \
+       "uploads_left=#{quota[:video_insert_calls_remaining]}/#{quota[:video_insert_daily_limit]} " \
+       "exhausted=#{quota[:quota_exhausted]} reset=#{quota[:reset_local_display]}"
+  puts "Workers: #{workers.count { |w| w[:alive] }}/#{workers.size} alive"
+  workers.each do |w|
+    state = w[:alive] ? "ALIVE" : "STALE"
+    puts "  [#{state}] #{w[:name]} queues=#{Array(w[:queues]).join(',')}"
+  end
+end
+
+def render_videos(data)
+  puts "VIDEOS (#{data[:returned]} of #{data[:total_matched]} matched)"
+  if data[:videos].empty?
+    puts "  No matching videos."
+    return
+  end
+
+  puts %w[ID STATUS TARGET VIDEO_ID UPDATED TITLE].join("\t")
+  data[:videos].each do |v|
+    title = (v[:title] || v[:filename]).to_s.gsub(/[\r\n\t]/, " ")
+    puts [v[:id], v[:status], v[:target_slug] || "-", v[:video_id] || "-", v[:updated_at].to_s[0, 16], title].join("\t")
+  end
+end
+
+def render_video(data)
+  puts "VIDEO ##{data[:id]}: #{data[:title] || data[:filename]}"
+  puts "  Filename:    #{data[:filename]}"
+  puts "  Status:      #{data[:status]} (privacy: #{data[:privacy] || 'default'})"
+  puts "  Target:      #{data.dig(:target, :slug) || '-'} (#{data.dig(:target, :series_name) || '-'}) [tier: #{data.dig(:target, :editorial_tier) || '-'}]"
+  puts "  YouTube:     #{data[:youtube_url] || 'not published'} (playlist: #{data[:youtube_playlist_id] || '-'})"
+  puts "  Duration:    #{data[:duration_seconds] ? "#{data[:duration_seconds]}s" : 'unknown'}"
+  puts "  Error:       #{data[:error_message]}" if data[:error_message].present?
+
+  guards = data.dig(:publication_guards, :blocking_guards) || []
+  puts "  Guards:      #{guards.empty? ? 'clear' : guards.map { |g| g[:key] }.join(', ')}"
+  if data[:editorial_review]
+    rev = data[:editorial_review]
+    puts "  Editorial:   decision=#{rev[:decision]} cleared=#{rev[:publication_cleared]} reviewer=#{rev[:reviewer]}"
+  end
+  if data[:auto_grade]
+    puts "  Auto-Grade:  score=#{data[:auto_grade]['score']} summary=#{data[:auto_grade]['summary']}"
+  end
+
+  tr = data[:transcript] || {}
+  puts "  Transcript:  present=#{tr[:present]} vtt=#{tr[:vtt_present]} words=#{tr[:word_count]} chunks=#{tr[:chunk_count]}"
+  if tr[:full_text].present?
+    puts "\n--- TRANSCRIPT ---\n#{tr[:full_text]}"
+  elsif tr[:excerpt].present?
+    puts "  Excerpt:     #{tr[:excerpt].gsub(/\s+/, ' ')[0, 200]}"
+  end
+
+  events = Array(data[:recent_events])
+  return if events.empty?
+
+  puts "  Recent Events (#{events.size}):"
+  events.first(10).each do |ev|
+    puts "    - #{ev[:created_at]} #{ev[:event_type]}"
+  end
+end
+
+def render_search(data)
+  puts "TRANSCRIPT SEARCH: \"#{data[:query]}\" (mode=#{data[:mode]}, results=#{data[:count]})"
+  if data[:results].empty?
+    puts "  No matching transcript excerpts found."
+    return
+  end
+
+  data[:results].each_with_index do |r, idx|
+    ts = r[:start_seconds] ? "@#{r[:start_seconds].to_i}s" : ""
+    puts "#{idx + 1}. [##{r[:asset_id]}] #{r[:title]} #{ts} (#{r[:series_name] || '-'})"
+    puts "   URL: #{r[:youtube_url]}" if r[:youtube_url].present?
+    puts "   #{r[:content].to_s.gsub(/\s+/, ' ')[0, 220]}"
+  end
+end
+
+def render_youtube(data)
+  q = data[:quota]
+  vc = data[:video_counts]
+  ts = data[:telemetry_summary]
+
+  puts "YOUTUBE PIPELINE INQUIRY (#{data[:generated_at]})"
+  puts "Quota:   spent=#{q[:spent_today]}/#{q[:daily_budget]} remaining=#{q[:remaining_units]} " \
+       "uploads_left=#{q[:video_insert_calls_remaining]}/#{q[:video_insert_daily_limit]} " \
+       "exhausted=#{q[:quota_exhausted]} can_publish=#{q[:can_afford_publish]}"
+  puts "Reset:   #{q[:reset_local_display]} (#{q[:next_reset_at]})"
+  puts "Videos:  published=#{vc[:published_with_video_id]} enriched_ready=#{vc[:enriched_ready]} publishing=#{vc[:publishing]} processed=#{vc[:processed]}"
+  puts "API Log: #{ts['total_requests']} requests over #{ts['days']}d (success=#{ts['success_rate_percent']}%, errors=#{ts['error_count']}, quota=#{ts['total_quota_spent']})"
+  puts "Playlists (#{data[:playlists].size}):"
+  data[:playlists].each do |p|
+    puts "  - #{p[:slug]}: #{p[:playlist_id]} (#{p[:series_name]}, privacy=#{p[:default_privacy] || 'default'})"
+  end
+end
+
+def render_blockages(data)
+  puts "BLOCKAGES (total=#{data[:total]}, operator_action=#{data[:operator_action_count]}, self_resolves=#{data[:self_resolves_count]})"
+  if data[:items].empty?
+    puts "  No active blockages."
+    return
+  end
+
+  data[:items].each do |item|
+    puts "  - [##{item[:asset_id]}] #{item[:filename]} (#{item[:target_slug]}, #{item[:status]}) reason=#{item[:reason_code]}"
+    puts "    #{item[:reason]}"
+    puts "    Next: #{Array(item[:remediation_steps]).first}"
+  end
+end
+
+def render_targets(data)
+  puts "SERIES TARGETS (#{data[:count]})"
+  data[:targets].each do |t|
+    breakdown = t[:assets_by_status].map { |k, v| "#{k}=#{v}" }.join(" ")
+    puts "  - #{t[:slug]} (#{t[:series_name]}) tier=#{t[:editorial_tier] || '-'} playlist=#{t[:playlist_id]} total=#{t[:total_assets]} [#{breakdown}]"
+  end
+end
+
+def render_reports(data)
+  puts "DAILY ACTIVITY REPORTS (#{data[:count]})"
+  if data[:reports].empty?
+    puts "  No reports recorded."
+    return
+  end
+
+  data[:reports].each do |r|
+    puts "  - [##{r[:id]}] #{r[:report_date]} #{r[:display_title]} status=#{r[:status]} published=#{r[:published_count]} failures=#{r[:failure_count]} rate_limit_hit=#{r[:rate_limit_hit]}"
+  end
+end
+
+def render_health(data)
+  if data[:error]
+    puts "HEALTH ERROR: #{data[:error]}"
+    return
+  end
+
+  host = data[:host] || {}
+  puts "PIPELINE HEALTH (Ruby #{host[:ruby_version]}, Rails #{host[:rails_version]}, RSS #{host[:memory_rss_mb]}MB, Disk #{host[:disk_pct]} used)"
+  Array(data[:daemons]).each do |d|
+    puts "  - #{d[:name]} (:#{d[:port]}): #{d[:status]}"
+  end
+  q = data[:queue] || {}
+  puts "Queues: processes=#{q[:processes]} ready=#{q[:ready_count]} claimed=#{q[:claimed_count]} failed=#{q[:failed_count]} paused=#{q[:paused]}"
+end
+
+def render_capabilities(data)
+  puts "MEDIA PIPELINE CAPABILITIES (Astronomicon #{data[:platform_version]})"
+  puts "Public URL: #{data[:public_url]}"
+  puts "\nCore Tenets:"
+  data[:tenets].each { |t| puts "  - #{t[:name]}: #{t[:summary]}" }
+  puts "\nCLI Commands (#{data[:cli_commands].size}):"
+  data[:cli_commands].each { |c| puts "  - #{c[:command].ljust(20)} #{c[:summary]}" }
+  puts "\nMCP Tools (#{data[:mcp_tools].size}):"
+  data[:mcp_tools].each { |t| puts "  - #{t[:name]}" }
+  puts "\nContext Docs (#{data[:context_docs].size}):"
+  data[:context_docs].each { |d| puts "  - #{d[:key]} (#{d[:relative_path]})" }
+end
+
+case topic
+when "overview", "status"
+  data = PipelineInquiryService.overview
+  emit_json(data) if options[:json]
+  render_overview(data)
+
+when "videos"
+  data = PipelineInquiryService.videos(
+    status: options[:status],
+    target: options[:target],
+    query: options[:query],
+    video_id: options[:video_id],
+    published: options[:published],
+    latest_per_episode: options[:latest_per_episode],
+    limit: options[:limit] || PipelineInquiryService::DEFAULT_LIST_LIMIT
+  )
+  emit_json(data) if options[:json]
+  render_videos(data)
+
+when "video"
+  identifier = ARGV.shift
+  if identifier.nil? || identifier.strip.empty?
+    warn "Usage: mp inquire video <ID|VIDEO_ID|FILENAME> [--transcript] [--json]"
+    exit 1
+  end
+  data = PipelineInquiryService.video(identifier, include_transcript: options[:include_transcript])
+  if data.nil?
+    if options[:json]
+      puts JSON.pretty_generate({ error: "Asset not found", identifier: identifier })
+    else
+      warn "Asset not found for '#{identifier}'."
+    end
+    exit 1
+  end
+  emit_json(data) if options[:json]
+  render_video(data)
+
+when "search"
+  query = ARGV.join(" ").strip
+  query = options[:query].to_s.strip if query.empty?
+  if query.empty?
+    warn "Usage: mp inquire search <QUERY> [--target SLUG] [--limit N] [--json]"
+    exit 1
+  end
+  data = PipelineInquiryService.search_transcripts(
+    query,
+    target: options[:target],
+    limit: options[:limit] || PipelineInquiryService::DEFAULT_SEARCH_LIMIT
+  )
+  emit_json(data) if options[:json]
+  render_search(data)
+
+when "youtube"
+  data = PipelineInquiryService.youtube(
+    days: options[:days],
+    requests_limit: options[:requests_limit],
+    operation: options[:operation],
+    error_only: options[:error_only]
+  )
+  emit_json(data) if options[:json]
+  render_youtube(data)
+
+when "queues"
+  data = PipelineInquiryService.queues
+  emit_json(data) if options[:json]
+  puts JSON.pretty_generate(data)
+
+when "blockages"
+  data = PipelineInquiryService.blockages(target: options[:target])
+  emit_json(data) if options[:json]
+  render_blockages(data)
+
+when "targets"
+  data = PipelineInquiryService.targets(slug: options[:slug] || options[:target])
+  emit_json(data) if options[:json]
+  render_targets(data)
+
+when "reports"
+  data = PipelineInquiryService.reports(limit: options[:limit] || 5)
+  emit_json(data) if options[:json]
+  render_reports(data)
+
+when "health"
+  data = PipelineInquiryService.health
+  emit_json(data) if options[:json]
+  render_health(data)
+
+when "capabilities"
+  data = PipelineInquiryService.capabilities
+  emit_json(data) if options[:json]
+  render_capabilities(data)
+
+when "context"
+  doc_key = ARGV.shift
+  if doc_key.nil? || doc_key.strip.empty?
+    docs = PipelineInquiryService.context_docs_catalog
+    emit_json({ count: docs.size, docs: docs }) if options[:json]
+    puts "AVAILABLE CONTEXT DOCS (#{docs.size})"
+    docs.each { |d| puts "  - #{d[:key].ljust(42)} #{d[:relative_path]} (#{d[:size_bytes]} bytes)" }
+  else
+    doc = PipelineInquiryService.read_context_doc(doc_key, max_chars: options[:max_chars])
+    if doc.nil?
+      if options[:json]
+        puts JSON.pretty_generate({ error: "Unknown context doc key", key: doc_key })
+      else
+        warn "Unknown context doc key '#{doc_key}'. Run 'mp inquire context' to list available keys."
+      end
+      exit 1
+    end
+    emit_json(doc) if options[:json]
+    puts "# #{doc[:key]} (#{doc[:relative_path]})"
+    puts ""
+    puts doc[:content]
+  end
+end

@@ -71,6 +71,8 @@ Rails.application.routes.draw do
   # Real-time Telemetry & SSE Stream
   get "live/stream" => "live_stream#stream"
   get "api/status" => "api#status"
+  get "api/capabilities" => "api#capabilities"
+  get ".well-known/media-pipeline-capabilities.json" => "api#capabilities"
   get "api/youtube_requests" => "api#youtube_requests"
   get "api/reports" => "api#reports"
   get "api/reports/compare" => "api#report_compare"

@@ -1,0 +1,122 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-capabilities: Emit the canonical media-pipeline capabilities and
+# discovery manifest for external systems, agents, and CLI operators.
+
+require "optparse"
+require "json"
+
+VALID_SECTIONS = %w[discovery tenets stages swimlanes cli mcp docs].freeze
+
+options = {
+  json: false,
+  section: nil,
+  check: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp capabilities [options] or mp-capabilities [options]"
+  opts.separator ""
+  opts.separator "Emit the canonical capabilities and discovery manifest for media-pipeline."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-j", "--json", "Output machine-readable JSON manifest") { options[:json] = true }
+  opts.on("-s", "--section NAME", "Show only one section (#{VALID_SECTIONS.join(', ')})") do |sec|
+    unless VALID_SECTIONS.include?(sec)
+      warn "mp capabilities: unknown section '#{sec}'. Valid sections: #{VALID_SECTIONS.join(', ')}"
+      exit 1
+    end
+    options[:section] = sec
+  end
+  opts.on("--check", "Verify that all advertised CLI and MCP discovery artifacts exist") { options[:check] = true }
+  opts.on("-h", "--help", "Show this help message") do
+    puts opts
+    exit 0
+  end
+end
+
+begin
+  parser.parse!
+rescue OptionParser::ParseError => e
+  warn "mp capabilities: #{e.message}"
+  exit 1
+end
+
+require_relative "../config/environment"
+
+manifest = PipelineInquiryService.capabilities
+
+if options[:check]
+  cli_files = manifest.dig(:discovery, :cli).values
+  mcp_files = manifest.dig(:discovery, :mcp, :config_files)
+  checked = (cli_files + mcp_files).uniq.map do |rel|
+    abs = Rails.root.join(rel)
+    executable_required = rel.start_with?("bin/")
+    ok = File.file?(abs) && (!executable_required || File.executable?(abs))
+    { path: rel, exists: File.file?(abs), executable: File.executable?(abs), ok: ok }
+  end
+  all_ok = checked.all? { |item| item[:ok] }
+
+  if options[:json]
+    puts JSON.pretty_generate({ ok: all_ok, checked: checked })
+  else
+    puts "DISCOVERY ARTIFACT CHECK: #{all_ok ? 'PASS' : 'FAIL'}"
+    checked.each do |item|
+      status = item[:ok] ? "OK" : "MISSING"
+      puts "  [#{status}] #{item[:path]}"
+    end
+  end
+  exit(all_ok ? 0 : 1)
+end
+
+if options[:section]
+  section_payload = case options[:section]
+                    when "discovery" then manifest[:discovery]
+                    when "tenets" then manifest[:tenets]
+                    when "stages" then manifest[:stages]
+                    when "swimlanes" then manifest[:swimlanes]
+                    when "cli" then manifest[:cli_commands]
+                    when "mcp"
+                      {
+                        server: manifest.dig(:discovery, :mcp),
+                        tools: manifest[:mcp_tools],
+                        resources: manifest[:mcp_resources],
+                        prompts: manifest[:mcp_prompts]
+                      }
+                    when "docs" then manifest[:context_docs]
+                    end
+
+  puts JSON.pretty_generate(section_payload)
+  exit 0
+end
+
+if options[:json]
+  puts JSON.pretty_generate(manifest)
+  exit 0
+end
+
+puts "MEDIA PIPELINE CAPABILITIES (schema #{manifest[:schema_version]}, Astronomicon #{manifest[:platform_version]})"
+puts "Public URL:    #{manifest[:public_url]}"
+puts "REST Manifest: #{manifest.dig(:discovery, :http, :capabilities)}"
+puts "Well-Known:    #{manifest.dig(:discovery, :http, :well_known)}"
+puts "MCP Stdio:     #{manifest.dig(:discovery, :mcp, :command)} #{Array(manifest.dig(:discovery, :mcp, :args)).join(' ')} (config: #{Array(manifest.dig(:discovery, :mcp, :config_files)).join(', ')})"
+
+puts "\nCore Tenets (#{manifest[:tenets].size}):"
+manifest[:tenets].each { |t| puts "  - #{t[:name]}: #{t[:summary]}" }
+
+puts "\nCLI Entrypoints (#{manifest[:cli_commands].size}):"
+manifest[:cli_commands].each { |c| puts "  - #{c[:command].ljust(20)} #{c[:summary]}" }
+
+puts "\nMCP Tools (#{manifest[:mcp_tools].size}):"
+manifest[:mcp_tools].each { |t| puts "  - #{t[:name]}" }
+
+puts "\nMCP Resources (#{manifest[:mcp_resources].size}):"
+manifest[:mcp_resources].each { |r| puts "  - #{r[:uri]} (#{r[:mimeType] || 'application/json'})" }
+
+puts "\nMCP Prompts (#{manifest[:mcp_prompts].size}):"
+manifest[:mcp_prompts].each { |p| puts "  - #{p[:name]}" }
+
+puts "\nContext Docs (#{manifest[:context_docs].size}):"
+manifest[:context_docs].each { |d| puts "  - #{d[:key]} (#{d[:relative_path]})" }

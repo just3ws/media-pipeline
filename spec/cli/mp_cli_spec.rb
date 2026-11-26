@@ -107,4 +107,66 @@ RSpec.describe "Media Pipeline (mp-*) CLI Suite", type: :cli do
       expect(stdout).to include("Usage: mp verify [options]")
     end
   end
+
+  describe "bin/mp-inquire" do
+    it "outputs help flag information" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp-inquire", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp inquire <topic>")
+      expect(stdout).to include("capabilities")
+    end
+
+    it "outputs capabilities as JSON" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp-inquire", "capabilities", "--json")
+      expect(status.success?).to be true
+      parsed = JSON.parse(stdout)
+      expect(parsed["service"]).to eq("media-pipeline")
+      expect(parsed["mcp_tools"]).to be_an(Array)
+      expect(parsed["context_docs"]).to be_an(Array)
+    end
+
+    it "is reachable via mp ask alias" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp", "ask", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp inquire <topic>")
+    end
+  end
+
+  describe "bin/mp-capabilities" do
+    it "outputs help flag information" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp-capabilities", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp capabilities [options] or mp-capabilities [options]")
+    end
+
+    it "outputs the canonical JSON manifest and passes --check" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp-capabilities", "--json")
+      expect(status.success?).to be true
+      parsed = JSON.parse(stdout)
+      expect(parsed["schema_version"]).to eq("1.0.0")
+      expect(parsed.dig("discovery", "cli", "capabilities")).to eq("bin/mp-capabilities")
+      expect(parsed.dig("discovery", "http", "capabilities")).to include("/api/capabilities")
+
+      check_out, _check_err, check_status = Open3.capture3("#{bin_dir}/mp-capabilities", "--check", "--json")
+      expect(check_status.success?).to be true
+      expect(JSON.parse(check_out)["ok"]).to be true
+    end
+
+    it "is reachable via mp capabilities" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mp", "capabilities", "--section", "mcp")
+      expect(status.success?).to be true
+      parsed = JSON.parse(stdout)
+      expect(parsed["tools"]).to be_an(Array)
+      expect(parsed["resources"]).to be_an(Array)
+      expect(parsed["prompts"]).to be_an(Array)
+    end
+  end
+
+  describe "bin/mcp_server.rb" do
+    it "outputs help flag information" do
+      stdout, _stderr, status = Open3.capture3("#{bin_dir}/mcp_server.rb", "--help")
+      expect(status.success?).to be true
+      expect(stdout).to include("Usage: mp mcp or mp-mcp")
+    end
+  end
 end

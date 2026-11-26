@@ -5,6 +5,10 @@ class ApiController < ApplicationController
     render json: PipelineStatusService.payload
   end
 
+  def capabilities
+    render json: PipelineInquiryService.capabilities
+  end
+
   def youtube_requests
     limit = params[:limit].present? ? [params[:limit].to_i, 100].min : 25
     limit = 25 if limit <= 0

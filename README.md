@@ -13,6 +13,8 @@ service_endpoints:
   lan_proxy: "https://media-pipeline.lan.just3ws.com"
   puma_bind: "http://127.0.0.1:32000"
   graphql_endpoint: "https://media-pipeline.localhost/graphql"
+  capabilities_endpoint: "https://media-pipeline.localhost/api/capabilities"
+  well_known_capabilities: "https://media-pipeline.localhost/.well-known/media-pipeline-capabilities.json"
   graphiql_ide: "https://media-pipeline.localhost/graphiql"
   mission_control_jobs: "https://media-pipeline.localhost/jobs"
   opentelemetry: "http://127.0.0.1:4318"
@@ -91,6 +93,8 @@ The active channel storage root is `just3ws-mike` (renamed from the legacy `whoi
 
 All command-line operations use the `mp` dispatcher or standalone `mp-*` utilities:
 
+- `mp capabilities` (`mp-capabilities`): Emit canonical pipeline capabilities and discovery manifest (CLI, MCP, HTTP, docs).
+- `mp inquire` (`mp-inquire`, `mp ask`): Unified read-only inquiry CLI for YouTube pipeline status, videos, transcripts, quota, blockages, targets, reports, health, and context docs.
 - `mp status` (`mp-status`): Real-time queue metrics, worker status, and quota.
 - `mp query` (`mp-query`, `mp-queue`): Detailed queue breakdown, worker heartbeats, failed asset recovery strategies, and blocked holds.
 - `mp retry` (`mp-retry`): Intelligently retry or resume failed, interrupted, or blocked assets (Strategy A: resumable upload, Strategy B: publish enriched, Strategy C: re-hydrate).
