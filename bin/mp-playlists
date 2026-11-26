@@ -4,6 +4,61 @@
 require "optparse"
 require "yaml"
 
+MEMBERSHIP_ACTIONS = %w[add remove move].freeze
+
+if MEMBERSHIP_ACTIONS.include?(ARGV.first)
+  require "json"
+  action = ARGV.shift
+  opts_h = { apply: false, json: false, from: nil, to: nil, ids_file: nil }
+  OptionParser.new do |opts|
+    opts.banner = case action
+    when "move" then "Usage: mp playlists move --from PLAYLIST --to PLAYLIST [--apply] [--json] [--ids-file PATH] VIDEO_ID..."
+    when "remove" then "Usage: mp playlists remove --from PLAYLIST [--apply] [--json] [--ids-file PATH] VIDEO_ID..."
+    else "Usage: mp playlists add --to PLAYLIST [--apply] [--json] [--ids-file PATH] VIDEO_ID..."
+    end
+    opts.on("--from PLAYLIST", "Source playlist ID") { |v| opts_h[:from] = v } if %w[move remove].include?(action)
+    opts.on("--to PLAYLIST", "Destination playlist ID") { |v| opts_h[:to] = v } if %w[move add].include?(action)
+    opts.on("--ids-file PATH", "Read video IDs (one per line, # comments allowed)") { |v| opts_h[:ids_file] = v }
+    opts.on("--apply", "Change YouTube; without this flag, only show the plan (no API calls)") { opts_h[:apply] = true }
+    opts.on("--json", "Emit JSON result") { opts_h[:json] = true }
+    opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+  end.parse!
+
+  ids = ARGV.dup
+  if opts_h[:ids_file]
+    ids += File.readlines(opts_h[:ids_file], chomp: true).map { |line| line.sub(/#.*/, "").strip }.reject(&:empty?)
+  end
+
+  require_relative "../config/environment"
+
+  begin
+    service = YoutubePlaylistMembershipService.new(action: action, video_ids: ids, from: opts_h[:from], to: opts_h[:to], apply: opts_h[:apply])
+  rescue ArgumentError => e
+    warn e.message
+    exit 64
+  end
+  result = service.call
+
+  if opts_h[:json]
+    puts JSON.pretty_generate(result.to_h.merge("cost_per_video" => YoutubePlaylistMembershipService.video_cost(action)))
+  else
+    route = [ result.from && "from #{result.from}", result.to && "to #{result.to}" ].compact.join(" ")
+    unless result.apply
+      puts "Dry run: would #{action} #{result.remaining.length} video(s) #{route} (up to #{YoutubePlaylistMembershipService.video_cost(action)} units each)."
+      result.remaining.each { |id| puts "  WOULD #{action.upcase} #{id}" }
+      puts "Use --apply to change YouTube."
+      exit 0
+    end
+    result.done.each { |id| puts "DONE #{id}" }
+    result.skipped.each { |id| puts "SKIP #{id} (already correct)" }
+    result.failed.each { |f| puts "FAIL #{f['video_id']}: #{f['error']}" }
+    puts "Stopped: #{result.stopped_reason}" if result.stopped_reason
+    puts "Remaining (#{result.remaining.length}): #{result.remaining.join(' ')}" if result.remaining.any?
+    puts "Summary: #{result.done.length} changed, #{result.skipped.length} skipped, #{result.remaining.length} remaining, #{result.failed.length} failed."
+  end
+  exit(result.failed.any? ? 1 : 0)
+end
+
 apply = false
 config_path = File.expand_path("../config/youtube_playlist_descriptions.yml", __dir__)
 

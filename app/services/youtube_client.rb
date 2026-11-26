@@ -299,6 +299,32 @@ class YoutubeClient
     end
   end
 
+  # Returns the playlistItem id linking video_id into playlist_id, or nil.
+  def find_playlist_item_id(playlist_id, video_id)
+    fetch_access_token! if @access_token.nil?
+
+    query = URI.encode_www_form(
+      part: "id,snippet",
+      playlistId: playlist_id,
+      videoId: video_id,
+      maxResults: 1,
+      fields: "items(id,snippet/resourceId/videoId)"
+    )
+    uri = URI("#{API_BASE}/playlistItems?#{query}")
+    cost = PipelineConfigService.quota_costs["playlist_lookup"] || 1
+    response = make_request(
+      uri,
+      operation: "find_playlist_item",
+      quota_cost: cost,
+      request_summary: { playlist_id: playlist_id, video_id: video_id }
+    )
+    raise "YouTube API Error finding playlist item in #{playlist_id} for video #{video_id} (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+    YoutubeQuotaService.record_spend!(cost, operation: "find_playlist_item")
+    item = Array(JSON.parse(response.body)["items"]).find { |entry| entry.dig("snippet", "resourceId", "videoId") == video_id }
+    item&.fetch("id", nil)
+  end
+
   def delete_playlist_item(playlist_item_id)
     fetch_access_token! if @access_token.nil?
 

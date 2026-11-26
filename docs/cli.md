@@ -285,6 +285,15 @@ Audits playlist descriptions visible to the authenticated YouTube account and sy
 
 Add a new playlist ID and its reviewed description to the YAML before applying. The YouTube API update cost is 50 quota units per changed playlist.
 
+Membership moves for existing videos (operator-only):
+
+- `mp playlists move --from PLAYLIST --to PLAYLIST VIDEO_ID...`: Adds each video to `--to` when absent, then deletes its item from `--from`.
+- `mp playlists add --to PLAYLIST VIDEO_ID...` and `mp playlists remove --from PLAYLIST VIDEO_ID...`.
+- `--ids-file PATH` reads IDs one per line (`#` comments allowed). `--json` emits the result.
+- Dry run by default and makes no API calls. `--apply` changes YouTube. Memberships that are already correct are skipped.
+- Before each video, the quota ledger must cover its worst case (add 51, remove 51, move 102 units). Otherwise the command stops cleanly, exits 0, and prints the remaining IDs to rerun after reset. An API error stops with exit 1 and also prints remaining IDs.
+- Matching local assets get `youtube_playlist_id` updated. The local series target is not changed: there is no supported retarget seam.
+
 ### 13. `mp-languages`
 
 Audits or backfills each target-linked video's configured `defaultAudioLanguage` value.
