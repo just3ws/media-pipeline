@@ -11,6 +11,57 @@ servers:
   - url: http://127.0.0.1:32000
     description: Direct Puma application server bind
 paths:
+  /api/capabilities:
+    get:
+      summary: Canonical pipeline capabilities and discovery manifest
+      description: Returns self-describing CLI, MCP, HTTP, stage, tenet, and context doc discovery metadata for external systems and agents.
+      operationId: getCapabilities
+      responses:
+        '200':
+          description: Capabilities and discovery manifest
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  schema_version:
+                    type: string
+                    example: 1.0.0
+                  service:
+                    type: string
+                    example: media-pipeline
+                  discovery:
+                    type: object
+                  cli_commands:
+                    type: array
+                    items:
+                      type: object
+                  mcp_tools:
+                    type: array
+                    items:
+                      type: object
+                  mcp_resources:
+                    type: array
+                    items:
+                      type: object
+                  mcp_prompts:
+                    type: array
+                    items:
+                      type: object
+
+  /.well-known/media-pipeline-capabilities.json:
+    get:
+      summary: Well-known alias for pipeline capabilities discovery manifest
+      description: Standard well-known JSON endpoint returning the same capabilities manifest as /api/capabilities.
+      operationId: getWellKnownCapabilities
+      responses:
+        '200':
+          description: Capabilities and discovery manifest
+          content:
+            application/json:
+              schema:
+                type: object
+
   /api/status:
     get:
       summary: Real-time pipeline queue and quota telemetry
