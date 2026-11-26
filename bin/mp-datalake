@@ -7,7 +7,7 @@
 require "optparse"
 require "json"
 
-SUBCOMMANDS = %w[status sync seed drift plan taxonomy].freeze
+SUBCOMMANDS = %w[status sync seed drift plan taxonomy export].freeze
 
 options = {
   json: false,
@@ -15,7 +15,8 @@ options = {
   limit: 25,
   min_reserve: 100,
   force: false,
-  include_captions: true
+  include_captions: true,
+  output: nil
 }
 
 parser = OptionParser.new do |opts|
@@ -28,6 +29,7 @@ parser = OptionParser.new do |opts|
   opts.separator "  drift     Compare local MediaAsset metadata against cached youtube_videos (0 API units)"
   opts.separator "  plan      Compute multi-day quota-aware release schedule for enriched videos (0 API units)"
   opts.separator "  taxonomy  Classify all playlists into 3 tiers and build approval-gated cleanup plan (0 API units)"
+  opts.separator "  export    Emit a cross-repo JSON snapshot of datalake, taxonomy, drift, and plan (0 API units)"
   opts.separator ""
   opts.separator "Options:"
 
@@ -37,6 +39,7 @@ parser = OptionParser.new do |opts|
   opts.on("--min-reserve N", Integer, "Minimum quota reserve required before syncing (default: 100)") { |v| options[:min_reserve] = v }
   opts.on("--force", "Bypass quota reserve check during sync") { options[:force] = true }
   opts.on("--no-captions", "Model publish plan without 400-unit caption uploads") { options[:include_captions] = false }
+  opts.on("-o", "--output PATH", "Write export JSON to a file instead of stdout") { |v| options[:output] = v }
   opts.on("-h", "--help", "Show this help message") do
     puts opts
     exit 0
@@ -71,7 +74,28 @@ result = case command
            PipelineInquiryService.plan(include_captions: options[:include_captions], target: options[:target])
          when "taxonomy"
            PipelineInquiryService.taxonomy
+         when "export"
+           {
+             schema_version: "1.0.0",
+             exported_at: Time.current.iso8601,
+             api_units_used: 0,
+             datalake: PipelineInquiryService.datalake(limit: options[:limit]),
+             taxonomy: PipelineInquiryService.taxonomy,
+             drift: PipelineInquiryService.drift(target: options[:target], limit: options[:limit]),
+             plan: PipelineInquiryService.plan(include_captions: options[:include_captions], target: options[:target])
+           }
          end
+
+if command == "export"
+  payload = JSON.pretty_generate(result)
+  if options[:output].present?
+    File.write(options[:output], "#{payload}\n")
+    puts "Exported datalake snapshot to #{options[:output]}"
+  else
+    puts payload
+  end
+  exit 0
+end
 
 if options[:json]
   puts JSON.pretty_generate(result)

@@ -55,12 +55,19 @@ Build a two-tier YouTube read-through cache and durable PostgreSQL datalake in `
 - Expose new MCP tools (`media_pipeline_datalake`, `media_pipeline_drift`, `media_pipeline_publish_plan`) and resources (`media-pipeline://datalake`, `media-pipeline://plan`).
 - Expose `mp inquire datalake`, `mp inquire drift`, and `mp inquire plan` in `bin/mp-inquire` and `GET /api/datalake` + `GET /api/plan` in `ApiController`.
 
-### Phase 3: Scheduled Sync and Lateral Exports (Follow-Up)
+### Phase 3: Scheduled Sync, Taxonomy, and Cross-Repo Export (Complete)
 
-- Add `YoutubeDatalakeSyncJob` to `config/recurring.yml` (daily at `05:30 CT`, before the `06:00` morning report).
-- Add optional JSONL/YAML export for `just3ws.github.io` and NotebookLM corpus workflows.
+- Added `YoutubeDatalakeSyncJob` to `config/recurring.yml` (daily at `02:15 CT`, right after the `02:00 CT` quota reset, spending ~25 units).
+- Added `YoutubePlaylistTaxonomyService` (`bin/mp datalake taxonomy`, `media_pipeline_playlist_taxonomy` MCP tool, `GET /api/taxonomy`, and cockpit UI card) classifying all channel playlists into the 3 `MP-008` tiers with an approval-gated cleanup and privacy reconciliation plan.
+- Added `bin/mp datalake export [--output PATH]` for zero-API-unit JSON snapshots consumed by `just3ws.github.io`, `phalanxduel/site`, and external agents.
 
-## 4. Verification Gates
+## 4. MP-008 Post-Reset Runbook (After 02:00 CT)
+
+1. Run `bin/mp datalake sync` (or wait for the `02:15 CT` `YoutubeDatalakeSyncJob`, ~25 API units).
+2. Run `bin/mp datalake taxonomy` and `bin/mp datalake drift` (0 API units) to inspect the 3-tier classification, description drift, and member video privacy mismatches.
+3. Review the approval-gated cleanup actions before running any `--apply` writes.
+
+## 5. Verification Gates
 
 - Deterministic RSpec specs for models, cache/write-through, sync service, publish planner, inquiry service, MCP server, HTTP API, and CLI.
 - Full `bin/mp-lint` (12/12 gates, 0 RuboCop offenses, 0 Brakeman warnings, 0 em dashes).

@@ -21,6 +21,7 @@
       <%= button_to "Sync Datalake (~25 units)", operations_sync_datalake_path, method: :post, disabled: !quota_ready, form: { style: "margin: 0;" }, style: "background: #{quota_ready ? '#0369a1' : '#94a3b8'}; color: #ffffff; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: #{quota_ready ? 'pointer' : 'not-allowed'};" %>
       <a href="/api/datalake" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.8rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">JSON: Datalake</a>
       <a href="/api/plan" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.8rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">JSON: Plan</a>
+      <a href="/api/taxonomy" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.8rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">JSON: Taxonomy</a>
     </div>
   </div>
 
@@ -96,6 +97,35 @@
         <% end %>
       </div>
     <% end %>
+  </div>
+
+  <!-- 3-Tier Playlist Taxonomy (MP-008) -->
+  <% tax = @playlist_taxonomy || {} %>
+  <% tax_summary = tax[:summary] || {} %>
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+      <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">3-Tier Playlist Taxonomy &amp; Cleanup Readiness (MP-008)</h3>
+      <span style="font-size: 0.8rem; color: #64748b;">
+        Total: <%= tax_summary[:total_playlists].to_i %> | Synced: <%= tax_summary[:synced_playlists].to_i %> | Cleanup actions: <%= tax_summary[:cleanup_action_count].to_i %> (~<%= tax_summary[:estimated_cleanup_units].to_i %>u)
+      </span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem;">
+      <% (tax[:tiers] || {}).each_value do |tier| %>
+        <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem; background: #f8fafc;">
+          <strong style="font-size: 0.86rem; color: #0f172a;"><%= tier[:label] %> (<%= tier[:count] %>)</strong>
+          <ul style="margin: 0.45rem 0 0; padding-left: 1.1rem; font-size: 0.8rem; color: #334155;">
+            <% Array(tier[:playlists]).first(8).each do |pl| %>
+              <li style="margin-bottom: 0.25rem;">
+                <code><%= pl[:playlist_id] %></code> <%= pl[:title] %>
+                <% unless pl[:synced] %>
+                  <span style="color: #64748b;">[awaiting sync]</span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+    </div>
   </div>
 
   <!-- Drift & Unlinked Orphans -->

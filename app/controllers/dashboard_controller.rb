@@ -54,6 +54,7 @@ class DashboardController < ApplicationController
     @drift_summary = PipelineInquiryService.drift(limit: 25)
     @publish_plan = PipelineInquiryService.plan(include_captions: true)
     @publish_plan_no_captions = PipelineInquiryService.plan(include_captions: false)
+    @playlist_taxonomy = PipelineInquiryService.taxonomy
 
     # Content & Best Practices Quality Audit
     dash = "%\u2014%"
