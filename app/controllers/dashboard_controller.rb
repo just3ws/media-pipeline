@@ -49,6 +49,12 @@ class DashboardController < ApplicationController
     @daily_reports = DailyActivityReport.recent_first.limit(30)
     @latest_report = @daily_reports.first
 
+    # Sovereign YouTube Datalake, Drift & Multi-Day Publish Plan (0 API units)
+    @datalake_summary = PipelineInquiryService.datalake(limit: 15)
+    @drift_summary = PipelineInquiryService.drift(limit: 25)
+    @publish_plan = PipelineInquiryService.plan(include_captions: true)
+    @publish_plan_no_captions = PipelineInquiryService.plan(include_captions: false)
+
     # Content & Best Practices Quality Audit
     dash = "%\u2014%"
     @overlength_titles = MediaAsset.where("LENGTH(title) > 100")

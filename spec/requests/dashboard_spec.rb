@@ -40,6 +40,8 @@ RSpec.describe "Dashboard", type: :request do
       expect(response.body).to include('id="tab-pane-queue"')
       expect(response.body).to include('id="tab-pane-teleprompter"')
       expect(response.body).to include('id="tab-pane-status"')
+      expect(response.body).to include('id="tab-pane-datalake"')
+      expect(response.body).to include("YouTube Datalake &amp; Publish Strategy")
       expect(response.body).to include('id="tab-pane-audit"')
       expect(response.body).to include('id="tab-pane-live"')
       expect(response.body).to include('id="tab-pane-workshop"')

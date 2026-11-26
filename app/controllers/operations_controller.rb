@@ -4,7 +4,7 @@ class OperationsController < ApplicationController
   skip_before_action :verify_authenticity_token, only: [
     :scan, :pause, :resume, :requeue, :requeue_all_failed,
     :enqueue_staged, :enqueue_all_staged, :sync_targets, :verify_all_sync,
-    :generate_report
+    :generate_report, :sync_datalake
   ]
 
   def scan
@@ -45,6 +45,19 @@ class OperationsController < ApplicationController
     respond_to do |format|
       format.html { redirect_to root_path(anchor: "reports"), notice: "Daily activity report for #{report.report_date} generated." }
       format.json { render json: { status: "generated", report: report.as_json } }
+    end
+  end
+
+  def sync_datalake
+    result = YoutubeDatalakeSyncService.sync!
+    notice = if result[:status] == "skipped_quota"
+      "Datalake sync skipped: #{result[:remaining_units]} quota units remaining (reserve: #{result[:min_reserve]})."
+    else
+      "Datalake synced: #{result[:videos_synced]} videos, #{result[:playlists_synced]} playlists, #{result[:snapshots_recorded]} snapshots."
+    end
+    respond_to do |format|
+      format.html { redirect_to root_path(anchor: "datalake"), notice: notice }
+      format.json { render json: result }
     end
   end
 

@@ -1,0 +1,142 @@
+<section id="tab-pane-datalake" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-datalake" tabindex="0" aria-label="YouTube Datalake and Multi-Day Publish Plan" hidden>
+  <% dl = @datalake_summary || {} %>
+  <% drift = @drift_summary || {} %>
+  <% plan = @publish_plan || {} %>
+  <% plan_fast = @publish_plan_no_captions || {} %>
+  <% assumptions = plan[:assumptions] || {} %>
+  <% summary = plan[:summary] || {} %>
+  <% fast_summary = plan_fast[:summary] || {} %>
+  <% fast_assumptions = plan_fast[:assumptions] || {} %>
+  <% quota_ready = @quota_status[:other_units_remaining].to_i >= YoutubeDatalakeSyncService::DEFAULT_MIN_QUOTA_RESERVE %>
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px;">
+    <div>
+      <h2 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a;">YouTube Datalake &amp; Publish Strategy</h2>
+      <p style="margin: 0.25rem 0 0; font-size: 0.84rem; color: #475569;">
+        Local PostgreSQL truth layer and multi-day quota planner (0 API units to view).
+        Last remote sync: <strong><%= dl[:last_synced_at].presence || "Seeded from catalog (sync after reset)" %></strong>
+      </p>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+      <%= button_to "Sync Datalake (~25 units)", operations_sync_datalake_path, method: :post, disabled: !quota_ready, form: { style: "margin: 0;" }, style: "background: #{quota_ready ? '#0369a1' : '#94a3b8'}; color: #ffffff; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; cursor: #{quota_ready ? 'pointer' : 'not-allowed'};" %>
+      <a href="/api/datalake" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.8rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">JSON: Datalake</a>
+      <a href="/api/plan" target="_blank" rel="noopener" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.45rem 0.8rem; border-radius: 6px; text-decoration: none; font-size: 0.82rem; font-weight: 600;">JSON: Plan</a>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase;">Datalake Videos</div>
+      <div style="font-size: 1.45rem; font-weight: 700; color: #0f172a; margin-top: 0.2rem;"><%= dl[:total_videos].to_i %></div>
+      <div style="font-size: 0.78rem; color: #475569;">Linked: <%= dl[:linked_to_catalog].to_i %> | Orphans: <%= dl[:unlinked_orphans].to_i %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase;">Privacy Mix</div>
+      <div style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin-top: 0.35rem;">
+        <%= dl.dig(:by_privacy, "public").to_i %> pub / <%= dl.dig(:by_privacy, "unlisted").to_i %> unl / <%= dl.dig(:by_privacy, "private").to_i %> priv
+      </div>
+      <div style="font-size: 0.78rem; color: #475569;">Playlists: <%= dl[:total_playlists].to_i %> | Snapshots: <%= dl[:total_snapshots].to_i %></div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase;">Drain Forecast (Captioned)</div>
+      <div style="font-size: 1.45rem; font-weight: 700; color: #0369a1; margin-top: 0.2rem;"><%= summary[:days_to_drain].to_i %> day(s)</div>
+      <div style="font-size: 0.78rem; color: #475569;"><%= summary[:ready_to_publish].to_i %> ready @ <%= assumptions[:daily_publish_capacity].to_i %>/day (<%= assumptions[:unit_cost_per_publish].to_i %>u)</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase;">Burst Mode (No Captions)</div>
+      <div style="font-size: 1.45rem; font-weight: 700; color: #0f766e; margin-top: 0.2rem;"><%= fast_summary[:days_to_drain].to_i %> day(s)</div>
+      <div style="font-size: 0.78rem; color: #475569;">Up to <%= fast_assumptions[:daily_publish_capacity].to_i %>/day (<%= fast_assumptions[:unit_cost_per_publish].to_i %>u)</div>
+    </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: #64748b; text-transform: uppercase;">Supersedes &amp; Drift</div>
+      <% drift_color = (summary[:superseded_episodes].to_i.positive? || drift[:drift_count].to_i.positive?) ? "#b45309" : "#15803d" %>
+      <div style="font-size: 1.45rem; font-weight: 700; color: <%= drift_color %>; margin-top: 0.2rem;"><%= summary[:superseded_episodes].to_i %> / <%= drift[:drift_count].to_i %></div>
+      <div style="font-size: 0.78rem; color: #475569;">Superseded episodes / metadata drift</div>
+    </div>
+  </div>
+
+  <!-- Multi-Day Publish Schedule -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;">
+      <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">Projected Multi-Day Publish Schedule</h3>
+      <span style="font-size: 0.8rem; color: #64748b;">Next quota reset: <%= assumptions[:reset_local_display] %> (<%= assumptions[:daily_budget].to_i %> units/day)</span>
+    </div>
+
+    <% if Array(plan[:schedule]).empty? %>
+      <p style="margin: 0; font-size: 0.86rem; color: #475569;">No enriched videos are currently waiting to publish.</p>
+    <% else %>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.85rem;">
+        <% plan[:schedule].each do |day| %>
+          <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem 1rem; background: #f8fafc;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <strong style="font-size: 0.88rem; color: #0f172a;"><%= day[:window_label] %></strong>
+              <span style="font-size: 0.76rem; font-weight: 600; color: #0369a1; background: #e0f2fe; padding: 0.15rem 0.5rem; border-radius: 999px;">
+                <%= day[:planned_count] %> videos (~<%= day[:estimated_units] %>u)
+              </span>
+            </div>
+            <ol style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #334155;">
+              <% Array(day[:items]).each do |item| %>
+                <li style="margin-bottom: 0.35rem;">
+                  <%= link_to "##{item[:asset_id]} #{item[:title]}", media_asset_path(item[:asset_id]), style: "color: #0f172a; font-weight: 600; text-decoration: none;" %>
+                  <span style="color: #64748b;">(<%= item[:target_slug] %>)</span>
+                  <% if item[:supersedes_video_id].present? %>
+                    <span style="display: inline-block; font-size: 0.72rem; font-weight: 600; color: #92400e; background: #fef3c7; padding: 0.05rem 0.4rem; border-radius: 4px; margin-left: 0.25rem;">
+                      supersedes <%= item[:supersedes_video_id] %>
+                    </span>
+                  <% end %>
+                </li>
+              <% end %>
+            </ol>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Drift & Unlinked Orphans -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem;">
+    <h3 style="margin: 0 0 0.65rem; font-size: 1rem; font-weight: 700; color: #0f172a;">Metadata Drift &amp; Unlinked YouTube Videos (0 API units)</h3>
+    <% if Array(drift[:drift_items]).empty? && Array(drift[:orphan_youtube_videos]).empty? %>
+      <p style="margin: 0; font-size: 0.86rem; color: #15803d; font-weight: 600;">Zero metadata drift and zero unlinked YouTube orphans in the current datalake snapshot.</p>
+    <% else %>
+      <% if Array(drift[:drift_items]).any? %>
+        <div style="overflow-x: auto; margin-bottom: 0.85rem;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
+            <thead>
+              <tr style="text-align: left; border-bottom: 1px solid #cbd5e1; color: #475569;">
+                <th style="padding: 0.45rem;">Asset</th>
+                <th style="padding: 0.45rem;">Series</th>
+                <th style="padding: 0.45rem;">YouTube ID</th>
+                <th style="padding: 0.45rem;">Drifted Fields</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% drift[:drift_items].each do |item| %>
+                <tr style="border-bottom: 1px solid #f1f5f9;">
+                  <td style="padding: 0.45rem;"><%= link_to "##{item[:asset_id]} #{item[:local_title]}", media_asset_path(item[:asset_id]), style: "color: #0369a1; font-weight: 600;" %></td>
+                  <td style="padding: 0.45rem;"><%= item[:target_slug] %></td>
+                  <td style="padding: 0.45rem;"><code><%= item[:video_id] %></code></td>
+                  <td style="padding: 0.45rem; color: #b45309; font-weight: 600;"><%= Array(item[:fields]).join(", ") %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+
+      <% if Array(drift[:orphan_youtube_videos]).any? %>
+        <p style="margin: 0 0 0.35rem; font-size: 0.84rem; font-weight: 600; color: #475569;">Unlinked YouTube Videos (<%= drift[:orphan_youtube_count] %>):</p>
+        <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: #334155;">
+          <% drift[:orphan_youtube_videos].each do |vid| %>
+            <li><code><%= vid[:video_id] %></code>: <%= vid[:title] %> (<%= vid[:privacy_status] %>, <%= vid[:view_count] %> views)</li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% end %>
+  </div>
+</section>

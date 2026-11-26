@@ -95,6 +95,7 @@ Rails.application.routes.draw do
   get "operations/staged_report" => "operations#staged_report", as: :operations_staged_report
   get "operations/asset_report/:id" => "operations#asset_report", as: :operations_asset_report
   post "operations/sync_targets" => "operations#sync_targets"
+  post "operations/sync_datalake" => "operations#sync_datalake", as: :operations_sync_datalake
   post "operations/verify_all_sync" => "operations#verify_all_sync"
 
   get "up" => "rails/health#show", as: :rails_health_check
