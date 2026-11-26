@@ -13,7 +13,7 @@ class SyncValidatorService
     @client = client
   end
 
-  def validate_asset(asset)
+  def validate_asset(asset, yt_video: :unfetched)
     unless asset.video_id.present?
       asset.update!(
         sync_state: "local_only",
@@ -22,7 +22,7 @@ class SyncValidatorService
       return { status: "local_only", diffs: [] }
     end
 
-    yt_video = @client.get_video(asset.video_id)
+    yt_video = @client.get_video(asset.video_id) if yt_video == :unfetched
     unless yt_video
       asset.update!(
         sync_state: "remote_missing",
@@ -59,8 +59,17 @@ class SyncValidatorService
 
   def validate_all(limit: 50)
     results = { in_sync: 0, drift_detected: 0, local_only: 0, failed: 0 }
-    MediaAsset.where.not(video_id: nil).limit(limit).find_each do |asset|
-      res = validate_asset(asset)
+    assets = MediaAsset.where.not(video_id: nil).limit(limit).to_a
+    remote_by_id = if assets.any? && @client.respond_to?(:get_videos)
+      Array(@client.get_videos(assets.map(&:video_id))).index_by { |v| v["id"] }
+    end
+
+    assets.each do |asset|
+      res = if remote_by_id
+        validate_asset(asset, yt_video: remote_by_id[asset.video_id])
+      else
+        validate_asset(asset)
+      end
       status_key = res[:status].to_sym
       results[status_key] = (results[status_key] || 0) + 1
     end

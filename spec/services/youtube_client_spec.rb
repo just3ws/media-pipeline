@@ -232,5 +232,46 @@ RSpec.describe YoutubeClient do
     ensure
       file&.close!
     end
+
+    it "memoizes get_video per client instance and shares cache with get_videos" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      batch_response = instance_double(
+        Net::HTTPSuccess,
+        is_a?: true,
+        code: "200",
+        body: { items: [{ id: "vid_cached", status: { privacyStatus: "public" } }] }.to_json
+      )
+      expect(client).to receive(:make_request).once.and_return(batch_response)
+
+      videos = client.get_videos(["vid_cached"])
+      expect(videos.first["id"]).to eq("vid_cached")
+      expect(client.get_video("vid_cached")["id"]).to eq("vid_cached")
+    end
+
+    it "skips the 50-unit update_video write in set_video_privacy when privacy already matches" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      allow(client).to receive(:get_video).with("vid_pub").and_return({
+        "id" => "vid_pub",
+        "status" => { "privacyStatus" => "public" }
+      })
+      expect(client).not_to receive(:update_video)
+
+      result = client.set_video_privacy("vid_pub", "public")
+      expect(result["id"]).to eq("vid_pub")
+    end
+
+    it "updates only status part in set_video_privacy when privacy differs" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      allow(client).to receive(:get_video).with("vid_priv").and_return({
+        "id" => "vid_priv",
+        "status" => { "privacyStatus" => "public", "selfDeclaredMadeForKids" => false }
+      })
+      expect(client).to receive(:update_video).with(
+        "vid_priv",
+        { "status" => { "privacyStatus" => "private", "selfDeclaredMadeForKids" => false } }
+      ).and_return({ "id" => "vid_priv", "status" => { "privacyStatus" => "private" } })
+
+      client.set_video_privacy("vid_priv", "private")
+    end
   end
 end

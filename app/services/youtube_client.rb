@@ -26,6 +26,7 @@ class YoutubeClient
   attr_reader :client_id, :client_secret, :refresh_token, :access_token
 
   def initialize(opts = {})
+    @video_cache = {}
     load_credentials(opts)
   end
 
@@ -89,7 +90,9 @@ class YoutubeClient
     end
   end
 
-  def get_video(video_id)
+  def get_video(video_id, force_refresh: false)
+    return @video_cache[video_id] if !force_refresh && @video_cache.key?(video_id)
+
     fetch_access_token! if @access_token.nil?
 
     uri = URI("#{API_BASE}/videos?part=snippet,status,contentDetails,statistics&id=#{video_id}")
@@ -99,32 +102,45 @@ class YoutubeClient
       YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_lookup"] || 1, operation: "get_video")
       data = JSON.parse(res.body)
       items = data["items"] || []
-      items.first
+      video = items.first
+      @video_cache[video_id] = video if video
+      video
     else
       raise "YouTube API Error fetching video #{video_id}: #{res.code} #{res.body}"
     end
   end
 
-  def get_videos(video_ids)
-    fetch_access_token! if @access_token.nil?
+  def get_videos(video_ids, force_refresh: false)
+    ids = video_ids.compact.uniq
+    return [] if ids.empty?
 
-    video_ids.compact.uniq.each_slice(50).flat_map do |batch|
-      query = URI.encode_www_form(
-        part: "snippet,status,contentDetails,statistics",
-        id: batch.join(",")
-      )
-      uri = URI("#{API_BASE}/videos?#{query}")
-      response = make_request(
-        uri,
-        operation: "get_videos",
-        quota_cost: PipelineConfigService.quota_costs["video_batch_lookup"] || 1,
-        request_summary: { video_ids: batch }
-      )
-      raise "YouTube API Error fetching video batch (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+    missing_ids = force_refresh ? ids : ids.reject { |id| @video_cache.key?(id) }
 
-      YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_batch_lookup"] || 1, operation: "get_videos")
-      JSON.parse(response.body).fetch("items", [])
+    if missing_ids.any?
+      fetch_access_token! if @access_token.nil?
+
+      missing_ids.each_slice(50) do |batch|
+        query = URI.encode_www_form(
+          part: "snippet,status,contentDetails,statistics",
+          id: batch.join(",")
+        )
+        uri = URI("#{API_BASE}/videos?#{query}")
+        response = make_request(
+          uri,
+          operation: "get_videos",
+          quota_cost: PipelineConfigService.quota_costs["video_batch_lookup"] || 1,
+          request_summary: { video_ids: batch }
+        )
+        raise "YouTube API Error fetching video batch (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+        YoutubeQuotaService.record_spend!(PipelineConfigService.quota_costs["video_batch_lookup"] || 1, operation: "get_videos")
+        JSON.parse(response.body).fetch("items", []).each do |item|
+          @video_cache[item["id"]] = item if item["id"].present?
+        end
+      end
     end
+
+    ids.filter_map { |id| @video_cache[id] }
   end
 
   def update_video(video_id, snippet_payload)
@@ -149,7 +165,9 @@ class YoutubeClient
     )
     if res.is_a?(Net::HTTPSuccess)
       YoutubeQuotaService.record_spend!(cost, operation: "update_video")
-      JSON.parse(res.body)
+      parsed = JSON.parse(res.body)
+      @video_cache[video_id] = parsed if parsed.is_a?(Hash) && parsed["id"].present?
+      parsed
     else
       raise "YouTube API Error updating video #{video_id}: #{res.code} #{res.body}"
     end
@@ -161,18 +179,10 @@ class YoutubeClient
     video = get_video(video_id)
     return false unless video
 
-    snippet = video["snippet"] || {}
-    desc = snippet["description"].to_s.gsub(/[<>]/, "")
-    desc = desc[0...4990].strip + "\n..." if desc.length > 5000
+    # Skip the 50-unit videos.update write when remote privacy already matches.
+    return video if video.dig("status", "privacyStatus").to_s == privacy_status.to_s
 
     payload = {
-      "snippet" => {
-        "title" => snippet["title"].to_s[0...100],
-        "description" => desc,
-        "categoryId" => snippet["categoryId"] || "28",
-        "defaultLanguage" => snippet["defaultLanguage"],
-        "defaultAudioLanguage" => snippet["defaultAudioLanguage"]
-      }.compact,
       "status" => (video["status"] || {}).merge("privacyStatus" => privacy_status)
     }
     update_video(video_id, payload)
@@ -656,6 +666,7 @@ class YoutubeClient
     begin
       res = http.request(req)
       if res.code.to_i == 403 && (res.body.include?("quota") || res.body.include?("exceeded"))
+        YoutubeQuotaService.record_cooldown!("youtube_api_403_quota_exceeded")
         raise QuotaExceededError, "YouTube API quota exceeded (HTTP 403): #{res.body}"
       end
       if res.code.to_i == 401 && retry_auth && authenticated?

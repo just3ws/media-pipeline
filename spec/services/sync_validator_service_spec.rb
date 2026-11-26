@@ -50,4 +50,22 @@ RSpec.describe SyncValidatorService do
       expect(asset.reload.sync_state).to eq("drift_detected")
     end
   end
+
+  describe ".validate_all" do
+    it "batches remote lookups with get_videos instead of calling get_video per asset" do
+      asset # ensure created
+      fake_client = instance_double(YoutubeClient)
+      expect(fake_client).to receive(:get_videos).with(["abc123xyz89"]).and_return([
+        {
+          "id" => "abc123xyz89",
+          "snippet" => { "title" => "Local Title", "description" => "Local Description" },
+          "status" => { "privacyStatus" => "public" }
+        }
+      ])
+      expect(fake_client).not_to receive(:get_video)
+
+      results = described_class.validate_all(client: fake_client)
+      expect(results[:in_sync]).to eq(1)
+    end
+  end
 end

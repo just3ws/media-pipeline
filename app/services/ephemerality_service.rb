@@ -34,6 +34,14 @@ class EphemeralityService
 
       # Ensure any local evergreen assets with a video_id that are missing from the active playlist are restored
       present_vids = items.filter_map { |it| extract_video_id(it) }
+      all_vids = (present_vids + evergreen_vids).uniq
+      if all_vids.any? && client.respond_to?(:get_videos)
+        begin
+          client.get_videos(all_vids)
+        rescue StandardError => e
+          Rails.logger.warn("[EphemeralityService] Batch video pre-warm failed: #{e.message}")
+        end
+      end
       (evergreen_vids - present_vids).each do |missing_vid|
         begin
           client.add_playlist_item(target.playlist_id, missing_vid)

@@ -8,7 +8,7 @@ class EphemeralitySweepJob < ApplicationJob
   queue_as :default
 
   def perform
-    return 0 if YoutubeQuotaService.in_cooldown?
+    return 0 if YoutubeQuotaService.in_cooldown? || YoutubeQuotaService.remaining_units <= 0
 
     swept_targets = 0
     client = YoutubeClient.new
