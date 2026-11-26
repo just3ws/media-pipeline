@@ -24,6 +24,10 @@ class ApiController < ApplicationController
     render json: PipelineInquiryService.plan(include_captions: include_captions, target: params[:target].presence)
   end
 
+  def taxonomy
+    render json: PipelineInquiryService.taxonomy
+  end
+
   def youtube_requests
     limit = params[:limit].present? ? [params[:limit].to_i, 100].min : 25
     limit = 25 if limit <= 0

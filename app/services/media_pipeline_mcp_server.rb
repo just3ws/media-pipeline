@@ -103,6 +103,11 @@ class MediaPipelineMcpServer
       }
     },
     {
+      name: "media_pipeline_playlist_taxonomy",
+      description: "Classify all channel playlists into 3 tiers (Public Front-Door Series, Historical Archive, Private/Unlisted Reference & Watchlists) and output an approval-gated cleanup and privacy reconciliation plan at 0 API units.",
+      inputSchema: { type: "object", properties: {} }
+    },
+    {
       name: "media_pipeline_query_queues",
       description: "Query detailed queue breakdown, Solid Queue worker heartbeats, failed asset recovery strategies, and blocked holds.",
       inputSchema: { type: "object", properties: {} }
@@ -206,6 +211,12 @@ class MediaPipelineMcpServer
       uri: "media-pipeline://plan",
       name: "Quota-Aware YouTube Publish Plan",
       description: "Multi-day release schedule for enriched assets based on remaining daily quota and series cadence.",
+      mimeType: "application/json"
+    },
+    {
+      uri: "media-pipeline://taxonomy",
+      name: "YouTube 3-Tier Playlist Taxonomy & Cleanup Plan",
+      description: "Zero-API-cost 3-tier playlist classification and approval-gated cleanup/privacy reconciliation plan.",
       mimeType: "application/json"
     },
     {
@@ -402,6 +413,8 @@ class MediaPipelineMcpServer
     when "media_pipeline_publish_plan"
       include_captions = args.key?("include_captions") ? args["include_captions"] != false : true
       JSON.pretty_generate(PipelineInquiryService.plan(include_captions: include_captions, target: args["target"]))
+    when "media_pipeline_playlist_taxonomy"
+      JSON.pretty_generate(PipelineInquiryService.taxonomy)
     when "media_pipeline_query_queues"
       JSON.pretty_generate(PipelineInquiryService.queues)
     when "media_pipeline_blockages"
@@ -451,6 +464,8 @@ class MediaPipelineMcpServer
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.datalake))
     when "media-pipeline://plan"
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.plan))
+    when "media-pipeline://taxonomy"
+      resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.taxonomy))
     when "media-pipeline://targets"
       resource_response(id, uri, "application/json", JSON.pretty_generate(PipelineInquiryService.targets))
     when "media-pipeline://blockages"

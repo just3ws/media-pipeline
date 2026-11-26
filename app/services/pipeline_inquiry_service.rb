@@ -434,6 +434,7 @@ class PipelineInquiryService
             datalake: "#{public_url}/api/datalake",
             drift: "#{public_url}/api/drift",
             plan: "#{public_url}/api/plan",
+            taxonomy: "#{public_url}/api/taxonomy",
             youtube_requests: "#{public_url}/api/youtube_requests",
             reports: "#{public_url}/api/reports",
             search: "#{public_url}/api/search",
@@ -591,6 +592,10 @@ class PipelineInquiryService
 
     def plan(include_captions: true, target: nil)
       YoutubePublishPlannerService.call(include_captions: include_captions, target: target)
+    end
+
+    def taxonomy
+      YoutubePlaylistTaxonomyService.call
     end
 
     def episode_key_for(asset)

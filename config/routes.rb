@@ -75,6 +75,7 @@ Rails.application.routes.draw do
   get "api/datalake" => "api#datalake"
   get "api/drift" => "api#drift"
   get "api/plan" => "api#plan"
+  get "api/taxonomy" => "api#taxonomy"
   get ".well-known/media-pipeline-capabilities.json" => "api#capabilities"
   get "api/youtube_requests" => "api#youtube_requests"
   get "api/reports" => "api#reports"

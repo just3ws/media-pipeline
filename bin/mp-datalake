@@ -7,7 +7,7 @@
 require "optparse"
 require "json"
 
-SUBCOMMANDS = %w[status sync seed drift plan].freeze
+SUBCOMMANDS = %w[status sync seed drift plan taxonomy].freeze
 
 options = {
   json: false,
@@ -27,6 +27,7 @@ parser = OptionParser.new do |opts|
   opts.separator "  seed      Seed youtube_videos from local MediaAsset catalog (0 API units)"
   opts.separator "  drift     Compare local MediaAsset metadata against cached youtube_videos (0 API units)"
   opts.separator "  plan      Compute multi-day quota-aware release schedule for enriched videos (0 API units)"
+  opts.separator "  taxonomy  Classify all playlists into 3 tiers and build approval-gated cleanup plan (0 API units)"
   opts.separator ""
   opts.separator "Options:"
 
@@ -68,6 +69,8 @@ result = case command
            PipelineInquiryService.drift(target: options[:target], limit: options[:limit])
          when "plan"
            PipelineInquiryService.plan(include_captions: options[:include_captions], target: options[:target])
+         when "taxonomy"
+           PipelineInquiryService.taxonomy
          end
 
 if options[:json]
@@ -102,6 +105,22 @@ when "plan"
     day[:items].first(5).each do |item|
       sup = item[:supersedes_video_id] ? " [supersedes #{item[:supersedes_video_id]}]" : ""
       puts "    - [##{item[:asset_id]}] #{item[:target_slug]} #{item[:title]}#{sup}"
+    end
+  end
+when "taxonomy"
+  s = result[:summary]
+  puts "YOUTUBE 3-TIER PLAYLIST TAXONOMY (0 API units, approval_required=#{result[:approval_required]})"
+  puts "Playlists: total=#{s[:total_playlists]} synced=#{s[:synced_playlists]} unsynced=#{s[:unsynced_playlists]} | Cleanup actions: #{s[:cleanup_action_count]} (~#{s[:estimated_cleanup_units]}u)"
+  result[:tiers].each_value do |tier|
+    puts "\n#{tier[:label]} (#{tier[:count]}):"
+    tier[:playlists].each do |pl|
+      flags = []
+      flags << "unsynced" unless pl[:synced]
+      flags << "desc_drift" if pl[:description_drift]
+      flags << "privacy_drift" if pl[:privacy_drift]
+      flags << "#{pl[:mismatched_video_count]}_video_privacy_drift" if pl[:mismatched_video_count].positive?
+      flag_str = flags.any? ? " [#{flags.join(', ')}]" : ""
+      puts "  - #{pl[:playlist_id]} #{pl[:title]} (#{pl[:item_count]} items, expected=#{pl[:expected_privacy]})#{flag_str}"
     end
   end
 end
