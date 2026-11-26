@@ -26,6 +26,9 @@ development:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  youtube_datalake_sync:
+    class: YoutubeDatalakeSyncJob
+    schedule: every day at 2:15am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
@@ -68,6 +71,9 @@ production:
   daily_activity_report:
     class: DailyActivityReportJob
     schedule: every day at 6am
+  youtube_datalake_sync:
+    class: YoutubeDatalakeSyncJob
+    schedule: every day at 2:15am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
