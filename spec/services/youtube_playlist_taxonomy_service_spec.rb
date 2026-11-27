@@ -67,6 +67,14 @@ RSpec.describe YoutubePlaylistTaxonomyService do
       video_ids: [],
       synced_at: Time.current
     )
+    YoutubePlaylist.create!(
+      playlist_id: "PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK",
+      title: "RailsConf 2014 Interviews",
+      privacy_status: "public",
+      item_count: 16,
+      video_ids: [],
+      synced_at: Time.current
+    )
   end
 
   it "classifies playlists into 3 tiers and surfaces description and privacy cleanup actions" do
@@ -80,7 +88,7 @@ RSpec.describe YoutubePlaylistTaxonomyService do
     private_ids = report.dig(:tiers, "private_reference_watchlists", :playlists).map { |p| p[:playlist_id] }
 
     expect(front_door_ids).to include("PLVcmLmfz2uyA", "PLNtb969T2-l0")
-    expect(archive_ids).to include("PLCun5kLIQkSQ")
+    expect(archive_ids).to include("PLCun5kLIQkSQ", "PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK")
     expect(private_ids).to include("PLYCKmHMYvC7s", "PLgmTADxYKzzbnQuvvA35qqPwRKbie-vF1")
 
     actions = report[:cleanup_plan].map { |a| a[:action] }

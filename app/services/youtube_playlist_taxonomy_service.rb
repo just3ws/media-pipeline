@@ -6,7 +6,8 @@ class YoutubePlaylistTaxonomyService
   DESCRIPTIONS_PATH = Rails.root.join("config", "youtube_playlist_descriptions.yml")
 
   HISTORICAL_SLUGS = %w[marginalia chicago-code-camp].freeze
-  HISTORICAL_TITLE_PATTERN = /\b(ugtastic|scna|railsconf|goto|scmc|chicago code camp|marginalia)\b/i
+  HISTORICAL_TITLE_PATTERN = /\b(ugtastic|scna|software craftsmanship|railsconf|goto|windycityrails|chicagowebconf|webvisions|scmc|geekfest|chicago code camp|marginalia|archive & legacy|off-platform & recovered)\b/i
+  FRONT_DOOR_TITLE_PATTERN = /\b(talks, keynotes & guest appearances)\b/i
   PRIVATE_WATCHLIST_IDS = %w[PLIblaQfg874U PLYCKmHMYvC7s].freeze
   PRIVATE_WATCHLIST_PREFIX = "PLgmTADx"
 
@@ -152,7 +153,7 @@ class YoutubePlaylistTaxonomyService
 
     def classify_tier(pl_id:, remote:, target:, vault_for:)
       return "private_reference_watchlists" if vault_for.present?
-      return "private_reference_watchlists" if PRIVATE_WATCHLIST_IDS.include?(pl_id) || pl_id.start_with?(PRIVATE_WATCHLIST_PREFIX)
+      return "private_reference_watchlists" if PRIVATE_WATCHLIST_IDS.include?(pl_id)
       return "private_reference_watchlists" if target&.test_only?
 
       if target
@@ -161,7 +162,11 @@ class YoutubePlaylistTaxonomyService
       end
 
       title = remote&.title.to_s
-      return "historical_archive" if title.match?(HISTORICAL_TITLE_PATTERN)
+      return "public_front_door" if title.match?(FRONT_DOOR_TITLE_PATTERN)
+      if title.match?(HISTORICAL_TITLE_PATTERN) && remote&.privacy_status != "private"
+        return "historical_archive"
+      end
+      return "private_reference_watchlists" if pl_id.start_with?(PRIVATE_WATCHLIST_PREFIX)
       return "private_reference_watchlists" if %w[private unlisted].include?(remote&.privacy_status)
 
       "historical_archive"
