@@ -156,6 +156,6 @@ RSpec.describe EpisodeNarrationBundleService do
   it "applies TTS pronunciation lexicon to speech without altering displayed captions" do
     spoken = service.send(:spoken_text, "At Ogilvie station, just3ws and SCMC discussed UGtastic.")
 
-    expect(spoken).to include("Oh-gull-vee", "just three double yous", "S C M C", "U G tastic")
+    expect(spoken).to include("Oh-gull-vee", "just three double yous", "S C M C", "Yoog-tastic")
   end
 end

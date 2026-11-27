@@ -10,6 +10,31 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
+       - INQUIRY MCP/CLI, SOVEREIGN YOUTUBE DATALAKE, QUOTA OPTIMIZATION & OVERNIGHT PLAN (2026-11-26 23:35 CST):
+         Built the shared `PipelineInquiryService`, upgraded `MediaPipelineMcpServer` (18 tools,
+         11 resources, 3 prompts, JSONL inquiry logging to `log/mcp_inquiries.jsonl`), added
+         `bin/mp-inquire` (`mp ask`), `bin/mp-capabilities` (`GET /api/capabilities`,
+         `/.well-known/media-pipeline-capabilities.json`), and `bin/mp-datalake`
+         (`status|sync|seed|drift|plan|taxonomy|export`).
+         Eliminated redundant 50-unit `YoutubeClient#set_video_privacy` writes (0-unit no-op
+         short-circuit + `part=status`-only updates), added cross-process `Rails.cache`
+         read-through + write-through persistence, batched `EphemeralityService` and
+         `SyncValidatorService` reads, and added 403 cooldown recording + `remaining_units`
+         guards (`8635a49`).
+         Shipped PostgreSQL YouTube datalake (`youtube_videos`, `youtube_video_snapshots`,
+         `youtube_playlists`, seeded 431 published videos at 0 API units, `490aadd`), quota-aware
+         multi-day `YoutubePublishPlannerService` + drift audit (`bc792bf`), cockpit **Datalake
+         & plan** tab (`b9735fa`), daily `02:15 CT` `YoutubeDatalakeSyncJob` (`8895a6e`),
+         `MP-008` 3-tier `YoutubePlaylistTaxonomyService` (`912f96f`), and cross-repo export
+         (`aad8e54`).
+         Synced `the-sound-above` locally to `default_privacy: public` (`bin/mp sync`).
+         Restarted `com.just3ws.media-pipeline` (`PID 59345`, `/up` 200 OK, 2/2 fresh Solid Queue
+         workers ALIVE, `youtube_datalake_sync` confirmed registered in `SolidQueue::RecurringTask`).
+         Documented the adaptive publishing-first overnight plan in
+         `docs/specs/overnight-publishing-and-cleanup-plan.md` (Priority 1: drain 42 enriched
+         videos across 3 nights; Priority 2: 02:15 CT ~25u datalake sync; Priority 3: approval-gated
+         `MP-008` and `PLVcmLmfz2uyA` cleanup from spare quota, with `P3c` ephemerality guardrails).
+
        - LIVE PUBLICATION QUEUE RECHECK (2026-11-26 07:11 CST):
          Web health returned 200 and both workers had fresh heartbeats. The
          status API reports pipeline state BLOCKED with no stalled assets;
