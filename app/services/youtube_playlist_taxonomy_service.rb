@@ -6,7 +6,7 @@ class YoutubePlaylistTaxonomyService
   DESCRIPTIONS_PATH = Rails.root.join("config", "youtube_playlist_descriptions.yml")
 
   HISTORICAL_SLUGS = %w[marginalia chicago-code-camp].freeze
-  HISTORICAL_TITLE_PATTERN = /\b(ugtastic|scna|software craftsmanship|railsconf|goto|windycityrails|chicagowebconf|webvisions|scmc|geekfest|chicago code camp|marginalia|archive & legacy|off-platform & recovered)\b/i
+  HISTORICAL_TITLE_PATTERN = /\b(ugtastic|scna|software craftsmanship|railsconf|goto|windycityrails|chicagowebconf|webvisions|scmc|chicago code camp|marginalia|archive & legacy|off-platform & recovered)\b/i
   FRONT_DOOR_TITLE_PATTERN = /\b(talks, keynotes & guest appearances)\b/i
   PRIVATE_WATCHLIST_IDS = %w[PLIblaQfg874U PLYCKmHMYvC7s].freeze
   PRIVATE_WATCHLIST_PREFIX = "PLgmTADx"
@@ -31,6 +31,7 @@ class YoutubePlaylistTaxonomyService
       synced_by_id = YoutubePlaylist.all.index_by(&:playlist_id)
       all_playlist_ids = (synced_by_id.keys + targets_by_playlist.keys + vault_playlist_ids.keys + canonical_descriptions.keys).compact.uniq.sort
       videos_by_id = YoutubeVideo.present_on_youtube.index_by(&:video_id)
+      canonical_channel_id = YoutubeVideo.where.not(media_asset_id: nil).group(:channel_id).count.max_by { |_, c| c }&.first
 
       entries = []
       cleanup_actions = []
@@ -49,6 +50,29 @@ class YoutubePlaylistTaxonomyService
         privacy_drift = remote.present? && expected_privacy.present? && remote.privacy_status.present? && remote.privacy_status != expected_privacy
 
         member_ids = Array(remote&.video_ids)
+        non_owned_videos = if canonical_channel_id.present? && tier != "private_reference_watchlists" && member_ids.any?
+          member_ids.filter_map do |vid|
+            yv = videos_by_id[vid]
+            next unless yv&.channel_id.present? && yv.channel_id != canonical_channel_id
+
+            { video_id: vid, title: yv.title, channel_id: yv.channel_id }
+          end
+        else
+          []
+        end
+
+        if non_owned_videos.any?
+          cleanup_actions << {
+            action: "remove_non_owned_videos",
+            playlist_id: pl_id,
+            target_slug: target&.slug,
+            video_count: non_owned_videos.size,
+            reason: "#{non_owned_videos.size} third-party/non-owned video(s) found inside #{tier} playlist '#{remote&.title}'.",
+            estimated_units: non_owned_videos.size * ((PipelineConfigService.quota_costs["playlist_insert"] || 50) + 1),
+            suggested_command: "bin/mp playlists remove --from #{pl_id} #{non_owned_videos.map { |v| v[:video_id] }.join(' ')} --apply"
+          }
+        end
+
         mismatched_videos = if target && !target.ephemerality_enabled? && target.default_privacy.present? && member_ids.any?
           member_ids.filter_map do |vid|
             yv = videos_by_id[vid]
@@ -109,6 +133,8 @@ class YoutubePlaylistTaxonomyService
           has_canonical_description: canonical_desc.present?,
           description_drift: desc_drift,
           privacy_drift: privacy_drift,
+          non_owned_video_count: non_owned_videos.size,
+          non_owned_videos: non_owned_videos.first(10),
           mismatched_video_count: mismatched_videos.size,
           mismatched_videos: mismatched_videos.first(10)
         }
