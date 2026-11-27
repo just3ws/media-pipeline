@@ -81,3 +81,26 @@ Create all three public playlists idempotently right after `02:00 CT` (`150u` to
 bin/mp playlists create-planned           # 0-unit dry run
 bin/mp playlists create-planned --apply   # 150u after 02:00 CT reset
 ```
+
+## 8. UGtastic Conference and Community Interview Distribution (Gate Before P4)
+
+Do **not** bulk-remove the `205` historical interviews from `PLVcmLmfz2uyA` (`P4`) until their distribution across the individual UGtastic conference and community playlists is verified against the live `02:15 CT` datalake snapshot (`youtube_playlists`).
+
+### Canonical Interview Buckets in Catalog (0 API units)
+
+- **UGtastic Community Interviews / Archive**: `82` videos
+- **GOTO Conferences**: `GOTO 2015` (`23`), `GOTO 2014` (`17`), `GOTO 2012` (`1`)
+- **SCNA (Software Craftsmanship North America)**: `SCNA 2012` (`20`), `SCNA 2013` (`11`), `SCNA 2011` (`10`)
+- **RailsConf 2014**: `16` videos
+- **WindyCityRails 2012**: `14` videos
+- **ChicagoWebConf 2012**: `8` videos
+- **SCMC (Software Craftsmanship McHenry County)**: `SCMC 2011` (`1`), `SCMC 2012` (`1`)
+
+### Safe Add-Before-Remove Sequence (After `02:15 CT` Datalake Sync)
+
+1. **Diff at 0 API units**: Match each interview's canonical conference/community bucket against `youtube_playlists.video_ids` captured at `02:15 CT` to find:
+   - Missing conference/community playlists (create via `config/youtube_planned_playlists.yml` at `50u` each).
+   - Interviews missing from their canonical conference/community playlist.
+   - Interviews misfiled in the wrong conference/community playlist.
+2. **Fix distribution first (`add` / `move`)**: Place every interview into its proper conference or community playlist (`50u` per missing `add`, `102u` per `move`) using spare quota after Priority 1 publishing finishes.
+3. **Prune `PLVcmLmfz2uyA` (`P4`) last**: Remove an interview from `PLVcmLmfz2uyA` only after `youtube_playlists` confirms it is safely present in its canonical conference/community playlist (zero orphaned interviews).
