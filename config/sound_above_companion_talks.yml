@@ -1,0 +1,1155 @@
+---
+schema_version: 1.0.0
+generated_at: '2026-11-27T15:29:19Z'
+summary:
+  total_conference_interviews: 132
+  verified: 1
+  pending_discovery: 131
+  by_conference:
+    ChicagoWebConf 2012: 8
+    GOTO Chicago 2012: 1
+    GOTO Chicago 2014: 17
+    GOTO Chicago 2015: 23
+    RailsConf 2014: 16
+    SCMC 2011: 1
+    SCMC 2012: 1
+    SCNA 2011: 11
+    SCNA 2012: 20
+    SCNA 2013: 15
+    WebVisions 2013: 5
+    WindyCityRails 2012: 14
+mappings:
+- interview_asset_id: 8
+  interview_video_id: kL3Y48kJCrM
+  speaker: Aaron Kalin
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Aaron Kalin on Conference Speaking and Presentation Skills | ChicagoWebConf
+    2012
+  confidence: pending_discovery
+  talk_clue: ll a little bit about how is it different doing a presentation versus
+    doing like a panel and how did you prepare for it? Did you prepare diffe
+- interview_asset_id: 19
+  interview_video_id: kQCtwwiHv3M
+  speaker: Andy Lester
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Andy Lester on Open Source and Project Maintenance | ChicagoWebConf
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 112
+  interview_video_id: IkUv6Ht4krg
+  speaker: JC Grubbs
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: JC Grubbs on Web Development and Frontend Practice | ChicagoWebConf
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 116
+  interview_video_id: rsked0NSQgc
+  speaker: Joe Hirn
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Joe Hirn on Developer Education and Learning | ChicagoWebConf 2012
+  confidence: pending_discovery
+- interview_asset_id: 121
+  interview_video_id: QJKSzUCcob4
+  speaker: Jonathan Baltz
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Jonathan Baltz on Developer Education and Learning | ChicagoWebConf
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 129
+  interview_video_id: oLj-hxLFceU
+  speaker: Kumar McMillian
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Kumar McMillian on Open Source and Project Maintenance | ChicagoWebConf
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 135
+  interview_video_id: KkrozCdBYHs
+  speaker: Martin Atkins
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Martin Atkins on Conference Speaking and Presentation Skills |
+    ChicagoWebConf 2012
+  confidence: pending_discovery
+  talk_clue: 'M1: So, it was the brand presentation that you''re like, I''m an Apple?'
+- interview_asset_id: 141
+  interview_video_id: 8ifZ7LxZnBw
+  speaker: Melissa Castello
+  conference: ChicagoWebConf
+  year: 2012
+  interview_title: Melissa Castello on Conference Speaking and Presentation Skills
+    | ChicagoWebConf 2012
+  confidence: pending_discovery
+- interview_asset_id: 54
+  interview_video_id: RaCRLFLgbR4
+  speaker: Dave Thomas
+  conference: GOTO Chicago
+  year: 2012
+  interview_title: Dave Thomas on GOTO Conference and Community | GOTO 2012
+  confidence: pending_discovery
+  talk_clue: involved with them about seven years ago-I did a keynote, and that turned
+    into a relationship.
+- interview_asset_id: 12
+  interview_video_id: gdd7Cp_ZANY
+  speaker: Adrian Cockcroft
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Adrian Cockcroft on Conference Speaking and Presentation Skills
+    | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: m standing here with Adrian Colcroft who gave the keynote the kickoff
+    talk here at the conference. Thank you very much for taking the tim
+- interview_asset_id: 13
+  interview_video_id: jkg0VMNnEuc
+  speaker: Aino Vonge Corry
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Aino Vonge Corry on Speaker Introducer at GOTO Conf Chicago 2014
+    | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: 'S1: Yeah, so when you were a PhD student doing a presentation now you''re
+    doing warm-ups and introducing which as you described you want peopl'
+- interview_asset_id: 14
+  interview_video_id: 7C9B9jO2Vrk
+  speaker: Alex Rutkowski, Joel Friedman
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Alex Rutkowski, Joel Friedman on Remote Pairing at GOTO Conf Chicago
+    2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: formality. And, uh, and, uh, you know, from your presentation, did you
+    present any specific tips or, or, um, pitfalls that you would? Um, so
+- interview_asset_id: 34
+  interview_video_id: U3PuqsQ7mUU
+  speaker: Camille Fournier
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Camille Fournier on Rewriting Software at GOTO Conf Chicago 2014
+    | GOTO 2014
+  confidence: verified
+  talk_clue: ery much for taking the time to speak with me. So your talk, what was
+    the title of it again?
+  talk_title: So You Want To Rewrite That...
+  presentation_url: https://www.youtube.com/watch?v=PhYUvtifJXk
+  presentation_video_id: PhYUvtifJXk
+  host_channel: GOTO Conferences
+- interview_asset_id: 42
+  interview_video_id: eBgjbcsS4TI
+  speaker: Cindy Sprague
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Cindy Sprague on Lead Organizer with GOTO Conf Chicago 2014 | GOTO
+    2014
+  confidence: pending_discovery
+  talk_clue: when they're not in a, in a, in a, listening to a presentation so that
+    you do actually do get to walk out.
+- interview_asset_id: 48
+  interview_video_id: soEOxJ3crRk
+  speaker: Courtney Hemphill
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Courtney Hemphill on Mixing Lean & Agile Development at GOTO Conf
+    Chicago 2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: ying to keep up, but you know, it's okay. So your presentation, you described...
+    It's the process, yeah, the process. The presentation is, wel
+- interview_asset_id: 61
+  interview_video_id: aeBNVfEKqLI
+  speaker: Emily Rosengren
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Emily Rosengren on User Groups and ThoughtWorks at GOTO Conf Chicago
+    2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: t, like, sitting auditorium-style waiting for the presentation.
+- interview_asset_id: 69
+  interview_video_id: iNXlpw_C3Lg
+  speaker: Fred George
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Fred George on Programmer Anarchy at GOTO Conf Chicago 2014 | GOTO
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 70
+  interview_video_id: z5TjpgZ9xno
+  speaker: Fred Guime
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Fred Guime on Community Building and User-group Organizing | GOTO
+    2014
+  confidence: pending_discovery
+  talk_clue: ut now we're looking at Scala, you know, we had a keynote here, you know,
+    we had a keynote here. We had Martin Oderski give a keynote her
+- interview_asset_id: 114
+  interview_video_id: vbZjw_Sw73M
+  speaker: Jez Humble
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Jez Humble on DevOps Culture at GOTO Conf Chicago 2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: the time to speak with me. Thanks for having me. Your talk today was
+    on DevOps. Can you tell us a little bit more about what part of DevOp
+- interview_asset_id: 119
+  interview_video_id: KAEUffnMB8o
+  speaker: John Jarosz, Coleman Collins
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: John Jarosz, Coleman Collins on Building Ecosystems at GOTO Conf
+    Chicago 2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: with me. Can you tell me a little bit about what your talk was? What
+    does it mean to build an ecosystem? Sure.
+- interview_asset_id: 138
+  interview_video_id: fW76Pkj5bo0
+  speaker: Max De Marzi
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Max De Marzi on Community Building and User-group Organizing |
+    GOTO 2014
+  confidence: pending_discovery
+  talk_clue: I'm standing with Max DeMarzi, who's going to be presenting on graph
+    databases and both with graph databases with Neo4j. But he also runs t
+- interview_asset_id: 145
+  interview_video_id: FwqdaF4lmzk
+  speaker: Michael T. Nygard
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Michael T. Nygard on Five Years of DevOps at GOTO Conf Chicago
+    2014 | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: What does that mean, and how did you come to that presentation?
+- interview_asset_id: 187
+  interview_video_id: 7EpWuB60zrg
+  speaker: Richard Lee
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Richard Lee on Contributor to OpenStack at GOTO Conf Chicago 2014
+    | GOTO 2014
+  confidence: pending_discovery
+- interview_asset_id: 190
+  interview_video_id: wjB2Q7zn74I
+  speaker: Russ Olsen
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Russ Olsen on Ruby and Rails Practice | GOTO 2014
+  confidence: pending_discovery
+  talk_clue: n. He's the author of Eloquent Ruby and he's also presenting on programming
+    in interesting times here at GOTO Conference 2014. Thank you ver
+- interview_asset_id: 191
+  interview_video_id: gBQfB84aqW4
+  speaker: Ryan Gerry
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Ryan Gerry on Community Building and User-group Organizing | GOTO
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 206
+  interview_video_id: tAHBuD_tntI
+  speaker: Tim Bray
+  conference: GOTO Chicago
+  year: 2014
+  interview_title: Tim Bray on Conference Speaking and Presentation Skills | GOTO
+    2014
+  confidence: pending_discovery
+  talk_clue: Tim Bray who's the co-inventor of XML and he's a keynote speaker here
+    today at the GOTO Conference. Thank you very much for taking the t
+- interview_asset_id: 16
+  interview_video_id: c2_IkK46eyk
+  speaker: Alexandra Masterson
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Alexandra Masterson on Conference Speaking and Presentation Skills
+    | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 21
+  interview_video_id: c9FHvxx5KCI
+  speaker: Anita Sengupta
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Anita Sengupta on Conference Speaking and Presentation Skills |
+    GOTO 2015
+  confidence: pending_discovery
+  talk_clue: ry much for taking the time to speak with me. So, your talk, what was
+    the gist of your talk?
+- interview_asset_id: 24
+  interview_video_id: DZz3NWny1zw
+  speaker: Attila Szegedi
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Attila Szegedi on Nashorn and JavaScript on the Jvm | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 28
+  interview_video_id: DBXyrzTEnqg
+  speaker: Bob Pollin
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Bob Pollin on Devops for Kids and Community Outreach | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: out it, actually, at Java 1 when his son gave the keynote.
+- interview_asset_id: 38
+  interview_video_id: 2Xyy_PwzPws
+  speaker: Chad Fowler
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Chad Fowler on Conference Speaking and Presentation Skills | GOTO
+    2015
+  confidence: pending_discovery
+  talk_clue: here with Chad F owler, who's giving the closing keynote for the event.
+    Thank you very much for taking the time to speak with me, Chad.
+- interview_asset_id: 82
+  interview_video_id: adNTzHLG108
+  speaker: Charles Nutter
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Charles Nutter on Conference Speaking and Presentation Skills |
+    GOTO 2015
+  confidence: pending_discovery
+  talk_clue: at they're doing. I went with John Rose and did a presentation. John
+    Rose is the lead of the Hotspot compiler team. We talked about basically
+- interview_asset_id: 46
+  interview_video_id: xhkWYAakUgs
+  speaker: Corey Haines
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Corey Haines on Conference Speaking and Presentation Skills | GOTO
+    2015
+  confidence: pending_discovery
+- interview_asset_id: 51
+  interview_video_id: yteRYdgZu5g
+  speaker: Dave Duggal
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Dave Duggal on Distributed Process Systems | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: r's GOTO Conference, but what is what is it about your talk and how are
+    you describing this concept?
+- interview_asset_id: 53
+  interview_video_id: PENvwc0402I
+  speaker: Dave Thomas
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Dave Thomas on GOTO Conference Leadership and Community Building
+    | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 57
+  interview_video_id: 4aPzxoVKzG8
+  speaker: Dean Wampler
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Dean Wampler on Conference Speaking and Presentation Skills | GOTO
+    2015
+  confidence: pending_discovery
+- interview_asset_id: 58
+  interview_video_id: EyPMtnauRds
+  speaker: Dmitriy Setrakyan
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Dmitriy Setrakyan on Apache Ignite Beyond the Data Grid | GOTO
+    2015
+  confidence: pending_discovery
+  talk_clue: can tell me a little bit about what your presentation was about and what
+    is this
+- interview_asset_id: 72
+  interview_video_id: Y8VYOpJ5LMo
+  speaker: Gil Tene
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Gil Tene on Faster Java Objects and JVM Performance | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 74
+  interview_video_id: ObnjEj9DSfg
+  speaker: Greg Baugues
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Greg Baugues on Creative Engineering Demos and Twilio | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 111
+  interview_video_id: BQ1gpu_k2Jc
+  speaker: Jay Fields
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Jay Fields on Unselfish Testing Practices | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: turned into a book, which eventually turned into presenting today.
+- interview_asset_id: 113
+  interview_video_id: qCa-8eiTFvk
+  speaker: Jerry Cattell
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Jerry Cattell on Chicago DevOps Community Organizing | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: e, oh, I went to a conference and somebody gave a presentation. Okay,
+    great. And then you just go off and do your business. But if you're a us
+- interview_asset_id: 124
+  interview_video_id: cZ_RFokNArk
+  speaker: Justin Meyer
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Justin Meyer on Building Single-page Applications | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: 'S1: Okay, so with your talk, what were some of the high points or what
+    were some of the lessons maybe that'
+- interview_asset_id: 130
+  interview_video_id: zTQrlhmSfLE
+  speaker: Kyle Kingsbury
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Kyle Kingsbury on Database Consistency and Jepsen Testing | GOTO
+    2015
+  confidence: pending_discovery
+  talk_clue: ing here with Kyle Kingsbury who gave the opening keynote and its tagline
+    was Hope Springs Eternal. Did I say that correctly? Okay. Well,
+- interview_asset_id: 133
+  interview_video_id: TwXImjboV04
+  speaker: Mads Torgersen
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Mads Torgersen on Future of C# | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 137
+  interview_video_id: nKWpW1AE7V8
+  speaker: Matthew Brender
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Matthew Brender on Navigating Unstructured Data | GOTO 2015
+  confidence: pending_discovery
+- interview_asset_id: 139
+  interview_video_id: qsbQqFumT8Q
+  speaker: Max De Marzi
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Max De Marzi on Conference Speaking and Presentation Skills | GOTO
+    2015
+  confidence: pending_discovery
+- interview_asset_id: 185
+  interview_video_id: SqgQQYzRoHg
+  speaker: Rebecca Parsons
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Rebecca Parsons on Conference Speaking and Presentation Skills
+    | GOTO 2015
+  confidence: pending_discovery
+  talk_clue: sitting here with Dr. Rebecca Parsons who gave a presentation on microservices
+    here at the conference. Thank you very much for taking the tim
+- interview_asset_id: 210
+  interview_video_id: N9e36bDgi8k
+  speaker: Trisha Gee
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Trisha Gee on Conference Speaking and Presentation Skills | GOTO
+    2015
+  confidence: pending_discovery
+- interview_asset_id: 224
+  interview_video_id: xQoDtM5glps
+  speaker: Vyacheslav Egorov
+  conference: GOTO Chicago
+  year: 2015
+  interview_title: Vyacheslav Egorov on Benchmarking JavaScript Performance | GOTO
+    2015
+  confidence: pending_discovery
+- interview_asset_id: 9
+  interview_video_id: OJf6GxeRiFQ
+  speaker: Aaron Patterson
+  conference: RailsConf
+  year: 2014
+  interview_title: Aaron Patterson on Rails Core and Keynote Perspective | RailsConf
+    2014
+  confidence: pending_discovery
+  talk_clue: he conference tonight. I can't really call it the keynote, because it's
+    at the end. I don't know what to call it. The anti-keynotes. Yeah
+- interview_asset_id: 15
+  interview_video_id: wv4vHJtyJKA
+  speaker: Alexander Dymo
+  conference: RailsConf
+  year: 2014
+  interview_title: Alexander Dymo on Ruby Performance | RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: All right. Spoiler. This is gonna come out after your talk. It's not
+    a spoiler.
+- interview_asset_id: 36
+  interview_video_id: tJ3mhzjAiso
+  speaker: Carlos Antonio da Silva
+  conference: RailsConf
+  year: 2014
+  interview_title: Carlos Antonio da Silva on Rails Core Maintenance | RailsConf 2014
+  confidence: pending_discovery
+- interview_asset_id: 44
+  interview_video_id: fw6VrmMAy-o
+  speaker: Coraline Ada Ehmke
+  conference: RailsConf
+  year: 2014
+  interview_title: Coraline Ada Ehmke on Artis and Engineering Leadership | RailsConf
+    2014
+  confidence: pending_discovery
+  talk_clue: ourse. So can you tell me a little bit about your presentation? Sure.
+- interview_asset_id: 56
+  interview_video_id: z94-DGthrfY
+  speaker: David Heinemeier Hansson (DHH)
+  conference: RailsConf
+  year: 2014
+  interview_title: David Heinemeier Hansson (DHH) on Rails Ecosystem Stewardship |
+    RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: nference about. But we're going to talk about his keynote that he just
+    gave about clarity and being a software writer. Well, first of all
+- interview_asset_id: 65
+  interview_video_id: tIDuWK2LjXo
+  speaker: Evan Light
+  conference: RailsConf
+  year: 2014
+  interview_title: Evan Light on Dcamp and Developer Community Building | RailsConf
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 67
+  interview_video_id: IONvc8f0taI
+  speaker: Evan Phoenix
+  conference: RailsConf
+  year: 2014
+  interview_title: Evan Phoenix on Rubinius, Puma, and Ruby VM Design | RailsConf
+    2014
+  confidence: pending_discovery
+  talk_clue: ing to announce the location for, um, at the, the keynote this afternoon.
+- interview_asset_id: 68
+  interview_video_id: EZzFAw1Fxlk
+  speaker: Farrah Bostic
+  conference: RailsConf
+  year: 2014
+  interview_title: Farrah Bostic on the Difference Engine and Keynote Perspective
+    | RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: re with Farah Bostic, who gave the end-of-the-day keynote on our first
+    day of conference. Farah, thank you for taking the time to speak w
+- interview_asset_id: 88
+  interview_video_id: d8c9ZQ7lAtY
+  speaker: Greg Baugues
+  conference: RailsConf
+  year: 2014
+  interview_title: Greg Baugues on Developer Evangelist, Twilio / Table Xi | RailsConf
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 118
+  interview_video_id: 4ge2c_87hcY
+  speaker: Joel Turnbull
+  conference: RailsConf
+  year: 2014
+  interview_title: Joel Turnbull on Debugger-Driven Development | RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: hank you for taking the time to speak with me. So your talk, what was
+    your talk, I mean, what is debugger driven development and what were
+- interview_asset_id: 122
+  interview_video_id: gziLRsXk0eA
+  speaker: Justin Collins
+  conference: RailsConf
+  year: 2014
+  interview_title: Justin Collins on Brakeman and Rails Security | RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: 'M1: Which brings me to your talk, ''Tales from the Crypt''. I''m presuming
+    encryption?'
+- interview_asset_id: 128
+  interview_video_id: "-3OLPdajHVg"
+  speaker: Kiyoto Tamura
+  conference: RailsConf
+  year: 2014
+  interview_title: Kiyoto Tamura on Fluentd and Log Integration Tooling | RailsConf
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 154
+  interview_video_id: vh7UqWZj6BE
+  speaker: Obie Fernandez
+  conference: RailsConf
+  year: 2014
+  interview_title: Obie Fernandez on the Rails Way and Consulting Practice | RailsConf
+    2014
+  confidence: pending_discovery
+- interview_asset_id: 161
+  interview_video_id: Ywnm69g5kS8
+  speaker: Rafael França
+  conference: RailsConf
+  year: 2014
+  interview_title: Rafael França on Ruby Hero Recognition and Community | RailsConf
+    2014
+  confidence: pending_discovery
+  talk_clue: Hero Award, basically what I was told during your presentation that you're
+    one of the most active contributors to the Rails platform. Congratu
+- interview_asset_id: 188
+  interview_video_id: YjN7aOH494g
+  speaker: Richard Schneeman
+  conference: RailsConf
+  year: 2014
+  interview_title: Richard Schneeman on Heroku, Open Source, and Rails Operations
+    | RailsConf 2014
+  confidence: pending_discovery
+  talk_clue: 'S1: Yes. Yeah no. Please tell me about your talk. Yeah okay great. So
+    one of the biggest things that we released is PX Dynos. In'
+- interview_asset_id: 225
+  interview_video_id: 6zUK5qAJOLo
+  speaker: Yehuda Katz, Tom Dale
+  conference: RailsConf
+  year: 2014
+  interview_title: Yehuda Katz, Tom Dale on Ember.js and Frontend Architecture | RailsConf
+    2014
+  confidence: pending_discovery
+  talk_clue: ect and also contributors to Rails. Yehuda gave a keynote yesterday morning
+    and they also gave a talk about how to build a smart profiler
+- interview_asset_id: 213
+  interview_video_id: SFSAqqmPNFI
+  speaker: 'Andy Lester: Enough C To Get Started In F'
+  conference: SCMC
+  year: 2011
+  interview_title: 'Andy Lester: Enough C To Get Started In F/OSS (Part 2) | SCMC
+    2011'
+  confidence: pending_discovery
+- interview_asset_id: 219
+  interview_video_id: pzpyJMpCwso
+  speaker: 'Scott Seely: Beginner C++ for Expert Programmers'
+  conference: SCMC
+  year: 2012
+  interview_title: 'Scott Seely: Beginner C++ for Expert Programmers | SCMC 2012'
+  confidence: pending_discovery
+- interview_asset_id: 29
+  interview_video_id: FVHV2LR38L8
+  speaker: Bobby Johnson
+  conference: SCNA
+  year: 2011
+  interview_title: Bobby Johnson on South Sound .net | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: akers, I'm assuming that you're typically doing a presentation style.
+- interview_asset_id: 59
+  interview_video_id: MF7onsaSXDI
+  speaker: Drew Shefman
+  conference: SCNA
+  year: 2011
+  interview_title: Drew Shefman on Houston Adobe User Group | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: one comes up and says, "I really want a Photoshop presentation or something,"
+    they don't find this good with them. But for the most part, it's
+- interview_asset_id: 60
+  interview_video_id: UuxE2U8EqKE
+  speaker: Dustin Updyke
+  conference: SCNA
+  year: 2011
+  interview_title: Dustin Updyke on the Pittsburgh Software Craftsmanship User Group
+    | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: not the most conducive place to stand up and do a presentation, right?
+    So we sort of struggled with that, and, you know, we all went out and f
+- interview_asset_id: 132
+  interview_video_id: EM7NnAM7GDg
+  speaker: London Software Craftsmanship
+  conference: SCNA
+  year: 2011
+  interview_title: London Software Craftsmanship on Community Building and User-group
+    Organizing | SCNA 2011
+  confidence: pending_discovery
+- interview_asset_id: 140
+  interview_video_id: BvZx8sc5rmQ
+  speaker: Max Lancaster
+  conference: SCNA
+  year: 2011
+  interview_title: Max Lancaster on Dc Alt.net | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: is that we bring in an outside speaker who does a presentation. And then
+    we kind of hang out. We usually always have pizza, of course. And so
+- interview_asset_id: 144
+  interview_video_id: 1CwI1FkEMgw
+  speaker: Michael Norton
+  conference: SCNA
+  year: 2011
+  interview_title: Michael Norton on Cleveland & Pittsburgh Community | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: members themselves that are, that are giving that presentation.
+- interview_asset_id: 183
+  interview_video_id: fej808b1VRg
+  speaker: 'Ramblin'' & Amblin'' (2026-10-17): When I started doing UGtastic, the
+    way I'
+  conference: SCNA
+  year: 2011
+  interview_title: 'Ramblin'' & Amblin'' (2026-10-17): When I started doing UGtastic,
+    the way I'
+  confidence: pending_discovery
+- interview_asset_id: 184
+  interview_video_id: XZqGbf5C76E
+  speaker: Ray Hightower
+  conference: SCNA
+  year: 2011
+  interview_title: Ray Hightower on ChicagoRuby | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: dynamic. Now, a typical meeting, is it usually a presentation format
+    or do you do hands-on labs or is it...
+- interview_asset_id: 85
+  interview_video_id: K3dYOLLEXoc
+  speaker: Ross
+  conference: SCNA
+  year: 2011
+  interview_title: Ross on South Bend Software Craftsmanship | SCNA 2011
+  confidence: pending_discovery
+- interview_asset_id: 200
+  interview_video_id: qOHdZKz1WFw
+  speaker: Sergio Pereira
+  conference: SCNA
+  year: 2011
+  interview_title: Sergio Pereira on Chicago Alt.net | SCNA 2011
+  confidence: pending_discovery
+  talk_clue: you ever do hands-on exercises? Is it more of the presentation style?
+- interview_asset_id: 234
+  interview_video_id: nqxxx5M4d9w
+  speaker: Zach Shaw
+  conference: SCNA
+  year: 2011
+  interview_title: Zach Shaw on Boston Sc | SCNA 2011
+  confidence: pending_discovery
+- interview_asset_id: 30
+  interview_video_id: u6P2_VaPPOU
+  speaker: Brad Wilkening
+  conference: SCNA
+  year: 2012
+  interview_title: Brad Wilkening on Conference Speaking and Presentation Skills |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 32
+  interview_video_id: wxy1EzRun_w
+  speaker: Brian Marick
+  conference: SCNA
+  year: 2012
+  interview_title: Brian Marick on Conference Speaking and Presentation Skills | SCNA
+    2012
+  confidence: pending_discovery
+  talk_clue: tick in people's heads. And I also do keynotes. A keynote has the same
+    sort of property of making things stick in people's heads. But the
+- interview_asset_id: 35
+  interview_video_id: Y-mYR-EbxYI
+  speaker: Carl Erickson
+  conference: SCNA
+  year: 2012
+  interview_title: Carl Erickson on Web Development and Frontend Practice | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 43
+  interview_video_id: wKGFsMSRlzU
+  speaker: Colin Jones
+  conference: SCNA
+  year: 2012
+  interview_title: Colin Jones on Developer Education and Learning | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 47
+  interview_video_id: 3xHMq79OkZE
+  speaker: Cory Foy
+  conference: SCNA
+  year: 2012
+  interview_title: Cory Foy on Community Building and User-group Organizing | SCNA
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 49
+  interview_video_id: j0-V9L80TpA
+  speaker: Culley Smith
+  conference: SCNA
+  year: 2012
+  interview_title: Culley Smith on Community Building and User-group Organizing |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 71
+  interview_video_id: g6gFCr5isGg
+  speaker: Gary Bernhardt
+  conference: SCNA
+  year: 2012
+  interview_title: Gary Bernhardt on Conference Speaking and Presentation Skills |
+    SCNA 2012
+  confidence: pending_discovery
+  talk_clue: interviews, I've talked, I've had Gary's style of presentation being
+    called, when Gary's gonna get up and talk, he's gonna drop some knowledge
+- interview_asset_id: 92
+  interview_video_id: en6xSNFYNLE
+  speaker: Jen Myers
+  conference: SCNA
+  year: 2012
+  interview_title: Jen Myers on Designer & Technologist, Relevance | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 125
+  interview_video_id: 6JB7o8I4Uy4
+  speaker: Justin Searls
+  conference: SCNA
+  year: 2012
+  interview_title: Justin Searls on Community Building and User-group Organizing |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 131
+  interview_video_id: UIsjEX3DeDU
+  speaker: Leon Gersing
+  conference: SCNA
+  year: 2012
+  interview_title: Leon Gersing on Conference Speaking and Presentation Skills | SCNA
+    2012
+  confidence: pending_discovery
+  talk_clue: that knowledge and goes on. So even in the act of presenting, he's still
+    learning. Absolutely.
+- interview_asset_id: 134
+  interview_video_id: 7hMMhKkSSYw
+  speaker: Mark Simpson
+  conference: SCNA
+  year: 2012
+  interview_title: Mark Simpson on Community Building and User-group Organizing |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 136
+  interview_video_id: 6og4VxEIbR4
+  speaker: Matt Polito
+  conference: SCNA
+  year: 2012
+  interview_title: Matt Polito on Community Building and User-group Organizing | SCNA
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 147
+  interview_video_id: a3F-V6mtWbM
+  speaker: Mike Clement
+  conference: SCNA
+  year: 2012
+  interview_title: Mike Clement on Community Building and User-group Organizing |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 149
+  interview_video_id: ngABUJi2Iso
+  speaker: Mike Jansen
+  conference: SCNA
+  year: 2012
+  interview_title: Mike Jansen on Developer Education and Learning | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 157
+  interview_video_id: 9_vVJmMkx3Y
+  speaker: Patrick Welsh
+  conference: SCNA
+  year: 2012
+  interview_title: Patrick Welsh on Developer Education and Learning | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 189
+  interview_video_id: 5rardEzrQOk
+  speaker: Robert Martin
+  conference: SCNA
+  year: 2012
+  interview_title: Robert Martin on Conference Speaking and Presentation Skills |
+    SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 194
+  interview_video_id: dDtdxSmfwtE
+  speaker: Sandro Mancuso
+  conference: SCNA
+  year: 2012
+  interview_title: Sandro Mancuso on Software Craftsmanship and Practice | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 196
+  interview_video_id: bk_iWx47vwc
+  speaker: Sarah Allen, Desi McAdam
+  conference: SCNA
+  year: 2012
+  interview_title: Sarah Allen, Desi McAdam on Ruby and Rails Practice | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 207
+  interview_video_id: HkDOkOq0lYI
+  speaker: Tim Murphy
+  conference: SCNA
+  year: 2012
+  interview_title: Tim Murphy on Community Building and User-group Organizing | SCNA
+    2012
+  confidence: pending_discovery
+  talk_clue: hat kind of, uh, meetings you have, are they more presentation style
+    or do you have, um, lab type of work? No, they're, they're all presentati
+- interview_asset_id: 233
+  interview_video_id: P60MuxG5Ib0
+  speaker: Zach Dennis
+  conference: SCNA
+  year: 2012
+  interview_title: Zach Dennis on Ruby and Rails Practice | SCNA 2012
+  confidence: pending_discovery
+- interview_asset_id: 11
+  interview_video_id: GGhUZTBA6L4
+  speaker: Adewale Oshineye
+  conference: SCNA
+  year: 2013
+  interview_title: Adewale Oshineye on Community Building and User-group Organizing
+    | SCNA 2013
+  confidence: pending_discovery
+- interview_asset_id: 17
+  interview_video_id: hIrKB0Imf0I
+  speaker: Amitai Schlair
+  conference: SCNA
+  year: 2013
+  interview_title: Amitai Schlair on Open Source and Project Maintenance | SCNA 2013
+  confidence: pending_discovery
+- interview_asset_id: 232
+  interview_video_id: PeyzIoZh6tw
+  speaker: Amitai Schlair
+  conference: SCNA
+  year: 2013
+  interview_title: Amitai Schlair on NetBSD Foundation Board and Software Craftsmanship
+    | UGtastic Archive
+  confidence: pending_discovery
+- interview_asset_id: 20
+  interview_video_id: 29TQOHYE0dc
+  speaker: Angelique Martin
+  conference: SCNA
+  year: 2013
+  interview_title: Angelique Martin on Conference Speaking and Presentation Skills
+    | SCNA 2013
+  confidence: pending_discovery
+- interview_asset_id: 80
+  interview_video_id: Hn0FNJfiWBs
+  speaker: Carina C Zona
+  conference: SCNA
+  year: 2013
+  interview_title: Carina C Zona on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+  talk_clue: to do this for a while this is great great so so your talk can you tell
+    us a little bit more about what's what you're presentation was and
+- interview_asset_id: 41
+  interview_video_id: xS03nrJQwk8
+  speaker: Chet Hendrickson, Ron Jefferies
+  conference: SCNA
+  year: 2013
+  interview_title: Chet Hendrickson, Ron Jefferies on Conference Speaking and Presentation
+    Skills | SCNA 2013
+  confidence: pending_discovery
+  talk_clue: or two things that are interesting. And certainly your talk on software
+    here at the end of SCNA. One of the things I had to say I kind of g
+- interview_asset_id: 55
+  interview_video_id: 4Io6gcQcuVQ
+  speaker: Dave "pragdave" Thomas
+  conference: SCNA
+  year: 2013
+  interview_title: Dave "pragdave" Thomas on Software Craftsmanship and the Pragmatic
+    Programmer | SCNA 2013
+  confidence: pending_discovery
+  talk_clue: ere's a few things that came to mind listening to your talk. And I'm
+    a parent, I have three children, and I'm going through, my youngest is
+- interview_asset_id: 86
+  interview_video_id: mO09DY77mds
+  speaker: Eric Kingery
+  conference: SCNA
+  year: 2013
+  interview_title: Eric Kingery on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+  talk_clue: presentations that if you go and see a JavaScript presentation or a general
+    topic and you might not be a JavaScript developer but it's about s
+- interview_asset_id: 95
+  interview_video_id: qXfDi_BjtMk
+  speaker: Katrina Owen
+  conference: SCNA
+  year: 2013
+  interview_title: Katrina Owen on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+  talk_clue: ing that did you're trying to walk that line with your talk a little
+    bit I do tear this code apart okay but it makes a good story that's ki
+- interview_asset_id: 142
+  interview_video_id: GwYGODSJWgM
+  speaker: Micah Martin
+  conference: SCNA
+  year: 2013
+  interview_title: Micah Martin on Community Building and User-group Organizing |
+    SCNA 2013
+  confidence: pending_discovery
+  talk_clue: here been any people that have come in through uh presenting at 8th Light
+    University or participating in a pair of waza events um that you'v
+- interview_asset_id: 195
+  interview_video_id: "-rmaKfxwgnk"
+  speaker: Sandro Mancuso
+  conference: SCNA
+  year: 2013
+  interview_title: Sandro Mancuso on Community Building and User-group Organizing
+    | SCNA 2013
+  confidence: pending_discovery
+  talk_clue: a couple years later you're up and doing a major presentation, which
+    I think is very interesting to see somebody who's come up in the communi
+- interview_asset_id: 197
+  interview_video_id: fvukV80PwLU
+  speaker: Sarah Gray
+  conference: SCNA
+  year: 2013
+  interview_title: Sarah Gray on Conference Speaking and Presentation Skills | SCNA
+    2013
+  confidence: pending_discovery
+- interview_asset_id: 108
+  interview_video_id: N9XF3M7-lus
+  speaker: Stephen Anderson
+  conference: SCNA
+  year: 2013
+  interview_title: Stephen Anderson on Community Building and User-group Organizing
+    | SCNA 2013
+  confidence: pending_discovery
+- interview_asset_id: 205
+  interview_video_id: 2lk_T1WzQ4s
+  speaker: Stuart Halloway
+  conference: SCNA
+  year: 2013
+  interview_title: Stuart Halloway on Clojure and Functional Programming | SCNA 2013
+  confidence: pending_discovery
+- interview_asset_id: 109
+  interview_video_id: LBq6ap9um4o
+  speaker: Zachary Shaw
+  conference: SCNA
+  year: 2013
+  interview_title: Zachary Shaw on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+  talk_clue: to be part of the creation of the content for the presentation. That
+    instead of coming in with a baked, here's what we're going to do, here's
+- interview_asset_id: 27
+  interview_video_id: jH67SQDdOyQ
+  speaker: Bill Scott
+  conference: WebVisions
+  year: 2013
+  interview_title: Bill Scott on Web Development and Frontend Practice | UGtastic
+    Archive
+  confidence: pending_discovery
+- interview_asset_id: 81
+  interview_video_id: tByBBWHPpFU
+  speaker: Carolyn Chandler
+  conference: WebVisions
+  year: 2013
+  interview_title: Carolyn Chandler on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+- interview_asset_id: 91
+  interview_video_id: 0RBob_r4rGk
+  speaker: Jason Cranford Teague
+  conference: WebVisions
+  year: 2013
+  interview_title: Jason Cranford Teague on Author & Web Design Practitioner | UGtastic
+    Archive
+  confidence: pending_discovery
+- interview_asset_id: 93
+  interview_video_id: GTZoDpk5mG0
+  speaker: Jennifer Jones
+  conference: WebVisions
+  year: 2013
+  interview_title: Jennifer Jones on Community & Event Organizer | UGtastic Archive
+  confidence: pending_discovery
+- interview_asset_id: 94
+  interview_video_id: ceIyRCyiAlE
+  speaker: John Servin
+  conference: WebVisions
+  year: 2013
+  interview_title: John Servin on Developer Community and Conference Conversations
+    | UGtastic Archive
+  confidence: pending_discovery
+- interview_asset_id: 10
+  interview_video_id: 2TgVP4xQSF8
+  speaker: Adam Grandy
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Adam Grandy on Podcasting and Community Media | WindyCityRails
+    2012
+  confidence: pending_discovery
+  talk_clue: have you noticed that, "Oh, the... The style of a presentation is drifting
+    or something that maybe those of us in the audience who are there a
+- interview_asset_id: 152
+  interview_video_id: VWTjpI8QxKQ
+  speaker: Amy Kinney
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Amy Kinney on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+- interview_asset_id: 26
+  interview_video_id: CaqvomHeFhY
+  speaker: Benjamin Oakes
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Benjamin Oakes on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+- interview_asset_id: 31
+  interview_video_id: xs9zpxP_Gg8
+  speaker: Brian Liles
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Brian Liles on Conference Speaking and Presentation Skills | WindyCityRails
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 62
+  interview_video_id: 7W_NKlfvqDM
+  speaker: Eric MacAdie
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Eric MacAdie on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+  talk_clue: ", like, you know, two weeks, two weeks before the presentation, it's
+    like, I need someone. But one thing that's happened. One thing that's hap"
+- interview_asset_id: 66
+  interview_video_id: kCtFCoGhAKU
+  speaker: Evan Light
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Evan Light on Conference Speaking and Presentation Skills | WindyCityRails
+    2012
+  confidence: pending_discovery
+  talk_clue: I guess it was in 08 and chad fowler was giving a presentation he was
+    giving his keynote and he made one remark he said I don't do well in cla
+- interview_asset_id: 73
+  interview_video_id: wKyVnuLP4Hc
+  speaker: Ginny Hendry
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Ginny Hendry on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+  talk_clue: social atmosphere. You know, the time before the presentation at a regular
+    meeting is strictly a social kind of thing. But if you are sitting
+- interview_asset_id: 115
+  interview_video_id: wybRMGqRKCE
+  speaker: Jim Remsik
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Jim Remsik on Conference Speaking and Presentation Skills | WindyCityRails
+    2012
+  confidence: pending_discovery
+- interview_asset_id: 123
+  interview_video_id: e-x8-HxtNYA
+  speaker: Justin Love
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Justin Love on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+- interview_asset_id: 126
+  interview_video_id: M7hp_48k2OQ
+  speaker: Kevin Zolkiewiecz
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Kevin Zolkiewiecz on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+- interview_asset_id: 153
+  interview_video_id: VUbc-QOAk6E
+  speaker: Noel Rappin
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Noel Rappin on Conference Speaking and Presentation Skills | WindyCityRails
+    2012
+  confidence: pending_discovery
+  talk_clue: ale of it. When you're doing a regular conference presentation, you're
+    speaking in front of, you know, 150, 200 people in a large room for not
+- interview_asset_id: 192
+  interview_video_id: UkVRfKb1We0
+  speaker: Ryan Singer
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Ryan Singer on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+  talk_clue: d of, a moment from a few years ago when you were presenting also at
+    WindyCityRails, and you mentioned something about your perspective on H
+- interview_asset_id: 202
+  interview_video_id: Afrt62MZhfE
+  speaker: Stephen Anderson
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Stephen Anderson on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+- interview_asset_id: 204
+  interview_video_id: OpV2wHYbb3U
+  speaker: Steve Klabnik
+  conference: WindyCityRails
+  year: 2012
+  interview_title: Steve Klabnik on Ruby and Rails Practice | WindyCityRails 2012
+  confidence: pending_discovery
+  talk_clue: tartup world. And, you know, one of the themes in your talk was don't
+    be, not that don't be evil, but, you know, that people look at compan

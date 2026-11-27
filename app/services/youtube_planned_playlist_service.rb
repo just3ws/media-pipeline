@@ -36,7 +36,12 @@ class YoutubePlannedPlaylistService
         end
 
         yt_client = client || YoutubeClient.new
-        resp = yt_client.create_public_playlist(title: title, description: entry.fetch("description").to_s.strip)
+        resp = begin
+          yt_client.create_public_playlist(title: title, description: entry.fetch("description").to_s.strip)
+        rescue YoutubeClient::QuotaExceededError
+          skipped_quota << entry.merge("status" => "skipped_quota", "estimated_units" => unit_cost)
+          next
+        end
         pl_id = resp["id"]
 
         if pl_id.present?
