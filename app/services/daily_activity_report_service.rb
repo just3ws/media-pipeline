@@ -1271,6 +1271,9 @@ class DailyActivityReportService
 
   def collect_datalake_summary
     present = YoutubeVideo.present_on_youtube
+    canonical_channel_id = YoutubeVideo.where.not(media_asset_id: nil).group(:channel_id).count.max_by { |_, c| c }&.first
+    owned = canonical_channel_id.present? ? present.where(channel_id: canonical_channel_id) : present.where.not(media_asset_id: nil)
+    owned_ids = owned.pluck(:id)
     last_synced = YoutubeVideo.maximum(:synced_at)
     drift = PipelineInquiryService.drift(limit: 25)
     taxonomy = PipelineInquiryService.taxonomy
@@ -1280,13 +1283,13 @@ class DailyActivityReportService
     views_delta_24h = nil
     likes_delta_24h = nil
     comments_delta_24h = nil
-    if snapshot_dates.size == 2
-      latest_totals = YoutubeVideoSnapshot.where(captured_on: snapshot_dates[0]).pick(
+    if snapshot_dates.size == 2 && owned_ids.any?
+      latest_totals = YoutubeVideoSnapshot.where(youtube_video_id: owned_ids, captured_on: snapshot_dates[0]).pick(
         Arel.sql("COALESCE(SUM(view_count), 0)"),
         Arel.sql("COALESCE(SUM(like_count), 0)"),
         Arel.sql("COALESCE(SUM(comment_count), 0)")
       )
-      prior_totals = YoutubeVideoSnapshot.where(captured_on: snapshot_dates[1]).pick(
+      prior_totals = YoutubeVideoSnapshot.where(youtube_video_id: owned_ids, captured_on: snapshot_dates[1]).pick(
         Arel.sql("COALESCE(SUM(view_count), 0)"),
         Arel.sql("COALESCE(SUM(like_count), 0)"),
         Arel.sql("COALESCE(SUM(comment_count), 0)")
@@ -1296,7 +1299,7 @@ class DailyActivityReportService
       comments_delta_24h = latest_totals[2].to_i - prior_totals[2].to_i
     end
 
-    top_videos = present.by_views.limit(5).map do |v|
+    top_videos = owned.by_views.limit(5).map do |v|
       {
         "video_id" => v.video_id,
         "title" => v.title,
@@ -1308,15 +1311,16 @@ class DailyActivityReportService
 
     {
       "api_units_used" => 0,
-      "total_videos" => YoutubeVideo.count,
-      "linked_to_catalog" => YoutubeVideo.where.not(media_asset_id: nil).count,
-      "unlinked_orphans" => YoutubeVideo.unlinked.count,
+      "total_videos" => owned.count,
+      "all_cached_videos" => YoutubeVideo.count,
+      "linked_to_catalog" => owned.where.not(media_asset_id: nil).count,
+      "unlinked_orphans" => owned.unlinked.count,
       "missing_on_youtube" => YoutubeVideo.missing_on_youtube.count,
       "total_playlists" => YoutubePlaylist.count,
       "total_snapshots" => YoutubeVideoSnapshot.count,
-      "total_views" => present.sum(:view_count),
-      "total_likes" => present.sum(:like_count),
-      "total_comments" => present.sum(:comment_count),
+      "total_views" => owned.sum(:view_count),
+      "total_likes" => owned.sum(:like_count),
+      "total_comments" => owned.sum(:comment_count),
       "views_delta_24h" => views_delta_24h,
       "likes_delta_24h" => likes_delta_24h,
       "comments_delta_24h" => comments_delta_24h,
