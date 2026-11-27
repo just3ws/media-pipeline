@@ -72,11 +72,12 @@ bin/mp playlists add --to PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM D8KqeuEBhvc tByBBWH
 bin/mp playlists add --to PLC2qBbsulKdk SFSAqqmPNFI --apply
 ```
 
-## 4. Playlist Visibility Changes (YouTube Studio, `0` API Units)
+## 4. Playlist Visibility Changes (YouTube Studio, `0` API Units, Complete)
 
-- **`PLgmTADxYKzzalQbL8hPaboeS0scSpcTw-` (*Hardtekk - San*)**: Change from `public` to `private` (8 third-party music remix videos).
-- **`PLgmTADxYKzzakdGRdU204LvTZBdFQd8ta` (*Geekfest@OMF - I*)** and **`PLgmTADxYKzzZARLSt26vjr8CiUhKATty_` (*Geekfest@OMF - L*)**: Contains only third-party SOLID study talks (`0` owned videos); change to `unlisted` or `private` after removing the 4 stray Shorts in each.
-- **`PLIblaQfg874U` (*Signal & Noise*)**: Confirm `unlisted`/`private` reference watchlist status.
+- [x] **`PLgmTADxYKzzalQbL8hPaboeS0scSpcTw-` (*Hardtekk - San*)**: Marked `unlisted` (son's playlist).
+- [x] **`PLgmTADxYKzzakdGRdU204LvTZBdFQd8ta` (*Geekfest@OMF - I*)** and **`PLgmTADxYKzzZARLSt26vjr8CiUhKATty_` (*Geekfest@OMF - L*)**: Marked `unlisted` (Geekfest@OMF era study collections; 4 stray Shorts each still queued for removal in Section 2a).
+- [x] **`PLIblaQfg874U` (*Signal & Noise*)**: Marked `unlisted`.
+- [x] **`PLFpt9rOHXf-c` (*TEST*)**: Deleted in YouTube Studio.
 
 ## 5. Post-Cleanup Verification (`~25u`)
 

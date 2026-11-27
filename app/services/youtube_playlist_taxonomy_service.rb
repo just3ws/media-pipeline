@@ -47,7 +47,15 @@ class YoutubePlaylistTaxonomyService
         desc_drift = remote.present? && canonical_desc.present? && normalize_text(remote_desc) != normalize_text(canonical_desc)
 
         expected_privacy = expected_privacy_for(tier: tier, target: target, vault_for: vault_for)
-        privacy_drift = remote.present? && expected_privacy.present? && remote.privacy_status.present? && remote.privacy_status != expected_privacy
+        privacy_drift = if remote.present? && expected_privacy.present? && remote.privacy_status.present?
+          if tier == "private_reference_watchlists" && vault_for.blank? && target.blank?
+            !%w[private unlisted].include?(remote.privacy_status)
+          else
+            remote.privacy_status != expected_privacy
+          end
+        else
+          false
+        end
 
         member_ids = Array(remote&.video_ids)
         non_owned_videos = if canonical_channel_id.present? && tier != "private_reference_watchlists" && member_ids.any?
