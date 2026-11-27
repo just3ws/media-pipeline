@@ -42,6 +42,15 @@ RSpec.describe MediaPipelineMcpServer do
       res = server.handle_request({ "jsonrpc" => "2.0", "id" => 2, "method" => "ping" })
       expect(res[:result]).to eq({})
     end
+
+    it "responds to server/discover with tools, resources, and prompts" do
+      res = server.handle_request({ "jsonrpc" => "2.0", "id" => 20, "method" => "server/discover" })
+      expect(res[:error]).to be_nil
+      expect(res[:result][:serverInfo][:name]).to eq("media-pipeline-mcp")
+      expect(res[:result][:tools]).not_to be_empty
+      expect(res[:result][:resources]).not_to be_empty
+      expect(res[:result][:prompts]).not_to be_empty
+    end
   end
 
   describe "tools/list and tools/call" do

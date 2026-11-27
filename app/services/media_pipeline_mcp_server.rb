@@ -323,6 +323,23 @@ class MediaPipelineMcpServer
           serverInfo: { name: "media-pipeline-mcp", version: SERVER_VERSION }
         }
       }
+    when "server/discover"
+      {
+        jsonrpc: "2.0",
+        id: id,
+        result: {
+          protocolVersion: PROTOCOL_VERSION,
+          serverInfo: { name: "media-pipeline-mcp", version: SERVER_VERSION },
+          capabilities: {
+            tools: {},
+            resources: {},
+            prompts: {}
+          },
+          tools: TOOLS,
+          resources: RESOURCES,
+          prompts: PROMPTS
+        }
+      }
     when "ping"
       { jsonrpc: "2.0", id: id, result: {} }
     when "tools/list"
