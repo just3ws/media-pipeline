@@ -93,6 +93,10 @@ class DailyActivityReport < ApplicationRecord
     details["blockage_analysis"] || {}
   end
 
+  def datalake_summary
+    details["datalake_summary"] || {}
+  end
+
   def slo_summary
     details["slo_summary"] || {}
   end

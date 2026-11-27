@@ -114,6 +114,7 @@ class DailyActivityReportService
     baseline_7d = collect_baseline_7d
     error_clusters = collect_error_clusters
     youtube_stats_snapshot = collect_youtube_stats_snapshot
+    datalake_summary = collect_datalake_summary
     downstream_sync = collect_downstream_sync_summary
     ahoy_summary = collect_ahoy_summary
     attention_ledger = collect_attention_ledger(failure_data, hold_summary, video_timings)
@@ -130,7 +131,8 @@ class DailyActivityReportService
       hold_summary: hold_summary,
       slo_summary: slo_summary,
       host_health: host_health,
-      baseline_7d: baseline_7d
+      baseline_7d: baseline_7d,
+      datalake_summary: datalake_summary
     )
 
     details = {
@@ -156,6 +158,7 @@ class DailyActivityReportService
       "host_health" => host_health,
       "baseline_7d" => baseline_7d,
       "youtube_stats_snapshot" => youtube_stats_snapshot,
+      "datalake_summary" => datalake_summary,
       "downstream_sync" => downstream_sync,
       "ahoy_summary" => ahoy_summary,
       "error_clusters" => error_clusters,
@@ -784,7 +787,8 @@ class DailyActivityReportService
 
   def collect_deterministic_findings(published_data:, quota_data:, failure_data:, lifecycle_data:,
                                      video_timings:, ephemerality_summary:, patreon_summary:,
-                                     hold_summary:, slo_summary:, host_health:, baseline_7d:)
+                                     hold_summary:, slo_summary:, host_health:, baseline_7d:,
+                                     datalake_summary: {})
     went_well = []
     could_be_better = []
     findings = []
@@ -886,6 +890,42 @@ class DailyActivityReportService
       could_be_better << "#{ephemerality_summary['evergreen_pending_sync_count']} evergreen pin request(s) pending YouTube reconciliation."
     end
 
+    if datalake_summary.is_a?(Hash) && datalake_summary["total_videos"].to_i.positive?
+      delta_v = datalake_summary["views_delta_24h"]
+      delta_str = delta_v ? " (+#{delta_v} views/24h)" : ""
+      if datalake_summary["stale_sync"]
+        could_be_better << "YouTube datalake sync is stale (last synced: #{datalake_summary['last_synced_at'] || 'never'})."
+        findings << {
+          "severity" => "warn",
+          "category" => "datalake_sync",
+          "message" => "YouTube datalake has not synced in over 36 hours.",
+          "action" => "Run bin/mp datalake sync after quota reset or inspect YoutubeDatalakeSyncJob."
+        }
+      else
+        went_well << "YouTube datalake fresh: #{datalake_summary['total_videos']} videos, #{datalake_summary['total_playlists']} playlists, #{datalake_summary['total_views']} total views#{delta_str}."
+      end
+
+      if datalake_summary["non_owned_stray_count"].to_i.positive?
+        could_be_better << "Detected #{datalake_summary['non_owned_stray_count']} non-owned/stray video(s) inside public or archive playlists."
+        findings << {
+          "severity" => "warn",
+          "category" => "playlist_hygiene",
+          "message" => "#{datalake_summary['non_owned_stray_count']} third-party/stray video(s) found in public or archive playlists.",
+          "action" => "Run bin/mp datalake taxonomy to inspect and remove stray items."
+        }
+      end
+
+      if datalake_summary["metadata_drift_count"].to_i.positive?
+        could_be_better << "Detected #{datalake_summary['metadata_drift_count']} video(s) with local-vs-YouTube metadata drift."
+        findings << {
+          "severity" => "info",
+          "category" => "metadata_drift",
+          "message" => "#{datalake_summary['metadata_drift_count']} linked video(s) have title, description, privacy, or playlist drift against YouTube.",
+          "action" => "Run bin/mp datalake drift to review and reconcile."
+        }
+      end
+    end
+
     {
       "went_well" => went_well,
       "could_be_better" => could_be_better,
@@ -962,6 +1002,19 @@ class DailyActivityReportService
     if ephem["next_expirations"].any?
       nxt = ephem["next_expirations"].first
       lines << "- **Next Scheduled Expiration**: Asset ##{nxt['asset_id']} (#{nxt['title']}) in #{nxt['hours_remaining']}h (#{nxt['status_reason']})"
+    end
+
+    dl = details["datalake_summary"]
+    if dl.is_a?(Hash) && dl["total_videos"].to_i.positive?
+      lines << ""
+      lines << "## YouTube Datalake Stats, Drift & Key Observations"
+      delta_str = dl["views_delta_24h"] ? " (+#{dl['views_delta_24h']} in 24h)" : ""
+      lines << "- **Channel Totals**: #{dl['total_videos']} videos (#{dl['linked_to_catalog']} linked, #{dl['unlinked_orphans']} unlinked), #{dl['total_playlists']} playlists"
+      lines << "- **Audience Totals**: #{dl['total_views']} views#{delta_str} | #{dl['total_likes']} likes | #{dl['total_comments']} comments"
+      lines << "- **Drift & Hygiene**: #{dl['metadata_drift_count']} metadata drift | #{dl['non_owned_stray_count']} stray non-owned items | #{dl['playlist_cleanup_actions']} taxonomy action(s) | Last sync: #{dl['last_synced_at'] || 'seeded only'}"
+      if Array(dl["top_videos"]).any?
+        lines << "- **Top Videos by Views**: " + Array(dl["top_videos"]).first(3).map { |v| "#{v['title']} (#{v['view_count']} views)" }.join("; ")
+      end
     end
     lines << ""
 
@@ -1214,6 +1267,69 @@ class DailyActivityReportService
   rescue StandardError => e
     Rails.logger.warn("[DailyActivityReportService] YouTube stats snapshot skipped: #{e.message}") if defined?(Rails)
     []
+  end
+
+  def collect_datalake_summary
+    present = YoutubeVideo.present_on_youtube
+    last_synced = YoutubeVideo.maximum(:synced_at)
+    drift = PipelineInquiryService.drift(limit: 25)
+    taxonomy = PipelineInquiryService.taxonomy
+    non_owned_strays = Array(taxonomy[:cleanup_plan]).select { |a| a[:action] == "remove_non_owned_videos" }.sum { |a| a[:video_count].to_i }
+
+    snapshot_dates = YoutubeVideoSnapshot.distinct.order(captured_on: :desc).limit(2).pluck(:captured_on)
+    views_delta_24h = nil
+    likes_delta_24h = nil
+    comments_delta_24h = nil
+    if snapshot_dates.size == 2
+      latest_totals = YoutubeVideoSnapshot.where(captured_on: snapshot_dates[0]).pick(
+        Arel.sql("COALESCE(SUM(view_count), 0)"),
+        Arel.sql("COALESCE(SUM(like_count), 0)"),
+        Arel.sql("COALESCE(SUM(comment_count), 0)")
+      )
+      prior_totals = YoutubeVideoSnapshot.where(captured_on: snapshot_dates[1]).pick(
+        Arel.sql("COALESCE(SUM(view_count), 0)"),
+        Arel.sql("COALESCE(SUM(like_count), 0)"),
+        Arel.sql("COALESCE(SUM(comment_count), 0)")
+      )
+      views_delta_24h = latest_totals[0].to_i - prior_totals[0].to_i
+      likes_delta_24h = latest_totals[1].to_i - prior_totals[1].to_i
+      comments_delta_24h = latest_totals[2].to_i - prior_totals[2].to_i
+    end
+
+    top_videos = present.by_views.limit(5).map do |v|
+      {
+        "video_id" => v.video_id,
+        "title" => v.title,
+        "view_count" => v.view_count,
+        "like_count" => v.like_count,
+        "comment_count" => v.comment_count
+      }
+    end
+
+    {
+      "api_units_used" => 0,
+      "total_videos" => YoutubeVideo.count,
+      "linked_to_catalog" => YoutubeVideo.where.not(media_asset_id: nil).count,
+      "unlinked_orphans" => YoutubeVideo.unlinked.count,
+      "missing_on_youtube" => YoutubeVideo.missing_on_youtube.count,
+      "total_playlists" => YoutubePlaylist.count,
+      "total_snapshots" => YoutubeVideoSnapshot.count,
+      "total_views" => present.sum(:view_count),
+      "total_likes" => present.sum(:like_count),
+      "total_comments" => present.sum(:comment_count),
+      "views_delta_24h" => views_delta_24h,
+      "likes_delta_24h" => likes_delta_24h,
+      "comments_delta_24h" => comments_delta_24h,
+      "metadata_drift_count" => drift[:drift_count],
+      "non_owned_stray_count" => non_owned_strays,
+      "playlist_cleanup_actions" => taxonomy.dig(:summary, :cleanup_action_count).to_i,
+      "last_synced_at" => last_synced&.iso8601,
+      "stale_sync" => last_synced.nil? || last_synced < 36.hours.ago,
+      "top_videos" => top_videos
+    }
+  rescue StandardError => e
+    Rails.logger.warn("[DailyActivityReportService] Datalake summary skipped: #{e.message}") if defined?(Rails)
+    {}
   end
 
   def collect_downstream_sync_summary
