@@ -31,3 +31,12 @@ planned_playlists:
       historical community platforms). Each entry links directly to the
       canonical original publication while preserving Mike's voice and full
       transcripts on @just3ws-mike.
+  - key: sound-above-companion-talks
+    tier: historical_archive
+    title: "The Sound Above: Companion Conference Talks & Keynotes"
+    privacy_status: public
+    description: >-
+      Official conference presentations and keynotes given by speakers
+      interviewed on UGtastic (GOTO, RailsConf, WindyCityRails, SCNA,
+      ChicagoWebConf, WebVisions, and SCMC). Paired with Mike Hall's
+      interviews for The Sound Above oral-history rewatch series.

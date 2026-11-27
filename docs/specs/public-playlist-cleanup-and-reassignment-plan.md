@@ -8,42 +8,11 @@ Generated from the `2026-11-27` sovereign YouTube datalake snapshot (`0` API uni
 - **Priority 2 (Night 3, `2026-11-29` after `02:00 CT`)**: Publish final `1–3` enriched videos (`~501–1,503u`) + `02:15 CT` datalake sync (`~25u`), leaving **`~8,400u` spare** to run **every** removal and conference reassignment below in one clean pass (`2,377u` total).
 - **Zero-Quota Option**: Any removal or playlist privacy change can also be done manually in YouTube Studio at `0` API units; `YoutubeDatalakeSyncJob` reconciles automatically at `02:15 CT`.
 
-## 2. Remove Inappropriate and Stray Videos (`27` removals, `1,377u`)
+## 2. Remove Inappropriate and Stray Videos (Manual Studio Cleanup Complete)
 
-### 2a. Stray Third-Party Shorts Across 6 Playlists (`16` removals, `816u`)
-
-```bash
-# SCNA 2011 Interviews (remove 2 Poland Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzYx1PZlBevlg7jKyUeFpQ8W FePYFuLd5ME s4AAg-3vEFE --apply
-
-# SCNA 2012 Interviews (remove 2 Poland Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzZ-omMjhzhTt50eCCuKK51C FePYFuLd5ME s4AAg-3vEFE --apply
-
-# WindyCityRails 2011-2012 Interviews (remove 2 Poland Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzbtHZ0VEw7vJ7Fc_RAB4oTW FePYFuLd5ME s4AAg-3vEFE --apply
-
-# ChicagoWebConf 2012 Interviews (remove 2 Poland Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzYXKUW9T5PEM-wRwRNiLa1M FePYFuLd5ME s4AAg-3vEFE --apply
-
-# Geekfest@OMF - I as in SOLID (remove 2 Poland + 2 Hello Kitty Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzakdGRdU204LvTZBdFQd8ta FePYFuLd5ME s4AAg-3vEFE HJ0WjSRZV2A iZTRnjnHjHE --apply
-
-# Geekfest@OMF - L as in SOLID (remove 2 Poland + 2 Hello Kitty Shorts)
-bin/mp playlists remove --from PLgmTADxYKzzZARLSt26vjr8CiUhKATty_ FePYFuLd5ME s4AAg-3vEFE HJ0WjSRZV2A iZTRnjnHjHE --apply
-```
-
-### 2b. Non-Interview, Smoke Test, and Private Superseded Ghosts (`11` removals, `561u`)
-
-```bash
-# GOTO 2014 Interviews: remove third-party GOTO keynote (not Mike's interview)
-bin/mp playlists remove --from PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp PhYUvtifJXk --apply
-
-# Errata: remove private pipeline smoke-test video
-bin/mp playlists remove --from PLKPAHha6I990 xY_ujGkr8tc --apply
-
-# Phalanx Duel: remove 9 private superseded videos from public playlist
-bin/mp playlists remove --from PLHenvAZhJjHo KS5A69rM3Tk YAnBdzdvQxQ aS5Q8geLxgo em4h4DQrDUw MucIU1Hq2G8 yOdep3IZDKE yg8-nTqxdd8 1-eyVc2Edwc RCFCAqMH9Sk --apply
-```
+- [x] **2a. Stray Third-Party Shorts (`16` removals across 6 playlists)**: Removed manually in YouTube Studio (`0` API units).
+- [x] **2b. Smoke Test & Private Phalanx Ghosts (`10` removals)**: Removed manually in YouTube Studio (`0` API units).
+- [x] **GOTO 2014 Keynote (`PhYUvtifJXk`, Camille Fournier)**: Intentionally retained as the seed example for `The Sound Above` Interview-to-Presentation mapping matrix (see `docs/specs/sound-above-interview-presentation-mapping-plan.md`); move to `The Sound Above: Companion Conference Talks & Keynotes` once created (`102u`).
 
 ## 3. Add Verified Missing Conference Interviews (`20` additions, `1,000u`)
 
