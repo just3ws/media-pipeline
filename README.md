@@ -94,7 +94,8 @@ The active channel storage root is `just3ws-mike` (renamed from the legacy `whoi
 All command-line operations use the `mp` dispatcher or standalone `mp-*` utilities:
 
 - `mp capabilities` (`mp-capabilities`): Emit canonical pipeline capabilities and discovery manifest (CLI, MCP, HTTP, docs).
-- `mp inquire` (`mp-inquire`, `mp ask`): Unified read-only inquiry CLI for YouTube pipeline status, videos, transcripts, quota, blockages, targets, reports, health, and context docs.
+- `mp datalake` (`mp-datalake`): Sync, seed, export, and query the sovereign YouTube datalake (`status`, `drift`, `plan`, `taxonomy`).
+- `mp inquire` (`mp-inquire`, `mp ask`): Unified read-only inquiry CLI for YouTube pipeline status, videos, transcripts, quota, datalake, drift, plan, blockages, targets, reports, health, and context docs.
 - `mp status` (`mp-status`): Real-time queue metrics, worker status, and quota.
 - `mp query` (`mp-query`, `mp-queue`): Detailed queue breakdown, worker heartbeats, failed asset recovery strategies, and blocked holds.
 - `mp retry` (`mp-retry`): Intelligently retry or resume failed, interrupted, or blocked assets (Strategy A: resumable upload, Strategy B: publish enriched, Strategy C: re-hydrate).

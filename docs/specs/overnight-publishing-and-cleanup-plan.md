@@ -53,14 +53,18 @@ Every morning after `02:15 CT` (at **0 API units**):
 3. **Preserve 16 non-public privacy decisions**: Record final visibility (`public`, `unlisted`, `private`, `deleted`) in the cleanup checklist, apply in Studio (0 API units) or approved CLI, and reconcile via `bin/mp datalake sync` + `bin/mp reconcile videos --youtube`.
 4. **Superseded episodes (`20` flagged in `bin/mp datalake plan`)**: Review old vs refreshed `phalanx-duel` uploads after Day +3 drains before unlisting or archiving superseded video IDs.
 
-## 6. Live Schedule Snapshot (Updated 2026-11-27 09:30 CT)
+## 6. Bin-Packed Post-Reset Schedule (Updated 2026-11-27 09:40 CT)
 
-- **Night 1 (`2026-11-27`, Complete)**: Published `19` videos (`processed`: `435 -> 454`), synced all `41` playlists and `515` videos into the datalake, created 3 voice-sovereignty public playlists (`PLFPNqLGfm56U`, `PLbw-k4ilJpyg`, `PLcVMDuns2t1Y`), resumed `#508` and `#515`, and completed `26` manual Studio removals + `4` watchlist visibility updates + `TEST` deletion (`0u`).
-- **Night 2 (`2026-11-28`, `02:00 CT`)**: Publish `19` enriched videos (`9,519u`) + `02:15 CT` `YoutubeDatalakeSyncJob` (`~25u` sync + automatic `50u` creation of `The Sound Above: Companion Conference Talks & Keynotes` via `YoutubePlannedPlaylistService`).
-- **Night 3 (`2026-11-29`, `02:00 CT`)**: Publish final `1–3` enriched videos (`501–1,503u`, queue reaches `0`) + `02:15 CT` datalake sync (`~25u`) + `~8,400u` spare for:
-  1. `20` verified missing UGtastic conference interview additions (`1,000u`, see `docs/specs/public-playlist-cleanup-and-reassignment-plan.md`).
-  2. Move `PhYUvtifJXk` (Camille Fournier GOTO 2014) from `GOTO 2014 Interviews` to `The Sound Above: Companion Conference Talks & Keynotes` (`102u`).
-  3. Add verified Pass 2 companion talks from `config/sound_above_companion_talks.yml` (`50u` each) and run `bin/mp playlists --apply` description hygiene.
+- **Night 1 (`2026-11-27`, Complete)**: Published `19` videos (`processed`: `435 -> 454`), synced `41` playlists and `515` videos (`439` owned, `8,617` views) into the datalake, created 3 voice-sovereignty public playlists (`PLFPNqLGfm56U`, `PLbw-k4ilJpyg`, `PLcVMDuns2t1Y`), resumed `#508` and `#515`, and completed `26` manual Studio removals + `4` watchlist visibility updates + `TEST` deletion (`0u`).
+- **Night 2 (`2026-11-28`, `02:00 CT`, `9,900 / 10,000u` = 99.0% optimal bin-pack, `100u` reserve)**:
+  1. **`02:00 CT` (Auto, Priority 1: `9,519u`)**: Publish `19` enriched videos (`18` Phalanx Duel `#515`, `#529`–`#545` + `1` Ramblin' & Amblin' `#508`). Note: `#530` (ep-17) and `#531` (ep-18) publish here, unlocking `MP-009` AC #3.
+  2. **`02:15 CT` (Auto, Priority 2: `~75u`)**: `YoutubeDatalakeSyncJob` syncs all playlists/videos + Day 2 snapshots (`~25u`) AND auto-creates `The Sound Above: Companion Conference Talks & Keynotes` (`50u` once).
+  3. **`06:00 CT` (Auto, `0u`)**: Morning report runs with owned-channel stats, first 24h view/like/comment deltas, drift checks, and key observations.
+  4. **Morning Spare Pocket (`306u` out of `406u` left, keeping `100u` safety reserve)**: Execute `MP-009` public v1 duplicate removal on `PLHenvAZhJjHo` (`6 × 51u = 306u`, zero impact on publishing): `bin/mp playlists remove --from PLHenvAZhJjHo Fax9WCreY8c 56IffXxKVbM vzGigTVqByc U1u8AwF_OmI g_kIYFa4FP4 4dv7ViR10ZY --apply`.
+- **Night 3 (`2026-11-29`, `02:00 CT`, `~2,930u` planned, `~7,070u` free for new uploads)**:
+  1. **`02:00 CT` (Auto, Priority 1: `1,503u`)**: Publish final `3` Phalanx Duel videos (`#546`, `#547`, `#548`). Publishing queue reaches **`0`** (`MP-009` AC #4 complete).
+  2. **`02:15 CT` (Auto, Priority 2: `~25u`)**: `YoutubeDatalakeSyncJob` reconciles final Phalanx Duel state.
+  3. **Morning Cleanup Sweep (`~1,402u`)**: Add `20` verified missing UGtastic conference interviews (`1,000u`, see `docs/specs/public-playlist-cleanup-and-reassignment-plan.md`), move Camille Fournier GOTO 2014 keynote (`PhYUvtifJXk`) from `GOTO 2014 Interviews` to `The Sound Above: Companion Conference Talks & Keynotes` (`102u`), and run `bin/mp playlists --apply` description hygiene + `#159`/`#160` Phalanx description sync (`~275u`) + final `bin/mp datalake sync` (`~25u`).
 
 ## 7. Voice Sovereignty, Off-Platform Talks, and Multi-Channel Aggregation
 

@@ -105,6 +105,10 @@ mutation RetryFailedAsset {
 
 - `GET /api/capabilities`: Returns the canonical capabilities and discovery manifest (CLI commands, MCP tools/resources/prompts, HTTP endpoints, operational tenets, stages, and context docs).
 - `GET /.well-known/media-pipeline-capabilities.json`: Well-known alias for `/api/capabilities` for automated discovery by external systems.
+- `GET /api/datalake`: Zero-API-unit sovereign YouTube datalake summary (synced videos, playlists, snapshots, top views).
+- `GET /api/drift`: Zero-API-unit local-vs-YouTube metadata drift and unlinked orphan audit.
+- `GET /api/plan`: Zero-API-unit quota-aware multi-day YouTube publish schedule.
+- `GET /api/taxonomy`: Zero-API-unit 3-tier playlist taxonomy, stray non-owned video audit, and approval-gated cleanup plan.
 - `GET /api/status`: Returns JSON telemetry pulse conforming to `docs/schemas/status.schema.json`.
 - `GET /live/stream`: Server-Sent Events stream emitting `pulse` events every 2 seconds.
 - `POST /operations/scan`: Triggers immediate Maildir queue scan.
