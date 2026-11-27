@@ -1,0 +1,33 @@
+# Canonical planned playlists for voice sovereignty, off-platform talk
+# aggregation, and multi-channel continuity on @just3ws-mike.
+# Apply after quota reset with: bin/mp playlists create-planned --apply
+planned_playlists:
+  - key: talks-and-appearances
+    tier: public_front_door
+    title: "Mike Hall: Talks, Keynotes & Guest Appearances"
+    privacy_status: public
+    description: >-
+      Talks, keynotes, PechaKucha sessions, conference appearances, and guest
+      interviews featuring Mike Hall (just3ws). Curates both sovereign archive
+      recordings and canonical third-party channel appearances so Mike's public
+      speaking record stays discoverable in one place. Full transcripts and
+      canonical source links: https://www.just3ws.com
+  - key: owned-channel-archive
+    tier: historical_archive
+    title: "Mike Hall: Archive & Legacy Channels (@just3ws-archive)"
+    privacy_status: public
+    description: >-
+      Public continuity bridge surfacing videos from Mike Hall's other owned
+      YouTube channels (including @just3ws-archive) directly on @just3ws-mike.
+      Preserves original URLs, history, and attribution while keeping the full
+      body of work accessible from one canonical channel.
+  - key: off-platform-recovered
+    tier: historical_archive
+    title: "Mike Hall: Off-Platform & Recovered Talks"
+    privacy_status: public
+    description: >-
+      Sovereign YouTube archive of Mike Hall's own talks and recordings
+      originally hosted off-YouTube (including PechaKucha 2013, Vimeo, and
+      historical community platforms). Each entry links directly to the
+      canonical original publication while preserving Mike's voice and full
+      transcripts on @just3ws-mike.

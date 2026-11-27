@@ -6,6 +6,40 @@ require "yaml"
 
 MEMBERSHIP_ACTIONS = %w[add remove move].freeze
 
+if ARGV.first == "create-planned"
+  require "json"
+  ARGV.shift
+  opts_h = {
+    apply: false,
+    json: false,
+    config: File.expand_path("../config/youtube_planned_playlists.yml", __dir__)
+  }
+  OptionParser.new do |opts|
+    opts.banner = "Usage: mp playlists create-planned [--apply] [--json] [--config PATH]"
+    opts.on("--apply", "Create missing planned playlists on YouTube (50 units each); dry-run by default") { opts_h[:apply] = true }
+    opts.on("--json", "Emit JSON result") { opts_h[:json] = true }
+    opts.on("--config PATH", "Planned playlists YAML (default: #{opts_h[:config]})") { |p| opts_h[:config] = File.expand_path(p) }
+    opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
+  end.parse!
+
+  require_relative "../config/environment"
+
+  result = YoutubePlannedPlaylistService.call(config_path: opts_h[:config], apply: opts_h[:apply])
+  if opts_h[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "PLANNED PLAYLISTS (#{result[:apply] ? 'APPLY' : 'DRY RUN'})"
+    result[:existing].each { |p| puts "  EXISTS  [#{p['playlist_id']}] #{p['title']}" }
+    result[:created].each { |p| puts "  CREATED [#{p['playlist_id']}] #{p['title']} (#{p['units_spent']}u)" }
+    result[:planned].each { |p| puts "  WOULD CREATE #{p['title']} (#{p['estimated_units']}u, #{p['privacy_status']})" }
+    result[:skipped_quota].each { |p| puts "  SKIPPED (quota) #{p['title']}" }
+    unless result[:apply]
+      puts "Estimated cost: #{result[:estimated_total_units]} units. Run with --apply after quota reset."
+    end
+  end
+  exit(result[:skipped_quota].any? ? 2 : 0)
+end
+
 if MEMBERSHIP_ACTIONS.include?(ARGV.first)
   require "json"
   action = ARGV.shift

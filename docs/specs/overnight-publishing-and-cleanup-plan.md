@@ -55,7 +55,29 @@ Every morning after `02:15 CT` (at **0 API units**):
 
 ## 6. Baseline Schedule Snapshot (as of 2026-11-26 22:35 CT)
 
-- **Night 1 (`2026-11-27`)**: `19` publishes (`12` Phalanx Duel + `7` Ramblin' & Amblin', `9,519u`) + `02:15 CT` `YoutubeDatalakeSyncJob` (`~25u`). Spare: `~456u`.
+- **Night 1 (`2026-11-27`)**: `19` publishes (`12` Phalanx Duel + `7` Ramblin' & Amblin', `9,519u`) + `02:15 CT` `YoutubeDatalakeSyncJob` (`~25u`). Spare (`~456u`): run `bin/mp playlists create-planned --apply` (`150u` for the 3 voice-sovereignty playlists) + optional `P3b` / `P3a` single-item moves.
 - **Night 2 (`2026-11-28`)**: `19` Phalanx Duel publishes (`9,519u`) + `02:15 CT` datalake sync (`~25u`). Spare: `~456u`.
 - **Night 3 (`2026-11-29`)**: Final `4` Phalanx Duel publishes (`2,004u`, queue reaches `0`) + `02:15 CT` datalake sync (`~25u`) + Cleanup Wave 1 (`~7,770u` spare for `P3` moves + first ~`88` `P4` removals).
 - **Night 4 (`2026-11-30`)**: Remaining ~`117` `P4` removals (`~5,967u`) + `bin/mp playlists --apply` description sync + final `bin/mp datalake sync` (`~25u`) and catalog reconciliation.
+
+## 7. Voice Sovereignty, Off-Platform Talks, and Multi-Channel Aggregation
+
+To guarantee Mike Hall maintains complete continuity and ownership of his public speaking presence across platforms and channels, every external or non-primary video is classified into one of three ownership tiers:
+
+1. **Off-YouTube Platforms (PechaKucha 2013 `#4`, Vimeo/Posterous `#5`, conference portals)**:
+   - Maintain a canonical dossier, full transcript, and direct link to the original publication on `just3ws.com`.
+   - Where Mike holds source rights/masters, stage and publish a sovereign archive copy on `@just3ws-mike` in `Mike Hall: Off-Platform & Recovered Talks` and `Mike Hall: Talks, Keynotes & Guest Appearances`, linking prominently to the canonical original URL at the top of the video description.
+2. **Third-Party YouTube Channels (not owned by Mike)**:
+   - Surface the canonical original YouTube video directly in `Mike Hall: Talks, Keynotes & Guest Appearances` (`50u` via `bin/mp playlists add --to <PLAYLIST> <VIDEO_ID> --apply`) so viewers and search engines reach the original publisher while Mike's channel aggregates his full speaking record.
+   - Preserve local transcripts and canonical metadata in `just3ws.github.io` so Mike's voice remains indexed even if a third-party channel goes offline.
+3. **Other YouTube Channels Owned by Mike (e.g., `@just3ws-archive`)**:
+   - Surface every public video directly into `Mike Hall: Archive & Legacy Channels (@just3ws-archive)` on `@just3ws-mike` (`50u`/item, zero re-uploads), preserving original URLs, comments, and view counts while ensuring unified discovery from `@just3ws-mike`.
+
+### Planned Playlists Manifest (`config/youtube_planned_playlists.yml`)
+
+Create all three public playlists idempotently right after `02:00 CT` (`150u` total, fits inside Night 1's spare pocket):
+
+```bash
+bin/mp playlists create-planned           # 0-unit dry run
+bin/mp playlists create-planned --apply   # 150u after 02:00 CT reset
+```
