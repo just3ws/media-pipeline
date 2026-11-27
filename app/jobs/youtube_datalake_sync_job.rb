@@ -8,11 +8,15 @@ class YoutubeDatalakeSyncJob < ApplicationJob
 
   def perform(min_reserve: YoutubeDatalakeSyncService::DEFAULT_MIN_QUOTA_RESERVE)
     result = YoutubeDatalakeSyncService.sync!(min_reserve: min_reserve)
+    planned = if result[:status] == "synced" && YoutubeQuotaService.remaining_units >= min_reserve
+      YoutubePlannedPlaylistService.call(apply: true)
+    end
     Rails.logger.info(
       "[YoutubeDatalakeSyncJob] status=#{result[:status]} " \
       "playlists=#{result[:playlists_synced]} videos=#{result[:videos_synced]} " \
-      "snapshots=#{result[:snapshots_recorded]} remaining=#{result[:remaining_units]}"
+      "snapshots=#{result[:snapshots_recorded]} planned_created=#{planned ? planned[:created].size : 0} " \
+      "remaining=#{result[:remaining_units]}"
     )
-    result
+    result.merge(planned_playlists: planned)
   end
 end

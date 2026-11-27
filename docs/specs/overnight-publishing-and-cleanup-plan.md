@@ -53,12 +53,14 @@ Every morning after `02:15 CT` (at **0 API units**):
 3. **Preserve 16 non-public privacy decisions**: Record final visibility (`public`, `unlisted`, `private`, `deleted`) in the cleanup checklist, apply in Studio (0 API units) or approved CLI, and reconcile via `bin/mp datalake sync` + `bin/mp reconcile videos --youtube`.
 4. **Superseded episodes (`20` flagged in `bin/mp datalake plan`)**: Review old vs refreshed `phalanx-duel` uploads after Day +3 drains before unlisting or archiving superseded video IDs.
 
-## 6. Baseline Schedule Snapshot (as of 2026-11-26 22:35 CT)
+## 6. Live Schedule Snapshot (Updated 2026-11-27 09:30 CT)
 
-- **Night 1 (`2026-11-27`)**: `19` publishes (`12` Phalanx Duel + `7` Ramblin' & Amblin', `9,519u`) + `02:15 CT` `YoutubeDatalakeSyncJob` (`~25u`). Spare (`~456u`): run `bin/mp playlists create-planned --apply` (`150u` for the 3 voice-sovereignty playlists) + optional `P3b` / `P3a` single-item moves.
-- **Night 2 (`2026-11-28`)**: `19` Phalanx Duel publishes (`9,519u`) + `02:15 CT` datalake sync (`~25u`). Spare: `~456u`.
-- **Night 3 (`2026-11-29`)**: Final `4` Phalanx Duel publishes (`2,004u`, queue reaches `0`) + `02:15 CT` datalake sync (`~25u`) + Cleanup Wave 1 (`~7,770u` spare for `P3` moves + first ~`88` `P4` removals).
-- **Night 4 (`2026-11-30`)**: Remaining ~`117` `P4` removals (`~5,967u`) + `bin/mp playlists --apply` description sync + final `bin/mp datalake sync` (`~25u`) and catalog reconciliation.
+- **Night 1 (`2026-11-27`, Complete)**: Published `19` videos (`processed`: `435 -> 454`), synced all `41` playlists and `515` videos into the datalake, created 3 voice-sovereignty public playlists (`PLFPNqLGfm56U`, `PLbw-k4ilJpyg`, `PLcVMDuns2t1Y`), resumed `#508` and `#515`, and completed `26` manual Studio removals + `4` watchlist visibility updates + `TEST` deletion (`0u`).
+- **Night 2 (`2026-11-28`, `02:00 CT`)**: Publish `19` enriched videos (`9,519u`) + `02:15 CT` `YoutubeDatalakeSyncJob` (`~25u` sync + automatic `50u` creation of `The Sound Above: Companion Conference Talks & Keynotes` via `YoutubePlannedPlaylistService`).
+- **Night 3 (`2026-11-29`, `02:00 CT`)**: Publish final `1–3` enriched videos (`501–1,503u`, queue reaches `0`) + `02:15 CT` datalake sync (`~25u`) + `~8,400u` spare for:
+  1. `20` verified missing UGtastic conference interview additions (`1,000u`, see `docs/specs/public-playlist-cleanup-and-reassignment-plan.md`).
+  2. Move `PhYUvtifJXk` (Camille Fournier GOTO 2014) from `GOTO 2014 Interviews` to `The Sound Above: Companion Conference Talks & Keynotes` (`102u`).
+  3. Add verified Pass 2 companion talks from `config/sound_above_companion_talks.yml` (`50u` each) and run `bin/mp playlists --apply` description hygiene.
 
 ## 7. Voice Sovereignty, Off-Platform Talks, and Multi-Channel Aggregation
 
