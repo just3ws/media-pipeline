@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-27
+     CURRENT FOCUS - last updated 2026-11-28
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,28 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - NIGHT 2 COMPLETION, ASSET #512 RECOVERY, PHALANX 33/33 SYNC & JUST3WS PLAYLIST AUDIT (2026-11-28 09:18 CST):
+         Night 2 published 21 enriched videos with 0 YouTube API errors (`processed`: 454 -> 475,
+         9,736/10,000u, 264u remaining), pulling `#546` (ep-33) and `#547` (3-min demo) forward from
+         Night 3 so all 33 Phalanx Duel tutorials + demo are live and `MP-009` AC #3 is unlocked.
+         `YoutubeDatalakeSyncJob` synced 42 playlists / 460 owned videos (8,725 views, +100/24h) and
+         auto-created `The Sound Above: Companion Conference Talks & Keynotes` (`PLcScjeWvM7NA`).
+         Diagnosed `#512` (`VID_20261121_095232.mp4`) HTTP 400 size mismatch (`FieldAudioConditioningService`
+         skipped conditioning when resuming an existing upload session URL), cleared the stale session URL,
+         and reset `#512` to `enriched` alongside `#548` (2 videos, ~1,002u for Night 3 `2026-11-29 02:00 CT`,
+         leaving ~8,900u spare). Evicted 21 settled Drive files (`49.42 MB`); total `media-pipeline` local
+         footprint is ~3 GB (`#512` holds 1.15 GB until published).
+         Cross-verified playlist distribution and title/description normalization against `just3ws.localhost`
+         (`just3ws.github.io/_data/interviews.yml` + `video_assets.yml`) and updated
+         `docs/specs/public-playlist-cleanup-and-reassignment-plan.md` and
+         `docs/specs/overnight-publishing-and-cleanup-plan.md` with 4 newly found missing conference
+         interviews (`NbeAYnAgURU`, `Bp2lAiqGEMk`, `pOl23zYt_Nw`, `KJQcItcowbs`), 1 misfiled SCNA 2012
+         duplicate in SCNA 2013 (`dDtdxSmfwtE`), 2 missing community interviews (`RaCRLFLgbR4`, `Mn2T9LUsA1M`),
+         verify-first edge cases (`PeyzIoZh6tw`, `D8KqeuEBhvc`), and title/description normalization guardrails.
+         Synced `phalanxduel/site` to 33/33 live tutorials (`./bin/sync-tutorials`), fixed YAML colon in
+         `guide.md` and redundant `require "pathname"` in `spec/spec_helper.rb`; Jekyll, RSpec (5/5),
+         HTML-Proofer (40 routes), and RuboCop all pass (uncommitted for 1Password-signed commit).
 
        - DOCS-AS-CODE VISUALIZATION & CANONICAL MONOGRAPH PUBLISHING (2026-11-27 18:22 CST):
          Implemented four off-hot-path docs-as-code visualization and publishing integrations:
