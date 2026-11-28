@@ -56,7 +56,7 @@ jobs:
       - name: Install media prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install --yes ffmpeg graphviz mandoc pandoc ripgrep shellcheck shfmt
+          sudo apt-get install --yes ffmpeg graphviz mandoc pandoc ripgrep shellcheck shfmt z3
 
       - name: Install JavaScript analysis tools
         run: npm ci
@@ -75,6 +75,9 @@ jobs:
 
       - name: Verify D2 pipeline topology diagrams
         run: ./bin/mp diagrams check
+
+      - name: Machine-check Panoramic View formal proofs (Z3 SMT)
+        run: ./bin/mp verify-proof
 
       - name: Smoke-test Rails boot
         run: bundle exec rails runner 'puts "Rails boot OK (#{Rails.version})"'

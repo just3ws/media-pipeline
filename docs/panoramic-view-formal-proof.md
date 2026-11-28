@@ -4,6 +4,7 @@
 **Platform Root**: `zdots`
 **Reference Implementation**: `media-pipeline` (`config/panoramic_flows/media-publication.v3.yml`, `ztranscribe.v1.yml`)
 **Typeset Publication**: [panoramic-view-formal-proof.pdf](panoramic-view-formal-proof.pdf) (compiled from [panoramic-view-formal-proof.typ](panoramic-view-formal-proof.typ))
+**Machine-Checked SMT-LIB2 Proof**: [proofs/panoramic_view.smt2](proofs/panoramic_view.smt2) (verified via `bin/mp verify-proof` / `z3`)
 
 ---
 

@@ -1,0 +1,80 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-verify-proof: Machine-checks the Panoramic View SMT-LIB2 formal proofs
+# via Z3 and verifies concrete model premises against config/panoramic_flows/*.yml.
+
+require "open3"
+
+ROOT = File.expand_path("..", __dir__)
+SMT_FILE = File.join(ROOT, "docs/proofs/panoramic_view.smt2")
+
+if ARGV.include?("-h") || ARGV.include?("--help")
+  puts <<~HELP
+    Usage: mp verify-proof
+
+    Machine-checks the Panoramic View formal mathematical proofs:
+      1. Runs Z3 on docs/proofs/panoramic_view.smt2 and asserts every theorem
+         negation is `unsat` (zero counterexamples exist).
+      2. Model-checks concrete premises (gateway decision-totality and D2
+         diagram freshness) against config/panoramic_flows/*.yml.
+  HELP
+  exit 0
+end
+
+z3_bin = [ENV["Z3_BIN"], "/opt/homebrew/bin/z3", "/usr/local/bin/z3", "/usr/bin/z3"].compact.find { |p| File.executable?(p) }
+unless z3_bin
+  stdout, _err, st = Open3.capture3("which", "z3")
+  z3_bin = stdout.strip if st.success? && !stdout.strip.empty?
+end
+
+unless z3_bin
+  warn "[FAIL] z3 SMT solver not found in PATH (install via: brew install z3)"
+  exit 1
+end
+
+puts "==> 1. Running Z3 SMT-LIB2 Formal Proof Checker (#{SMT_FILE})..."
+stdout, stderr, status = Open3.capture3(z3_bin, SMT_FILE)
+unless status.success?
+  warn "[FAIL] Z3 exited with status #{status.exitstatus}:\n#{stderr}\n#{stdout}"
+  exit 1
+end
+
+lines = stdout.lines.map(&:strip).reject(&:empty?)
+results = lines.select { |l| %w[sat unsat unknown].include?(l) }
+if results.empty? || results.any? { |r| r != "unsat" }
+  warn "[FAIL] Expected all proof obligations to be `unsat`, got:\n#{stdout}"
+  exit 1
+end
+
+lines.each_slice(2) do |label, verdict|
+  puts "  [PROVED: #{verdict}] #{label.delete_prefix('"').delete_suffix('"')}"
+end
+puts "[OK] All #{results.size} formal SMT proof obligations verified by Z3 (0 counterexamples)."
+
+puts "==> 2. Model-Checking Concrete Premises on config/panoramic_flows/*.yml..."
+require_relative "../config/environment"
+
+PanoramicD2Renderer::DEFAULT_FLOW_IDS.each do |flow_id|
+  definition = PanoramicFlowRegistry.fetch(flow_id)
+  definition.gateways.each do |gw|
+    outgoing = definition.flows_from(gw["id"])
+    has_exit = outgoing.any? { |f| f["condition"].to_s.start_with?("exit:") }
+    has_error = outgoing.any? { |f| f["condition"].to_s.start_with?("error:") }
+    unless has_exit && has_error
+      warn "[FAIL] Gateway #{flow_id}:#{gw["id"]} violates decision-totality (exit=#{has_exit}, error=#{has_error})"
+      exit 1
+    end
+  end
+  puts "  [OK] #{flow_id}: all #{definition.gateways.size} gateways are decision-total (exit + error)."
+end
+
+drifted = PanoramicD2Renderer.check_freshness
+if drifted.any?
+  warn "[FAIL] Cartographic drift detected: #{drifted.join(", ")}"
+  exit 1
+end
+puts "  [OK] Zero cartographic drift verified (docs/diagrams/*.d2 == render(config/panoramic_flows/*.yml))."
+puts "========================================="
+puts "Panoramic View formal proofs VERIFIED!"
+puts "========================================="
