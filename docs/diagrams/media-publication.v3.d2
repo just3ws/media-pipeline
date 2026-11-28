@@ -1,0 +1,252 @@
+# Generated from config/panoramic_flows/media-publication.v3.yml
+# Regenerate with: bin/mp diagrams build
+
+direction: right
+
+title: "Media intake to publication and canonical transcription" {
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+intake: "Intake" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  start: "User intention and intake trigger" {
+    shape: oval
+    style.fill: "#dcfce7"
+    style.stroke: "#15803d"
+    style.font-color: "#14532d"
+    tooltip: "Master recording dropped into staged/ or pending/ queue triggering automated processing"
+  }
+  intake: "Detect media and create asset\n[ScanIntakeQueuesJob and PipelineInventoryService]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Scans pending/ queues, audits container readability, verifies stability, and creates pending MediaAsset"
+  }
+}
+
+hydration: "Hydration" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  hydration: "Materialize and validate media\n[EnrichMediaAssetJob#stage_master!]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Materializes cloud file into local NVMe workspace and verifies container readability"
+  }
+  content_identity: "Verified media content identity" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Evaluates sha256 checksum against datalake to prevent duplicate processing"
+  }
+  duplicate: "Duplicate linked to canonical asset\n[MediaContentIdentityService#flag_duplicate!]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Duplicate recording linked to existing canonical asset; redundant ingest halted"
+  }
+}
+
+local_transcription: "Local transcription" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  audio_extract: "Extract audio\n[ExtractAudioService]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Ephemeral 16kHz 16-bit mono WAV extraction via multi-threaded FFmpeg binary"
+  }
+  local_transcription: "Transcribe locally with ztranscribe\n[ztranscribe / Whisper Metal Large-v3]" {
+    shape: rectangle
+    style.fill: "#ede9fe"
+    style.stroke: "#6d28d9"
+    style.font-color: "#4c1d95"
+    style.double-border: true
+    tooltip: "Apple Metal GPU Whisper transcription producing VTT, TXT, and JSON sidecars (Call Activity to ztranscribe Path A)"
+  }
+}
+
+enrichment: "Media enrichment" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  enrichment: "Enrich metadata and insights\n[MediaMetadataService, PipelineClassifierService, CadenceAnalyzerService]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Synthesizes metadata, classifies narrative archetype, and generates 768-dim embeddings"
+  }
+  title_review: "Title review required?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Evaluates title quality, length constraint, zero em dashes, and forbidden tokens"
+  }
+  review_hold: "Held for operator review\n[MediaAsset#hold_for_review!]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Asset held awaiting operator review or manual title correction"
+  }
+}
+
+publication: "Publication" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  round_robin_gate: "Round-robin priority ring candidate ready?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Priority ring dispatcher selects next playlist and oldest candidate in FIFO order"
+  }
+  round_robin_noop: "Empty playlist NOOP absence proof recorded\n[RoundRobinPublishSelectorService#record_noop!]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Empty playlist evaluated; explicit NOOP absence proof recorded in dispatch ledger"
+  }
+  quota_gate: "Publication quota available?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Checks YouTube API v3 daily quota ledger for sufficient units and upload calls"
+  }
+  quota_hold: "Deferred at quota gate\n[YoutubeQuotaService#defer_publish!]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Asset deferred when quota budget is exhausted, awaiting daily quota reset"
+  }
+  publication: "Publish to YouTube and sync site\n[PublishMediaAssetJob]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Executes resumable YouTube video upload, sets captions VTT, and syncs playlist"
+  }
+}
+
+canonical_transcription: "Canonical transcription" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  canonical_transcription: "Enqueue canonical transcription and distillation\n[CanonicalTranscriptionService]" {
+    shape: rectangle
+    style.fill: "#ede9fe"
+    style.stroke: "#6d28d9"
+    style.font-color: "#4c1d95"
+    style.double-border: true
+    tooltip: "Enqueues published recording for high-resolution canonical transcription & distillation (Call Activity to ztranscribe Path B)"
+  }
+  post_publish_hooks: "Stage series-aware Patreon drafts\n[PostPublishDispatcher#dispatch!]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Stages local manual-publication drafts for configured structured series; Ramblin' & Amblin' receives a separate monthly public-feed activity digest"
+  }
+  end: "Published and transcription submitted\n[EphemeralityService & SiteSyncService]" {
+    shape: oval
+    style.fill: "#e0f2fe"
+    style.stroke: "#0369a1"
+    style.font-color: "#0c4a6e"
+    tooltip: "Final sovereign archive state; video live, processed/ filed, and zero SSD bytes retained"
+  }
+}
+
+lifecycle: "Lifecycle" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  operator_cancel: "Explicit operator cancellation\n[MediaAsset#cancel_by_operator!]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Operator explicitly halted asset processing via dashboard or CLI"
+  }
+  worker_interrupt: "Interrupted execution requires recovery\n[SolidQueue Worker Signal Trap]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Worker process interrupted by POSIX signal; state preserved for safe recovery"
+  }
+}
+
+# Workflow transitions
+hydration.hydration -> hydration.content_identity
+hydration.content_identity -> hydration.duplicate: "duplicate content" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+hydration.content_identity -> local_transcription.audio_extract: "unique content verified" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+intake.start -> lifecycle.operator_cancel: "operator explicitly cancels an asset at any stage" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+intake.start -> lifecycle.worker_interrupt: "POSIX signal interrupts a worker at any stage" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+intake.start -> intake.intake
+intake.intake -> hydration.hydration
+local_transcription.audio_extract -> local_transcription.local_transcription
+local_transcription.local_transcription -> enrichment.enrichment
+enrichment.enrichment -> enrichment.title_review
+enrichment.title_review -> enrichment.review_hold: "review required" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+enrichment.title_review -> publication.round_robin_gate: "title approved" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+publication.round_robin_gate -> publication.round_robin_noop: "no candidate in target queue (noop recorded)" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+publication.round_robin_gate -> publication.quota_gate: "candidate selected in intra-playlist FIFO order" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+publication.quota_gate -> publication.quota_hold: "quota unavailable" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+publication.quota_gate -> publication.publication: "quota available" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+publication.publication -> canonical_transcription.canonical_transcription
+canonical_transcription.canonical_transcription -> canonical_transcription.post_publish_hooks
+canonical_transcription.post_publish_hooks -> canonical_transcription.end

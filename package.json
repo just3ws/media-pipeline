@@ -2,6 +2,7 @@
   "name": "media-pipeline-analysis-tools",
   "private": true,
   "devDependencies": {
+    "markmap-cli": "^0.18.13",
     "prettier": "3.6.2"
   }
 }

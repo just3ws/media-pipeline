@@ -1,0 +1,106 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-diagrams: Generate D2 pipeline topology diagrams and Graphviz DOT lineage DAGs.
+
+require "optparse"
+require "fileutils"
+
+def show_help
+  puts <<~HELP
+    Usage: mp diagrams <subcommand> [options]
+
+    Generate D2 pipeline topology diagrams from Panoramic YAML flows and
+    Graphviz (DOT) asset provenance or batch state DAGs.
+
+    Subcommands:
+      build                 Generate docs/diagrams/*.d2 and compile SVGs with d2
+      check                 Verify docs/diagrams/*.d2 matches config/panoramic_flows/*.yml
+      lineage <asset_id>    Emit Graphviz DOT or SVG provenance DAG for a MediaAsset
+      batch                 Emit Graphviz DOT or SVG batch queue state snapshot
+
+    Options:
+      --out PATH            Output file or directory
+      --format FORMAT       Output format for lineage/batch: dot (default) or svg
+      --target SLUG         Filter batch snapshot to a single MediaTarget slug
+      --limit N             Max assets to sample for batch snapshot (default: 40)
+      --no-compile          For 'build', write .d2 files without invoking d2 SVG compilation
+      -h, --help            Show this help message
+  HELP
+end
+
+if ARGV.empty? || ARGV.include?("-h") || ARGV.include?("--help")
+  show_help
+  exit 0
+end
+
+subcommand = ARGV.shift
+options = {
+  out: nil,
+  format: "dot",
+  target: nil,
+  limit: 40,
+  compile_svg: true
+}
+
+OptionParser.new do |opts|
+  opts.on("--out PATH") { |v| options[:out] = v }
+  opts.on("--format FORMAT") { |v| options[:format] = v.downcase }
+  opts.on("--target SLUG") { |v| options[:target] = v }
+  opts.on("--limit N", Integer) { |v| options[:limit] = v }
+  opts.on("--no-compile") { options[:compile_svg] = false }
+end.parse!(ARGV)
+
+require_relative "../config/environment"
+
+case subcommand
+when "build"
+  out_dir = options[:out] || Rails.root.join("docs/diagrams")
+  results = PanoramicD2Renderer.compile_all!(output_dir: out_dir, compile_svg: options[:compile_svg])
+  results.each do |res|
+    status = res.compiled ? "OK (SVG: #{res.svg_path})" : (res.error ? "D2 only (#{res.error})" : "D2 only")
+    puts "#{res.flow_id}: #{res.d2_path} -> #{status}"
+  end
+  failed = results.select { |r| options[:compile_svg] && !r.compiled }
+  exit 1 if failed.any?
+when "check"
+  out_dir = options[:out] || Rails.root.join("docs/diagrams")
+  drifted = PanoramicD2Renderer.check_freshness(output_dir: out_dir)
+  if drifted.empty?
+    puts "[OK] All D2 diagrams in #{out_dir} match config/panoramic_flows/."
+  else
+    warn "[FAIL] Drifted or missing D2 diagrams: #{drifted.join(", ")}"
+    warn "Run: bin/mp diagrams build"
+    exit 1
+  end
+when "lineage"
+  asset_id = ARGV.shift
+  if asset_id.nil?
+    warn "Usage: mp diagrams lineage <asset_id> [--format dot|svg] [--out PATH]"
+    exit 1
+  end
+  asset = MediaAsset.includes(:media_target, :editorial_review, :media_asset_events).find(asset_id)
+  dot = PipelineLineageGraphService.for_asset(asset)
+  output = options[:format] == "svg" ? PipelineLineageGraphService.render_svg(dot) : dot
+  if options[:out]
+    FileUtils.mkdir_p(File.dirname(options[:out]))
+    File.write(options[:out], output)
+    puts "Wrote #{options[:format].upcase} lineage graph to #{options[:out]}"
+  else
+    puts output
+  end
+when "batch"
+  dot = PipelineLineageGraphService.for_batch(target_slug: options[:target], limit: options[:limit])
+  output = options[:format] == "svg" ? PipelineLineageGraphService.render_svg(dot) : dot
+  if options[:out]
+    FileUtils.mkdir_p(File.dirname(options[:out]))
+    File.write(options[:out], output)
+    puts "Wrote #{options[:format].upcase} batch graph to #{options[:out]}"
+  else
+    puts output
+  end
+else
+  warn "Unknown diagrams subcommand: #{subcommand}"
+  show_help
+  exit 1
+end

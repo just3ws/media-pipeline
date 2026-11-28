@@ -6,3 +6,9 @@ brew "vips"
 brew "ffmpeg-full"
 brew "espeak-ng"
 brew "libyaml"
+
+# Docs-as-code visualization and canonical monograph publishing
+brew "d2"
+brew "graphviz"
+brew "typst"
+brew "pandoc"

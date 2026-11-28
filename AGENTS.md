@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-26
+     CURRENT FOCUS - last updated 2026-11-27
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,22 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - DOCS-AS-CODE VISUALIZATION & CANONICAL MONOGRAPH PUBLISHING (2026-11-27 18:22 CST):
+         Implemented four off-hot-path docs-as-code visualization and publishing integrations:
+         (1) D2 topology generator (`PanoramicD2Renderer`, `bin/mp-diagrams build|check`) compiling
+         `config/panoramic_flows/media-publication.v3.yml` and `ztranscribe.v1.yml` into tracked
+         `docs/diagrams/*.d2` and `*.svg` with CI freshness verification in `.github/workflows/ci.yml`;
+         (2) Graphviz DOT lineage & batch DAG exporter (`PipelineLineageGraphService`,
+         `bin/mp-diagrams lineage|batch`);
+         (3) Typst PDF + Pandoc EPUB3 canonical transcript & oral-history monograph publisher
+         (`TranscriptMonographExporter`, `templates/typst/transcript.typ`, `bin/mp-export transcript|monograph`),
+         strictly excluding quarantined or unapproved AI drafts;
+         (4) Markmap interactive episode chapter/topic mind map exporter (`EpisodeMindmapExporter`,
+         `bin/mp-export mindmap`, `markmap-cli` devDependency in `package.json`).
+         Updated `Brewfile` (`d2`, `graphviz`, `typst`, `pandoc`), `bin/mp`, and `.github/workflows/ci.yml`.
+         Verified live exports against processed catalog Asset #550 (SVG lineage, SVG batch, Typst PDF,
+         Pandoc EPUB3, Markmap HTML), 12/12 `bin/mp-lint` gates, 36/36 `bin/mp-typecheck`, and 14/14 new RSpec examples.
 
        - INQUIRY MCP/CLI, SOVEREIGN YOUTUBE DATALAKE, QUOTA OPTIMIZATION & OVERNIGHT PLAN (2026-11-26 23:35 CST):
          Built the shared `PipelineInquiryService`, upgraded `MediaPipelineMcpServer` (18 tools,

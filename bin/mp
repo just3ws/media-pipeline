@@ -34,6 +34,8 @@ Commands:
   recover      Inspect cloud-backed source hydration and media integrity (read-only)
   titles       Curate, review, and reconcile YouTube titles from transcripts
   panoramic    Inspect journeys, compare runs, calibrate SLIs, and evaluate versioned SLO policies
+  diagrams     Build/check D2 topology diagrams and emit Graphviz DOT asset lineage DAGs
+  export       Export canonical transcripts/monographs (Typst PDF, Pandoc EPUB, MD) and Markmap mind maps
   scan         Trigger an immediate scan of Maildir ingress queues
   drive        Audit, reconcile, evict, and sync Google Drive, Docs, Sheets, & NotebookLM corpus
   sync-drive   Sync candidate videos from Google Drive cloud to local NVMe ingress

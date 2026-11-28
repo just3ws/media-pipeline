@@ -1,0 +1,139 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# bin/mp-export: Export canonical transcripts, oral-history monographs (Typst PDF / Pandoc EPUB / MD),
+# and interactive Markmap episode mind maps off the hot media-processing path.
+
+require "optparse"
+require "fileutils"
+
+def show_help
+  puts <<~HELP
+    Usage: mp export <subcommand> [options]
+
+    Export canonical (non-quarantined) interview transcripts, oral-history
+    monographs, and interactive Markmap episode mind maps.
+
+    Subcommands:
+      transcript <asset_id>   Export a single canonical asset transcript (pdf, epub, md)
+      monograph               Export a series anthology monograph (pdf, epub, md)
+      mindmap <asset_id>      Export an interactive episode chapter/topic mind map (md, html)
+
+    Options:
+      --format FORMAT         Output format: pdf (default for transcript/monograph), epub, md, html (default for mindmap)
+      --out PATH              Output file path (default: tmp/exports/<generated>)
+      --target SLUG           Series MediaTarget slug for 'monograph' (required for monograph)
+      --title TITLE           Custom document title
+      --limit N               Max canonical assets to include in monograph (default: 10)
+      -h, --help              Show this help message
+  HELP
+end
+
+if ARGV.empty? || ARGV.include?("-h") || ARGV.include?("--help")
+  show_help
+  exit 0
+end
+
+subcommand = ARGV.shift
+options = {
+  format: nil,
+  out: nil,
+  target: nil,
+  title: nil,
+  limit: 10
+}
+
+OptionParser.new do |opts|
+  opts.on("--format FORMAT") { |v| options[:format] = v.downcase }
+  opts.on("--out PATH") { |v| options[:out] = v }
+  opts.on("--target SLUG") { |v| options[:target] = v }
+  opts.on("--title TITLE") { |v| options[:title] = v }
+  opts.on("--limit N", Integer) { |v| options[:limit] = v }
+end.parse!(ARGV)
+
+require_relative "../config/environment"
+
+case subcommand
+when "transcript"
+  asset_id = ARGV.shift
+  if asset_id.nil?
+    warn "Usage: mp export transcript <asset_id> [--format pdf|epub|md] [--out PATH]"
+    exit 1
+  end
+
+  asset = MediaAsset.includes(:media_target).find(asset_id)
+  format = options[:format] || "pdf"
+  title = options[:title] || asset.title.presence || asset.filename
+  out_path = options[:out] || Rails.root.join("tmp/exports/transcript-#{asset.id}.#{format}").to_s
+
+  result = case format
+           when "pdf"
+             TranscriptMonographExporter.export_pdf(assets: [asset], title: title, output_path: out_path)
+           when "epub"
+             TranscriptMonographExporter.export_epub(assets: [asset], title: title, output_path: out_path)
+           when "md"
+             TranscriptMonographExporter.export_markdown(assets: [asset], title: title, output_path: out_path)
+           else
+             warn "Unsupported format '#{format}' (expected pdf, epub, or md)"
+             exit 1
+           end
+
+  puts "Exported #{result.format.upcase} transcript (#{result.entry_count} entry) -> #{result.output_path}"
+when "monograph"
+  if options[:target].nil?
+    warn "Usage: mp export monograph --target <slug> [--limit N] [--format pdf|epub|md] [--out PATH]"
+    exit 1
+  end
+
+  target = MediaTarget.find_by!(slug: options[:target])
+  assets = MediaAsset.includes(:media_target)
+                     .where(media_target: target, status: "processed")
+                     .order(published_at: :asc, id: :asc)
+                     .limit(options[:limit].clamp(1, 100))
+                     .to_a
+
+  format = options[:format] || "pdf"
+  title = options[:title] || "#{target.series_name} Oral-History Monograph"
+  out_path = options[:out] || Rails.root.join("tmp/exports/monograph-#{target.slug}.#{format}").to_s
+
+  result = case format
+           when "pdf"
+             TranscriptMonographExporter.export_pdf(assets: assets, title: title, series: target.series_name, output_path: out_path)
+           when "epub"
+             TranscriptMonographExporter.export_epub(assets: assets, title: title, series: target.series_name, output_path: out_path)
+           when "md"
+             TranscriptMonographExporter.export_markdown(assets: assets, title: title, series: target.series_name, output_path: out_path)
+           else
+             warn "Unsupported format '#{format}' (expected pdf, epub, or md)"
+             exit 1
+           end
+
+  puts "Exported #{result.format.upcase} monograph (#{result.entry_count} entries, #{result.skipped_ids.size} skipped) -> #{result.output_path}"
+when "mindmap"
+  asset_id = ARGV.shift
+  if asset_id.nil?
+    warn "Usage: mp export mindmap <asset_id> [--format html|md] [--out PATH]"
+    exit 1
+  end
+
+  asset = MediaAsset.includes(:media_target).find(asset_id)
+  format = options[:format] || "html"
+  ext = format == "md" ? "mm.md" : "html"
+  out_path = options[:out] || Rails.root.join("tmp/exports/mindmap-#{asset.id}.#{ext}").to_s
+
+  result = case format
+           when "html"
+             EpisodeMindmapExporter.export_html(asset: asset, output_path: out_path)
+           when "md"
+             EpisodeMindmapExporter.export_markdown(asset: asset, output_path: out_path)
+           else
+             warn "Unsupported format '#{format}' (expected html or md)"
+             exit 1
+           end
+
+  puts "Exported #{result.format.upcase} mind map (#{result.node_count} nodes) -> #{result.output_path}"
+else
+  warn "Unknown export subcommand: #{subcommand}"
+  show_help
+  exit 1
+end

@@ -1,0 +1,220 @@
+# Generated from config/panoramic_flows/ztranscribe.v1.yml
+# Regenerate with: bin/mp diagrams build
+
+direction: right
+
+title: "BPMN 2.0 ztranscribe Audio Transcription & Knowledge Distillation Workflow" {
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+ingress: "1. Audio Ingress & Routing" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  start_fast_wav: "Path A: 16kHz WAV Ingress (Media Pipeline Lane 2)\n[MediaEnrichmentSteps#transcribe_audio]" {
+    shape: oval
+    style.fill: "#dcfce7"
+    style.stroke: "#15803d"
+    style.font-color: "#14532d"
+    tooltip: "Pre-extracted ephemeral 16kHz mono WAV from Media Pipeline Lane 2 audio_extract"
+  }
+  start_canonical_url: "Path B: YouTube URL Ingress (Media Pipeline Lane 4)\n[CanonicalTranscriptionEnqueueService]" {
+    shape: oval
+    style.fill: "#dcfce7"
+    style.stroke: "#15803d"
+    style.font-color: "#14532d"
+    tooltip: "Published YouTube video URL dispatched by Media Pipeline Lane 4 canonical_transcription"
+  }
+  input_routing_gate: "Input format routing?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Routes pre-extracted WAV directly to Whisper GPU, or YouTube URL to full context priming"
+  }
+  input_error: "Invalid input offramp\n[ztranscribe error handler]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Unrecognized audio format, empty WAV file, or missing YouTube URL"
+  }
+  primed: "Context priming via local LLM\n[Zdots::Jobs::IngestMedia#run_primed]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Filters title and description using local LLM to generate whisper initial-prompt vocabulary"
+  }
+}
+
+inference: "2. Apple Metal GPU Whisper STT" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  raw: "Apple Metal GPU Whisper STT (Shared Convergence)\n[whisper-cli / ggml-large-v3]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "High-accuracy transcription using whisper.cpp Metal GPU inference producing TXT, VTT, and JSON sidecars"
+  }
+  transcription_confidence_gate: "Transcription verified and confident?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Verifies non-empty VTT/TXT output and checks whether executing Path A (Fast STT) or Path B (Canonical)"
+  }
+  exit_fast_stt: "Fast STT complete (Return to Media Pipeline Lane 2)\n[MediaEnrichmentSteps#clean_transcript_text]" {
+    shape: oval
+    style.fill: "#e0f2fe"
+    style.stroke: "#0369a1"
+    style.font-color: "#0c4a6e"
+    tooltip: "VTT and TXT written to disk; returns execution control to Media Pipeline Lane 2 enrichment"
+  }
+  transcription_error: "Transcription failure offramp\n[ztranscribe retry handler]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Whisper Metal GPU out-of-memory error, segmentation fault, or hallucination loop"
+  }
+}
+
+lexical: "3. Lexical & Boundary Cleansing" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  cleaned: "Known-terms lexical correction\n[Zdots::Jobs::IngestMedia#run_cleaned]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Applies canonical dictionary rules for SCMC (Software Craftsmanship McHenry County) and tech terms"
+  }
+  boundaries: "Acoustic & semantic boundary detection\n[Zdots::Jobs::IngestMedia#run_boundaries]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Detects intro and outro musical jingles and flags interview question boundaries via timestamped ASR"
+  }
+}
+
+distillation: "4. Knowledge Distillation & Vector Indexing" {
+  style.fill: "#f8fafc"
+  style.stroke: "#cbd5e1"
+  style.border-radius: 8
+  distilled: "LLM knowledge briefing synthesis\n[Zdots::Jobs::IngestMedia#run_distilled]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Generates structured knowledge briefing, key takeaways, and technical glossary"
+  }
+  timeline: "Curated moments timeline extraction\n[Zdots::Jobs::IngestMedia#run_timeline]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Extracts high-signal timestamped moments for chapter markers and video highlights"
+  }
+  diarization_gate: "Acoustic speaker diarization enabled?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Checks if ZDOTS_DIARIZE is set and HUGGINGFACE_TOKEN is present for pyannote speaker clustering"
+  }
+  diarized: "Pyannote acoustic speaker turns\n[bin/diarize / pyannote-audio]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Clusters multi-speaker audio turns and generates speaker-attributed dialogue blocks"
+  }
+  diarization_error: "Diarization token error offramp\n[Zdots::Jobs::IngestMedia#handle_diarize_failure]" {
+    shape: oval
+    style.fill: "#fee2e2"
+    style.stroke: "#dc2626"
+    style.font-color: "#7f1d1d"
+    tooltip: "Missing HuggingFace token or Pyannote model download failure"
+  }
+  embedded: "pgvector chunk embedding & persistence\n[Zdots::Jobs::IngestMedia#run_embedded]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Slices cleaned transcript into semantic chunks and embeds 768-dim vectors into Postgres Context Engine"
+  }
+  published: "Timeline clip extraction & manifest update\n[Zdots::Jobs::IngestMedia#run_published]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Exports social video snippets via FFmpeg and updates site knowledge graph records"
+  }
+  end_canonical: "Canonical distillation complete & indexed\n[Zdots::Jobs::IngestMedia#finish!]" {
+    shape: oval
+    style.fill: "#e0f2fe"
+    style.stroke: "#0369a1"
+    style.font-color: "#0c4a6e"
+    tooltip: "All 10 stages complete; knowledge graph and vector indices fully synchronized"
+  }
+}
+
+# Workflow transitions
+ingress.start_fast_wav -> ingress.input_routing_gate
+ingress.start_canonical_url -> ingress.input_routing_gate
+ingress.input_routing_gate -> inference.raw: "fast wav slice (Path A)" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+ingress.input_routing_gate -> ingress.primed: "canonical url (Path B)" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+ingress.input_routing_gate -> ingress.input_error: "invalid input format" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+ingress.primed -> inference.raw
+inference.raw -> inference.transcription_confidence_gate
+inference.transcription_confidence_gate -> inference.exit_fast_stt: "fast path complete (return to Lane 2)" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+inference.transcription_confidence_gate -> lexical.cleaned: "canonical pipeline proceed" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+inference.transcription_confidence_gate -> inference.transcription_error: "transcription empty or failed" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+lexical.cleaned -> lexical.boundaries
+lexical.boundaries -> distillation.distilled
+distillation.distilled -> distillation.timeline
+distillation.timeline -> distillation.diarization_gate
+distillation.diarization_gate -> distillation.diarized: "diarization enabled (token present)" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+distillation.diarization_gate -> distillation.embedded: "diarization skipped (default)" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+distillation.diarization_gate -> distillation.diarization_error: "pyannote token invalid" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+distillation.diarized -> distillation.embedded
+distillation.embedded -> distillation.published
+distillation.published -> distillation.end_canonical
