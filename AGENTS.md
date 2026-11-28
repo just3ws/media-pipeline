@@ -21,10 +21,13 @@
          (`TranscriptMonographExporter`, `templates/typst/transcript.typ`, `bin/mp-export transcript|monograph`),
          strictly excluding quarantined or unapproved AI drafts;
          (4) Markmap interactive episode chapter/topic mind map exporter (`EpisodeMindmapExporter`,
-         `bin/mp-export mindmap`, `markmap-cli` devDependency in `package.json`).
-         Updated `Brewfile` (`d2`, `graphviz`, `typst`, `pandoc`), `bin/mp`, and `.github/workflows/ci.yml`.
+         `bin/mp-export mindmap`, `markmap-cli` devDependency in `package.json`);
+         (5) Formal mathematical proof of Panoramic View (`docs/panoramic-view-formal-proof.{md,typ,pdf}`)
+         and machine-checked Z3 SMT-LIB2 proof suite (`docs/proofs/panoramic_view.smt2`, `bin/mp-verify-proof`,
+         6/6 `unsat` obligations + YAML gateway decision-totality model checks), wired into
+         `PipelineInquiryService.capabilities`, `Brewfile`, `bin/mp`, and `.github/workflows/ci.yml`.
          Verified live exports against processed catalog Asset #550 (SVG lineage, SVG batch, Typst PDF,
-         Pandoc EPUB3, Markmap HTML), 12/12 `bin/mp-lint` gates, 36/36 `bin/mp-typecheck`, and 14/14 new RSpec examples.
+         Pandoc EPUB3, Markmap HTML), 12/12 `bin/mp-lint` gates, 36/36 `bin/mp-typecheck`, and full RSpec.
 
        - INQUIRY MCP/CLI, SOVEREIGN YOUTUBE DATALAKE, QUOTA OPTIMIZATION & OVERNIGHT PLAN (2026-11-26 23:35 CST):
          Built the shared `PipelineInquiryService`, upgraded `MediaPipelineMcpServer` (18 tools,

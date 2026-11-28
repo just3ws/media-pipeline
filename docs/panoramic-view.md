@@ -221,3 +221,11 @@ Just as acute and behavioral healthcare relies on structured clinical shift hand
 3. **Pending News & Active Timers**: Asynchronous background jobs, YouTube upload processing, and scheduled calendar windows.
 4. **Watch Items**: Active degradation signals, acceptable noise thresholds, and intermittent failure windows.
 5. **Next Concrete Interventions**: Exact runbooks, proof commands, and next execution steps for the incoming shift.
+
+## Formal Mathematical Proof & Machine Verification
+
+Panoramic View invariants are formally proved and continuously machine-checked in CI:
+
+- **Mathematical Specification & Proofs**: [panoramic-view-formal-proof.md](panoramic-view-formal-proof.md) and typeset Typst PDF [panoramic-view-formal-proof.pdf](panoramic-view-formal-proof.pdf).
+- **Machine-Checked SMT-LIB2 Proof**: [proofs/panoramic_view.smt2](proofs/panoramic_view.smt2) verified via `bin/mp verify-proof` (Z3 proves `unsat` across all 6 proof obligations: Causal Recoverability, Observability Completeness, SLI Denominator Purity, Quota Safety, Bounded Starvation, and Zero Cartographic Drift).
+- **Compiled Topology Diagrams**: [diagrams/media-publication.v3.svg](diagrams/media-publication.v3.svg) and [diagrams/ztranscribe.v1.svg](diagrams/ztranscribe.v1.svg) compiled deterministically from `config/panoramic_flows/*.yml` and verified by `bin/mp diagrams check`.
