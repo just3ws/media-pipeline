@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   # Media Assets & Central Publication Surface
   get "panoramic" => "panoramic#index", as: :panoramic
   get "panoramic/diagram" => "panoramic#diagram", as: :panoramic_diagram
+  get "panoramic/atlas" => "panoramic#atlas", as: :panoramic_atlas
   get "panoramic/ztranscribe" => "panoramic#ztranscribe", as: :panoramic_ztranscribe
   get "panoramic/flow.bpmn" => "panoramic#flow_bpmn", as: :panoramic_flow_bpmn
   get "panoramic/compare" => "panoramic#compare", as: :panoramic_compare

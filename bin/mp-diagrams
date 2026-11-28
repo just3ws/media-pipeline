@@ -16,6 +16,7 @@ def show_help
     Subcommands:
       build                 Generate docs/diagrams/*.d2 and compile SVGs with d2
       check                 Verify docs/diagrams/*.d2 matches config/panoramic_flows/*.yml
+      atlas                 Build interactive web-navigable HTML Atlas (docs/atlas/index.html)
       lineage <asset_id>    Emit Graphviz DOT or SVG provenance DAG for a MediaAsset
       batch                 Emit Graphviz DOT or SVG batch queue state snapshot
 
@@ -73,6 +74,10 @@ when "check"
     warn "Run: bin/mp diagrams build"
     exit 1
   end
+when "atlas"
+  out_path = options[:out] || Rails.root.join(PanoramicAtlasBuilder::DEFAULT_OUTPUT_PATH)
+  written = PanoramicAtlasBuilder.build!(output_path: out_path)
+  puts "Built interactive Panoramic Atlas -> #{written}"
 when "lineage"
   asset_id = ARGV.shift
   if asset_id.nil?

@@ -57,6 +57,14 @@ class PanoramicController < ApplicationController
     render :diagram
   end
 
+  def atlas
+    send_data(
+      PanoramicAtlasBuilder.render_html,
+      type: "text/html; charset=utf-8",
+      disposition: "inline"
+    )
+  end
+
   def flow_bpmn
     requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
     flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID

@@ -447,6 +447,7 @@ class PipelineInquiryService
             ask: "#{public_url}/api/ask",
             graphql: "#{public_url}/graphql",
             live_stream_sse: "#{public_url}/live/stream",
+            panoramic_atlas: "#{public_url}/panoramic/atlas",
             health: "#{public_url}/up"
           }
         },
