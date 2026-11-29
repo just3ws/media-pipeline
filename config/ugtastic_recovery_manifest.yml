@@ -1,0 +1,412 @@
+# Durable UGtastic Archive Recovery Manifest (26 Video Masters from /Volumes/Dock_1TB/WITC)
+# Source Audit: docs/specs/ugtastic-wayback-historical-reconciliation.md (2026-11-29)
+# Target Pipeline Queue: ~/ai/media-pipeline/just3ws-mike/the-sound-above/staged/
+# Multi-Playlist Routing: Each video is inserted into both its conference/community playlist
+# and the master UGtastic Interviews playlist (PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz).
+
+source_root: /Volumes/Dock_1TB/WITC
+target_slug: the-sound-above
+master_playlist_id: PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+
+items:
+  # =========================================================================
+  # WAVE 1: WebVisions Chicago 2013 (5) + GOTO Chicago 2014 (2) = 7 videos
+  # Estimated quota: 7 x 552u = 3,864u (fits in 2026-11-29 remaining 4,454u)
+  # =========================================================================
+  - key: webvisions-2013-brad-nunnally
+    wave: 1
+    conference: WebVisions Chicago 2013
+    recorded_at: "2013-09-26T12:00:00-05:00"
+    orig_yt_id: 3Wfai42BISc
+    source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 172 - WHOIS Tech Community - 172 - Brad Nunnally.mp4"
+    staged_filename: "ugtastic-webvisions-2013-brad-nunnally.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Brad Nunnally on UX Design & Developer Collaboration | WebVisions 2013"
+    guest: "Brad Nunnally"
+    summary: "Archival conversation with UX designer and author Brad Nunnally recorded on-site at WebVisions Chicago 2013."
+    tags: ["Brad Nunnally", "WebVisions 2013", "UX Design", "Web Architecture", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: webvisions-2013-brad-smith
+    wave: 1
+    conference: WebVisions Chicago 2013
+    recorded_at: "2013-09-26T12:00:00-05:00"
+    orig_yt_id: 1_k9cryvwY8
+    source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 173 - WHOIS Tech Community - 173 - Brad Smith.mp4"
+    staged_filename: "ugtastic-webvisions-2013-brad-smith.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Brad Smith on Founding WebVisions & Community Conferences | WebVisions 2013"
+    guest: "Brad Smith"
+    summary: "Archival conversation with WebVisions founder Brad Smith on organizing multidisciplinary web design and technology conferences, recorded at WebVisions Chicago 2013."
+    tags: ["Brad Smith", "WebVisions 2013", "Conference Organizing", "Web Design", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: webvisions-2013-shay-howe-russ-unger
+    wave: 1
+    conference: WebVisions Chicago 2013
+    recorded_at: "2013-09-26T12:00:00-05:00"
+    orig_yt_id: HuvdPrK4Yto
+    source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 174 - WHOIS Tech Community - 174 - Shay Howe & Russ Unger.mp4"
+    staged_filename: "ugtastic-webvisions-2013-shay-howe-russ-unger.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Shay Howe & Russ Unger on UX, Design & Chicago Tech Community | WebVisions 2013"
+    guest: "Shay Howe & Russ Unger"
+    summary: "Archival conversation with Shay Howe and Russ Unger on UX practice, writing, and the Chicago design and web community, recorded at WebVisions Chicago 2013."
+    tags: ["Shay Howe", "Russ Unger", "WebVisions 2013", "UX Design", "Chicago Tech", "UGtastic", "Mike Hall"]
+
+  - key: webvisions-2013-adam-connor
+    wave: 1
+    conference: WebVisions Chicago 2013
+    recorded_at: "2013-09-26T12:00:00-05:00"
+    orig_yt_id: eyM7PAbvucY
+    source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 175 - WHOIS Tech Community - 175 - Adam Connor.mp4"
+    staged_filename: "ugtastic-webvisions-2013-adam-connor.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Adam Connor on Design Critique & Team Collaboration | WebVisions 2013"
+    guest: "Adam Connor"
+    summary: "Archival conversation with Adam Connor on constructive design critique and cross-disciplinary product collaboration, recorded at WebVisions Chicago 2013."
+    tags: ["Adam Connor", "WebVisions 2013", "Design Critique", "UX Design", "Product Design", "UGtastic", "Mike Hall"]
+
+  - key: webvisions-2013-jason-ulaszek
+    wave: 1
+    conference: WebVisions Chicago 2013
+    recorded_at: "2013-09-26T12:00:00-05:00"
+    orig_yt_id: vryY1FaQbhM
+    source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 177 - WHOIS Tech Community - 177 - Jason Ulaszek.mp4"
+    staged_filename: "ugtastic-webvisions-2013-jason-ulaszek.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Jason Ulaszek on UX Strategy & Community Design | WebVisions 2013"
+    guest: "Jason Ulaszek"
+    summary: "Archival conversation with Jason Ulaszek on UX strategy, design leadership, and community building, recorded at WebVisions Chicago 2013."
+    tags: ["Jason Ulaszek", "WebVisions 2013", "UX Strategy", "Design Leadership", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: goto-2014-trisha-gee
+    wave: 1
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-13T12:00:00-05:00"
+    orig_yt_id: sZee7lRAUF4
+    source_relpath: "BUCKET/GOTO Chicago/GOTO Chicago 2014/Interview with Trisha Gee on building a buzzword-compliant web app at GOTO Chicago 2014.mp4"
+    staged_filename: "ugtastic-goto-2014-trisha-gee.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Trisha Gee on Building a Buzzword-Compliant Web App | GOTO 2014"
+    guest: "Trisha Gee"
+    summary: "Archival conversation with Trisha Gee on building a modern web application with Java, MongoDB, and AngularJS, recorded at GOTO Chicago 2014."
+    tags: ["Trisha Gee", "GOTO 2014", "GOTO Chicago", "Java", "Web Architecture", "Software Craftsmanship", "UGtastic", "Mike Hall"]
+
+  - key: goto-2014-niley-barros
+    wave: 1
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-13T12:00:00-05:00"
+    orig_yt_id: iODvvIo5400
+    source_relpath: "BUCKET/GOTO Chicago/GOTO Chicago 2014/Interview with Niley Barros an organizer with GOTO Chicago 2014.mp4"
+    staged_filename: "ugtastic-goto-2014-niley-barros.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Niley Barros on Organizing GOTO Chicago & Developer Events | GOTO 2014"
+    guest: "Niley Barros"
+    summary: "Archival conversation with GOTO Chicago organizer Niley Barros on running developer conferences and building technical community events, recorded at GOTO Chicago 2014."
+    tags: ["Niley Barros", "GOTO 2014", "GOTO Chicago", "Conference Organizing", "Developer Community", "UGtastic", "Mike Hall"]
+
+  # =========================================================================
+  # WAVE 2: RailsConf 2014 (14) + GOTO 2014 (2) + SCNA 2013 (1) = 17 videos
+  # Estimated quota: 17 x 552u = 9,384u (fits cleanly in next 02:00 CT reset)
+  # =========================================================================
+  - key: goto-2014-ola-bini
+    wave: 2
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-13T12:00:00-05:00"
+    orig_yt_id: LlKdWx2YybU
+    source_relpath: "BUCKET/GOTO Chicago/New Folder With Items 2/Interview with Ola Bini creator of Ioke and JRuby contributor.mp4"
+    staged_filename: "ugtastic-goto-2014-ola-bini.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Ola Bini on Ioke, JRuby & Programming Language Design | GOTO 2014"
+    guest: "Ola Bini"
+    summary: "Archival conversation with Ola Bini, creator of Ioke and core JRuby contributor, on programming language design and open source, recorded at GOTO Chicago 2014."
+    tags: ["Ola Bini", "GOTO 2014", "JRuby", "Ioke", "Programming Languages", "Software Craftsmanship", "UGtastic", "Mike Hall"]
+
+  - key: goto-2014-leslie-borrell-alberto-silveira
+    wave: 2
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-13T12:00:00-05:00"
+    orig_yt_id: sv_T0gM8zaA
+    source_relpath: "BUCKET/GOTO Chicago/WHOIS Tech Community - 032 - Interview with Leslie Borrell & Alberto Silveira from Amplify Access at GOTO Chicago.mp4"
+    staged_filename: "ugtastic-goto-2014-leslie-borrell-alberto-silveira.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Leslie Borrell & Alberto Silveira on Amplify Access | GOTO 2014"
+    guest: "Leslie Borrell & Alberto Silveira"
+    summary: "Archival conversation with Leslie Borrell and Alberto Silveira from Amplify Access, recorded on-site at GOTO Chicago 2014."
+    tags: ["Leslie Borrell", "Alberto Silveira", "Amplify Access", "GOTO 2014", "GOTO Chicago", "UGtastic", "Mike Hall"]
+
+  - key: scna-2013-gary-bernhardt-programmer-jokes
+    wave: 2
+    conference: SCNA 2013
+    recorded_at: "2013-11-15T12:00:00-06:00"
+    orig_yt_id: ""
+    source_relpath: "BUCKET/SCNA/SCNA 2013/WHOIS Tech Community - 196 - WHOIS Tech Community - 196 - #scna 2013 - programmer jokes while waiting for Gary Bernhardt who's.mp4"
+    staged_filename: "ugtastic-scna-2013-gary-bernhardt-programmer-jokes.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzapHQE_7ll59sXYzFighQCT
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Programmer Jokes While Waiting for Gary Bernhardt | SCNA 2013"
+    guest: "Gary Bernhardt"
+    summary: "Archival backstage moment from Software Craftsmanship North America 2013 sharing programmer jokes while waiting for Gary Bernhardt."
+    tags: ["Gary Bernhardt", "SCNA 2013", "Software Craftsmanship", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-andy-maleh
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: QZaSffPuB58
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Andy Maleh at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-andy-maleh.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Andy Maleh on Ruby, Rails & Software Craftsmanship | RailsConf 2014"
+    guest: "Andy Maleh"
+    summary: "Archival conversation with Andy Maleh recorded on-site at RailsConf Chicago 2014."
+    tags: ["Andy Maleh", "RailsConf 2014", "Ruby", "Rails", "Software Craftsmanship", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-jen-myers
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: Pvbx7CLV6nI
+    source_relpath: "BUCKET/RailsConf 2014/Jen Myers promotes Rails Girls Summer of Code 2014 event.mp4"
+    staged_filename: "ugtastic-railsconf-2014-jen-myers.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Jen Myers on Rails Girls Summer of Code 2014 | RailsConf 2014"
+    guest: "Jen Myers"
+    summary: "Archival conversation with Jen Myers promoting Rails Girls Summer of Code 2014, recorded on-site at RailsConf Chicago 2014."
+    tags: ["Jen Myers", "RailsConf 2014", "Rails Girls", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-justin-searls
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: gY2NXYrVpMg
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Justin Searls creator of Lineman.js at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-justin-searls.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Justin Searls on Lineman.js & Frontend Workflows | RailsConf 2014"
+    guest: "Justin Searls"
+    summary: "Archival conversation with Justin Searls, creator of Lineman.js and co-founder of Test Double, recorded at RailsConf Chicago 2014."
+    tags: ["Justin Searls", "Lineman.js", "RailsConf 2014", "JavaScript", "Ruby", "Software Craftsmanship", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-chad-fowler
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: eswJqoIqgn0
+    source_relpath: "BUCKET/WHOIS Tech Community - 033 - Interview with Chad Fowler founder RubyConf & RailsConf.mp4"
+    staged_filename: "ugtastic-railsconf-2014-chad-fowler.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Chad Fowler on RubyConf, RailsConf & Community Origins | RailsConf 2014"
+    guest: "Chad Fowler"
+    summary: "Archival conversation with Chad Fowler, founder of RubyConf and RailsConf, recorded at RailsConf Chicago 2014."
+    tags: ["Chad Fowler", "RailsConf 2014", "RubyConf", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-ray-hightower
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: 3IqsLkzFQh0
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Ray Hightower announcing RubyCaribe at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-ray-hightower.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Ray Hightower on Announcing RubyCaribe | RailsConf 2014"
+    guest: "Ray Hightower"
+    summary: "Archival conversation with Ray Hightower announcing RubyCaribe, recorded on-site at RailsConf Chicago 2014."
+    tags: ["Ray Hightower", "RubyCaribe", "RailsConf 2014", "ChicagoRuby", "Ruby", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-zassmin-montes-de-oca
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: owGoCLUttek
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Zassmin Montes de Oca the Exec. Director with Women Who Code at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-zassmin-montes-de-oca.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Zassmin Montes de Oca on Women Who Code | RailsConf 2014"
+    guest: "Zassmin Montes de Oca"
+    summary: "Archival conversation with Zassmin Montes de Oca, Executive Director and Board Vice Chair of Women Who Code, recorded at RailsConf Chicago 2014."
+    tags: ["Zassmin Montes de Oca", "Women Who Code", "RailsConf 2014", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-nitin-dhaware-gyani
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: 40iicwHdsaA
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Nitin Dhaware and Dnyaneshwar Nerkar (Gyani) at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-nitin-dhaware-gyani.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Nitin Dhaware & Dnyaneshwar Nerkar (Gyani) on Global Ruby | RailsConf 2014"
+    guest: "Nitin Dhaware & Dnyaneshwar Nerkar (Gyani)"
+    summary: "Archival conversation with Nitin Dhaware and Dnyaneshwar Nerkar (Gyani) on Ruby, Rails, and developer community, recorded at RailsConf Chicago 2014."
+    tags: ["Nitin Dhaware", "Dnyaneshwar Nerkar", "RailsConf 2014", "Ruby", "Rails", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-jonathon-kresner
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: InvqC7qdrfU
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Jonathon Kresner founder AirPair at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-jonathon-kresner.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Jonathon Kresner on AirPair & Remote Pair Programming | RailsConf 2014"
+    guest: "Jonathon Kresner"
+    summary: "Archival conversation with AirPair founder Jonathon Kresner on remote pair programming and developer mentorship, recorded at RailsConf Chicago 2014."
+    tags: ["Jonathon Kresner", "AirPair", "Pair Programming", "RailsConf 2014", "Ruby", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-liz-abinante
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: _xvnXHB5MsQ
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Liz Abinante co-leader Girl Develop It Chicago at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-liz-abinante.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Liz Abinante on Girl Develop It Chicago & Tech Education | RailsConf 2014"
+    guest: "Liz Abinante"
+    summary: "Archival conversation with Liz Abinante, co-leader of Girl Develop It Chicago, on developer education and inclusive tech communities, recorded at RailsConf Chicago 2014."
+    tags: ["Liz Abinante", "Girl Develop It", "RailsConf 2014", "Chicago Tech", "Ruby", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-justin-gordon
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: y4SsbKTUcJE
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Justin Gordon on how his presentation evolved at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-justin-gordon.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Justin Gordon on Evolving a Conference Talk & Rails Practice | RailsConf 2014"
+    guest: "Justin Gordon"
+    summary: "Archival conversation with Justin Gordon on how his RailsConf presentation evolved and lessons from learning Rails in production, recorded at RailsConf Chicago 2014."
+    tags: ["Justin Gordon", "RailsConf 2014", "Conference Speaking", "Ruby", "Rails", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-javier-ramirez
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: ugrH5XZ9SNw
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Javier Ramirez on his presentation \"What is REST?\" at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-javier-ramirez.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Javier Ramirez on What Is REST? & Rails API Design | RailsConf 2014"
+    guest: "Javier Ramirez"
+    summary: "Archival conversation with Javier Ramirez on his talk 'What is REST?' and RESTful architecture in Rails, recorded at RailsConf Chicago 2014."
+    tags: ["Javier Ramirez", "REST", "API Design", "RailsConf 2014", "Ruby", "Rails", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-jeremy-green
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: 382zofMYsFA
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Jeremy Green on his Authentication in SOA talk at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-jeremy-green.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Jeremy Green on Authentication in Service-Oriented Architecture | RailsConf 2014"
+    guest: "Jeremy Green"
+    summary: "Archival conversation with Jeremy Green on building authentication systems across service-oriented architectures, recorded at RailsConf Chicago 2014."
+    tags: ["Jeremy Green", "SOA", "Authentication", "Architecture", "RailsConf 2014", "Ruby", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-mike-pack
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: hPORieSGyR8
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Mike Pack organizer w-Full Stack Denver & Denver.rb at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-mike-pack.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Mike Pack on Full Stack Denver & Denver.rb Organizing | RailsConf 2014"
+    guest: "Mike Pack"
+    summary: "Archival conversation with Mike Pack on organizing Full Stack Denver and Denver.rb, recorded on-site at RailsConf Chicago 2014."
+    tags: ["Mike Pack", "Denver.rb", "RailsConf 2014", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: railsconf-2014-leah-silber
+    wave: 2
+    conference: RailsConf 2014
+    recorded_at: "2014-04-22T12:00:00-05:00"
+    orig_yt_id: kK69oJS-jRw
+    source_relpath: "BUCKET/RailsConf 2014/Interview with Leah Silber  co-org EmberConf, GoGaRuCo, and RailsConf at RailsConf 2014.mp4"
+    staged_filename: "ugtastic-railsconf-2014-leah-silber.mp4"
+    playlist_ids:
+      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Leah Silber on EmberConf, GoGaRuCo & RailsConf Organizing | RailsConf 2014"
+    guest: "Leah Silber"
+    summary: "Archival conversation with Leah Silber on co-organizing EmberConf, GoGaRuCo, and RailsConf and supporting large open-source communities, recorded at RailsConf Chicago 2014."
+    tags: ["Leah Silber", "EmberConf", "RailsConf 2014", "Conference Organizing", "Ruby", "UGtastic", "Mike Hall"]
+
+  # =========================================================================
+  # WAVE 3: Non-Conference Community Interviews (2)
+  # Estimated quota: 2 x 552u = 1,104u
+  # =========================================================================
+  - key: community-amanda-jesse-harlin
+    wave: 3
+    conference: UGtastic Archive
+    recorded_at: "2014-06-27T15:14:00-05:00"
+    orig_yt_id: OHOAs6H40mU
+    source_relpath: "BUCKET/harlin/Interview with Amanda and Jesse Harlin from OKC.js, Thunder Plans, and Techlahoma.mp4"
+    staged_filename: "ugtastic-community-amanda-jesse-harlin.mp4"
+    playlist_ids:
+      - PLMieFbUNB3hM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Amanda & Jesse Harlin on OKC.js, Thunder Plains & Techlahoma | UGtastic Archive"
+    guest: "Amanda Harlin & Jesse Harlin"
+    summary: "Archival conversation with Amanda and Jesse Harlin on building OKC.js, Thunder Plains, and the Techlahoma community foundation."
+    tags: ["Amanda Harlin", "Jesse Harlin", "Techlahoma", "OKC.js", "Thunder Plains", "Developer Community", "UGtastic", "Mike Hall"]
+
+  - key: community-rainey-reitman-sina-khanifar
+    wave: 3
+    conference: UGtastic Archive
+    recorded_at: "2014-05-01T12:00:00-05:00"
+    orig_yt_id: NJVMLO96bBo
+    source_relpath: "BUCKET/WHOIS Tech Community - 038 - Interview with Rainey Reitman & Sina Khanifar about the Contact-Congress project.mp4"
+    staged_filename: "ugtastic-community-rainey-reitman-sina-khanifar.mp4"
+    playlist_ids:
+      - PLMieFbUNB3hM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Rainey Reitman & Sina Khanifar on Contact Congress & EFF | UGtastic Archive"
+    guest: "Rainey Reitman & Sina Khanifar"
+    summary: "Archival conversation with Rainey Reitman and Sina Khanifar on open-source civic tech and the Contact-Congress project."
+    tags: ["Rainey Reitman", "Sina Khanifar", "Contact Congress", "Civic Tech", "Open Source", "UGtastic", "Mike Hall"]

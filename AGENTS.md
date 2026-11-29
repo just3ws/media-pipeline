@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-28
+     CURRENT FOCUS - last updated 2026-11-29
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,14 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - UGTASTIC ARCHIVE RECOVERY & PLAYLIST RECONCILIATION (2026-11-29):
+         The recovery manifest identifies 26 local masters across three waves.
+         All 26 source paths resolve. The staging preview found seven already
+         staged or cataloged and 19 available to stage. Recovered assets carry
+         their conference or community playlist and the UGtastic Interviews
+         playlist through publishing. The reconciliation plan records the
+         completed playlist moves, and MP-009 records the Phalanx cleanup.
 
        - NIGHT 2 COMPLETION, ASSET #512 RECOVERY, PHALANX 33/33 SYNC & JUST3WS PLAYLIST AUDIT (2026-11-28 09:18 CST):
          Night 2 published 21 enriched videos with 0 YouTube API errors (`processed`: 454 -> 475,

@@ -1,0 +1,155 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require "yaml"
+require "fileutils"
+require "tmpdir"
+
+MANIFEST_PATH = File.expand_path("../config/ugtastic_recovery_manifest.yml", __dir__)
+
+def build_description(item)
+  conf = item.fetch("conference")
+  guest = item.fetch("guest")
+  summary = item.fetch("summary")
+  orig_yt = item["orig_yt_id"].to_s.strip
+  topics = Array(item["tags"]).join(", ")
+
+  lines = [
+    "📼 FROM THE UGTASTIC ARCHIVE (Recorded on-site at #{conf})",
+    "",
+    summary,
+    "",
+    "Recorded during the 2009-2015 software craftsmanship and developer community movements, this archival interview captures early ideas, debates, and community organizing in real time.",
+    "",
+    "---",
+    "🏛️ ORAL HISTORY RECORD:",
+    "• Series: UGtastic Technical Conversation Archive (2009-2015)",
+    "• Recorded: #{conf}",
+    "• Guest: #{guest}",
+    "• Interviewer: Mike Hall (UGtastic / https://www.just3ws.com)"
+  ]
+  lines << "• Legacy UGtastic Archive ID: #{orig_yt}" unless orig_yt.empty?
+  lines.concat([
+    "",
+    "📖 FULL ARCHIVE & ORAL HISTORY:",
+    "https://www.just3ws.com/interviews/",
+    "",
+    "🏷️ TOPICS: #{topics}",
+    "",
+    "Restored and preserved by Mike Hall (https://www.just3ws.com)"
+  ])
+  lines.join("\n")
+end
+
+def validate_item!(item, desc)
+  title = item.fetch("title")
+  raise "Title > 100 chars for #{item['key']}: #{title.length}" if title.length > 100
+  raise "Em dash in title for #{item['key']}" if title.include?("\u2014")
+  raise "Description > 5000 chars for #{item['key']}" if desc.length > 5000
+  raise "Angle bracket in description for #{item['key']}" if desc.include?("<") || desc.include?(">")
+  raise "Em dash in description for #{item['key']}" if desc.include?("\u2014")
+  raise "Too many tags for #{item['key']}" if Array(item["tags"]).size > 20
+end
+
+command = ARGV.shift || "status"
+options = { wave: nil, apply: false }
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/mp-ugtastic-recover <status|stage> [--wave N] [--apply]"
+  opts.on("--wave N", Integer, "Filter to recovery wave N (1, 2, or 3)") { |v| options[:wave] = v }
+  opts.on("--apply", "Copy masters and write sidecars into staged/ queue") { options[:apply] = true }
+end.parse!
+
+manifest = YAML.safe_load_file(MANIFEST_PATH)
+source_root = manifest.fetch("source_root")
+target_slug = manifest.fetch("target_slug")
+items = manifest.fetch("items")
+items = items.select { |i| i["wave"] == options[:wave] } if options[:wave]
+
+require_relative "../config/environment"
+
+staged_dir = File.join(PipelineConfigService.local_base, target_slug, "staged")
+
+case command
+when "status"
+  puts "UGTASTIC ARCHIVE RECOVERY STATUS (#{items.size} items)"
+  puts "=" * 90
+  missing_src = 0
+  items.each do |item|
+    src = File.join(source_root, item.fetch("source_relpath"))
+    src_ok = File.file?(src)
+    missing_src += 1 unless src_ok
+    desc = build_description(item)
+    validate_item!(item, desc)
+    asset = MediaAsset.find_by(filename: item.fetch("staged_filename"))
+    state =
+      if asset
+        "#{asset.status.upcase} (##{asset.id}#{asset.video_id ? " yt=#{asset.video_id}" : ""})"
+      elsif File.exist?(File.join(staged_dir, item.fetch("staged_filename")))
+        "STAGED_ON_DISK"
+      else
+        "READY_TO_STAGE"
+      end
+    size_mb = src_ok ? format("%.1fMB", File.size(src) / 1_048_576.0) : "MISSING"
+    puts format("W%d | %-18s | %7s | %-44s | %s", item["wave"], state, size_mb, item["key"], item["title"][0, 48])
+  end
+  puts "=" * 90
+  puts "Source check: #{items.size - missing_src}/#{items.size} masters present on #{source_root}"
+when "stage"
+  FileUtils.mkdir_p(staged_dir) if options[:apply]
+  staged_count = 0
+  skipped_count = 0
+  items.each do |item|
+    src = File.join(source_root, item.fetch("source_relpath"))
+    raise "Missing source master: #{src}" unless File.file?(src)
+
+    desc = build_description(item)
+    validate_item!(item, desc)
+
+    filename = item.fetch("staged_filename")
+    dest_mp4 = File.join(staged_dir, filename)
+    dest_yml = dest_mp4.sub(/\.[^.]+\z/, ".yml")
+
+    if MediaAsset.exists?(filename: filename) || File.exist?(dest_mp4)
+      puts "[SKIP] #{filename} (already staged or in catalog)"
+      skipped_count += 1
+      next
+    end
+
+    sidecar = {
+      "title" => item.fetch("title"),
+      "description" => desc,
+      "tags" => Array(item["tags"]),
+      "recorded_at" => item.fetch("recorded_at"),
+      "playlist_ids" => Array(item["playlist_ids"]),
+      "recovery_provenance" => {
+        "manifest" => "config/ugtastic_recovery_manifest.yml",
+        "key" => item.fetch("key"),
+        "wave" => item.fetch("wave"),
+        "conference" => item.fetch("conference"),
+        "legacy_youtube_id" => item["orig_yt_id"].to_s,
+        "source_relpath" => item.fetch("source_relpath")
+      }
+    }
+
+    if options[:apply]
+      Dir.mktmpdir(".ugtastic-recovery-", staged_dir) do |temporary_dir|
+        temporary_video = File.join(temporary_dir, filename)
+        temporary_sidecar = File.join(temporary_dir, File.basename(dest_yml))
+        FileUtils.cp(src, temporary_video)
+        File.write(temporary_sidecar, YAML.dump(sidecar))
+        # Expose the complete video only after its metadata is in place.
+        File.rename(temporary_sidecar, dest_yml)
+        File.rename(temporary_video, dest_mp4)
+      end
+      puts "[STAGED] W#{item['wave']} #{filename} (#{format('%.1fMB', File.size(dest_mp4) / 1_048_576.0)}) -> #{Array(item['playlist_ids']).join(', ')}"
+      staged_count += 1
+    else
+      puts "[DRY-RUN] W#{item['wave']} #{filename} (#{format('%.1fMB', File.size(src) / 1_048_576.0)}) -> #{item['title']}"
+    end
+  end
+  puts "\nSummary: staged=#{staged_count} skipped=#{skipped_count} mode=#{options[:apply] ? 'APPLY' : 'DRY-RUN'}"
+else
+  warn "Unknown command: #{command}. Use status or stage."
+  exit 1
+end

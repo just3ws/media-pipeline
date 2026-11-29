@@ -243,13 +243,20 @@ class PublishMediaAssetJob < ApplicationJob
         asset.record_event!("captions_uploaded", details: { "video_id" => video_id })
       end
 
-      # 3. Playlist Insertion
-      if !is_dry_run && target.playlist_id.present? && asset.youtube_playlist_id != target.playlist_id
+      # 3. Playlist Insertion (supports multi-playlist sidecar override, e.g. UGtastic Archive recovery)
+      target_playlist_ids = Array(asset.sidecar_data&.dig("playlist_ids")).map(&:to_s).reject(&:blank?).uniq
+      target_playlist_ids = [target.playlist_id] if target_playlist_ids.empty? && target.playlist_id.present?
+      if !is_dry_run && target_playlist_ids.any?
         client ||= YoutubeClient.new
-        unless client.playlist_contains_video?(target.playlist_id, video_id)
-          client.add_playlist_item(target.playlist_id, video_id)
+        target_playlist_ids.each do |pl_id|
+          next if target_playlist_ids.size == 1 && asset.youtube_playlist_id == pl_id
+
+          unless client.playlist_contains_video?(pl_id, video_id)
+            client.add_playlist_item(pl_id, video_id)
+          end
         end
-        asset.update!(youtube_playlist_id: target.playlist_id)
+        primary_pl = target_playlist_ids.first
+        asset.update!(youtube_playlist_id: primary_pl) if asset.youtube_playlist_id != primary_pl
       end
 
       # 4. Digital Ephemerality Horizon Sweep

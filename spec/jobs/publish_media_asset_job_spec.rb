@@ -369,6 +369,35 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(client).not_to have_received(:add_playlist_item)
     end
 
+    it "completes both sidecar playlists without reinserting an existing membership" do
+      video_id = "yt_existing_789"
+      asset = MediaAsset.create!(editorial_review_required: false,
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        video_id: video_id,
+        title: "Already Uploaded",
+        sidecar_data: { "playlist_ids" => ["PLConference", "PLArchive", "PLConference"] }
+      )
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:mirror_and_release)
+      allow(job).to receive(:release_working_file)
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:get_video).and_return({ "snippet" => { "title" => asset.title } })
+      expect(client).to receive(:playlist_contains_video?).with("PLConference", video_id).once.and_return(true)
+      expect(client).to receive(:playlist_contains_video?).with("PLArchive", video_id).once.and_return(false)
+      expect(client).to receive(:add_playlist_item).with("PLArchive", video_id).once
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
+
+      job.perform(asset.id)
+
+      expect(asset.reload.status).to eq("processed")
+      expect(asset.youtube_playlist_id).to eq("PLConference")
+    end
+
     it "fails closed if ztranscribe transcription is missing or empty" do
       asset = MediaAsset.create!(editorial_review_required: false,
         media_target: target,
