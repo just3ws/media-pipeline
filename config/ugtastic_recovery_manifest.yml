@@ -521,3 +521,262 @@ items:
     guest: "Art Smit-Roeters"
     summary: "Art Smit-Roeters shares firsthand stories from the early days of computer programming. The original UGtastic WordPress post appeared August 19, 2014."
     tags: ["Art Smit-Roeters", "Computer Programming", "Computing History", "Oral History", "UGtastic", "Mike Hall"]
+
+  # Wave 4: GOTO Chicago 2014 Unmapped Masters (preservation-only, no re-upload)
+  # All 17 are PUBLISHED_PUBLIC. youtube_id pre-filled; pipeline skips upload.
+  # Staged 2026-11-29 from /Volumes/Dock_1TB/WITC/BUCKET/GOTO Chicago/GOTO Chicago 2014/
+
+  - key: goto-2014-adrian-cockcroft
+    wave: 4
+    preservation_only: true
+    youtube_id: gdd7Cp_ZANY
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Adrian Cockcroft keynote speaker for GOTO Chicago 2014.mp4"
+    source_sha256: 9b1c26d8812b78bf1b234c58184330934af1244d9d91fe1fb2c1617375b4c4aa
+    source_duration_seconds: 686.335420
+    staged_filename: "ugtastic-goto-2014-adrian-cockcroft.mp4"
+    guest: "Adrian Cockcroft"
+    title: "Adrian Cockcroft on Microservices & Netflix Architecture | GOTO Chicago 2014"
+    tags: ["Adrian Cockcroft", "Microservices", "Netflix", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Adrian Cockcroft on microservices, Netflix architecture, and distributed systems practices."
+
+  - key: goto-2014-aino-vonge-corry
+    wave: 4
+    preservation_only: true
+    youtube_id: jkg0VMNnEuc
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Aino Vonge Corry an speaker introducer at GOTO Chicago 2014.mp4"
+    source_sha256: 0c40e980f3ea27d337e6aa869d37b048313bd49907d4258c9b699afab1c92640
+    source_duration_seconds: 554.608617
+    staged_filename: "ugtastic-goto-2014-aino-vonge-corry.mp4"
+    guest: "Aino Vonge Corry"
+    title: "Aino Vonge Corry on Conference Speaking & Community | GOTO Chicago 2014"
+    tags: ["Aino Vonge Corry", "Conference Speaking", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Aino Vonge Corry on conference speaking, software quality, and community building at GOTO Chicago 2014."
+
+  - key: goto-2014-alex-rutkowski-joel-friedman
+    wave: 4
+    preservation_only: true
+    youtube_id: 7C9B9jO2Vrk
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Alex Rutkowski & Joel Friedman on remote pairing at GOTO Chicago 2014.mp4"
+    source_sha256: ff3b9f621d27070f5911e9f84212ef1f25963c51aec1fc4b71b68af771c135c1
+    source_duration_seconds: 481.674649
+    staged_filename: "ugtastic-goto-2014-alex-rutkowski-joel-friedman.mp4"
+    guest: "Alex Rutkowski & Joel Friedman"
+    title: "Alex Rutkowski & Joel Friedman on Remote Pairing | GOTO Chicago 2014"
+    tags: ["Alex Rutkowski", "Joel Friedman", "Remote Pairing", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Alex Rutkowski and Joel Friedman on remote pair programming and distributed development practices."
+
+  - key: goto-2014-camille-fournier
+    wave: 4
+    preservation_only: true
+    youtube_id: U3PuqsQ7mUU
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Camille Fournier on rewriting software at GOTO Chicago 2014.mp4"
+    source_sha256: cbf68b6fb0213d251f793d70ea342ac4a943cf6a879ef6c6dae49641dccc82d8
+    source_duration_seconds: 461.264399
+    staged_filename: "ugtastic-goto-2014-camille-fournier.mp4"
+    guest: "Camille Fournier"
+    title: "Camille Fournier on Rewriting Software | GOTO Chicago 2014"
+    tags: ["Camille Fournier", "Distributed Systems", "Rewriting Software", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Camille Fournier on the challenges and strategies of rewriting large software systems."
+
+  - key: goto-2014-cindy-sprague
+    wave: 4
+    preservation_only: true
+    youtube_id: eBgjbcsS4TI
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Cindy Sprague a lead organizer with GOTO Chicago 2014.mp4"
+    source_sha256: 0d99e74de55db89c8da6f1f4ada0f91a8b65547e7eb5c46bdb6133a014c33030
+    source_duration_seconds: 689.934512
+    staged_filename: "ugtastic-goto-2014-cindy-sprague.mp4"
+    guest: "Cindy Sprague"
+    title: "Cindy Sprague on Organizing GOTO Chicago 2014"
+    tags: ["Cindy Sprague", "GOTO Chicago 2014", "Conference Organizing", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Cindy Sprague, lead organizer of GOTO Chicago 2014, on building the conference program and community."
+
+  - key: goto-2014-courtney-hemphill
+    wave: 4
+    preservation_only: true
+    youtube_id: soEOxJ3crRk
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Courtney Hemphill on Mixing Lean & Agile Development at GOTO Chicago 2014.mp4"
+    source_sha256: 85d60291fddb044d93889769c1d99648ea5f9cc6d3755c72762dfa23d0bd02c9
+    source_duration_seconds: 853.983243
+    staged_filename: "ugtastic-goto-2014-courtney-hemphill.mp4"
+    guest: "Courtney Hemphill"
+    title: "Courtney Hemphill on Mixing Lean & Agile Development | GOTO Chicago 2014"
+    tags: ["Courtney Hemphill", "Lean", "Agile", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Courtney Hemphill on mixing Lean and Agile development practices at Carbon Five."
+
+  - key: goto-2014-emily-rosengren
+    wave: 4
+    preservation_only: true
+    youtube_id: aeBNVfEKqLI
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Emily Rosengren on User-Groups and ThoughtWorks at GOTO Chicago 2014.mp4"
+    source_sha256: dfcf5f2f0ff187301a026077276cc0dc5c5df1d79a2493226b2bf665cc40b4c1
+    source_duration_seconds: 402.517755
+    staged_filename: "ugtastic-goto-2014-emily-rosengren.mp4"
+    guest: "Emily Rosengren"
+    title: "Emily Rosengren on User Groups & ThoughtWorks | GOTO Chicago 2014"
+    tags: ["Emily Rosengren", "User Groups", "ThoughtWorks", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Emily Rosengren on user groups, community building, and ThoughtWorks culture."
+
+  - key: goto-2014-fred-george
+    wave: 4
+    preservation_only: true
+    youtube_id: iNXlpw_C3Lg
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Fred George on Programmer Anarchy at GOTO Chicago 2014.mp4"
+    source_sha256: 447865a8b349135b3f0e4fdb6cb3d575e903a12b9d11c37374c77b3a98d0eb8a
+    source_duration_seconds: 847.574308
+    staged_filename: "ugtastic-goto-2014-fred-george.mp4"
+    guest: "Fred George"
+    title: "Fred George on Programmer Anarchy | GOTO Chicago 2014"
+    tags: ["Fred George", "Programmer Anarchy", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Fred George on Programmer Anarchy, microservices precursors, and autonomous development teams."
+
+  - key: goto-2014-fred-guime
+    wave: 4
+    preservation_only: true
+    youtube_id: z5TjpgZ9xno
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Fred Guime organizer Chicago Java UG at GOTO Chicago 2014.mp4"
+    source_sha256: b79bd4bce72896abd74151b0a47c4f2d84febc9ddbe9c4566ef1bf2e6c278687
+    source_duration_seconds: 781.096054
+    staged_filename: "ugtastic-goto-2014-fred-guime.mp4"
+    guest: "Fred Guime"
+    title: "Fred Guime on Organizing Chicago Java User Group | GOTO Chicago 2014"
+    tags: ["Fred Guime", "Chicago Java UG", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Fred Guime on organizing the Chicago Java User Group and building developer community in Chicago."
+
+  - key: goto-2014-jez-humble
+    wave: 4
+    preservation_only: true
+    youtube_id: vbZjw_Sw73M
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Jez Humble on DevOps culture at GOTO Chicago 2014.mp4"
+    source_sha256: eec2214f2808f400fa76c4a7234e7ac5e44d88386b509124b0589aa5036533b8
+    source_duration_seconds: 857.838005
+    staged_filename: "ugtastic-goto-2014-jez-humble.mp4"
+    guest: "Jez Humble"
+    title: "Jez Humble on DevOps Culture | GOTO Chicago 2014"
+    tags: ["Jez Humble", "DevOps", "Continuous Delivery", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Jez Humble on DevOps culture, continuous delivery, and lean enterprise transformation."
+
+  - key: goto-2014-john-jarosz-coleman-collins
+    wave: 4
+    preservation_only: true
+    youtube_id: KAEUffnMB8o
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with John Jarosz & Coleman Collins on building ecosystems at GOTO Chicago 2014.mp4"
+    source_sha256: 64ef3e29e7675c9c5b512f3912eb95c32cb74546826520f2ce8aa71902d22ffc
+    source_duration_seconds: 716.381655
+    staged_filename: "ugtastic-goto-2014-john-jarosz-coleman-collins.mp4"
+    guest: "John Jarosz & Coleman Collins"
+    title: "John Jarosz & Coleman Collins on Building Ecosystems | GOTO Chicago 2014"
+    tags: ["John Jarosz", "Coleman Collins", "GOTO Chicago 2014", "Developer Ecosystems", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with John Jarosz and Coleman Collins on building developer ecosystems and community platforms."
+
+  - key: goto-2014-max-de-marzi
+    wave: 4
+    preservation_only: true
+    youtube_id: fW76Pkj5bo0
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Max De Marzi organizer Graph DB Chicago at GOTO Chicago 2014.mp4"
+    source_sha256: 7200fc9c676f7a2083fab33949450e60773aab331053840c1d382c31da7f27e5
+    source_duration_seconds: 464.515193
+    staged_filename: "ugtastic-goto-2014-max-de-marzi.mp4"
+    guest: "Max De Marzi"
+    title: "Max De Marzi on Organizing Graph DB Chicago | GOTO Chicago 2014"
+    tags: ["Max De Marzi", "Graph Database", "Neo4j", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Max De Marzi on organizing Graph DB Chicago and graph database applications with Neo4j."
+
+  - key: goto-2014-michael-t-nygard
+    wave: 4
+    preservation_only: true
+    youtube_id: FwqdaF4lmzk
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Michael T. Nygard looking back on five years of DevOps at GOTO Chicago 2014.mp4"
+    source_sha256: 1055d6fc23e447dd6e6a21cb6d1e04217c0778cd5309b9fde77362cc26ff3e89
+    source_duration_seconds: 859.742041
+    staged_filename: "ugtastic-goto-2014-michael-t-nygard.mp4"
+    guest: "Michael T. Nygard"
+    title: "Michael T. Nygard on Five Years of DevOps | GOTO Chicago 2014"
+    tags: ["Michael T. Nygard", "DevOps", "Release It", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Michael T. Nygard looking back on five years of DevOps evolution and lessons from Release It."
+
+  - key: goto-2014-richard-lee
+    wave: 4
+    preservation_only: true
+    youtube_id: 7EpWuB60zrg
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Richard Lee a contributor to OpenStack at GOTO Chicago 2014.mp4"
+    source_sha256: 81b6452f6482e495827a5a99aba9382746d2ada8b04e4d9dfa3f5eec2b7c6153
+    source_duration_seconds: 363.879909
+    staged_filename: "ugtastic-goto-2014-richard-lee.mp4"
+    guest: "Richard Lee"
+    title: "Richard Lee on Contributing to OpenStack | GOTO Chicago 2014"
+    tags: ["Richard Lee", "OpenStack", "Open Source", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Richard Lee on contributing to OpenStack and open source infrastructure projects."
+
+  - key: goto-2014-russ-olsen
+    wave: 4
+    preservation_only: true
+    youtube_id: wjB2Q7zn74I
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Russ Olsen author Eloquent Ruby at GOTO Chicago 2014.mp4"
+    source_sha256: d6ac790ec48ffef0eab962b6240d0e795cd9f173cd07f28df5f5236b52dc967a
+    source_duration_seconds: 1208.877279
+    staged_filename: "ugtastic-goto-2014-russ-olsen.mp4"
+    guest: "Russ Olsen"
+    title: "Russ Olsen on Eloquent Ruby & GOTO Community | GOTO Chicago 2014"
+    tags: ["Russ Olsen", "Eloquent Ruby", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Russ Olsen, author of Eloquent Ruby, on Ruby community, writing technical books, and GOTO Chicago."
+
+  - key: goto-2014-ryan-gerry
+    wave: 4
+    preservation_only: true
+    youtube_id: gBQfB84aqW4
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Ryan Gerry organizer with Software Craftsmanship McHenry County at GOTO Chicago 2014.mp4"
+    source_sha256: 8ff8ed155682bc46bc3609ae65288d0212757fbbe71adeb5af767b3c5f54c921
+    source_duration_seconds: 539.980045
+    staged_filename: "ugtastic-goto-2014-ryan-gerry.mp4"
+    guest: "Ryan Gerry"
+    title: "Ryan Gerry on Software Craftsmanship McHenry County | GOTO Chicago 2014"
+    tags: ["Ryan Gerry", "SCMC", "Software Craftsmanship", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Ryan Gerry on co-founding Software Craftsmanship McHenry County (SCMC) and building Chicago developer community."
+
+  - key: goto-2014-tim-bray
+    wave: 4
+    preservation_only: true
+    youtube_id: tAHBuD_tntI
+    conference: GOTO Chicago 2014
+    recorded_at: "2014-05-05T12:00:00-05:00"
+    source_relpath: "GOTO Chicago/GOTO Chicago 2014/Interview with Tim Bray co-inventor XML at GOTO  Chicago 2014.mp4"
+    source_sha256: 47240c4e0be24a0a808d9fae4eb56c76363352c40263475d9a9d0c1812f58844
+    source_duration_seconds: 519.569705
+    staged_filename: "ugtastic-goto-2014-tim-bray.mp4"
+    guest: "Tim Bray"
+    title: "Tim Bray on Co-Inventing XML & Programming Languages | GOTO Chicago 2014"
+    tags: ["Tim Bray", "XML", "Programming Languages", "GOTO Chicago 2014", "UGtastic", "Mike Hall"]
+    summary: "Archival interview with Tim Bray, co-inventor of XML, on programming languages, web standards, and technology evolution."
