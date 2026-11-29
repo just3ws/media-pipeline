@@ -64,6 +64,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/shay_howe_russ_unger.txt
     recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-shay-howe-russ-unger.mp4"
+    published_youtube_id: r9leDN7quGk
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -83,6 +84,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/adam_connor.txt
     recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-adam-connor.mp4"
+    published_youtube_id: f_A0wwUNJtw
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -102,6 +104,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/jason_ulaszek.txt
     recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-jason-ulaszek.mp4"
+    published_youtube_id: 4_ckIG_PSc0
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -121,6 +124,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/interview_with_trisha_gee_on_building_a_buzzword-compliant_web_app_at_goto_chicago_2014.txt
     recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-trisha-gee.mp4"
+    published_youtube_id: 4j_H355P4fk
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -140,6 +144,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/interview_with_niley_barros_an_organizer_with_goto_chicago_2014.txt
     recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-niley-barros.mp4"
+    published_youtube_id: PNpHEA9RnUo
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
