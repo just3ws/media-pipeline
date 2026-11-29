@@ -24,6 +24,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/brad_nunnally.txt
     recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-brad-nunnally.mp4"
+    published_youtube_id: wIw6b-sfqL0
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -43,6 +44,7 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/brad_smith.txt
     recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-brad-smith.mp4"
+    published_youtube_id: cExdNDnno_c
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
@@ -177,6 +179,7 @@ items:
     source_relpath: "BUCKET/GOTO Chicago/WHOIS Tech Community - 032 - Interview with Leslie Borrell & Alberto Silveira from Amplify Access at GOTO Chicago.mp4"
     source_sha256: 7a4861c53863ea4a7f69c7aed16ea232b64c9bd8d25b3f4500e163cc02f92409
     source_duration_seconds: 854.122812
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_leslie_borrell_alberto_silveira_from_amplify_access_at_goto_chicago.txt
     recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-leslie-borrell-alberto-silveira.mp4"
     playlist_ids:
@@ -195,6 +198,7 @@ items:
     source_relpath: "BUCKET/SCNA/SCNA 2013/WHOIS Tech Community - 196 - WHOIS Tech Community - 196 - #scna 2013 - programmer jokes while waiting for Gary Bernhardt who's.mp4"
     source_sha256: 652398d7b8fe6e7679a140789efaed882d054d720fc79bff0e13e1955e1129e8
     source_duration_seconds: 105.999093
+    reference_transcript_path: context/interviews-history/transcripts/scna_2013_-_programmer_jokes_while_waiting_for_gary_bernhardt_whos.txt
     staged_filename: "ugtastic-scna-2013-gary-bernhardt-programmer-jokes.mp4"
     playlist_ids:
       - PLgmTADxYKzzapHQE_7ll59sXYzFighQCT
@@ -302,6 +306,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Zassmin Montes de Oca the Exec. Director with Women Who Code at RailsConf 2014.mp4"
     source_sha256: 02b77859188022a024da2a461aba25b7daba93384321b2faa7d9c933835f0905
     source_duration_seconds: 347.393265
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_zassmin_montes_de_oca_the_exec_director_with_women_who_code_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-zassmin-montes-de-oca.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -319,6 +324,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Nitin Dhaware and Dnyaneshwar Nerkar (Gyani) at RailsConf 2014.mp4"
     source_sha256: b44c241c68238e6eddd3b73683472c96dfbb8869a04b2085c1f5c2700dcdb42e
     source_duration_seconds: 560.436825
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_nitin_dhaware_and_dnyaneshwar_nerkar_gyani_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-nitin-dhaware-gyani.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -336,6 +342,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Jonathon Kresner founder AirPair at RailsConf 2014.mp4"
     source_sha256: 3cddbab698c89a7a27ba211c8cbdef1b738c407705880d169fea2a5ecee75309
     source_duration_seconds: 736.676281
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_jonathon_kresner_founder_airpair_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-jonathon-kresner.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -353,6 +360,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Liz Abinante co-leader Girl Develop It Chicago at RailsConf 2014.mp4"
     source_sha256: 1bbd59bb43b424459d344d2ac3e3ed014154849a23c7f305ba0492bcd8922207
     source_duration_seconds: 416.287347
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_liz_abinante_co-leader_girl_develop_it_chicago_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-liz-abinante.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -370,6 +378,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Justin Gordon on how his presentation evolved at RailsConf 2014.mp4"
     source_sha256: 0144115add1b358df8c97b4d18f99c1c2ab14f11e98676637b6d748d9f287b38
     source_duration_seconds: 617.302494
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_justin_gordon_on_how_his_presentation_evolved_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-justin-gordon.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -404,6 +413,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Jeremy Green on his Authentication in SOA talk at RailsConf 2014.mp4"
     source_sha256: 0aadf4f3cbbf7bc6f69cc371622b43921234cac9d6a938ab45bd649f933dc9fa
     source_duration_seconds: 441.713197
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_jeremy_green_on_his_authentication_in_soa_talk_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-jeremy-green.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -438,6 +448,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Leah Silber  co-org EmberConf, GoGaRuCo, and RailsConf at RailsConf 2014.mp4"
     source_sha256: 5516dadf39843a167c9ecc5accb723d5a2997f86a95bdb673cd4a9fbad375cd9
     source_duration_seconds: 400.613855
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_leah_silber_co-org_emberconf_gogaruco_and_railsconf_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-leah-silber.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
