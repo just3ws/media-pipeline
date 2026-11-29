@@ -5,6 +5,7 @@ require "optparse"
 require "yaml"
 require "fileutils"
 require "tmpdir"
+require "digest"
 
 MANIFEST_PATH = File.expand_path("../config/ugtastic_recovery_manifest.yml", __dir__)
 
@@ -15,6 +16,7 @@ def build_description(item)
   orig_yt = item["orig_yt_id"].to_s.strip
   topics = Array(item["tags"]).join(", ")
 
+  recorded = item["recording_window"] || item.fetch("recorded_at")[0, 10]
   lines = [
     "📼 FROM THE UGTASTIC ARCHIVE (Recorded on-site at #{conf})",
     "",
@@ -25,7 +27,7 @@ def build_description(item)
     "---",
     "🏛️ ORAL HISTORY RECORD:",
     "• Series: UGtastic Technical Conversation Archive (2009-2015)",
-    "• Recorded: #{conf}",
+    "• Recorded: #{conf} (#{recorded})",
     "• Guest: #{guest}",
     "• Interviewer: Mike Hall (UGtastic / https://www.just3ws.com)"
   ]
@@ -55,7 +57,7 @@ end
 command = ARGV.shift || "status"
 options = { wave: nil, apply: false }
 OptionParser.new do |opts|
-  opts.banner = "Usage: bin/mp-ugtastic-recover <status|stage> [--wave N] [--apply]"
+  opts.banner = "Usage: bin/mp-ugtastic-recover <status|stage|promote> [--wave N] [--apply]"
   opts.on("--wave N", Integer, "Filter to recovery wave N (1, 2, or 3)") { |v| options[:wave] = v }
   opts.on("--apply", "Copy masters and write sidecars into staged/ queue") { options[:apply] = true }
 end.parse!
@@ -83,7 +85,9 @@ when "status"
     validate_item!(item, desc)
     asset = MediaAsset.find_by(filename: item.fetch("staged_filename"))
     state =
-      if asset
+      if item["existing_youtube_id"]
+        "ALREADY_ON_YOUTUBE (#{item['existing_youtube_id']})"
+      elsif asset
         "#{asset.status.upcase} (##{asset.id}#{asset.video_id ? " yt=#{asset.video_id}" : ""})"
       elsif File.exist?(File.join(staged_dir, item.fetch("staged_filename")))
         "STAGED_ON_DISK"
@@ -95,11 +99,29 @@ when "status"
   end
   puts "=" * 90
   puts "Source check: #{items.size - missing_src}/#{items.size} masters present on #{source_root}"
-when "stage"
+when "stage", "promote"
+  abort "Specify one --wave for promotion" if command == "promote" && options[:wave].nil?
+  abort "No recordings selected" if items.empty?
+  if command == "promote"
+    upload_count = items.count do |item|
+      !item["existing_youtube_id"] && !MediaAsset.exists?(filename: item.fetch("staged_filename"))
+    end
+    if options[:apply] && upload_count.positive?
+      abort "YouTube quota is insufficient for this wave" if YoutubeQuotaService.in_cooldown? ||
+        YoutubeQuotaService.remaining_units < upload_count * 552 ||
+        YoutubeQuotaService.remaining_video_upload_calls < upload_count
+    end
+  end
   FileUtils.mkdir_p(staged_dir) if options[:apply]
   staged_count = 0
   skipped_count = 0
   items.each do |item|
+    if item["existing_youtube_id"]
+      puts "[SKIP] #{item.fetch('key')} (already on YouTube)"
+      skipped_count += 1
+      next
+    end
+
     src = File.join(source_root, item.fetch("source_relpath"))
     raise "Missing source master: #{src}" unless File.file?(src)
 
@@ -110,7 +132,7 @@ when "stage"
     dest_mp4 = File.join(staged_dir, filename)
     dest_yml = dest_mp4.sub(/\.[^.]+\z/, ".yml")
 
-    if MediaAsset.exists?(filename: filename) || File.exist?(dest_mp4)
+    if MediaAsset.exists?(filename: filename) || (command == "stage" && File.exist?(dest_mp4))
       puts "[SKIP] #{filename} (already staged or in catalog)"
       skipped_count += 1
       next
@@ -122,17 +144,40 @@ when "stage"
       "tags" => Array(item["tags"]),
       "recorded_at" => item.fetch("recorded_at"),
       "playlist_ids" => Array(item["playlist_ids"]),
+      "transcription" => {
+        "mode" => "whisper",
+        "reference_transcript_path" => item["reference_transcript_path"]
+      }.compact,
       "recovery_provenance" => {
         "manifest" => "config/ugtastic_recovery_manifest.yml",
         "key" => item.fetch("key"),
         "wave" => item.fetch("wave"),
         "conference" => item.fetch("conference"),
         "legacy_youtube_id" => item["orig_yt_id"].to_s,
-        "source_relpath" => item.fetch("source_relpath")
-      }
+        "source_relpath" => item.fetch("source_relpath"),
+        "recording_window" => item["recording_window"],
+        "source_sha256" => item["source_sha256"]
+      }.compact
     }
 
-    if options[:apply]
+    if command == "promote"
+      expected_sha = item.fetch("source_sha256")
+      raise "Staged master missing: #{filename}" unless File.file?(dest_mp4)
+      raise "Staged master checksum mismatch: #{filename}" unless Digest::SHA256.file(dest_mp4).hexdigest == expected_sha
+
+      if options[:apply]
+        Dir.mktmpdir(".ugtastic-recovery-", staged_dir) do |temporary_dir|
+          temporary_sidecar = File.join(temporary_dir, File.basename(dest_yml))
+          File.write(temporary_sidecar, YAML.dump(sidecar))
+          File.rename(temporary_sidecar, dest_yml)
+        end
+        result = StagingPromotionService.promote(file_path: dest_mp4, target_slug: target_slug)
+        puts "[PROMOTED] #{filename} -> ##{result.fetch(:asset_id)} #{result.fetch(:status)}"
+      else
+        puts "[DRY-RUN] Verified staged checksum for #{filename}"
+      end
+      staged_count += 1
+    elsif options[:apply]
       Dir.mktmpdir(".ugtastic-recovery-", staged_dir) do |temporary_dir|
         temporary_video = File.join(temporary_dir, filename)
         temporary_sidecar = File.join(temporary_dir, File.basename(dest_yml))
@@ -150,6 +195,6 @@ when "stage"
   end
   puts "\nSummary: staged=#{staged_count} skipped=#{skipped_count} mode=#{options[:apply] ? 'APPLY' : 'DRY-RUN'}"
 else
-  warn "Unknown command: #{command}. Use status or stage."
+  warn "Unknown command: #{command}. Use status, stage, or promote."
   exit 1
 end

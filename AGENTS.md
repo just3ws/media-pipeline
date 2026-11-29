@@ -10,13 +10,15 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
-       - UGTASTIC ARCHIVE RECOVERY & PLAYLIST RECONCILIATION (2026-11-29):
-         The recovery manifest identifies 26 local masters across three waves.
-         All 26 source paths resolve. The staging preview found seven already
-         staged or cataloged and 19 available to stage. Recovered assets carry
-         their conference or community playlist and the UGtastic Interviews
-         playlist through publishing. The reconciliation plan records the
-         completed playlist moves, and MP-009 records the Phalanx cleanup.
+       - UGTASTIC FORENSIC AUDIT AND WAVE 1 (2026-11-29):
+         The expanded reconciliation probed 1,008 vault media files, checked
+         authenticated channel and site IDs, and records exact evidence in
+         docs/specs/ugtastic-reconciliation-matrix.json. The recovery manifest
+         checksum-binds the initial 26 masters and excludes one existing upload.
+         Wave 1 assets #551-557 are in the live queue. Mike confirmed editorial
+         clearance for the seven named recordings. Verify each public video,
+         captions, both playlists, and the site asset/interview links. The
+         reconciliation spec and local handoff contain the resume commands.
 
        - NIGHT 2 COMPLETION, ASSET #512 RECOVERY, PHALANX 33/33 SYNC & JUST3WS PLAYLIST AUDIT (2026-11-28 09:18 CST):
          Night 2 published 21 enriched videos with 0 YouTube API errors (`processed`: 454 -> 475,

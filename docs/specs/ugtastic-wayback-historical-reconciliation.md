@@ -185,3 +185,42 @@ Read-only scan of `/Volumes/Dock_1TB/WITC` (`45,187` files, `1,004` media files)
 26. `BUCKET/SCNA/SCNA 2013/WHOIS Tech Community - 196 - WHOIS Tech Community - 196 - #scna 2013 - programmer jokes while waiting for Gary Bernhardt who's.mp4` (`6.2 MB`)
 
 **Publishing Quota Estimate:** The 26 videos total an estimated `14,352u` at `552u` each, including both playlist memberships. The manifest groups them into waves of 7 (`3,864u`), 17 (`9,384u`), and 2 (`1,104u`).
+
+## 6. Forensic reconciliation across all eras (2026-11-29)
+
+The conference tables above record the first pass. The broader pass used all 44 cached HTML pages and 765 CDX index rows. It extracted link and embedded-video references directly from the cached HTML, then joined the archived interview cards and WordPress article links against the site's 185 interview rows, 344 video-asset rows, and 196 legacy transcript text files. The evidence includes the early interview archive and homepage, WordPress category and individual article links, and the static archive's thumbnail IDs. URL and speaker normalization retains the original spelling for display. A person can appear more than once, and an event or an exact recording identifier must corroborate a match.
+
+The read-only vault inventory probed 1,008 media files (94.1 GB), including 149 WebMs, 54 MOVs and 112 MP3s. It found 967 files with audio and video streams, 27 audio-only files, 11 video-only files, and three probe failures. The 2,138 candidate auxiliary records were inventoried by path and size. The 26 initial recovery candidates have SHA-256 digests and duration measurements in the recovery manifest. Full filesystem paths, auxiliary records, unidentified media names, candidate matches, and local-only sample transcriptions are in the private audit directory at `~/.local/share/just3ws/ugtastic-audit/2026-11-29/`. Source media and sidecars are preserved in place.
+
+The authenticated uploads playlist returned 575 owned videos (373 public, 109 private, 93 unlisted). Direct lookups of 51 existing site IDs outside that initial set returned 49 additional owned videos and one accessible video on another channel. A batched lookup also checked 189 legacy IDs. A missing uploads-playlist row alone is insufficient evidence for recovery. The reconciliation uses exact platform IDs, catalog links, and verified recording-level exceptions. Filename and duration agreement offer candidate evidence. The [recording reconciliation matrix](ugtastic-reconciliation-matrix.json) is a machine-readable checkpoint. A null state in the matrix means the evidence still needs review, and the confirmed gap tally excludes those rows.
+
+| Recording | Evidence and disposition |
+|---|---|
+| Corey Haines, community interview | Legacy `pld2DnNp_Lg`, Vimeo `50863074`, and current public `rh9kzqKgKXA`. The site and pipeline both link the current ID. The 2015 GOTO recording is a separate interview. |
+| UGtastic Update #2 | Public `Dx6lBGWCm_w` with archive number 197 and duration within one second of the 142.129-second local master. The site declares `local_master`. Link the existing upload. |
+| UGtastic Update #1 | The 198 series entry and current private upload match the production title. Keep the visibility decision for editorial review. |
+| Rafael França, RailsConf 2014 | Legacy `X070GRbJGJw`, site key `rafael-fran-a-2014-ruby-hero-railsconf-2014`, and current public `Ywnm69g5kS8`. The Unicode spelling and legacy slug are aliases of the event-specific record. |
+| Ola Bini, static GOTO 2014 listing | The 1,034.24-second recovery candidate matches the existing public `wieHApXi9Ds` by the full title and ID-bearing local download (1,034.31 seconds). The 1,006-second GOTO 2013 edit is a distinct record. The manifest excludes the published match from uploads while the recording date and site linkage are reviewed. |
+| Mike Lee, static GOTO 2014 listing | Legacy `8ARkhF6uUuo`. The named vault master and the current `7IQilJtLtx0` download are both 599.052 seconds and the site identifies the published recording as GOTO 2013. The 2014 listing remains unresolved. |
+| Dan Rose, WebVisions Chicago 2013 | The cached category links to `/dan-rose-interview/`. CDX records the exact [2014-01-30 interview capture](https://web.archive.org/web/20140130204550/https://www.ugtastic.com/dan-rose-interview/). The exact capture preserves WordPress post 2003, published January 28, 2014, with [Vimeo ID 85039494](https://vimeo.com/85039494). The player returned HTTP 404. No name- or ID-based vault or transcript match surfaced. Keep the exact title, event, and Vimeo ID for outreach. Definitive absence remains unverified. |
+
+### Wave execution
+
+The seven Wave 1 bundles were present in the staging airlock without catalog records. Staging requires explicit promotion. The recovery CLI verifies each staged file's SHA-256 against the manifest before updating its sidecar and enqueuing hydration. Sidecars carry a historical event window where the precise recording day is uncertain. For GOTO 2014, the organizer confirms May 20-23, with May 20-21 used as the conference window. Several WebVisions files carry April 2014 export timestamps for a September 2013 event. The recovery path honors the sidecar date so export timestamps do not override the archive metadata. The listed start day is a catalog anchor for the event window. [GOTO Chicago 2014 organizer record](https://gotocon.com/chicago-2014/crew/) · [Trisha Gee's original interview embed](https://trishagee.com/2014/08/12/interview_at_goto_chicago/)
+
+The archive references are untimed plain text. The pipeline creates timing and captions with Whisper and retains the reference paths for comparison. Use one wave per quota window. At 552 units per new video, Wave 1 reserves 3,864 units. The remaining initial manifest groups have 16 and two upload candidates (8,832 and 1,104 units), after excluding the published Ola Bini match. Confirm endpoint quota and available insert calls before promotion. The three groups cover the original manifest scope and additional discoveries require their own recording-level evidence.
+
+```sh
+bin/mp-ugtastic-recover status --wave 1
+bin/mp-ugtastic-recover stage --wave 1
+bin/mp-ugtastic-recover promote --wave 1
+bin/mp-ugtastic-recover promote --wave 1 --apply
+```
+
+After upload, verify the authenticated video ID and public status, captions and both requested playlist memberships. Update the companion site's asset and interview registries by recovery key or existing asset ID, retaining the legacy IDs as provenance. The publisher writes the public video asset to the site via `SiteSyncService`. It uses the site asset's existing video ID on reruns. Link the interview row and add the archival provenance using the verified ID and the site asset ID that the publisher created.
+
+### Wave 1 operational checkpoint
+
+All seven staged files matched the audited source digests. The launch agent recycled and returned HTTP 200 on `/up`. Solid Queue confirmed fresh media and default workers. Wave 1 entered the live queue as #551 through #557. Mike Hall confirmed editorial clearance for the named interviews. Record the approval through the ordinary per-asset review path after technical grading, then verify the exact public ID, two playlists, caption upload, and site links.
+
+The private audit directory holds the bounded Wave 1 monitor, authenticated verification script, and deterministic site linking script. Their respective entry points are `watch-wave.rb`, `verify-wave.rb`, and `sync-site.rb`. Run the first two with `bundle exec rails runner` from this repository. Run the last with Ruby in preview mode, then pass `--apply` after all seven are verified.

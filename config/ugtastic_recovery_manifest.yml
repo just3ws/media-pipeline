@@ -19,6 +19,10 @@ items:
     recorded_at: "2013-09-26T12:00:00-05:00"
     orig_yt_id: 3Wfai42BISc
     source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 172 - WHOIS Tech Community - 172 - Brad Nunnally.mp4"
+    source_sha256: 32f71f165a7be9dcc2d7042b5368d3932985b5c0f0da0b5617c58975abe503c9
+    source_duration_seconds: 741.807891
+    reference_transcript_path: context/interviews-history/transcripts/brad_nunnally.txt
+    recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-brad-nunnally.mp4"
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
@@ -34,6 +38,10 @@ items:
     recorded_at: "2013-09-26T12:00:00-05:00"
     orig_yt_id: 1_k9cryvwY8
     source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 173 - WHOIS Tech Community - 173 - Brad Smith.mp4"
+    source_sha256: 18a3ef2bf1a13f654f3b5308af3e6369ac31fc883c600b08753773540c71e5a2
+    source_duration_seconds: 804.850068
+    reference_transcript_path: context/interviews-history/transcripts/brad_smith.txt
+    recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-brad-smith.mp4"
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
@@ -49,6 +57,10 @@ items:
     recorded_at: "2013-09-26T12:00:00-05:00"
     orig_yt_id: HuvdPrK4Yto
     source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 174 - WHOIS Tech Community - 174 - Shay Howe & Russ Unger.mp4"
+    source_sha256: ef234daba28bb2e401bacb8bfc77ce95cd62c1adc2e1bca08f982a55167d2cd8
+    source_duration_seconds: 937.11093
+    reference_transcript_path: context/interviews-history/transcripts/shay_howe_russ_unger.txt
+    recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-shay-howe-russ-unger.mp4"
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
@@ -64,6 +76,10 @@ items:
     recorded_at: "2013-09-26T12:00:00-05:00"
     orig_yt_id: eyM7PAbvucY
     source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 175 - WHOIS Tech Community - 175 - Adam Connor.mp4"
+    source_sha256: a01ecf0493768601b6cec6d1a454d0f66e6ae06deab65d750b4c6a2cc8ed1f75
+    source_duration_seconds: 464.909932
+    reference_transcript_path: context/interviews-history/transcripts/adam_connor.txt
+    recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-adam-connor.mp4"
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
@@ -79,6 +95,10 @@ items:
     recorded_at: "2013-09-26T12:00:00-05:00"
     orig_yt_id: vryY1FaQbhM
     source_relpath: "BUCKET/WebVision/WHOIS Tech Community - 177 - WHOIS Tech Community - 177 - Jason Ulaszek.mp4"
+    source_sha256: 8b1873eb3cfc1ecff9cd1f813e55379ee5f17a88949cc807629b1a501b051380
+    source_duration_seconds: 833.921451
+    reference_transcript_path: context/interviews-history/transcripts/jason_ulaszek.txt
+    recording_window: "September 26-28, 2013"
     staged_filename: "ugtastic-webvisions-2013-jason-ulaszek.mp4"
     playlist_ids:
       - PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM
@@ -91,9 +111,13 @@ items:
   - key: goto-2014-trisha-gee
     wave: 1
     conference: GOTO Chicago 2014
-    recorded_at: "2014-05-13T12:00:00-05:00"
+    recorded_at: "2014-05-20T12:00:00-05:00"
     orig_yt_id: sZee7lRAUF4
     source_relpath: "BUCKET/GOTO Chicago/GOTO Chicago 2014/Interview with Trisha Gee on building a buzzword-compliant web app at GOTO Chicago 2014.mp4"
+    source_sha256: fb16d06398a09ea6a41b39b07ac893e11a0844ab7b2d0bcfd1621533a077469c
+    source_duration_seconds: 726.946689
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_trisha_gee_on_building_a_buzzword-compliant_web_app_at_goto_chicago_2014.txt
+    recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-trisha-gee.mp4"
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
@@ -106,9 +130,13 @@ items:
   - key: goto-2014-niley-barros
     wave: 1
     conference: GOTO Chicago 2014
-    recorded_at: "2014-05-13T12:00:00-05:00"
+    recorded_at: "2014-05-20T12:00:00-05:00"
     orig_yt_id: iODvvIo5400
     source_relpath: "BUCKET/GOTO Chicago/GOTO Chicago 2014/Interview with Niley Barros an organizer with GOTO Chicago 2014.mp4"
+    source_sha256: b7fa3446a7fb590f5256a7096f81982e99da0309d7dd626bfaf2571846d62464
+    source_duration_seconds: 646.327438
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_niley_barros_an_organizer_with_goto_chicago_2014.txt
+    recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-niley-barros.mp4"
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
@@ -128,6 +156,10 @@ items:
     recorded_at: "2014-05-13T12:00:00-05:00"
     orig_yt_id: LlKdWx2YybU
     source_relpath: "BUCKET/GOTO Chicago/New Folder With Items 2/Interview with Ola Bini creator of Ioke and JRuby contributor.mp4"
+    source_sha256: 2aad2cab71af2d0dd1b3d4bef4494ad9bc8b317ce7bcbe1c9e6b3eac838385b1
+    source_duration_seconds: 1034.24
+    existing_youtube_id: wieHApXi9Ds
+    recording_window: "GOTO Chicago 2014 archive listing; recording date unverified"
     staged_filename: "ugtastic-goto-2014-ola-bini.mp4"
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
@@ -140,9 +172,12 @@ items:
   - key: goto-2014-leslie-borrell-alberto-silveira
     wave: 2
     conference: GOTO Chicago 2014
-    recorded_at: "2014-05-13T12:00:00-05:00"
+    recorded_at: "2014-05-20T12:00:00-05:00"
     orig_yt_id: sv_T0gM8zaA
     source_relpath: "BUCKET/GOTO Chicago/WHOIS Tech Community - 032 - Interview with Leslie Borrell & Alberto Silveira from Amplify Access at GOTO Chicago.mp4"
+    source_sha256: 7a4861c53863ea4a7f69c7aed16ea232b64c9bd8d25b3f4500e163cc02f92409
+    source_duration_seconds: 854.122812
+    recording_window: "May 20-21, 2014"
     staged_filename: "ugtastic-goto-2014-leslie-borrell-alberto-silveira.mp4"
     playlist_ids:
       - PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp
@@ -158,6 +193,8 @@ items:
     recorded_at: "2013-11-15T12:00:00-06:00"
     orig_yt_id: ""
     source_relpath: "BUCKET/SCNA/SCNA 2013/WHOIS Tech Community - 196 - WHOIS Tech Community - 196 - #scna 2013 - programmer jokes while waiting for Gary Bernhardt who's.mp4"
+    source_sha256: 652398d7b8fe6e7679a140789efaed882d054d720fc79bff0e13e1955e1129e8
+    source_duration_seconds: 105.999093
     staged_filename: "ugtastic-scna-2013-gary-bernhardt-programmer-jokes.mp4"
     playlist_ids:
       - PLgmTADxYKzzapHQE_7ll59sXYzFighQCT
@@ -173,6 +210,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: QZaSffPuB58
     source_relpath: "BUCKET/RailsConf 2014/Interview with Andy Maleh at RailsConf 2014.mp4"
+    source_sha256: 205ba8440316ca6e3616c3923cb9d85ae777ccee76eb79ee782f9ccb5b433e3d
+    source_duration_seconds: 979.626667
     staged_filename: "ugtastic-railsconf-2014-andy-maleh.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -188,6 +227,9 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: Pvbx7CLV6nI
     source_relpath: "BUCKET/RailsConf 2014/Jen Myers promotes Rails Girls Summer of Code 2014 event.mp4"
+    source_sha256: df165c4747bc1510fef69b02ccc0d6395225e080ee6888ca4cc04edb555f2ad6
+    source_duration_seconds: 309.498163
+    reference_transcript_path: context/interviews-history/transcripts/jen_myers.txt
     staged_filename: "ugtastic-railsconf-2014-jen-myers.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -203,6 +245,9 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: gY2NXYrVpMg
     source_relpath: "BUCKET/RailsConf 2014/Interview with Justin Searls creator of Lineman.js at RailsConf 2014.mp4"
+    source_sha256: 167925b7519e95f3f2c0fc35d95035992ebae531598fa97c9e74d05a767ee14c
+    source_duration_seconds: 755.391565
+    reference_transcript_path: context/interviews-history/transcripts/justin_searls.txt
     staged_filename: "ugtastic-railsconf-2014-justin-searls.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -218,6 +263,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: eswJqoIqgn0
     source_relpath: "BUCKET/WHOIS Tech Community - 033 - Interview with Chad Fowler founder RubyConf & RailsConf.mp4"
+    source_sha256: 31bcbdd6ab34f2cd093670ddfaa75f33d7a288d60131f4f7bef6236b46eaf199
+    source_duration_seconds: 1859.058639
     staged_filename: "ugtastic-railsconf-2014-chad-fowler.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -233,6 +280,9 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: 3IqsLkzFQh0
     source_relpath: "BUCKET/RailsConf 2014/Interview with Ray Hightower announcing RubyCaribe at RailsConf 2014.mp4"
+    source_sha256: 1cdcab37abea895eb63fe6f9f5a979ce0c64feae877a11806c810bc190c6b2ec
+    source_duration_seconds: 410.482358
+    reference_transcript_path: context/interviews-history/transcripts/ray_hightower.txt
     staged_filename: "ugtastic-railsconf-2014-ray-hightower.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -248,6 +298,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: owGoCLUttek
     source_relpath: "BUCKET/RailsConf 2014/Interview with Zassmin Montes de Oca the Exec. Director with Women Who Code at RailsConf 2014.mp4"
+    source_sha256: 02b77859188022a024da2a461aba25b7daba93384321b2faa7d9c933835f0905
+    source_duration_seconds: 347.393265
     staged_filename: "ugtastic-railsconf-2014-zassmin-montes-de-oca.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -263,6 +315,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: 40iicwHdsaA
     source_relpath: "BUCKET/RailsConf 2014/Interview with Nitin Dhaware and Dnyaneshwar Nerkar (Gyani) at RailsConf 2014.mp4"
+    source_sha256: b44c241c68238e6eddd3b73683472c96dfbb8869a04b2085c1f5c2700dcdb42e
+    source_duration_seconds: 560.436825
     staged_filename: "ugtastic-railsconf-2014-nitin-dhaware-gyani.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -278,6 +332,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: InvqC7qdrfU
     source_relpath: "BUCKET/RailsConf 2014/Interview with Jonathon Kresner founder AirPair at RailsConf 2014.mp4"
+    source_sha256: 3cddbab698c89a7a27ba211c8cbdef1b738c407705880d169fea2a5ecee75309
+    source_duration_seconds: 736.676281
     staged_filename: "ugtastic-railsconf-2014-jonathon-kresner.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -293,6 +349,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: _xvnXHB5MsQ
     source_relpath: "BUCKET/RailsConf 2014/Interview with Liz Abinante co-leader Girl Develop It Chicago at RailsConf 2014.mp4"
+    source_sha256: 1bbd59bb43b424459d344d2ac3e3ed014154849a23c7f305ba0492bcd8922207
+    source_duration_seconds: 416.287347
     staged_filename: "ugtastic-railsconf-2014-liz-abinante.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -308,6 +366,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: y4SsbKTUcJE
     source_relpath: "BUCKET/RailsConf 2014/Interview with Justin Gordon on how his presentation evolved at RailsConf 2014.mp4"
+    source_sha256: 0144115add1b358df8c97b4d18f99c1c2ab14f11e98676637b6d748d9f287b38
+    source_duration_seconds: 617.302494
     staged_filename: "ugtastic-railsconf-2014-justin-gordon.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -323,6 +383,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: ugrH5XZ9SNw
     source_relpath: "BUCKET/RailsConf 2014/Interview with Javier Ramirez on his presentation \"What is REST?\" at RailsConf 2014.mp4"
+    source_sha256: 3c43016446b59482da9b98ea58ce01f5c9ab17adea76d6c7225e9adca8e83ddf
+    source_duration_seconds: 727.875918
     staged_filename: "ugtastic-railsconf-2014-javier-ramirez.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -338,6 +400,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: 382zofMYsFA
     source_relpath: "BUCKET/RailsConf 2014/Interview with Jeremy Green on his Authentication in SOA talk at RailsConf 2014.mp4"
+    source_sha256: 0aadf4f3cbbf7bc6f69cc371622b43921234cac9d6a938ab45bd649f933dc9fa
+    source_duration_seconds: 441.713197
     staged_filename: "ugtastic-railsconf-2014-jeremy-green.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -353,6 +417,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: hPORieSGyR8
     source_relpath: "BUCKET/RailsConf 2014/Interview with Mike Pack organizer w-Full Stack Denver & Denver.rb at RailsConf 2014.mp4"
+    source_sha256: 268fff2cb077c78ad033c9591a72240b04a53b5d72f7ea7b38622da1fe4e46c1
+    source_duration_seconds: 701.010431
     staged_filename: "ugtastic-railsconf-2014-mike-pack.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -368,6 +434,8 @@ items:
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: kK69oJS-jRw
     source_relpath: "BUCKET/RailsConf 2014/Interview with Leah Silber  co-org EmberConf, GoGaRuCo, and RailsConf at RailsConf 2014.mp4"
+    source_sha256: 5516dadf39843a167c9ecc5accb723d5a2997f86a95bdb673cd4a9fbad375cd9
+    source_duration_seconds: 400.613855
     staged_filename: "ugtastic-railsconf-2014-leah-silber.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -387,6 +455,8 @@ items:
     recorded_at: "2014-06-27T15:14:00-05:00"
     orig_yt_id: OHOAs6H40mU
     source_relpath: "BUCKET/harlin/Interview with Amanda and Jesse Harlin from OKC.js, Thunder Plans, and Techlahoma.mp4"
+    source_sha256: 57efe4b1dc55cb12f0c30c74abfc5b5a8e6eff53d7c1dda3c9e3aa7f25954383
+    source_duration_seconds: 1045.826757
     staged_filename: "ugtastic-community-amanda-jesse-harlin.mp4"
     playlist_ids:
       - PLMieFbUNB3hM
@@ -402,6 +472,8 @@ items:
     recorded_at: "2014-05-01T12:00:00-05:00"
     orig_yt_id: NJVMLO96bBo
     source_relpath: "BUCKET/WHOIS Tech Community - 038 - Interview with Rainey Reitman & Sina Khanifar about the Contact-Congress project.mp4"
+    source_sha256: b0534dd16f6d5a4820852b57fa2af329bbbdd74bfe51e2e50f7ce58d9022eae3
+    source_duration_seconds: 1878.587211
     staged_filename: "ugtastic-community-rainey-reitman-sina-khanifar.mp4"
     playlist_ids:
       - PLMieFbUNB3hM

@@ -95,13 +95,15 @@ class SiteSyncService
         }
       end
 
+      speaker = if asset.sidecar_data.to_h.dig("recovery_provenance", "manifest") == "config/ugtastic_recovery_manifest.yml"
+        { "name" => "Unattributed voices", "role" => "UGtastic archive transcript with speaker attribution pending" }
+      elsif target.test_only?
+        { "name" => "Synthetic voiceover", "role" => "Synthetic narration for Panoramic View process verification" }
+      else
+        { "name" => "Mike Hall", "role" => "Host, #{target.series_name}" }
+      end
       payload = {
-        "speaker_map" => {
-          "M1" => {
-            "name" => target.test_only? ? "Synthetic voiceover" : "Mike Hall",
-            "role" => target.test_only? ? "Synthetic narration for Panoramic View process verification" : "Host, #{target.series_name}"
-          }
-        },
+        "speaker_map" => { "M1" => speaker },
         "turns" => turns
       }
 

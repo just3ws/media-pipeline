@@ -98,7 +98,8 @@ class EnrichMediaAssetJob < ApplicationJob
       lat = exif[:latitude].presence || sidecar_data&.dig("latitude")
       lng = exif[:longitude].presence || sidecar_data&.dig("longitude")
       alt = exif[:altitude].presence || sidecar_data&.dig("altitude")
-      rec = exif[:recorded_at].presence || sidecar_data&.dig("recorded_at") || asset.created_at
+      archival_date = sidecar_data[:recorded_at] if sidecar_data.dig(:recovery_provenance, :manifest) == "config/ugtastic_recovery_manifest.yml"
+      rec = archival_date.presence || exif[:recorded_at].presence || sidecar_data&.dig("recorded_at") || asset.created_at
 
       asset.update!(
         latitude: lat,
