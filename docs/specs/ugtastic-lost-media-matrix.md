@@ -20,9 +20,15 @@ These recordings existed on third-party platforms or legacy YouTube IDs in Wayba
 | --- | --- | --- | --- | --- |
 | `dan-rose-interview` | Dan Rose | WebVisions Chicago 2013 | `vimeo.com/85039494` | Exact Wayback capture (`2014-01-30`, WP post `2003`) embeds Vimeo `85039494`, which returns HTTP 404. Clip `176` on `WITC` is Jennifer Jones (`172`-`177` series). No named local media or transcript found. |
 | `goto-2014-mike-lee` | Mike Lee | GOTO Chicago 2014 | `youtube:8ARkhF6uUuo` | Legacy YouTube `8ARkhF6uUuo` is offline. `WITC` (`WHOIS Tech Community - 100`) and live YouTube `7IQilJtLtx0` (`599.05s`) are his 2013 GOTO interview. Distinct 2014 master not found on `WITC`. |
-| `dmitri-grabov-interview` | Dmitri Grabov (Hacker News London) | UGtastic Community (2013-2014) | Wayback `/dmitri-grabov-interview/` | Wayback capture (`2014-01-29`) exists; `0` local candidates and `0` transcripts found in `WITC` or `just3ws.github.io`. Check whether guest-submitted or remote-recorded. |
-| `richard-mcallister-agile-perth` | Richard McAllister (Agile Perth) | UGtastic Community (2013-2014) | Wayback `/richard-mcallister-agile-perth/` | Wayback capture (`2014-04-28`) exists; `0` local candidates and `0` transcripts found in `WITC` or `just3ws.github.io`. Check whether guest-submitted or remote-recorded. |
-| `sunday-coder-club-sydney` | Dan Siepen (Sunday Coder Club) | UGtastic Community (2013-2014) | Wayback `/sunday-coder-club-sydney/` | `10` Wayback references (`2014-04-28`); `0` local candidates and `0` transcripts found in `WITC` or `just3ws.github.io`. Check whether guest-submitted or remote-recorded. |
+
+### Written / Email Interviews (James Chesters, Not Lost Video)
+
+Reclassified `2026-11-29` after recovering `welcome-james-chesters-to-ugtastic` (`2014-01-24`) from Wayback CDX: James Chesters (`@jameschesters`) contributed written email-based interviews to `ugtastic.com`. These have no `WITC` video masters because they were text-only articles, preserved in `just3ws.github.io/context/interviews-history/articles/`:
+
+- `dmitri-grabov-interview`: Dmitri Grabov (Hacker News London, `2014-01-29`)
+- `richard-mcallister-agile-perth`: Richard McAllister (Agile Perth, `2014-04-28`)
+- `sunday-coder-club-sydney`: Dan Siepen (Sunday Coder Club, Sydney, `2014-04-28`)
+- Plus `martijn-verburg-london-java`, `andrej-sidorov-nodejs-melbourne-node-js-meetup-group`, `ozberrypi` (Andrew Stone), `interview-andy-hicks-london-scala-usergroup`, and `mario-koppen-organiser-of-hadoop-munich`.
 
 ---
 
