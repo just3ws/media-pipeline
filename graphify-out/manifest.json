@@ -4482,9 +4482,9 @@
     "semantic_hash": ""
   },
   "config/ugtastic_recovery_manifest.yml": {
-    "mtime": 1795964434.2423801,
-    "seen": 1795965940.186537,
-    "ast_hash": "39b971061dbc9b5dbb339b4dd6a29751",
+    "mtime": 1795967438.4512727,
+    "seen": 1795984497.548627,
+    "ast_hash": "f1ff9812eb23eb4f2915769207e76282",
     "semantic_hash": ""
   },
   "docs/specs/ugtastic-wayback-historical-reconciliation.md": {
@@ -4500,9 +4500,9 @@
     "semantic_hash": ""
   },
   "docs/specs/ugtastic-lost-media-matrix.md": {
-    "mtime": 1795965724.1118124,
-    "seen": 1795965940.186649,
-    "ast_hash": "f72b0b68466229c017c2a9df4d9ddcc8",
+    "mtime": 1795984366.6191847,
+    "seen": 1795984497.548672,
+    "ast_hash": "dd52c6ba624a42331d9a5ebb2b554975",
     "semantic_hash": ""
   },
   "docs/specs/ugtastic-expanded-recovery-opportunities.md": {

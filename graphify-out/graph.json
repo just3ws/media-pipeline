@@ -979,17 +979,17 @@
       "source_location": "L1"
     },
     {
-      "id": "app_models_media_asset_version_mediaassetversion",
-      "label": "MediaAssetVersion",
+      "id": "app_models_panoramic_slo_evaluation_panoramicsloevaluation",
+      "label": "PanoramicSloEvaluation",
       "_callable": true,
       "_callable_class": true,
       "_origin": "ast",
       "community": 159,
       "community_name": "ApplicationRecord",
       "file_type": "code",
-      "norm_label": "mediaassetversion",
-      "source_file": "app/models/media_asset_version.rb",
-      "source_location": "L3"
+      "norm_label": "panoramicsloevaluation",
+      "source_file": "app/models/panoramic_slo_evaluation.rb",
+      "source_location": "L22"
     },
     {
       "id": "db_migrate_20261023235617_create_media_targets_createmediatargets",
@@ -1265,19 +1265,6 @@
       "source_location": "L1"
     },
     {
-      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice",
-      "label": "CanonicalTranscriptionStatusService",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 21,
-      "community_name": "PipelineConfigService",
-      "file_type": "code",
-      "norm_label": "canonicaltranscriptionstatusservice",
-      "source_file": "app/services/canonical_transcription_status_service.rb",
-      "source_location": "L7"
-    },
-    {
       "id": "app_services_pipeline_config_service_pipelineconfigservice",
       "label": "PipelineConfigService",
       "_callable": true,
@@ -1445,19 +1432,6 @@
       "norm_label": "episodepublicdomainvault::result",
       "source_file": "app/services/episode_public_domain_vault.rb",
       "source_location": "L33"
-    },
-    {
-      "id": "app_jobs_publish_dispatch_job_publishdispatchjob",
-      "label": "PublishDispatchJob",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": "publishdispatchjob",
-      "source_file": "app/jobs/publish_dispatch_job.rb",
-      "source_location": "L3"
     },
     {
       "id": "app_services_episode_daily_media_cycle_service_episodedailymediacycleservice",
@@ -1720,19 +1694,6 @@
       "source_location": "L3"
     },
     {
-      "id": "app_services_operations_health_service_operationshealthservice",
-      "label": "OperationsHealthService",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 392,
-      "community_name": "pipeline_inquiry_service.rb",
-      "file_type": "code",
-      "norm_label": "operationshealthservice",
-      "source_file": "app/services/operations_health_service.rb",
-      "source_location": "L5"
-    },
-    {
       "id": "app_services_youtube_playlist_taxonomy_service_youtubeplaylisttaxonomyservice",
       "label": "YoutubePlaylistTaxonomyService",
       "_callable": true,
@@ -1848,19 +1809,6 @@
       "norm_label": "sitesyncservice",
       "source_file": "app/services/site_sync_service.rb",
       "source_location": "L12"
-    },
-    {
-      "id": "app_models_panoramic_slo_evaluation_panoramicsloevaluation",
-      "label": "PanoramicSloEvaluation",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 401,
-      "community_name": ".evaluate_policy",
-      "file_type": "code",
-      "norm_label": "panoramicsloevaluation",
-      "source_file": "app/models/panoramic_slo_evaluation.rb",
-      "source_location": "L22"
     },
     {
       "id": "app_services_panoramic_slo_evaluator_panoramicsloevaluator",
@@ -2526,32 +2474,6 @@
       "source_location": "L3"
     },
     {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller",
-      "label": "PanoramicController",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": "panoramiccontroller",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L3"
-    },
-    {
-      "id": "app_services_panoramic_run_query_service_panoramicrunqueryservice",
-      "label": "PanoramicRunQueryService",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": "panoramicrunqueryservice",
-      "source_file": "app/services/panoramic_run_query_service.rb",
-      "source_location": "L3"
-    },
-    {
       "id": "app_services_media_recovery_service_mediarecoveryservice",
       "label": "MediaRecoveryService",
       "_callable": true,
@@ -3059,6 +2981,19 @@
       "source_location": "L4"
     },
     {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller",
+      "label": "PanoramicController",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": "panoramiccontroller",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L3"
+    },
+    {
       "id": "app_services_panoramic_flow_registry_panoramicflowregistry",
       "label": "PanoramicFlowRegistry",
       "_callable": true,
@@ -3085,6 +3020,19 @@
       "source_location": "L7"
     },
     {
+      "id": "app_services_panoramic_run_query_service_panoramicrunqueryservice",
+      "label": "PanoramicRunQueryService",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": "panoramicrunqueryservice",
+      "source_file": "app/services/panoramic_run_query_service.rb",
+      "source_location": "L3"
+    },
+    {
       "id": "app_services_panoramic_subprocess_verifier_panoramicsubprocessverifier",
       "label": "PanoramicSubprocessVerifier",
       "_callable": true,
@@ -3096,6 +3044,19 @@
       "norm_label": "panoramicsubprocessverifier",
       "source_file": "app/services/panoramic_subprocess_verifier.rb",
       "source_location": "L6"
+    },
+    {
+      "id": "app_services_ztranscribe_subsystem_health_service_ztranscribesubsystemhealthservice",
+      "label": "ZtranscribeSubsystemHealthService",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": "ztranscribesubsystemhealthservice",
+      "source_file": "app/services/ztranscribe_subsystem_health_service.rb",
+      "source_location": "L8"
     },
     {
       "id": "app_services_panoramic_diagram_renderer_panoramicdiagramrenderer",
@@ -3332,6 +3293,19 @@
       "source_location": "L3"
     },
     {
+      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice",
+      "label": "CanonicalTranscriptionStatusService",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 571,
+      "community_name": ".report",
+      "file_type": "code",
+      "norm_label": "canonicaltranscriptionstatusservice",
+      "source_file": "app/services/canonical_transcription_status_service.rb",
+      "source_location": "L7"
+    },
+    {
       "id": "app_services_panoramic_calibration_service_panoramiccalibrationservice",
       "label": "PanoramicCalibrationService",
       "_callable": true,
@@ -3343,19 +3317,6 @@
       "norm_label": "panoramiccalibrationservice",
       "source_file": "app/services/panoramic_calibration_service.rb",
       "source_location": "L3"
-    },
-    {
-      "id": "app_services_ztranscribe_subsystem_health_service_ztranscribesubsystemhealthservice",
-      "label": "ZtranscribeSubsystemHealthService",
-      "_callable": true,
-      "_callable_class": true,
-      "_origin": "ast",
-      "community": 571,
-      "community_name": ".report",
-      "file_type": "code",
-      "norm_label": "ztranscribesubsystemhealthservice",
-      "source_file": "app/services/ztranscribe_subsystem_health_service.rb",
-      "source_location": "L8"
     },
     {
       "id": "app_services_youtube_title_reconciliation_service_youtubetitlereconciliationservice",
@@ -3564,6 +3525,32 @@
       "norm_label": "dailyactivityreport",
       "source_file": "app/models/daily_activity_report.rb",
       "source_location": "L3"
+    },
+    {
+      "id": "app_models_media_asset_version_mediaassetversion",
+      "label": "MediaAssetVersion",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 614,
+      "community_name": ".index",
+      "file_type": "code",
+      "norm_label": "mediaassetversion",
+      "source_file": "app/models/media_asset_version.rb",
+      "source_location": "L3"
+    },
+    {
+      "id": "app_services_operations_health_service_operationshealthservice",
+      "label": "OperationsHealthService",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 614,
+      "community_name": ".index",
+      "file_type": "code",
+      "norm_label": "operationshealthservice",
+      "source_file": "app/services/operations_health_service.rb",
+      "source_location": "L5"
     },
     {
       "id": "app_models_media_asset_event_mediaassetevent",
@@ -4175,6 +4162,19 @@
       "norm_label": "ephemeralitysweepjob",
       "source_file": "app/jobs/ephemerality_sweep_job.rb",
       "source_location": "L7"
+    },
+    {
+      "id": "app_jobs_publish_dispatch_job_publishdispatchjob",
+      "label": "PublishDispatchJob",
+      "_callable": true,
+      "_callable_class": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": "publishdispatchjob",
+      "source_file": "app/jobs/publish_dispatch_job.rb",
+      "source_location": "L3"
     },
     {
       "id": "app_jobs_scan_intake_queues_job_scanintakequeuesjob",
@@ -7099,18 +7099,6 @@
       "source_location": "L157"
     },
     {
-      "id": "app_controllers_admin_operations_controller_admin_operationscontroller_index",
-      "label": ".index()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 159,
-      "community_name": "ApplicationRecord",
-      "file_type": "code",
-      "norm_label": ".index()",
-      "source_file": "app/controllers/admin/operations_controller.rb",
-      "source_location": "L5"
-    },
-    {
       "id": "app_controllers_ahoy_dashboard_controller_ahoydashboardcontroller_index",
       "label": ".index()",
       "_callable": true,
@@ -7145,6 +7133,18 @@
       "norm_label": ".collect_ahoy_summary()",
       "source_file": "app/services/daily_activity_report_service.rb",
       "source_location": "L1368"
+    },
+    {
+      "id": "app_services_daily_activity_report_service_dailyactivityreportservice_collect_slo_summary",
+      "label": ".collect_slo_summary()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 159,
+      "community_name": "ApplicationRecord",
+      "file_type": "code",
+      "norm_label": ".collect_slo_summary()",
+      "source_file": "app/services/daily_activity_report_service.rb",
+      "source_location": "L592"
     },
     {
       "id": "app_services_pipeline_config_service_audit_report",
@@ -8417,30 +8417,6 @@
       "norm_label": "system!()",
       "source_file": "bin/setup",
       "source_location": "L6"
-    },
-    {
-      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice_calibration",
-      "label": ".calibration()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 21,
-      "community_name": "PipelineConfigService",
-      "file_type": "code",
-      "norm_label": ".calibration()",
-      "source_file": "app/services/canonical_transcription_status_service.rb",
-      "source_location": "L47"
-    },
-    {
-      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice_fetch",
-      "label": ".fetch()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 21,
-      "community_name": "PipelineConfigService",
-      "file_type": "code",
-      "norm_label": ".fetch()",
-      "source_file": "app/services/canonical_transcription_status_service.rb",
-      "source_location": "L8"
     },
     {
       "id": "app_services_pipeline_inquiry_service_enrich_quota",
@@ -10483,42 +10459,6 @@
       "source_location": "L182"
     },
     {
-      "id": "app_controllers_admin_operations_controller_admin_operationscontroller_publish_next",
-      "label": ".publish_next()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": ".publish_next()",
-      "source_file": "app/controllers/admin/operations_controller.rb",
-      "source_location": "L31"
-    },
-    {
-      "id": "app_jobs_publish_dispatch_job_publishdispatchjob_perform",
-      "label": ".perform()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": ".perform()",
-      "source_file": "app/jobs/publish_dispatch_job.rb",
-      "source_location": "L7"
-    },
-    {
-      "id": "app_jobs_publish_dispatch_job_publishdispatchjob_publish_in_flight_pred",
-      "label": ".publish_in_flight?()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": ".publish_in_flight?()",
-      "source_file": "app/jobs/publish_dispatch_job.rb",
-      "source_location": "L49"
-    },
-    {
       "id": "app_services_pipeline_operations_service_categorize_blocked_reason",
       "label": "categorize_blocked_reason()",
       "_callable": true,
@@ -10637,18 +10577,6 @@
       "norm_label": "rehydrate_from_scratch!()",
       "source_file": "app/services/pipeline_operations_service.rb",
       "source_location": "L251"
-    },
-    {
-      "id": "app_services_pipeline_operations_service_resume_publishing",
-      "label": "resume_publishing()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": "resume_publishing()",
-      "source_file": "app/services/pipeline_operations_service.rb",
-      "source_location": "L99"
     },
     {
       "id": "app_services_pipeline_operations_service_retry_all_failed",
@@ -11551,6 +11479,18 @@
       "source_location": "L63"
     },
     {
+      "id": "app_services_daily_activity_report_service_dailyactivityreportservice_persist_to_disk_bang",
+      "label": ".persist_to_disk!()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 369,
+      "community_name": "daily_activity_report_service.rb",
+      "file_type": "code",
+      "norm_label": ".persist_to_disk!()",
+      "source_file": "app/services/daily_activity_report_service.rb",
+      "source_location": "L1392"
+    },
+    {
       "id": "app_services_daily_activity_report_service_ensure_current_bang",
       "label": "ensure_current!()",
       "_callable": true,
@@ -11597,6 +11537,18 @@
       "norm_label": "generate_since_last()",
       "source_file": "app/services/daily_activity_report_service.rb",
       "source_location": "L37"
+    },
+    {
+      "id": "app_services_daily_activity_report_service_reports_dir",
+      "label": "reports_dir()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 369,
+      "community_name": "daily_activity_report_service.rb",
+      "file_type": "code",
+      "norm_label": "reports_dir()",
+      "source_file": "app/services/daily_activity_report_service.rb",
+      "source_location": "L73"
     },
     {
       "id": "app_services_youtube_request_logger_service_append_entry",
@@ -12665,18 +12617,6 @@
       "norm_label": "find_asset()",
       "source_file": "app/services/pipeline_inquiry_service.rb",
       "source_location": "L628"
-    },
-    {
-      "id": "app_services_pipeline_inquiry_service_health",
-      "label": "health()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 392,
-      "community_name": "pipeline_inquiry_service.rb",
-      "file_type": "code",
-      "norm_label": "health()",
-      "source_file": "app/services/pipeline_inquiry_service.rb",
-      "source_location": "L399"
     },
     {
       "id": "app_services_pipeline_inquiry_service_lexical_asset_transcript_fallback",
@@ -14251,18 +14191,6 @@
       "source_location": "L66"
     },
     {
-      "id": "app_services_daily_activity_report_service_dailyactivityreportservice_collect_slo_summary",
-      "label": ".collect_slo_summary()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 401,
-      "community_name": ".evaluate_policy",
-      "file_type": "code",
-      "norm_label": ".collect_slo_summary()",
-      "source_file": "app/services/daily_activity_report_service.rb",
-      "source_location": "L592"
-    },
-    {
       "id": "app_services_panoramic_slo_evaluator_panoramicsloevaluator_aggregate",
       "label": ".aggregate()",
       "_callable": true,
@@ -14393,6 +14321,18 @@
       "norm_label": ".read_unlocked()",
       "source_file": "app/services/episode_source_catalog_store.rb",
       "source_location": "L61"
+    },
+    {
+      "id": "app_services_episode_source_catalog_store_episodesourcecatalogstore_write_unlocked",
+      "label": ".write_unlocked()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 404,
+      "community_name": "PrivateJsonStore",
+      "file_type": "code",
+      "norm_label": ".write_unlocked()",
+      "source_file": "app/services/episode_source_catalog_store.rb",
+      "source_location": "L73"
     },
     {
       "id": "app_services_private_json_store_privatejsonstore_atomic_write_private_json",
@@ -14849,18 +14789,6 @@
       "norm_label": ".with_lock()",
       "source_file": "app/services/episode_source_catalog_store.rb",
       "source_location": "L57"
-    },
-    {
-      "id": "app_services_episode_source_catalog_store_episodesourcecatalogstore_write_unlocked",
-      "label": ".write_unlocked()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 411,
-      "community_name": "EpisodeSourceCatalogStore",
-      "file_type": "code",
-      "norm_label": ".write_unlocked()",
-      "source_file": "app/services/episode_source_catalog_store.rb",
-      "source_location": "L73"
     },
     {
       "id": "app_services_episode_source_catalog_store_read",
@@ -17635,102 +17563,6 @@
       "source_location": "L4"
     },
     {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_checkpoint_conformance",
-      "label": ".checkpoint_conformance()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".checkpoint_conformance()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L128"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_compare",
-      "label": ".compare()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".compare()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L18"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_derive_checkpoint_durations_bang",
-      "label": ".derive_checkpoint_durations!()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".derive_checkpoint_durations!()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L168"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_flow_bpmn",
-      "label": ".flow_bpmn()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".flow_bpmn()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L68"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_index",
-      "label": ".index()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".index()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L6"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_run_status",
-      "label": ".run_status()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".run_status()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L151"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_show",
-      "label": ".show()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".show()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L78"
-    },
-    {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_started_flow_id",
-      "label": ".started_flow_id()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 464,
-      "community_name": "PanoramicController",
-      "file_type": "code",
-      "norm_label": ".started_flow_id()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L124"
-    },
-    {
       "id": "app_services_media_recovery_service_mediarecoveryservice_available_disk_bytes",
       "label": ".available_disk_bytes()",
       "_callable": true,
@@ -19003,6 +18835,18 @@
       "source_location": "L37"
     },
     {
+      "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_load_page_data",
+      "label": ".load_page_data()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 492,
+      "community_name": ".read",
+      "file_type": "code",
+      "norm_label": ".load_page_data()",
+      "source_file": "app/controllers/episode_workbench_controller.rb",
+      "source_location": "L159"
+    },
+    {
       "id": "app_services_episode_source_catalog_store_episodesourcecatalogstore_read",
       "label": ".read()",
       "_callable": true,
@@ -19747,18 +19591,6 @@
       "source_location": "L139"
     },
     {
-      "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_revise_package",
-      "label": ".revise_package()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 543,
-      "community_name": "EpisodePackageRevisionService",
-      "file_type": "code",
-      "norm_label": ".revise_package()",
-      "source_file": "app/controllers/episode_workbench_controller.rb",
-      "source_location": "L140"
-    },
-    {
       "id": "app_services_episode_package_revision_service_episodepackagerevisionservice_held",
       "label": ".held()",
       "_callable": true,
@@ -19951,6 +19783,138 @@
       "source_location": "L13"
     },
     {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_checkpoint_conformance",
+      "label": ".checkpoint_conformance()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".checkpoint_conformance()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L128"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_compare",
+      "label": ".compare()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".compare()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L18"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_derive_checkpoint_durations_bang",
+      "label": ".derive_checkpoint_durations!()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".derive_checkpoint_durations!()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L168"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_diagram",
+      "label": ".diagram()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".diagram()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L34"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_flow_bpmn",
+      "label": ".flow_bpmn()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".flow_bpmn()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L68"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_index",
+      "label": ".index()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".index()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L6"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_run_status",
+      "label": ".run_status()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".run_status()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L151"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_show",
+      "label": ".show()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".show()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L78"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_started_flow_id",
+      "label": ".started_flow_id()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".started_flow_id()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L124"
+    },
+    {
+      "id": "app_controllers_panoramic_controller_panoramiccontroller_ztranscribe",
+      "label": ".ztranscribe()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".ztranscribe()",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L47"
+    },
+    {
+      "id": "app_services_panoramic_diagram_renderer_panoramicdiagramrenderer_initialize",
+      "label": ".initialize()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": ".initialize()",
+      "source_file": "app/services/panoramic_diagram_renderer.rb",
+      "source_location": "L6"
+    },
+    {
       "id": "app_services_panoramic_subprocess_verifier_http_get",
       "label": "http_get()",
       "_callable": true,
@@ -19973,6 +19937,18 @@
       "norm_label": "proof_call_activity_mappings()",
       "source_file": "app/services/panoramic_subprocess_verifier.rb",
       "source_location": "L87"
+    },
+    {
+      "id": "app_services_panoramic_subprocess_verifier_proof_domain_boundaries_health",
+      "label": "proof_domain_boundaries_health()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": "proof_domain_boundaries_health()",
+      "source_file": "app/services/panoramic_subprocess_verifier.rb",
+      "source_location": "L230"
     },
     {
       "id": "app_services_panoramic_subprocess_verifier_proof_dual_ingress_and_shared_convergence",
@@ -20515,18 +20491,6 @@
       "source_location": "L49"
     },
     {
-      "id": "app_services_episode_daily_cycle_store_episodedailycyclestore_current_cycle_key",
-      "label": ".current_cycle_key()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 560,
-      "community_name": ".perform",
-      "file_type": "code",
-      "norm_label": ".current_cycle_key()",
-      "source_file": "app/services/episode_daily_cycle_store.rb",
-      "source_location": "L55"
-    },
-    {
       "id": "app_services_episode_pipeline_handoff_service_episodepipelinehandoffservice_automated_package_pred",
       "label": ".automated_package?()",
       "_callable": true,
@@ -20863,28 +20827,28 @@
       "source_location": "L97"
     },
     {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_diagram",
-      "label": ".diagram()",
+      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice_calibration",
+      "label": ".calibration()",
       "_callable": true,
       "_origin": "ast",
       "community": 571,
       "community_name": ".report",
       "file_type": "code",
-      "norm_label": ".diagram()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L34"
+      "norm_label": ".calibration()",
+      "source_file": "app/services/canonical_transcription_status_service.rb",
+      "source_location": "L47"
     },
     {
-      "id": "app_controllers_panoramic_controller_panoramiccontroller_ztranscribe",
-      "label": ".ztranscribe()",
+      "id": "app_services_canonical_transcription_status_service_canonicaltranscriptionstatusservice_fetch",
+      "label": ".fetch()",
       "_callable": true,
       "_origin": "ast",
       "community": 571,
       "community_name": ".report",
       "file_type": "code",
-      "norm_label": ".ztranscribe()",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L47"
+      "norm_label": ".fetch()",
+      "source_file": "app/services/canonical_transcription_status_service.rb",
+      "source_location": "L8"
     },
     {
       "id": "app_services_panoramic_calibration_service_panoramiccalibrationservice_distribution",
@@ -20921,30 +20885,6 @@
       "norm_label": ".report()",
       "source_file": "app/services/panoramic_calibration_service.rb",
       "source_location": "L7"
-    },
-    {
-      "id": "app_services_panoramic_diagram_renderer_panoramicdiagramrenderer_initialize",
-      "label": ".initialize()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 571,
-      "community_name": ".report",
-      "file_type": "code",
-      "norm_label": ".initialize()",
-      "source_file": "app/services/panoramic_diagram_renderer.rb",
-      "source_location": "L6"
-    },
-    {
-      "id": "app_services_panoramic_subprocess_verifier_proof_domain_boundaries_health",
-      "label": "proof_domain_boundaries_health()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 571,
-      "community_name": ".report",
-      "file_type": "code",
-      "norm_label": "proof_domain_boundaries_health()",
-      "source_file": "app/services/panoramic_subprocess_verifier.rb",
-      "source_location": "L230"
     },
     {
       "id": "app_services_youtube_title_reconciliation_service_youtubetitlereconciliationservice_call",
@@ -21451,18 +21391,6 @@
       "source_location": "L8"
     },
     {
-      "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_load_page_data",
-      "label": ".load_page_data()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 601,
-      "community_name": "EpisodeWorkbenchController",
-      "file_type": "code",
-      "norm_label": ".load_page_data()",
-      "source_file": "app/controllers/episode_workbench_controller.rb",
-      "source_location": "L159"
-    },
-    {
       "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_review",
       "label": ".review()",
       "_callable": true,
@@ -21485,6 +21413,18 @@
       "norm_label": ".review_package()",
       "source_file": "app/controllers/episode_workbench_controller.rb",
       "source_location": "L93"
+    },
+    {
+      "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_revise_package",
+      "label": ".revise_package()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 601,
+      "community_name": "EpisodeWorkbenchController",
+      "file_type": "code",
+      "norm_label": ".revise_package()",
+      "source_file": "app/controllers/episode_workbench_controller.rb",
+      "source_location": "L140"
     },
     {
       "id": "app_controllers_episode_workbench_controller_episodeworkbenchcontroller_show_package",
@@ -22123,6 +22063,30 @@
       "source_location": "L7"
     },
     {
+      "id": "app_controllers_admin_operations_controller_admin_operationscontroller_index",
+      "label": ".index()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 614,
+      "community_name": ".index",
+      "file_type": "code",
+      "norm_label": ".index()",
+      "source_file": "app/controllers/admin/operations_controller.rb",
+      "source_location": "L5"
+    },
+    {
+      "id": "app_services_pipeline_inquiry_service_health",
+      "label": "health()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 614,
+      "community_name": ".index",
+      "file_type": "code",
+      "norm_label": "health()",
+      "source_file": "app/services/pipeline_inquiry_service.rb",
+      "source_location": "L399"
+    },
+    {
       "id": "app_services_daily_activity_report_service_dailyactivityreportservice_build_markdown_report",
       "label": ".build_markdown_report()",
       "_callable": true,
@@ -22411,18 +22375,6 @@
       "source_location": "L1381"
     },
     {
-      "id": "app_services_daily_activity_report_service_dailyactivityreportservice_persist_to_disk_bang",
-      "label": ".persist_to_disk!()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": ".persist_to_disk!()",
-      "source_file": "app/services/daily_activity_report_service.rb",
-      "source_location": "L1392"
-    },
-    {
       "id": "app_services_daily_activity_report_service_dailyactivityreportservice_recommend_hold_action",
       "label": ".recommend_hold_action()",
       "_callable": true,
@@ -22469,54 +22421,6 @@
       "norm_label": ".today?()",
       "source_file": "app/services/daily_activity_report_service.rb",
       "source_location": "L220"
-    },
-    {
-      "id": "app_services_daily_activity_report_service_reports_dir",
-      "label": "reports_dir()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": "reports_dir()",
-      "source_file": "app/services/daily_activity_report_service.rb",
-      "source_location": "L73"
-    },
-    {
-      "id": "app_services_panoramic_run_query_service_derive_checkpoint_durations_bang",
-      "label": "derive_checkpoint_durations!()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": "derive_checkpoint_durations!()",
-      "source_file": "app/services/panoramic_run_query_service.rb",
-      "source_location": "L49"
-    },
-    {
-      "id": "app_services_panoramic_run_query_service_fetch",
-      "label": "fetch()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": "fetch()",
-      "source_file": "app/services/panoramic_run_query_service.rb",
-      "source_location": "L7"
-    },
-    {
-      "id": "app_services_panoramic_run_query_service_recent",
-      "label": "recent()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": "recent()",
-      "source_file": "app/services/panoramic_run_query_service.rb",
-      "source_location": "L39"
     },
     {
       "id": "app_services_episode_render_bundle_service_episoderenderbundleservice_finalize_outputs",
@@ -22661,6 +22565,42 @@
       "norm_label": "summarize_asset()",
       "source_file": "app/services/media_intelligence_service.rb",
       "source_location": "L58"
+    },
+    {
+      "id": "app_services_panoramic_run_query_service_derive_checkpoint_durations_bang",
+      "label": "derive_checkpoint_durations!()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 623,
+      "community_name": "panoramic_run_query_service.rb",
+      "file_type": "code",
+      "norm_label": "derive_checkpoint_durations!()",
+      "source_file": "app/services/panoramic_run_query_service.rb",
+      "source_location": "L49"
+    },
+    {
+      "id": "app_services_panoramic_run_query_service_fetch",
+      "label": "fetch()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 623,
+      "community_name": "panoramic_run_query_service.rb",
+      "file_type": "code",
+      "norm_label": "fetch()",
+      "source_file": "app/services/panoramic_run_query_service.rb",
+      "source_location": "L7"
+    },
+    {
+      "id": "app_services_panoramic_run_query_service_recent",
+      "label": "recent()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 623,
+      "community_name": "panoramic_run_query_service.rb",
+      "file_type": "code",
+      "norm_label": "recent()",
+      "source_file": "app/services/panoramic_run_query_service.rb",
+      "source_location": "L39"
     },
     {
       "id": "app_services_clip_montage_builder_service_clipmontagebuilderservice_resolve_clips",
@@ -22985,6 +22925,18 @@
       "norm_label": ".select()",
       "source_file": "app/services/episode_automated_research_selection_service.rb",
       "source_location": "L17"
+    },
+    {
+      "id": "app_services_episode_daily_research_cycle_service_episodedailyresearchcycleservice_selected_result",
+      "label": ".selected_result()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 633,
+      "community_name": "EpisodeAutomatedResearchSelectionService",
+      "file_type": "code",
+      "norm_label": ".selected_result()",
+      "source_file": "app/services/episode_daily_research_cycle_service.rb",
+      "source_location": "L120"
     },
     {
       "id": "app_services_episode_artifact_screen_service_normalize_response",
@@ -24079,6 +24031,18 @@
       "source_location": "L37"
     },
     {
+      "id": "app_controllers_admin_operations_controller_admin_operationscontroller_publish_next",
+      "label": ".publish_next()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": ".publish_next()",
+      "source_file": "app/controllers/admin/operations_controller.rb",
+      "source_location": "L31"
+    },
+    {
       "id": "app_controllers_admin_operations_controller_admin_operationscontroller_rotate_logs",
       "label": ".rotate_logs()",
       "_callable": true,
@@ -24149,6 +24113,30 @@
       "norm_label": ".resolve()",
       "source_file": "app/graphql/mutations/trigger_scan.rb",
       "source_location": "L10"
+    },
+    {
+      "id": "app_jobs_publish_dispatch_job_publishdispatchjob_perform",
+      "label": ".perform()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": ".perform()",
+      "source_file": "app/jobs/publish_dispatch_job.rb",
+      "source_location": "L7"
+    },
+    {
+      "id": "app_jobs_publish_dispatch_job_publishdispatchjob_publish_in_flight_pred",
+      "label": ".publish_in_flight?()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": ".publish_in_flight?()",
+      "source_file": "app/jobs/publish_dispatch_job.rb",
+      "source_location": "L49"
     },
     {
       "id": "app_jobs_scan_intake_queues_job_scanintakequeuesjob_available_disk_space_bytes",
@@ -24271,6 +24259,18 @@
       "source_location": "L6"
     },
     {
+      "id": "app_services_pipeline_operations_service_resume_publishing",
+      "label": "resume_publishing()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": "resume_publishing()",
+      "source_file": "app/services/pipeline_operations_service.rb",
+      "source_location": "L99"
+    },
+    {
       "id": "app_services_panoramic_bpmn_exporter_panoramicbpmnexporter_add_diagram_interchange",
       "label": ".add_diagram_interchange()",
       "_callable": true,
@@ -24353,6 +24353,18 @@
       "norm_label": ".to_xml()",
       "source_file": "app/services/panoramic_bpmn_exporter.rb",
       "source_location": "L67"
+    },
+    {
+      "id": "app_services_episode_daily_cycle_store_episodedailycyclestore_current_cycle_key",
+      "label": ".current_cycle_key()",
+      "_callable": true,
+      "_origin": "ast",
+      "community": 79,
+      "community_name": "EpisodeDailyResearchCycleService",
+      "file_type": "code",
+      "norm_label": ".current_cycle_key()",
+      "source_file": "app/services/episode_daily_cycle_store.rb",
+      "source_location": "L55"
     },
     {
       "id": "app_services_episode_daily_research_cycle_service_episodedailyresearchcycleservice_ensure_selected",
@@ -24497,18 +24509,6 @@
       "norm_label": ".selected_for_fact_check?()",
       "source_file": "app/services/episode_daily_research_cycle_service.rb",
       "source_location": "L124"
-    },
-    {
-      "id": "app_services_episode_daily_research_cycle_service_episodedailyresearchcycleservice_selected_result",
-      "label": ".selected_result()",
-      "_callable": true,
-      "_origin": "ast",
-      "community": 79,
-      "community_name": "EpisodeDailyResearchCycleService",
-      "file_type": "code",
-      "norm_label": ".selected_result()",
-      "source_file": "app/services/episode_daily_research_cycle_service.rb",
-      "source_location": "L120"
     },
     {
       "id": "app_services_pipeline_config_service_apfel_chat_url",
@@ -26864,6 +26864,17 @@
       "source_location": "L359"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_properties_provenance",
+      "label": "provenance",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "provenance",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L342"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_properties_provider",
       "label": "provider",
       "_origin": "ast",
@@ -26873,6 +26884,17 @@
       "norm_label": "provider",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L351"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_research_prompt_version",
+      "label": "research_prompt_version",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "research_prompt_version",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L368"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_writing",
@@ -26886,6 +26908,28 @@
       "source_location": "L381"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_properties_writing_prompt_version",
+      "label": "writing_prompt_version",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "writing_prompt_version",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L373"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_provenance_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L344"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_provenance_properties",
       "label": "properties",
       "_origin": "ast",
@@ -26895,6 +26939,72 @@
       "norm_label": "properties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L350"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_provenance_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L345"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_provenance_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L343"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_provider_enum",
+      "label": "enum",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "enum",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L352"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_maxlength",
+      "label": "maxLength",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "maxlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L371"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_minlength",
+      "label": "minLength",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "minlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L370"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L369"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_writing_additionalproperties",
@@ -26908,6 +27018,39 @@
       "source_location": "L383"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_maxlength",
+      "label": "maxLength",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "maxlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L376"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_minlength",
+      "label": "minLength",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "minlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L375"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L374"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_writing_properties",
       "label": "properties",
       "_origin": "ast",
@@ -26917,6 +27060,17 @@
       "norm_label": "properties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L385"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_writing_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L384"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_writing_type",
@@ -26930,6 +27084,28 @@
       "source_location": "L382"
     },
     {
+      "id": "ref_agy_cli",
+      "label": "agy_cli",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "agy_cli",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L352"
+    },
+    {
+      "id": "ref_created_at",
+      "label": "created_at",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "created_at",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L345"
+    },
+    {
       "id": "ref_experimental_candidate",
       "label": "experimental_candidate",
       "_origin": "ast",
@@ -26939,6 +27115,61 @@
       "norm_label": "experimental_candidate",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L379"
+    },
+    {
+      "id": "ref_gemini",
+      "label": "gemini",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "gemini",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L352"
+    },
+    {
+      "id": "ref_loopback_local",
+      "label": "loopback_local",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "loopback_local",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L352"
+    },
+    {
+      "id": "ref_model",
+      "label": "model",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "model",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L345"
+    },
+    {
+      "id": "ref_openrouter",
+      "label": "openrouter",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "openrouter",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L352"
+    },
+    {
+      "id": "ref_provider",
+      "label": "provider",
+      "_origin": "ast",
+      "community": 101,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "provider",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L345"
     },
     {
       "id": "app_graphql_types_base_interface",
@@ -29940,39 +30171,6 @@
       "source_location": "L935"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_items",
-      "label": "items",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "items",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L852"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L851"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_uniqueitems",
-      "label": "uniqueItems",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "uniqueitems",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L857"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_evidence_minitems",
       "label": "minItems",
       "_origin": "ast",
@@ -30006,6 +30204,17 @@
       "source_location": "L318"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_hold_reasons_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 14,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L317"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_items_additionalproperties",
       "label": "additionalProperties",
       "_origin": "ast",
@@ -30015,28 +30224,6 @@
       "norm_label": "additionalproperties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L320"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_items_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L406"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_items_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L405"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_items_properties",
@@ -30059,50 +30246,6 @@
       "norm_label": "required",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L321"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_items_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L319"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_open_questions_items",
-      "label": "items",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "items",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L403"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_open_questions_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L402"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_policy_ids_items",
-      "label": "items",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "items",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L171"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_code",
@@ -30138,26 +30281,15 @@
       "source_location": "L932"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_evidence_locators",
-      "label": "evidence_locators",
+      "id": "docs_schemas_episode_package_v1_schema_properties_hold_reasons",
+      "label": "hold_reasons",
       "_origin": "ast",
       "community": 14,
       "community_name": "properties",
       "file_type": "code",
-      "norm_label": "evidence_locators",
+      "norm_label": "hold_reasons",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L850"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_open_questions",
-      "label": "open_questions",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "open_questions",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L401"
+      "source_location": "L316"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_source_ids",
@@ -30182,39 +30314,6 @@
       "source_location": "L176"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_topics",
-      "label": "topics",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "topics",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L842"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_unsupported_claims_to_avoid",
-      "label": "unsupported_claims_to_avoid",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "unsupported_claims_to_avoid",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L409"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_notes_properties",
-      "label": "properties",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "properties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L400"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_tmi_dispositions_items",
       "label": "items",
       "_origin": "ast",
@@ -30235,50 +30334,6 @@
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L177"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_topics_items",
-      "label": "items",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "items",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L844"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_topics_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L843"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_unsupported_claims_to_avoid_items",
-      "label": "items",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "items",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L411"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_unsupported_claims_to_avoid_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 14,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L410"
     },
     {
       "id": "ref_code",
@@ -31330,14 +31385,14 @@
       "source_location": ""
     },
     {
-      "id": "app_models_media_asset_version",
-      "label": "media_asset_version.rb",
+      "id": "app_models_panoramic_slo_evaluation",
+      "label": "panoramic_slo_evaluation.rb",
       "_origin": "ast",
       "community": 159,
       "community_name": "ApplicationRecord",
       "file_type": "code",
-      "norm_label": "media_asset_version.rb",
-      "source_file": "app/models/media_asset_version.rb",
+      "norm_label": "panoramic_slo_evaluation.rb",
+      "source_file": "app/models/panoramic_slo_evaluation.rb",
       "source_location": "L1"
     },
     {
@@ -32100,6 +32155,17 @@
       "source_location": "L52"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_playlist_id_const",
+      "label": "const",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "const",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L43"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_properties_owner_email",
       "label": "owner_email",
       "_origin": "ast",
@@ -32144,6 +32210,17 @@
       "source_location": "L52"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_properties_playlist_id",
+      "label": "playlist_id",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "playlist_id",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L42"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_properties_required",
       "label": "required",
       "_origin": "ast",
@@ -32153,6 +32230,17 @@
       "norm_label": "required",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L50"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_series",
+      "label": "series",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "series",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L30"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_series_name",
@@ -32166,6 +32254,28 @@
       "source_location": "L51"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_properties_slug",
+      "label": "slug",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "slug",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L39"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_watermark",
+      "label": "watermark",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "watermark",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L45"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_required_const",
       "label": "const",
       "_origin": "ast",
@@ -32175,6 +32285,17 @@
       "norm_label": "const",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L50"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_series_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L32"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_series_name_const",
@@ -32188,6 +32309,61 @@
       "source_location": "L51"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_series_properties",
+      "label": "properties",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "properties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L38"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_series_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L33"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_series_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L31"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_slug_const",
+      "label": "const",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "const",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L40"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_watermark_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L47"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_watermark_properties",
       "label": "properties",
       "_origin": "ast",
@@ -32197,6 +32373,127 @@
       "norm_label": "properties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L49"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_watermark_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_watermark_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L46"
+    },
+    {
+      "id": "ref_owner_email",
+      "label": "owner_email",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "owner_email",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_owner_handle",
+      "label": "owner_handle",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "owner_handle",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_owner_name",
+      "label": "owner_name",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "owner_name",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_perspective",
+      "label": "perspective",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "perspective",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_playlist_id",
+      "label": "playlist_id",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "playlist_id",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L33"
+    },
+    {
+      "id": "ref_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_series_name",
+      "label": "series_name",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "series_name",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L48"
+    },
+    {
+      "id": "ref_slug",
+      "label": "slug",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "slug",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L33"
+    },
+    {
+      "id": "ref_watermark",
+      "label": "watermark",
+      "_origin": "ast",
+      "community": 166,
+      "community_name": "properties",
+      "file_type": "concept",
+      "norm_label": "watermark",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L33"
     },
     {
       "id": "bin_mp_analyze",
@@ -33977,17 +34274,6 @@
       "node_kind": "heading",
       "norm_label": "external transcription-ingestion bundle isolation",
       "source_file": "docs/plans/subprocess-bundler-isolation.md",
-      "source_location": "L1"
-    },
-    {
-      "id": "app_services_canonical_transcription_status_service",
-      "label": "canonical_transcription_status_service.rb",
-      "_origin": "ast",
-      "community": 21,
-      "community_name": "PipelineConfigService",
-      "file_type": "code",
-      "norm_label": "canonical_transcription_status_service.rb",
-      "source_file": "app/services/canonical_transcription_status_service.rb",
       "source_location": "L1"
     },
     {
@@ -37686,28 +37972,6 @@
       "source_location": "L1"
     },
     {
-      "id": "app_jobs_publish_dispatch_job",
-      "label": "publish_dispatch_job.rb",
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": "publish_dispatch_job.rb",
-      "source_file": "app/jobs/publish_dispatch_job.rb",
-      "source_location": "L1"
-    },
-    {
-      "id": "app_jobs_publish_dispatch_job_rb_applicationjob",
-      "label": "ApplicationJob",
-      "_origin": "ast",
-      "community": 35,
-      "community_name": "pipeline_operations_service.rb",
-      "file_type": "code",
-      "norm_label": "applicationjob",
-      "source_file": "",
-      "source_location": ""
-    },
-    {
       "id": "app_services_pipeline_operations_service",
       "label": "pipeline_operations_service.rb",
       "_origin": "ast",
@@ -38350,17 +38614,6 @@
       "source_location": "L1093"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_verification",
-      "label": "verification",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "code",
-      "norm_label": "verification",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L955"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_rights_enum",
       "label": "enum",
       "_origin": "ast",
@@ -38381,61 +38634,6 @@
       "norm_label": "enum",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1094"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_status_enum",
-      "label": "enum",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "code",
-      "norm_label": "enum",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L151"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_verification_enum",
-      "label": "enum",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "code",
-      "norm_label": "enum",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L956"
-    },
-    {
-      "id": "ref_approved",
-      "label": "approved",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "approved",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L237"
-    },
-    {
-      "id": "ref_candidate",
-      "label": "candidate",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "candidate",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L295"
-    },
-    {
-      "id": "ref_clear",
-      "label": "clear",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "clear",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L151"
     },
     {
       "id": "ref_cleared",
@@ -38469,17 +38667,6 @@
       "norm_label": "denied",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L827"
-    },
-    {
-      "id": "ref_held",
-      "label": "held",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "held",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L151"
     },
     {
       "id": "ref_needs_review",
@@ -38524,61 +38711,6 @@
       "norm_label": "preserved",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1094"
-    },
-    {
-      "id": "ref_published",
-      "label": "published",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "published",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L295"
-    },
-    {
-      "id": "ref_rejected",
-      "label": "rejected",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "rejected",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L237"
-    },
-    {
-      "id": "ref_staged",
-      "label": "staged",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "staged",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L295"
-    },
-    {
-      "id": "ref_unverified",
-      "label": "unverified",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "unverified",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L956"
-    },
-    {
-      "id": "ref_verified",
-      "label": "verified",
-      "_origin": "ast",
-      "community": 364,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "verified",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L956"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_content_sha256_pattern",
@@ -39116,17 +39248,6 @@
       "source_location": "L26"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_research_notes",
-      "label": "research_notes",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "research_notes",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L393"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_schema_version",
       "label": "schema_version",
       "_origin": "ast",
@@ -39158,39 +39279,6 @@
       "norm_label": "storyboard",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L113"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_notes_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L395"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_notes_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L396"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_notes_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L394"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_schema_version_const",
@@ -39268,28 +39356,6 @@
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L114"
-    },
-    {
-      "id": "ref_open_questions",
-      "label": "open_questions",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "concept",
-      "norm_label": "open_questions",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L396"
-    },
-    {
-      "id": "ref_unsupported_claims_to_avoid",
-      "label": "unsupported_claims_to_avoid",
-      "_origin": "ast",
-      "community": 371,
-      "community_name": "properties",
-      "file_type": "concept",
-      "norm_label": "unsupported_claims_to_avoid",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L396"
     },
     {
       "id": "backlog_tasks_mp_004_01_establish_the_public_source_and_privacy_contract",
@@ -39784,50 +39850,6 @@
       "source_location": "L420"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_defs",
-      "label": "$defs",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "$defs",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L690"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_defs_review",
-      "label": "review",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "review",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L691"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_defs_source",
-      "label": "source",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "source",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L788"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_defs_storyboard_beat",
-      "label": "storyboard_beat",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "storyboard_beat",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1003"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_description",
       "label": "description",
       "_origin": "ast",
@@ -39850,39 +39872,6 @@
       "source_location": "L3"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_review_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L693"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_review_allof",
-      "label": "allOf",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "allof",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L764"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_review_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L692"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_schema",
       "label": "$schema",
       "_origin": "ast",
@@ -39892,61 +39881,6 @@
       "norm_label": "$schema",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L2"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_source_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L790"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_source_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L789"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1005"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_allof",
-      "label": "allOf",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "allof",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1115"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 379,
-      "community_name": "episode-package.v1.schema.json",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1004"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_title",
@@ -41826,17 +41760,6 @@
       "source_location": "L309"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_hold_reasons_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L317"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_ai_disclosure",
       "label": "ai_disclosure",
       "_origin": "ast",
@@ -41859,28 +41782,6 @@
       "source_location": "L308"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_hold_reasons",
-      "label": "hold_reasons",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "hold_reasons",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L316"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_release",
-      "label": "release",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "release",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L285"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_video_id",
       "label": "video_id",
       "_origin": "ast",
@@ -41892,17 +41793,6 @@
       "source_location": "L312"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_release_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L287"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_release_properties",
       "label": "properties",
       "_origin": "ast",
@@ -41912,28 +41802,6 @@
       "norm_label": "properties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L293"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_release_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L288"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_release_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L286"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_video_id_pattern",
@@ -41956,28 +41824,6 @@
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L313"
-    },
-    {
-      "id": "ref_ai_disclosure",
-      "label": "ai_disclosure",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "concept",
-      "norm_label": "ai_disclosure",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L288"
-    },
-    {
-      "id": "ref_hold_reasons",
-      "label": "hold_reasons",
-      "_origin": "ast",
-      "community": 399,
-      "community_name": "properties",
-      "file_type": "concept",
-      "norm_label": "hold_reasons",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L288"
     },
     {
       "id": "app_models_media_asset",
@@ -42412,17 +42258,6 @@
       "source_location": "L23"
     },
     {
-      "id": "app_models_panoramic_slo_evaluation",
-      "label": "panoramic_slo_evaluation.rb",
-      "_origin": "ast",
-      "community": 401,
-      "community_name": ".evaluate_policy",
-      "file_type": "code",
-      "norm_label": "panoramic_slo_evaluation.rb",
-      "source_file": "app/models/panoramic_slo_evaluation.rb",
-      "source_location": "L1"
-    },
-    {
       "id": "app_services_panoramic_slo_evaluator",
       "label": "panoramic_slo_evaluator.rb",
       "_origin": "ast",
@@ -42467,6 +42302,61 @@
       "source_location": "L819"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L851"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_uniqueitems",
+      "label": "uniqueItems",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "uniqueitems",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L857"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_privacy_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L142"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_privacy_allof",
+      "label": "allOf",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "allof",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L202"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_privacy_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L141"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_properties_canonical_url",
       "label": "canonical_url",
       "_origin": "ast",
@@ -42476,6 +42366,28 @@
       "norm_label": "canonical_url",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L818"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_evidence_locators",
+      "label": "evidence_locators",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "evidence_locators",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L850"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_privacy",
+      "label": "privacy",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "privacy",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L140"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_reviews",
@@ -42520,6 +42432,17 @@
       "norm_label": "source_screen",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L137"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_topics",
+      "label": "topics",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "topics",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L842"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_properties_visibility",
@@ -42619,6 +42542,17 @@
       "norm_label": "$ref",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L138"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_topics_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 402,
+      "community_name": "properties",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L843"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_visibility_const",
@@ -45384,28 +45318,6 @@
       "source_location": "L1112"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_asset_source_id_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1029"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_asset_source_id_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1028"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_beat_id_pattern",
       "label": "pattern",
       "_origin": "ast",
@@ -45461,17 +45373,6 @@
       "source_location": "L1111"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_asset_source_id",
-      "label": "asset_source_id",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "asset_source_id",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1027"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_beat_id",
       "label": "beat_id",
       "_origin": "ast",
@@ -45494,50 +45395,6 @@
       "source_location": "L1069"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_purpose",
-      "label": "purpose",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "purpose",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1036"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_speaker_label",
-      "label": "speaker_label",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "speaker_label",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1073"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_start_time_seconds",
-      "label": "start_time_seconds",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "start_time_seconds",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1065"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_story_relevance",
-      "label": "story_relevance",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "story_relevance",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1060"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_voice_clone",
       "label": "voice_clone",
       "_origin": "ast",
@@ -45547,138 +45404,6 @@
       "norm_label": "voice_clone",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1108"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_what_viewers_hear",
-      "label": "what_viewers_hear",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "what_viewers_hear",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1055"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_what_viewers_see",
-      "label": "what_viewers_see",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "what_viewers_see",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1050"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_purpose_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1039"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_purpose_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1038"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_purpose_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1037"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_speaker_label_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1075"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_speaker_label_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1074"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_start_time_seconds_minimum",
-      "label": "minimum",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minimum",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1067"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_start_time_seconds_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1066"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_story_relevance_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1063"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_story_relevance_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1062"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_story_relevance_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1061"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_properties",
@@ -45701,72 +45426,6 @@
       "norm_label": "const",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1109"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1058"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1057"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1056"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1053"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1052"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 424,
-      "community_name": "properties",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L1051"
     },
     {
       "id": "app_controllers_application_controller",
@@ -47930,11 +47589,22 @@
       "source_location": "L36"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_defs_review",
+      "label": "review",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "review",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L691"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_editorial_additionalproperties",
       "label": "additionalProperties",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "additionalproperties",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -47945,7 +47615,7 @@
       "label": "allOf",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "allof",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -47956,7 +47626,7 @@
       "label": "required",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "required",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -47967,95 +47637,150 @@
       "label": "type",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L230"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_privacy_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 449,
-      "community_name": "editorial",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L142"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_privacy_allof",
-      "label": "allOf",
-      "_origin": "ast",
-      "community": 449,
-      "community_name": "editorial",
-      "file_type": "code",
-      "norm_label": "allof",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L202"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_privacy_required",
       "label": "required",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "required",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L143"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_privacy_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 449,
-      "community_name": "editorial",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L141"
-    },
-    {
       "id": "docs_schemas_episode_package_v1_schema_properties_editorial",
       "label": "editorial",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "editorial",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L229"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_privacy",
-      "label": "privacy",
+      "id": "docs_schemas_episode_package_v1_schema_properties_release",
+      "label": "release",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
-      "norm_label": "privacy",
+      "norm_label": "release",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L140"
+      "source_location": "L285"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_release_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L287"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_release_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L288"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_release_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L286"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_review_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L693"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_review_allof",
+      "label": "allOf",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "allof",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L764"
     },
     {
       "id": "docs_schemas_episode_package_v1_schema_review_required",
       "label": "required",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "code",
       "norm_label": "required",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L694"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_review_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L692"
+    },
+    {
+      "id": "ref_ai_disclosure",
+      "label": "ai_disclosure",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "concept",
+      "norm_label": "ai_disclosure",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L288"
+    },
+    {
+      "id": "ref_hold_reasons",
+      "label": "hold_reasons",
+      "_origin": "ast",
+      "community": 449,
+      "community_name": "review",
+      "file_type": "concept",
+      "norm_label": "hold_reasons",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L288"
+    },
+    {
       "id": "ref_policy_ids",
       "label": "policy_ids",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "concept",
       "norm_label": "policy_ids",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -48066,7 +47791,7 @@
       "label": "reviewer_kind",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "concept",
       "norm_label": "reviewer_kind",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -48077,7 +47802,7 @@
       "label": "status",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "concept",
       "norm_label": "status",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -48088,7 +47813,7 @@
       "label": "tmi_dispositions",
       "_origin": "ast",
       "community": 449,
-      "community_name": "editorial",
+      "community_name": "review",
       "file_type": "concept",
       "norm_label": "tmi_dispositions",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
@@ -48846,15 +48571,213 @@
       "source_location": "L1"
     },
     {
-      "id": "app_controllers_panoramic_controller",
-      "label": "panoramic_controller.rb",
+      "id": "docs_schemas_episode_package_v1_schema_evidence_locators_items",
+      "label": "items",
       "_origin": "ast",
       "community": 464,
-      "community_name": "PanoramicController",
+      "community_name": "type",
       "file_type": "code",
-      "norm_label": "panoramic_controller.rb",
-      "source_file": "app/controllers/panoramic_controller.rb",
-      "source_location": "L1"
+      "norm_label": "items",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L852"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_items_maxlength",
+      "label": "maxLength",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "maxlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L406"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_items_minlength",
+      "label": "minLength",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "minlength",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L405"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_items_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L319"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_open_questions_items",
+      "label": "items",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "items",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L403"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_open_questions_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L402"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_policy_ids_items",
+      "label": "items",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "items",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L171"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_open_questions",
+      "label": "open_questions",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "open_questions",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L401"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_research_notes",
+      "label": "research_notes",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "research_notes",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L393"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_unsupported_claims_to_avoid",
+      "label": "unsupported_claims_to_avoid",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "unsupported_claims_to_avoid",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L409"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_notes_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L395"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_notes_properties",
+      "label": "properties",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "properties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L400"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_notes_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L396"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_research_notes_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L394"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_topics_items",
+      "label": "items",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "items",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L844"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_unsupported_claims_to_avoid_items",
+      "label": "items",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "items",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L411"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_unsupported_claims_to_avoid_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L410"
+    },
+    {
+      "id": "ref_open_questions",
+      "label": "open_questions",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "concept",
+      "norm_label": "open_questions",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L396"
+    },
+    {
+      "id": "ref_unsupported_claims_to_avoid",
+      "label": "unsupported_claims_to_avoid",
+      "_origin": "ast",
+      "community": 464,
+      "community_name": "type",
+      "file_type": "concept",
+      "norm_label": "unsupported_claims_to_avoid",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L396"
     },
     {
       "id": "docs_schemas_episode_render_plan_v1_schema_beats_items",
@@ -49805,6 +49728,61 @@
       "source_location": "L1151"
     },
     {
+      "id": "docs_schemas_episode_package_v1_schema_claim_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L904"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_claim_allof",
+      "label": "allOf",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "allof",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L967"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_claim_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L905"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_claim_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L903"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_defs",
+      "label": "$defs",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "$defs",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L690"
+    },
+    {
       "id": "docs_schemas_episode_package_v1_schema_defs_artifact",
       "label": "artifact",
       "_origin": "ast",
@@ -49814,6 +49792,138 @@
       "norm_label": "artifact",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1150"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_defs_claim",
+      "label": "claim",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "claim",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L902"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_defs_source",
+      "label": "source",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "source",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L788"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_defs_storyboard_beat",
+      "label": "storyboard_beat",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "storyboard_beat",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1003"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_query",
+      "label": "query",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "query",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L60"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_query_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L62"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_query_required",
+      "label": "required",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "required",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L63"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_query_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L61"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_source_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L790"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_source_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L789"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_additionalproperties",
+      "label": "additionalProperties",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "additionalproperties",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1005"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_allof",
+      "label": "allOf",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "allof",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1115"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_storyboard_beat_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1004"
     },
     {
       "id": "ref_artifact_id",
@@ -49838,6 +49948,39 @@
       "source_location": "L1153"
     },
     {
+      "id": "ref_claim_id",
+      "label": "claim_id",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "claim_id",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L905"
+    },
+    {
+      "id": "ref_corpus_snapshot",
+      "label": "corpus_snapshot",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "corpus_snapshot",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L63"
+    },
+    {
+      "id": "ref_evidence",
+      "label": "evidence",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "evidence",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L905"
+    },
+    {
       "id": "ref_kind",
       "label": "kind",
       "_origin": "ast",
@@ -49849,6 +49992,28 @@
       "source_location": "L791"
     },
     {
+      "id": "ref_screen",
+      "label": "screen",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "screen",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L63"
+    },
+    {
+      "id": "ref_seed",
+      "label": "seed",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "seed",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L63"
+    },
+    {
       "id": "ref_sha256",
       "label": "sha256",
       "_origin": "ast",
@@ -49858,6 +50023,28 @@
       "norm_label": "sha256",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
       "source_location": "L1153"
+    },
+    {
+      "id": "ref_text",
+      "label": "text",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "text",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L63"
+    },
+    {
+      "id": "ref_verification",
+      "label": "verification",
+      "_origin": "ast",
+      "community": 488,
+      "community_name": "required",
+      "file_type": "concept",
+      "norm_label": "verification",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L905"
     },
     {
       "id": "bin_mp_inquire",
@@ -51470,6 +51657,17 @@
       "source_location": ""
     },
     {
+      "id": "app_controllers_panoramic_controller",
+      "label": "panoramic_controller.rb",
+      "_origin": "ast",
+      "community": 55,
+      "community_name": "PanoramicFlowRegistry",
+      "file_type": "code",
+      "norm_label": "panoramic_controller.rb",
+      "source_file": "app/controllers/panoramic_controller.rb",
+      "source_location": "L1"
+    },
+    {
       "id": "app_services_panoramic_flow_registry_rb_standarderror",
       "label": "StandardError",
       "_origin": "ast",
@@ -52076,6 +52274,17 @@
       "source_location": "L1"
     },
     {
+      "id": "app_services_canonical_transcription_status_service",
+      "label": "canonical_transcription_status_service.rb",
+      "_origin": "ast",
+      "community": 571,
+      "community_name": ".report",
+      "file_type": "code",
+      "norm_label": "canonical_transcription_status_service.rb",
+      "source_file": "app/services/canonical_transcription_status_service.rb",
+      "source_location": "L1"
+    },
+    {
       "id": "app_services_panoramic_calibration_service",
       "label": "panoramic_calibration_service.rb",
       "_origin": "ast",
@@ -52142,92 +52351,136 @@
       "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_claim_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L904"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_claim_allof",
-      "label": "allOf",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "code",
-      "norm_label": "allof",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L967"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_claim_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "code",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L905"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_claim_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L903"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_defs_claim",
-      "label": "claim",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "code",
-      "norm_label": "claim",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L902"
-    },
-    {
-      "id": "ref_claim_id",
-      "label": "claim_id",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "claim_id",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L905"
-    },
-    {
-      "id": "ref_evidence",
-      "label": "evidence",
-      "_origin": "ast",
-      "community": 576,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "evidence",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L905"
-    },
-    {
-      "id": "ref_verification",
+      "id": "docs_schemas_episode_package_v1_schema_properties_verification",
       "label": "verification",
       "_origin": "ast",
       "community": 576,
-      "community_name": "required",
-      "file_type": "concept",
+      "community_name": "enum",
+      "file_type": "code",
       "norm_label": "verification",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L905"
+      "source_location": "L955"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_status_enum",
+      "label": "enum",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "code",
+      "norm_label": "enum",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L151"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_verification_enum",
+      "label": "enum",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "code",
+      "norm_label": "enum",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L956"
+    },
+    {
+      "id": "ref_approved",
+      "label": "approved",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "approved",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L237"
+    },
+    {
+      "id": "ref_candidate",
+      "label": "candidate",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "candidate",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L295"
+    },
+    {
+      "id": "ref_clear",
+      "label": "clear",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "clear",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L151"
+    },
+    {
+      "id": "ref_held",
+      "label": "held",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "held",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L151"
+    },
+    {
+      "id": "ref_published",
+      "label": "published",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "published",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L295"
+    },
+    {
+      "id": "ref_rejected",
+      "label": "rejected",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "rejected",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L237"
+    },
+    {
+      "id": "ref_staged",
+      "label": "staged",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "staged",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L295"
+    },
+    {
+      "id": "ref_unverified",
+      "label": "unverified",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "unverified",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L956"
+    },
+    {
+      "id": "ref_verified",
+      "label": "verified",
+      "_origin": "ast",
+      "community": 576,
+      "community_name": "enum",
+      "file_type": "concept",
+      "norm_label": "verified",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L956"
     },
     {
       "id": "docs_architecture_1_clean_system_boundaries",
@@ -53172,7 +53425,7 @@
       "node_kind": "heading",
       "norm_label": "2. transcript/audio-only & visibility-mismatch records (verify / reconcile)",
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L29"
+      "source_location": "L35"
     },
     {
       "id": "docs_specs_ugtastic_lost_media_matrix_3_unidentified_local_vault_media_orphaned_anonymous_paths_on_witc",
@@ -53184,7 +53437,7 @@
       "node_kind": "heading",
       "norm_label": "3. unidentified local vault media (orphaned / anonymous paths on `witc`)",
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L42"
+      "source_location": "L48"
     },
     {
       "id": "docs_specs_ugtastic_lost_media_matrix_4_matrix_alias_non_interview_exclusions_46_remaining_unresolved_rows",
@@ -53196,7 +53449,7 @@
       "node_kind": "heading",
       "norm_label": "4. matrix alias & non-interview exclusions (`46` remaining `unresolved` rows)",
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L58"
+      "source_location": "L64"
     },
     {
       "id": "docs_specs_ugtastic_lost_media_matrix_ugtastic_lost_media_matrix_recovery_restoration_ledger",
@@ -53209,6 +53462,18 @@
       "norm_label": "ugtastic lost-media matrix (recovery & restoration ledger)",
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
       "source_location": "L1"
+    },
+    {
+      "id": "docs_specs_ugtastic_lost_media_matrix_written_email_interviews_james_chesters_not_lost_video",
+      "label": "Written / Email Interviews (James Chesters, Not Lost Video)",
+      "_origin": "ast",
+      "community": 594,
+      "community_name": "UGtastic Lost-Media Matrix (Recovery & Restoration Ledger)",
+      "file_type": "document",
+      "node_kind": "heading",
+      "norm_label": "written / email interviews (james chesters, not lost video)",
+      "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
+      "source_location": "L24"
     },
     {
       "id": "bin_mcp_server",
@@ -54012,92 +54277,15 @@
       "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_playlist_id_const",
-      "label": "const",
+      "id": "app_models_media_asset_version",
+      "label": "media_asset_version.rb",
       "_origin": "ast",
       "community": 614,
-      "community_name": "watermark",
+      "community_name": ".index",
       "file_type": "code",
-      "norm_label": "const",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L43"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_playlist_id",
-      "label": "playlist_id",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "playlist_id",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L42"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_slug",
-      "label": "slug",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "slug",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L39"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_watermark",
-      "label": "watermark",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "watermark",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L45"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_series_properties",
-      "label": "properties",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "properties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L38"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_slug_const",
-      "label": "const",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "const",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L40"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_watermark_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L47"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_watermark_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 614,
-      "community_name": "watermark",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L46"
+      "norm_label": "media_asset_version.rb",
+      "source_file": "app/models/media_asset_version.rb",
+      "source_location": "L1"
     },
     {
       "id": "spec_services_panoramic_d2_renderer_spec",
@@ -54213,17 +54401,6 @@
       "source_location": "L1"
     },
     {
-      "id": "app_services_panoramic_run_query_service",
-      "label": "panoramic_run_query_service.rb",
-      "_origin": "ast",
-      "community": 62,
-      "community_name": "DailyActivityReportService",
-      "file_type": "code",
-      "norm_label": "panoramic_run_query_service.rb",
-      "source_file": "app/services/panoramic_run_query_service.rb",
-      "source_location": "L1"
-    },
-    {
       "id": "spec_jobs_google_drive_workspace_sync_job_spec",
       "label": "google_drive_workspace_sync_job_spec.rb",
       "_origin": "ast",
@@ -54268,180 +54445,59 @@
       "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_provenance",
-      "label": "provenance",
+      "id": "app_services_panoramic_run_query_service",
+      "label": "panoramic_run_query_service.rb",
       "_origin": "ast",
       "community": 623,
-      "community_name": "provenance",
+      "community_name": "panoramic_run_query_service.rb",
       "file_type": "code",
-      "norm_label": "provenance",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L342"
+      "norm_label": "panoramic_run_query_service.rb",
+      "source_file": "app/services/panoramic_run_query_service.rb",
+      "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_provenance_additionalproperties",
-      "label": "additionalProperties",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "code",
-      "norm_label": "additionalproperties",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L344"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_provenance_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "code",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L345"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_provenance_type",
-      "label": "type",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "code",
-      "norm_label": "type",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L343"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_writing_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "code",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L384"
-    },
-    {
-      "id": "ref_created_at",
-      "label": "created_at",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "concept",
-      "norm_label": "created_at",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L345"
-    },
-    {
-      "id": "ref_model",
-      "label": "model",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "concept",
-      "norm_label": "model",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L345"
-    },
-    {
-      "id": "ref_provider",
-      "label": "provider",
-      "_origin": "ast",
-      "community": 623,
-      "community_name": "provenance",
-      "file_type": "concept",
-      "norm_label": "provider",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L345"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_properties_query",
-      "label": "query",
+      "id": "docs_schemas_episode_package_v1_schema_properties_purpose",
+      "label": "purpose",
       "_origin": "ast",
       "community": 624,
-      "community_name": "query",
+      "community_name": "purpose",
       "file_type": "code",
-      "norm_label": "query",
+      "norm_label": "purpose",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L60"
+      "source_location": "L1036"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_query_additionalproperties",
-      "label": "additionalProperties",
+      "id": "docs_schemas_episode_package_v1_schema_purpose_maxlength",
+      "label": "maxLength",
       "_origin": "ast",
       "community": 624,
-      "community_name": "query",
+      "community_name": "purpose",
       "file_type": "code",
-      "norm_label": "additionalproperties",
+      "norm_label": "maxlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L62"
+      "source_location": "L1039"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_query_required",
-      "label": "required",
+      "id": "docs_schemas_episode_package_v1_schema_purpose_minlength",
+      "label": "minLength",
       "_origin": "ast",
       "community": 624,
-      "community_name": "query",
+      "community_name": "purpose",
       "file_type": "code",
-      "norm_label": "required",
+      "norm_label": "minlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L63"
+      "source_location": "L1038"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_query_type",
+      "id": "docs_schemas_episode_package_v1_schema_purpose_type",
       "label": "type",
       "_origin": "ast",
       "community": 624,
-      "community_name": "query",
+      "community_name": "purpose",
       "file_type": "code",
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L61"
-    },
-    {
-      "id": "ref_corpus_snapshot",
-      "label": "corpus_snapshot",
-      "_origin": "ast",
-      "community": 624,
-      "community_name": "query",
-      "file_type": "concept",
-      "norm_label": "corpus_snapshot",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L63"
-    },
-    {
-      "id": "ref_screen",
-      "label": "screen",
-      "_origin": "ast",
-      "community": 624,
-      "community_name": "query",
-      "file_type": "concept",
-      "norm_label": "screen",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L63"
-    },
-    {
-      "id": "ref_seed",
-      "label": "seed",
-      "_origin": "ast",
-      "community": 624,
-      "community_name": "query",
-      "file_type": "concept",
-      "norm_label": "seed",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L63"
-    },
-    {
-      "id": "ref_text",
-      "label": "text",
-      "_origin": "ast",
-      "community": 624,
-      "community_name": "query",
-      "file_type": "concept",
-      "norm_label": "text",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L63"
+      "source_location": "L1037"
     },
     {
       "id": "docs_specs_ugtastic_expanded_recovery_opportunities",
@@ -54628,158 +54684,92 @@
       "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_series",
-      "label": "series",
+      "id": "docs_schemas_episode_package_v1_schema_properties_story_relevance",
+      "label": "story_relevance",
       "_origin": "ast",
       "community": 631,
-      "community_name": "series",
+      "community_name": "story_relevance",
       "file_type": "code",
-      "norm_label": "series",
+      "norm_label": "story_relevance",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L30"
+      "source_location": "L1060"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_series_additionalproperties",
-      "label": "additionalProperties",
+      "id": "docs_schemas_episode_package_v1_schema_story_relevance_maxlength",
+      "label": "maxLength",
       "_origin": "ast",
       "community": 631,
-      "community_name": "series",
+      "community_name": "story_relevance",
       "file_type": "code",
-      "norm_label": "additionalproperties",
+      "norm_label": "maxlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L32"
+      "source_location": "L1063"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_series_required",
-      "label": "required",
+      "id": "docs_schemas_episode_package_v1_schema_story_relevance_minlength",
+      "label": "minLength",
       "_origin": "ast",
       "community": 631,
-      "community_name": "series",
+      "community_name": "story_relevance",
       "file_type": "code",
-      "norm_label": "required",
+      "norm_label": "minlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L33"
+      "source_location": "L1062"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_series_type",
+      "id": "docs_schemas_episode_package_v1_schema_story_relevance_type",
       "label": "type",
       "_origin": "ast",
       "community": 631,
-      "community_name": "series",
+      "community_name": "story_relevance",
       "file_type": "code",
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L31"
+      "source_location": "L1061"
     },
     {
-      "id": "ref_playlist_id",
-      "label": "playlist_id",
-      "_origin": "ast",
-      "community": 631,
-      "community_name": "series",
-      "file_type": "concept",
-      "norm_label": "playlist_id",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L33"
-    },
-    {
-      "id": "ref_slug",
-      "label": "slug",
-      "_origin": "ast",
-      "community": 631,
-      "community_name": "series",
-      "file_type": "concept",
-      "norm_label": "slug",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L33"
-    },
-    {
-      "id": "ref_watermark",
-      "label": "watermark",
-      "_origin": "ast",
-      "community": 631,
-      "community_name": "series",
-      "file_type": "concept",
-      "norm_label": "watermark",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L33"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_watermark_required",
-      "label": "required",
+      "id": "docs_schemas_episode_package_v1_schema_properties_what_viewers_hear",
+      "label": "what_viewers_hear",
       "_origin": "ast",
       "community": 632,
-      "community_name": "required",
+      "community_name": "what_viewers_hear",
       "file_type": "code",
-      "norm_label": "required",
+      "norm_label": "what_viewers_hear",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
+      "source_location": "L1055"
     },
     {
-      "id": "ref_owner_email",
-      "label": "owner_email",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_maxlength",
+      "label": "maxLength",
       "_origin": "ast",
       "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "owner_email",
+      "community_name": "what_viewers_hear",
+      "file_type": "code",
+      "norm_label": "maxlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
+      "source_location": "L1058"
     },
     {
-      "id": "ref_owner_handle",
-      "label": "owner_handle",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_minlength",
+      "label": "minLength",
       "_origin": "ast",
       "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "owner_handle",
+      "community_name": "what_viewers_hear",
+      "file_type": "code",
+      "norm_label": "minlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
+      "source_location": "L1057"
     },
     {
-      "id": "ref_owner_name",
-      "label": "owner_name",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_hear_type",
+      "label": "type",
       "_origin": "ast",
       "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "owner_name",
+      "community_name": "what_viewers_hear",
+      "file_type": "code",
+      "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
-    },
-    {
-      "id": "ref_perspective",
-      "label": "perspective",
-      "_origin": "ast",
-      "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "perspective",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
-    },
-    {
-      "id": "ref_required",
-      "label": "required",
-      "_origin": "ast",
-      "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "required",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
-    },
-    {
-      "id": "ref_series_name",
-      "label": "series_name",
-      "_origin": "ast",
-      "community": 632,
-      "community_name": "required",
-      "file_type": "concept",
-      "norm_label": "series_name",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L48"
+      "source_location": "L1056"
     },
     {
       "id": "app_services_episode_automated_research_selection_service",
@@ -54859,59 +54849,48 @@
       "source_location": "L60"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_provider_enum",
-      "label": "enum",
+      "id": "docs_schemas_episode_package_v1_schema_properties_what_viewers_see",
+      "label": "what_viewers_see",
       "_origin": "ast",
       "community": 637,
-      "community_name": "enum",
+      "community_name": "what_viewers_see",
       "file_type": "code",
-      "norm_label": "enum",
+      "norm_label": "what_viewers_see",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L352"
+      "source_location": "L1050"
     },
     {
-      "id": "ref_agy_cli",
-      "label": "agy_cli",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_maxlength",
+      "label": "maxLength",
       "_origin": "ast",
       "community": 637,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "agy_cli",
+      "community_name": "what_viewers_see",
+      "file_type": "code",
+      "norm_label": "maxlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L352"
+      "source_location": "L1053"
     },
     {
-      "id": "ref_gemini",
-      "label": "gemini",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_minlength",
+      "label": "minLength",
       "_origin": "ast",
       "community": 637,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "gemini",
+      "community_name": "what_viewers_see",
+      "file_type": "code",
+      "norm_label": "minlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L352"
+      "source_location": "L1052"
     },
     {
-      "id": "ref_loopback_local",
-      "label": "loopback_local",
+      "id": "docs_schemas_episode_package_v1_schema_what_viewers_see_type",
+      "label": "type",
       "_origin": "ast",
       "community": 637,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "loopback_local",
+      "community_name": "what_viewers_see",
+      "file_type": "code",
+      "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L352"
-    },
-    {
-      "id": "ref_openrouter",
-      "label": "openrouter",
-      "_origin": "ast",
-      "community": 637,
-      "community_name": "enum",
-      "file_type": "concept",
-      "norm_label": "openrouter",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L352"
+      "source_location": "L1051"
     },
     {
       "id": "app_services_episode_daily_cycle_store",
@@ -55002,92 +54981,103 @@
       "source_location": "L1"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_research_prompt_version",
-      "label": "research_prompt_version",
-      "_origin": "ast",
-      "community": 644,
-      "community_name": "research_prompt_version",
-      "file_type": "code",
-      "norm_label": "research_prompt_version",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L368"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_maxlength",
-      "label": "maxLength",
-      "_origin": "ast",
-      "community": 644,
-      "community_name": "research_prompt_version",
-      "file_type": "code",
-      "norm_label": "maxlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L371"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_minlength",
+      "id": "docs_schemas_episode_package_v1_schema_asset_source_id_minlength",
       "label": "minLength",
       "_origin": "ast",
       "community": 644,
-      "community_name": "research_prompt_version",
+      "community_name": "asset_source_id",
       "file_type": "code",
       "norm_label": "minlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L370"
+      "source_location": "L1029"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_research_prompt_version_type",
+      "id": "docs_schemas_episode_package_v1_schema_asset_source_id_type",
       "label": "type",
       "_origin": "ast",
       "community": 644,
-      "community_name": "research_prompt_version",
+      "community_name": "asset_source_id",
       "file_type": "code",
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L369"
+      "source_location": "L1028"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_properties_writing_prompt_version",
-      "label": "writing_prompt_version",
+      "id": "docs_schemas_episode_package_v1_schema_properties_asset_source_id",
+      "label": "asset_source_id",
+      "_origin": "ast",
+      "community": 644,
+      "community_name": "asset_source_id",
+      "file_type": "code",
+      "norm_label": "asset_source_id",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1027"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_speaker_label",
+      "label": "speaker_label",
       "_origin": "ast",
       "community": 645,
-      "community_name": "writing_prompt_version",
+      "community_name": "speaker_label",
       "file_type": "code",
-      "norm_label": "writing_prompt_version",
+      "norm_label": "speaker_label",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L373"
+      "source_location": "L1073"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_maxlength",
+      "id": "docs_schemas_episode_package_v1_schema_speaker_label_maxlength",
       "label": "maxLength",
       "_origin": "ast",
       "community": 645,
-      "community_name": "writing_prompt_version",
+      "community_name": "speaker_label",
       "file_type": "code",
       "norm_label": "maxlength",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L376"
+      "source_location": "L1075"
     },
     {
-      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_minlength",
-      "label": "minLength",
-      "_origin": "ast",
-      "community": 645,
-      "community_name": "writing_prompt_version",
-      "file_type": "code",
-      "norm_label": "minlength",
-      "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L375"
-    },
-    {
-      "id": "docs_schemas_episode_package_v1_schema_writing_prompt_version_type",
+      "id": "docs_schemas_episode_package_v1_schema_speaker_label_type",
       "label": "type",
       "_origin": "ast",
       "community": 645,
-      "community_name": "writing_prompt_version",
+      "community_name": "speaker_label",
       "file_type": "code",
       "norm_label": "type",
       "source_file": "docs/schemas/episode-package.v1.schema.json",
-      "source_location": "L374"
+      "source_location": "L1074"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_properties_start_time_seconds",
+      "label": "start_time_seconds",
+      "_origin": "ast",
+      "community": 646,
+      "community_name": "start_time_seconds",
+      "file_type": "code",
+      "norm_label": "start_time_seconds",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1065"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_start_time_seconds_minimum",
+      "label": "minimum",
+      "_origin": "ast",
+      "community": 646,
+      "community_name": "start_time_seconds",
+      "file_type": "code",
+      "norm_label": "minimum",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1067"
+    },
+    {
+      "id": "docs_schemas_episode_package_v1_schema_start_time_seconds_type",
+      "label": "type",
+      "_origin": "ast",
+      "community": 646,
+      "community_name": "start_time_seconds",
+      "file_type": "code",
+      "norm_label": "type",
+      "source_file": "docs/schemas/episode-package.v1.schema.json",
+      "source_location": "L1066"
     },
     {
       "id": "docs_panoramic_view_tracer_dashboard_layout",
@@ -56706,6 +56696,28 @@
       "norm_label": "ephemerality_sweep_job.rb",
       "source_file": "app/jobs/ephemerality_sweep_job.rb",
       "source_location": "L1"
+    },
+    {
+      "id": "app_jobs_publish_dispatch_job",
+      "label": "publish_dispatch_job.rb",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": "publish_dispatch_job.rb",
+      "source_file": "app/jobs/publish_dispatch_job.rb",
+      "source_location": "L1"
+    },
+    {
+      "id": "app_jobs_publish_dispatch_job_rb_applicationjob",
+      "label": "ApplicationJob",
+      "_origin": "ast",
+      "community": 77,
+      "community_name": "ScanIntakeQueuesJob",
+      "file_type": "code",
+      "norm_label": "applicationjob",
+      "source_file": "",
+      "source_location": ""
     },
     {
       "id": "app_jobs_scan_intake_queues_job",
@@ -116270,6 +116282,17 @@
       "weight": 1.0
     },
     {
+      "source": "docs_specs_ugtastic_lost_media_matrix_1_confirmed_lost_offline_interviews_no_master_on_witc",
+      "target": "docs_specs_ugtastic_lost_media_matrix_written_email_interviews_james_chesters_not_lost_video",
+      "relation": "contains",
+      "_origin": "ast",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
+      "source_location": "L24",
+      "weight": 1.0
+    },
+    {
       "source": "docs_specs_ugtastic_lost_media_matrix_ugtastic_lost_media_matrix_recovery_restoration_ledger",
       "target": "docs_specs_ugtastic_lost_media_matrix_1_confirmed_lost_offline_interviews_no_master_on_witc",
       "relation": "contains",
@@ -116288,7 +116311,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L29",
+      "source_location": "L35",
       "weight": 1.0
     },
     {
@@ -116299,7 +116322,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L42",
+      "source_location": "L48",
       "weight": 1.0
     },
     {
@@ -116310,7 +116333,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "docs/specs/ugtastic-lost-media-matrix.md",
-      "source_location": "L58",
+      "source_location": "L64",
       "weight": 1.0
     },
     {
@@ -134785,5 +134808,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "5d82988ab440a3011a5d9c9f48d0762802e3b7f1"
+  "built_at_commit": "2c18f85899d506067632ba732ee828f18dd56e33"
 }

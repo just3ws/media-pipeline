@@ -30,6 +30,29 @@ Reclassified `2026-11-29` after recovering `welcome-james-chesters-to-ugtastic` 
 - `sunday-coder-club-sydney`: Dan Siepen (Sunday Coder Club, Sydney, `2014-04-28`)
 - Plus `martijn-verburg-london-java`, `andrej-sidorov-nodejs-melbourne-node-js-meetup-group`, `ozberrypi` (Andrew Stone), `interview-andy-hicks-london-scala-usergroup`, and `mario-koppen-organiser-of-hadoop-munich`.
 
+The recovered archive also contains Sean Massa's written essay `meetups-hard-work`.
+All nine text records now live under `just3ws.github.io/context/interviews-history/articles/`.
+The CareerOS generator indexes the eight Chesters interviews and Massa essay as publications,
+including author, original URL, Wayback timestamp, and repository source path. The regenerated
+CareerOS datalake reports 227 publications in the current site checkout.
+
+### Recovered UGtastic Essays and Editorial Posts
+
+Seventeen additional Wayback-recovered UGtastic posts were restored under
+`just3ws.github.io/_posts/`; these are written archive material, not missing video assets:
+
+- `about-why-does-ugtastic-exist`, `putting-ugtastic`, and `welcome-james-chesters-to-ugtastic`
+- `many-hands-make-light-work`, `rip-dave-bost`, `meetups-easy`, and `tybci24m`
+- `abandon-passive-lecture-structure-user-groups-tech-conferences`
+- `defragmenting-ruby-community`, `dhh-cult-personality-problem`, and `four-women-developers-make-chicago-tech-community-awesome`
+- `conference-speakers-human`, `ugtastic-mentioned-ruby5`, `put-another-brick-in-the-coderwall`, and `first-foss-story`
+- `stories-early-days-tech-industry-art` and `ezra-zygmuntowicz-memorial`
+
+These recoveries were sourced from the local Wayback corpus. They are included in the
+CareerOS publication index through the existing `_posts` import path. Recovered interview
+and essay text should remain classified as writing; absence of a video file is not evidence
+of a lost recording for these records.
+
 ---
 
 ## 2. Transcript/Audio-Only & Visibility-Mismatch Records (Verify / Reconcile)
