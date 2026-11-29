@@ -10,15 +10,22 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
-       - UGTASTIC FORENSIC AUDIT AND WAVE 1 (2026-11-29):
-         The expanded reconciliation probed 1,008 vault media files, checked
-         authenticated channel and site IDs, and records exact evidence in
-         docs/specs/ugtastic-reconciliation-matrix.json. The recovery manifest
-         checksum-binds the initial 26 masters and excludes one existing upload.
-         Wave 1 assets #551-557 are in the live queue. Mike confirmed editorial
-         clearance for the seven named recordings. Verify each public video,
-         captions, both playlists, and the site asset/interview links. The
-         reconciliation spec and local handoff contain the resume commands.
+       - UGTASTIC ARCHIVE RECOVERY AND WAYBACK WRITING RESTORATION (2026-11-29):
+         The expanded reconciliation probed 1,008 vault media files and
+         checked historical IDs against the authenticated channel and site.
+         Wave 1 assets #551-557 are public, and their interview pages,
+         transcripts, and seven YouTube IDs are published in just3ws.github.io.
+         Restored 17 Mike Hall UGtastic posts, eight James Chesters written
+         interviews, and Sean Massa's essay from the local Wayback corpus.
+         CareerOS indexes 227 publications. The forensic matrix reclassifies
+         three Chesters interviews from lost video to written interviews; only
+         Dan Rose (WebVisions 2013) and Mike Lee (GOTO Chicago 2014) remain
+         confirmed lost videos. Chet Hendrickson and Ron Jeffries, Update #1,
+         Update #2 linkage, and seven anonymous/raw vault files remain open.
+         Media-pipeline commits `f0b2d7c` and `77ad6ed` and site commits
+         `e56fc86`, `3091abc`, and `bf7831b` are pushed to their respective
+         branches. See `docs/specs/ugtastic-lost-media-matrix.md` and the local
+         handoff for evidence and resume steps.
 
        - NIGHT 2 COMPLETION, ASSET #512 RECOVERY, PHALANX 33/33 SYNC & JUST3WS PLAYLIST AUDIT (2026-11-28 09:18 CST):
          Night 2 published 21 enriched videos with 0 YouTube API errors (`processed`: 454 -> 475,
