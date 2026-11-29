@@ -12,14 +12,10 @@ Generated from the `2026-11-27` sovereign YouTube datalake snapshot and cross-ve
 
 - [x] **2a. Stray Third-Party Shorts (`16` removals across 6 playlists)**: Removed manually in YouTube Studio (`0` API units).
 - [x] **2b. Smoke Test & Private Phalanx Ghosts (`10` removals)**: Removed manually in YouTube Studio (`0` API units).
-- [x] **GOTO 2014 Keynote (`PhYUvtifJXk`, Camille Fournier)**: Intentionally retained as the seed example for `The Sound Above` Interview-to-Presentation mapping matrix (see `docs/specs/sound-above-interview-presentation-mapping-plan.md`); move to `The Sound Above: Companion Conference Talks & Keynotes` (`PLcScjeWvM7NA`, `102u`).
-- [ ] **2c. Misfiled SCNA 2012 Video in SCNA 2013 Playlist (`1` removal, `51u`)**: `dDtdxSmfwtE` (*Sandro Mancuso on Software Craftsmanship and Practice | SCNA 2012*) is mapped to `SCNA 2012` in `interviews.yml` and is already present in `PLgmTADxYKzzZ-omMjhzhTt50eCCuKK51C`. Remove the duplicate entry from `SCNA 2013`:
+- [x] **2c. Misfiled SCNA 2012 Video in SCNA 2013 Playlist (`1` removal, `51u`, completed `2026-11-29`)**: Removed duplicate `dDtdxSmfwtE` (*Sandro Mancuso on Software Craftsmanship and Practice | SCNA 2012*) from `PLgmTADxYKzzapHQE_7ll59sXYzFighQCT` (canonical entry remains in `PLgmTADxYKzzZ-omMjhzhTt50eCCuKK51C`).
+- [x] **GOTO 2014 Keynote Move (`PhYUvtifJXk`, `102u`, completed `2026-11-29`)**: Moved Camille Fournier's keynote from `PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp` to `The Sound Above: Companion Conference Talks & Keynotes` (`PLcScjeWvM7NA`) as the seed example for the [interview-to-presentation mapping](sound-above-interview-presentation-mapping-plan.md).
 
-```bash
-bin/mp playlists remove --from PLgmTADxYKzzapHQE_7ll59sXYzFighQCT dDtdxSmfwtE --apply
-```
-
-## 3. Add Verified Missing Conference & Community Interviews (`24` confirmed + `2` verify-first, `1,200u`–`1,300u`)
+## 3. Add Verified Missing Conference & Community Interviews (`24` confirmed, `1,200u`, completed `2026-11-29`)
 
 Cross-verified against `just3ws.github.io/_data/interviews.yml` and `video_assets.yml`:
 
@@ -52,12 +48,12 @@ bin/mp playlists add --to PLC2qBbsulKdk SFSAqqmPNFI --apply
 bin/mp playlists add --to PLMieFbUNB3hM RaCRLFLgbR4 Mn2T9LUsA1M --apply
 ```
 
-### 3a. Verify-Before-Adding Edge Cases (`video_assets.yml` Only, Not in `interviews.yml`)
+### 3a. Confirmed Duplicate Uploads (Do Not Add; Operator Verified `2026-11-29`)
 
-Confirm whether these two uploads are distinct Part 2 interviews or duplicate uploads before running `--apply` (`100u`):
+Mike confirmed he only interviewed Amitai Schlair and Bill Scott once each. Duration checks in the YouTube datalake confirm both are duplicate uploads of the canonical `interviews.yml` videos (already in their conference playlists):
 
-- **`PeyzIoZh6tw` (Amitai Schlair, Asset `#232`)**: `interviews.yml` maps Amitai Schlair at SCNA 2013 to `hIrKB0Imf0I` (already in `PLgmTADxYKzzapHQE_7ll59sXYzFighQCT`). If distinct, add to SCNA 2013.
-- **`D8KqeuEBhvc` (Bill Scott, Asset `#228`)**: `interviews.yml` maps Bill Scott at WebVisions 2013 to `jH67SQDdOyQ` (already in `PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM`). If distinct, add to WebVisions 2013.
+- **`PeyzIoZh6tw` (Amitai Schlair, Asset `#232`, `1537s`, 6 views)**: Duplicate of canonical `hIrKB0Imf0I` (`1537s`, SCNA 2013). Removed on `2026-11-29` from `PLYLDdWTqtbas` (*Software Craftsmanship Pioneers*) and `PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz` (*UGtastic Interviews*). Ready to unlist/private in YouTube Studio (`0u`).
+- **`D8KqeuEBhvc` (Bill Scott, Asset `#228`, `1210s`, 1 view)**: Duplicate of canonical `jH67SQDdOyQ` (`1212s`, WebVisions 2013). Removed on `2026-11-29` from `PLIwbyv20dFqM` (*Frontend Architecture & JavaScript Foundations*), `PLMieFbUNB3hM` (*Developer Community, User Groups & Meetup Interviews*), and `PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz` (*UGtastic Interviews*). Ready to unlist/private in YouTube Studio (`0u`).
 - **`9_4d6IBt_uI` (*Interview with Adewale Oshineye*, live in SCNA 2012)**: Present on YouTube in `PLgmTADxYKzzZ-omMjhzhTt50eCCuKK51C`, but unlinked in `interviews.yml` and `video_assets.yml`.
 
 ## 4. Title & Description Normalization Guardrails (`just3ws.localhost` Audit)

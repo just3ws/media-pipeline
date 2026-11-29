@@ -3,7 +3,7 @@ id: MP-009
 title: >-
   Clean up superseded and private v1 videos from Phalanx Duel playlist
   (PLHenvAZhJjHo)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-27T15:32:38Z'
 labels:
@@ -52,10 +52,10 @@ Exact CLI commands (run after Priority 1 publishing drains or apply in YouTube S
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Remove 4 superseded public v1 duplicates (Fax9WCreY8c, 56IffXxKVbM, vzGigTVqByc, U1u8AwF_OmI) from PLHenvAZhJjHo
-- [ ] #2 Remove 4 private/unavailable v1 ghosts (YAnBdzdvQxQ, MucIU1Hq2G8, yg8-nTqxdd8, em4h4DQrDUw) from PLHenvAZhJjHo
-- [ ] #3 Remove legacy v1 ep-17 (g_kIYFa4FP4) and ep-18 (4dv7ViR10ZY) after enriched v2 replacements #530 and #531 publish
-- [ ] #4 Confirm all 21 enriched v2 Phalanx Duel assets (#515, #529-#548) publish to PLHenvAZhJjHo and reconcile datalake via bin/mp datalake sync
+- [x] #1 Remove 4 superseded public v1 duplicates (Fax9WCreY8c, 56IffXxKVbM, vzGigTVqByc, U1u8AwF_OmI) from PLHenvAZhJjHo
+- [x] #2 Remove 4 private/unavailable v1 ghosts (YAnBdzdvQxQ, MucIU1Hq2G8, yg8-nTqxdd8, em4h4DQrDUw) from PLHenvAZhJjHo
+- [x] #3 Remove legacy v1 ep-17 (g_kIYFa4FP4) and ep-18 (4dv7ViR10ZY) after enriched v2 replacements #530 and #531 publish
+- [x] #4 Confirm all 21 enriched v2 Phalanx Duel assets (#515, #529-#548) publish to PLHenvAZhJjHo and reconcile datalake via bin/mp datalake sync (Note: #548 canceled by operator 2026-11-28; all 33 tutorials + 3-min demo live, PLHenvAZhJjHo reconciled at 36 items with 0 privacy drift on 2026-11-29)
 <!-- AC:END -->
 
 ## Definition of Done
