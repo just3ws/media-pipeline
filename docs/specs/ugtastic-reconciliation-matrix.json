@@ -6,10 +6,10 @@
   "local_site_wayback_context_records": 64,
   "schema_version": 1,
   "status_counts": {
-    "UNRESOLVED": 54,
+    "UNRESOLVED": 53,
     "PUBLISHED_PUBLIC": 189,
     "RECOVERABLE_MASTER": 25,
-    "PUBLISHED_VISIBILITY_MISMATCH": 3,
+    "PUBLISHED_VISIBILITY_MISMATCH": 4,
     "TRANSCRIPT_OR_AUDIO_ONLY": 1
   },
   "rows": [
@@ -2939,6 +2939,44 @@
       }
     },
     {
+      "key": "community-art-smit-roeters",
+      "title": "Art Smit-Roeters on Early Computer Programming | UGtastic Archive",
+      "guest": "Art Smit-Roeters",
+      "category": "UGtastic Archive",
+      "recording_date": "2014-08-19",
+      "recording_window": "Released August 19, 2014. Exact recording date unverified.",
+      "recovery_key": "community-art-smit-roeters",
+      "target_playlist_ids": [
+        "PLMieFbUNB3hM",
+        "PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz"
+      ],
+      "legacy_youtube_ids": [
+        "8QjKa1h_d1w"
+      ],
+      "wayback_evidence": [
+        {
+          "archived_page": "https://web.archive.org/web/20140922113756/https://www.ugtastic.com/",
+          "historical_path": "/stories-early-days-tech-industry-art"
+        }
+      ],
+      "capture_urls": [
+        "https://web.archive.org/web/20150225021147/http://www.ugtastic.com:80/stories-early-days-tech-industry-art/"
+      ],
+      "transcript_paths": [
+        "context/interviews-history/transcripts/interview_with_art_smit-roeters_sharing_experiences_from_the_early_days_of_computer_programming.txt"
+      ],
+      "state": "RECOVERABLE_MASTER",
+      "site_platforms": [],
+      "channel": [],
+      "verified_public_backups": [],
+      "local_master": {
+        "path": "BUCKET/art/Interview with Art Smit-Roeters, sharing experiences from the early days of computer programming..mp4",
+        "bytes": 220551437,
+        "sha256": "a3620094bb6df0389dd0d4d74fb9fd7f7768dcfeb2221fa9e895c72b30880884",
+        "duration_seconds": 1208.342676
+      }
+    },
+    {
       "key": "community-influencer",
       "title": "Community Influencer",
       "guest": "Community Influencer",
@@ -5706,6 +5744,7 @@
       "guest": "Leslie Borrell & Alberto Silveira",
       "category": "GOTO Chicago 2014",
       "recording_date": "2014-05-20",
+      "recording_window": "May 20-21, 2014",
       "recovery_key": "goto-2014-leslie-borrell-alberto-silveira",
       "target_playlist_ids": [
         "PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp",
@@ -5792,6 +5831,7 @@
       "guest": "Niley Barros",
       "category": "GOTO Chicago 2014",
       "recording_date": "2014-05-20",
+      "recording_window": "May 20-21, 2014",
       "recovery_key": "goto-2014-niley-barros",
       "target_playlist_ids": [
         "PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp",
@@ -5847,6 +5887,7 @@
       "guest": "Ola Bini",
       "category": "GOTO Chicago 2014",
       "recording_date": "2014-05-13",
+      "recording_window": "GOTO Chicago 2014 archive listing; recording date unverified",
       "recovery_key": "goto-2014-ola-bini",
       "target_playlist_ids": [
         "PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp",
@@ -5901,6 +5942,7 @@
       "guest": "Trisha Gee",
       "category": "GOTO Chicago 2014",
       "recording_date": "2014-05-20",
+      "recording_window": "May 20-21, 2014",
       "recovery_key": "goto-2014-trisha-gee",
       "target_playlist_ids": [
         "PLgmTADxYKzzZZD8PHLGQpmk6tEdHwoUKp",
@@ -12503,7 +12545,9 @@
       "capture_urls": [
         "https://web.archive.org/web/20190823003822/https://www.ugtastic.com/interviews/railsconf-2014-chad-fowler"
       ],
-      "transcript_paths": [],
+      "transcript_paths": [
+        "context/interviews-history/transcripts/interview_with_chad_fowler_founder_rubyconf_railsconf.txt"
+      ],
       "state": "RECOVERABLE_MASTER",
       "site_platforms": [],
       "channel": [],
@@ -15137,30 +15181,6 @@
       "local_candidate_count": 5
     },
     {
-      "key": "stories-early-days-tech-industry-art",
-      "title": "Stories from the early days of the tech industry with Art",
-      "guest": "Stories from the early days of the tech industry with Art",
-      "category": "",
-      "target_playlist_ids": [
-        "PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz"
-      ],
-      "wayback_evidence": [
-        {
-          "archived_page": "https://web.archive.org/web/20140922113756/https://www.ugtastic.com/",
-          "historical_path": "/stories-early-days-tech-industry-art"
-        }
-      ],
-      "capture_urls": [
-        "https://web.archive.org/web/20150225021147/http://www.ugtastic.com:80/stories-early-days-tech-industry-art/"
-      ],
-      "transcript_paths": [],
-      "state": null,
-      "unresolved_reason": "No exact cross-source match confirmed",
-      "site_platforms": [],
-      "channel": [],
-      "verified_public_backups": []
-    },
-    {
       "key": "stuart-halloway-software-craftsmanship-north-america-2013",
       "title": "Clojure And Functional Programming: Mike Hall Interviews Stuart Halloway | SCNA 2013",
       "guest": "Stuart Halloway",
@@ -15817,6 +15837,7 @@
       "guest": "Adam Connor",
       "category": "WebVisions Chicago 2013",
       "recording_date": "2013-09-26",
+      "recording_window": "September 26-28, 2013",
       "recovery_key": "webvisions-2013-adam-connor",
       "target_playlist_ids": [
         "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",
@@ -15863,6 +15884,7 @@
       "guest": "Brad Nunnally",
       "category": "WebVisions Chicago 2013",
       "recording_date": "2013-09-26",
+      "recording_window": "September 26-28, 2013",
       "recovery_key": "webvisions-2013-brad-nunnally",
       "target_playlist_ids": [
         "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",
@@ -15901,9 +15923,21 @@
       "transcript_paths": [
         "context/interviews-history/transcripts/brad_nunnally.txt"
       ],
-      "state": "RECOVERABLE_MASTER",
+      "state": "PUBLISHED_VISIBILITY_MISMATCH",
       "site_platforms": [],
-      "channel": [],
+      "channel": [
+        {
+          "video_id": "wIw6b-sfqL0",
+          "privacy": "public",
+          "catalog_asset_id": 551,
+          "verified_playlist_ids": [
+            "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",
+            "PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz"
+          ],
+          "caption_upload_confirmed": true,
+          "verified_at": "2026-11-29T13:58:21Z"
+        }
+      ],
       "verified_public_backups": [],
       "local_master": {
         "path": "BUCKET/WebVision/WHOIS Tech Community - 172 - WHOIS Tech Community - 172 - Brad Nunnally.mp4",
@@ -15918,6 +15952,7 @@
       "guest": "Brad Smith",
       "category": "WebVisions Chicago 2013",
       "recording_date": "2013-09-26",
+      "recording_window": "September 26-28, 2013",
       "recovery_key": "webvisions-2013-brad-smith",
       "target_playlist_ids": [
         "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",
@@ -15968,6 +16003,7 @@
       "guest": "Jason Ulaszek",
       "category": "WebVisions Chicago 2013",
       "recording_date": "2013-09-26",
+      "recording_window": "September 26-28, 2013",
       "recovery_key": "webvisions-2013-jason-ulaszek",
       "target_playlist_ids": [
         "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",
@@ -16014,6 +16050,7 @@
       "guest": "Shay Howe & Russ Unger",
       "category": "WebVisions Chicago 2013",
       "recording_date": "2013-09-26",
+      "recording_window": "September 26-28, 2013",
       "recovery_key": "webvisions-2013-shay-howe-russ-unger",
       "target_playlist_ids": [
         "PLgmTADxYKzzbVGRPPXB0z2rePbjLtJ_nM",

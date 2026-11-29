@@ -17,8 +17,9 @@ def build_description(item)
   topics = Array(item["tags"]).join(", ")
 
   recorded = item["recording_window"] || item.fetch("recorded_at")[0, 10]
+  context = conf == "UGtastic Archive" ? conf : "Recorded on-site at #{conf}"
   lines = [
-    "📼 FROM THE UGTASTIC ARCHIVE (Recorded on-site at #{conf})",
+    "📼 FROM THE UGTASTIC ARCHIVE (#{context})",
     "",
     summary,
     "",

@@ -408,10 +408,10 @@
     "semantic_hash": "46000f717dfa4aaa3a3bb3b3b3c477d0"
   },
   "app/services/site_sync_service.rb": {
-    "mtime": 1793802134.458986,
-    "seen": 1794749059.269859,
-    "ast_hash": "3bd0df1efdd22eb7638fa1fc6c88a2d5",
-    "semantic_hash": "3bd0df1efdd22eb7638fa1fc6c88a2d5"
+    "mtime": 1795960463.8630638,
+    "seen": 1795960699.799975,
+    "ast_hash": "87be0f9520a85fd3ad948906b443e7db",
+    "semantic_hash": ""
   },
   "app/services/sound_above_curriculum_service.rb": {
     "mtime": 1794662833.3416266,
@@ -1656,9 +1656,9 @@
     "semantic_hash": "81c5114d860ff866c67fcab7ad249b08"
   },
   "app/jobs/enrich_media_asset_job.rb": {
-    "mtime": 1795563083.7419367,
-    "seen": 1795698844.4453719,
-    "ast_hash": "f36d1a27da17e3b8f86a7cdbe0ef118b",
+    "mtime": 1795959798.9846175,
+    "seen": 1795960699.799853,
+    "ast_hash": "d976a5c5210c2ad60ae779de1bb4044a",
     "semantic_hash": ""
   },
   "app/jobs/publish_dispatch_job.rb": {
@@ -1728,9 +1728,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1795958996.5462134,
-    "seen": 1795959279.3942668,
-    "ast_hash": "b304a788058ea02511d5aaed7cfca2c7",
+    "mtime": 1795960621.1807997,
+    "seen": 1795960699.800299,
+    "ast_hash": "e8376005e1624fba0c08faceaa7f3e3c",
     "semantic_hash": ""
   },
   "GEMINI.md": {
@@ -4476,21 +4476,27 @@
     "semantic_hash": ""
   },
   "bin/mp-ugtastic-recover": {
-    "mtime": 1795959202.0681682,
-    "seen": 1795959279.393842,
-    "ast_hash": "8752c5618af3488c924e48ba0452ad4d",
+    "mtime": 1795959798.972143,
+    "seen": 1795960699.800048,
+    "ast_hash": "a187fba71e870e08b933cbab962854cf",
     "semantic_hash": ""
   },
   "config/ugtastic_recovery_manifest.yml": {
-    "mtime": 1795956852.4737036,
-    "seen": 1795959279.394337,
-    "ast_hash": "244bc98285e6a02fbad41c128116243b",
+    "mtime": 1795959815.5608392,
+    "seen": 1795960699.800339,
+    "ast_hash": "32663d43e047bd5cc9ae00b49a474260",
     "semantic_hash": ""
   },
   "docs/specs/ugtastic-wayback-historical-reconciliation.md": {
-    "mtime": 1795958996.6541972,
-    "seen": 1795959279.3944478,
-    "ast_hash": "f5a517ef5fd8e108d01c29c0c37b092e",
+    "mtime": 1795960621.179022,
+    "seen": 1795960699.800407,
+    "ast_hash": "93d95d56604946b398303648a86bf52c",
+    "semantic_hash": ""
+  },
+  "docs/specs/ugtastic-reconciliation-matrix.json": {
+    "mtime": 1795960585.2489586,
+    "seen": 1795960699.800107,
+    "ast_hash": "a2514ec65d0eb571ca9c4f55bb61aa26",
     "semantic_hash": ""
   }
 }

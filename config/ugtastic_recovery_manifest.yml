@@ -1,4 +1,4 @@
-# Durable UGtastic Archive Recovery Manifest (26 Video Masters from /Volumes/Dock_1TB/WITC)
+# Durable UGtastic Archive Recovery Manifest (27 Video Masters from /Volumes/Dock_1TB/WITC)
 # Source Audit: docs/specs/ugtastic-wayback-historical-reconciliation.md (2026-11-29)
 # Target Pipeline Queue: ~/ai/media-pipeline/just3ws-mike/the-sound-above/staged/
 # Multi-Playlist Routing: Each video is inserted into both its conference/community playlist
@@ -147,8 +147,8 @@ items:
     tags: ["Niley Barros", "GOTO 2014", "GOTO Chicago", "Conference Organizing", "Developer Community", "UGtastic", "Mike Hall"]
 
   # =========================================================================
-  # WAVE 2: RailsConf 2014 (14) + GOTO 2014 (2) + SCNA 2013 (1) = 17 videos
-  # Estimated quota: 17 x 552u = 9,384u (fits cleanly in next 02:00 CT reset)
+  # WAVE 2: RailsConf 2014 (14) + GOTO 2014 (1) + SCNA 2013 (1) = 16 uploads
+  # Estimated quota: 16 x 552u = 8,832u. Ola Bini already exists on YouTube.
   # =========================================================================
   - key: goto-2014-ola-bini
     wave: 2
@@ -212,6 +212,7 @@ items:
     source_relpath: "BUCKET/RailsConf 2014/Interview with Andy Maleh at RailsConf 2014.mp4"
     source_sha256: 205ba8440316ca6e3616c3923cb9d85ae777ccee76eb79ee782f9ccb5b433e3d
     source_duration_seconds: 979.626667
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_andy_maleh_at_railsconf_2014.txt
     staged_filename: "ugtastic-railsconf-2014-andy-maleh.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -265,6 +266,7 @@ items:
     source_relpath: "BUCKET/WHOIS Tech Community - 033 - Interview with Chad Fowler founder RubyConf & RailsConf.mp4"
     source_sha256: 31bcbdd6ab34f2cd093670ddfaa75f33d7a288d60131f4f7bef6236b46eaf199
     source_duration_seconds: 1859.058639
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_chad_fowler_founder_rubyconf_railsconf.txt
     staged_filename: "ugtastic-railsconf-2014-chad-fowler.mp4"
     playlist_ids:
       - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
@@ -446,8 +448,8 @@ items:
     tags: ["Leah Silber", "EmberConf", "RailsConf 2014", "Conference Organizing", "Ruby", "UGtastic", "Mike Hall"]
 
   # =========================================================================
-  # WAVE 3: Non-Conference Community Interviews (2)
-  # Estimated quota: 2 x 552u = 1,104u
+  # WAVE 3: Non-Conference Community Interviews (3)
+  # Estimated quota: 3 x 552u = 1,656u
   # =========================================================================
   - key: community-amanda-jesse-harlin
     wave: 3
@@ -457,6 +459,7 @@ items:
     source_relpath: "BUCKET/harlin/Interview with Amanda and Jesse Harlin from OKC.js, Thunder Plans, and Techlahoma.mp4"
     source_sha256: 57efe4b1dc55cb12f0c30c74abfc5b5a8e6eff53d7c1dda3c9e3aa7f25954383
     source_duration_seconds: 1045.826757
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_amanda_and_jesse_harlin_from_okcjs_thunder_plans_and_techlahoma.txt
     staged_filename: "ugtastic-community-amanda-jesse-harlin.mp4"
     playlist_ids:
       - PLMieFbUNB3hM
@@ -474,6 +477,7 @@ items:
     source_relpath: "BUCKET/WHOIS Tech Community - 038 - Interview with Rainey Reitman & Sina Khanifar about the Contact-Congress project.mp4"
     source_sha256: b0534dd16f6d5a4820852b57fa2af329bbbdd74bfe51e2e50f7ce58d9022eae3
     source_duration_seconds: 1878.587211
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_rainey_reitman_sina_khanifar_about_the_contact-congress_project.txt
     staged_filename: "ugtastic-community-rainey-reitman-sina-khanifar.mp4"
     playlist_ids:
       - PLMieFbUNB3hM
@@ -482,3 +486,22 @@ items:
     guest: "Rainey Reitman & Sina Khanifar"
     summary: "Archival conversation with Rainey Reitman and Sina Khanifar on open-source civic tech and the Contact-Congress project."
     tags: ["Rainey Reitman", "Sina Khanifar", "Contact Congress", "Civic Tech", "Open Source", "UGtastic", "Mike Hall"]
+
+  - key: community-art-smit-roeters
+    wave: 3
+    conference: UGtastic Archive
+    recorded_at: "2014-08-19T12:00:00-05:00"
+    recording_window: "Released August 19, 2014. Exact recording date unverified."
+    orig_yt_id: 8QjKa1h_d1w
+    source_relpath: "BUCKET/art/Interview with Art Smit-Roeters, sharing experiences from the early days of computer programming..mp4"
+    source_sha256: a3620094bb6df0389dd0d4d74fb9fd7f7768dcfeb2221fa9e895c72b30880884
+    source_duration_seconds: 1208.342676
+    reference_transcript_path: context/interviews-history/transcripts/interview_with_art_smit-roeters_sharing_experiences_from_the_early_days_of_computer_programming.txt
+    staged_filename: "ugtastic-community-art-smit-roeters.mp4"
+    playlist_ids:
+      - PLMieFbUNB3hM
+      - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
+    title: "Art Smit-Roeters on Early Computer Programming | UGtastic Archive"
+    guest: "Art Smit-Roeters"
+    summary: "Art Smit-Roeters shares firsthand stories from the early days of computer programming. The original UGtastic WordPress post appeared August 19, 2014."
+    tags: ["Art Smit-Roeters", "Computer Programming", "Computing History", "Oral History", "UGtastic", "Mike Hall"]
