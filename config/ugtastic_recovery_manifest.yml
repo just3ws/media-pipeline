@@ -267,9 +267,9 @@ items:
     summary: "Archival conversation with Justin Searls, creator of Lineman.js and co-founder of Test Double, recorded at RailsConf Chicago 2014."
     tags: ["Justin Searls", "Lineman.js", "RailsConf 2014", "JavaScript", "Ruby", "Software Craftsmanship", "UGtastic", "Mike Hall"]
 
-  - key: railsconf-2014-chad-fowler
+  - key: community-chad-fowler
     wave: 2
-    conference: RailsConf 2014
+    conference: UGtastic Archive
     recorded_at: "2014-04-22T12:00:00-05:00"
     orig_yt_id: eswJqoIqgn0
     source_relpath: "BUCKET/WHOIS Tech Community - 033 - Interview with Chad Fowler founder RubyConf & RailsConf.mp4"
@@ -278,12 +278,12 @@ items:
     reference_transcript_path: context/interviews-history/transcripts/interview_with_chad_fowler_founder_rubyconf_railsconf.txt
     staged_filename: "ugtastic-railsconf-2014-chad-fowler.mp4"
     playlist_ids:
-      - PLgmTADxYKzzZItmN7yuhTCzzF3YC7kqGK
+      - PLMieFbUNB3hM
       - PLgmTADxYKzzb5ZrtnB00BJgIbshgNHNKz
-    title: "Chad Fowler on RubyConf, RailsConf & Community Origins | RailsConf 2014"
+    title: "Chad Fowler on RubyConf, RailsConf & Community Origins | UGtastic Archive"
     guest: "Chad Fowler"
-    summary: "Archival conversation with Chad Fowler, founder of RubyConf and RailsConf, recorded at RailsConf Chicago 2014."
-    tags: ["Chad Fowler", "RailsConf 2014", "RubyConf", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
+    summary: "Archival conversation with Chad Fowler, founder of RubyConf and RailsConf, on RubyConf, RailsConf, and developer community origins."
+    tags: ["Chad Fowler", "RubyConf", "RailsConf", "Ruby", "Developer Community", "UGtastic", "Mike Hall"]
 
   - key: railsconf-2014-ray-hightower
     wave: 2

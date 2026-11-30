@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-29
+     CURRENT FOCUS - last updated 2026-11-30
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,13 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - MORNING PIPELINE SNAPSHOT (2026-11-30 05:07 CST):
+         The report preview tallied 13 UGtastic YouTube deliveries since 06:00 CST
+         November 29, including five RailsConf interviews after today's quota reset.
+         Both workers were alive. The live API showed 7,426 YouTube units remaining,
+         no quota waits, 12 enriched, one pending (#559), and one hydrating (#513).
+         Editorial holds #494 and #505 and silent source failure #457 remain open.
 
        - UGTASTIC ARCHIVE RECOVERY AND WAYBACK WRITING RESTORATION (2026-11-29):
          The expanded reconciliation probed 1,008 vault media files and
