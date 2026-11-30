@@ -195,6 +195,21 @@
       <% if auto_grade["duration_s"] %>
         <p style="margin: 0 0 0.6rem; font-size: 0.8rem; color: #475569;">Duration confirmed: <%= (auto_grade["duration_s"] / 60).floor %>m <%= (auto_grade["duration_s"] % 60).round %>s</p>
       <% end %>
+      <% video_resolution = auto_grade.dig("video", "resolution").to_s.match(/\A(\d+)x(\d+)\z/) %>
+      <% short_duration = auto_grade["duration_s"].to_f %>
+      <% short_checks = [] %>
+      <% short_checks << (short_duration >= 15 && short_duration <= 180) if short_duration.positive? %>
+      <% short_checks << (video_resolution[2].to_i > video_resolution[1].to_i) if video_resolution %>
+      <% short_eligibility = "Unable to validate" if short_checks.empty? || short_checks.length < 2 %>
+      <% short_eligibility ||= short_checks.all? ? "Qualifies as a YouTube Short" : "Does not qualify as a YouTube Short" %>
+      <p style="margin: 0 0 0.6rem; font-size: 0.8rem; color: #475569;">
+        YouTube Short format: <strong><%= short_eligibility %></strong>
+        <% if video_resolution %>
+          (<%= video_resolution[1] %>×<%= video_resolution[2] %>, <%= short_duration.round(1) %>s; requires vertical video and 15–180 seconds)
+        <% else %>
+          (video dimensions or duration unavailable; requires vertical video and 15–180 seconds)
+        <% end %>
+      </p>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; margin-top: 0.5rem;">
         <% [["video", "Video"], ["audio", "Audio"], ["transcript", "Transcript"]].each do |key, label| %>
           <% dim = auto_grade[key].to_h %>

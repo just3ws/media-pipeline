@@ -48,8 +48,12 @@ class MediaAssetsController < ApplicationController
     end
 
     if params[:search].present?
-      pattern = "%#{params[:search]}%"
-      @scope = @scope.where("title LIKE ? OR filename LIKE ? OR video_id LIKE ?", pattern, pattern, pattern)
+      search = params[:search].strip
+      pattern = "%#{search}%"
+      text_search = MediaAsset.where("title LIKE ? OR filename LIKE ? OR video_id LIKE ?", pattern, pattern, pattern)
+      asset_id = search.delete_prefix("#")
+      text_search = text_search.or(MediaAsset.where(id: asset_id)) if asset_id.match?(/\A\d+\z/)
+      @scope = @scope.merge(text_search)
     end
 
     @scope = @scope.where.not(transcript_text: [nil, ""]) if params[:transcript] == "present"
