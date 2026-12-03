@@ -162,6 +162,42 @@ class YoutubeClient
     ids.filter_map { |id| @video_cache[id] }
   end
 
+  def get_comment_threads(video_id, max_results: 20)
+    return [] if video_id.blank?
+
+    fetch_access_token! if @access_token.nil?
+    query = URI.encode_www_form(
+      part: "snippet",
+      videoId: video_id,
+      maxResults: max_results,
+      order: "relevance",
+      textFormat: "plainText"
+    )
+    uri = URI("#{API_BASE}/commentThreads?#{query}")
+    response = make_request(
+      uri,
+      operation: "get_comment_threads",
+      quota_cost: 1,
+      request_summary: { video_id: video_id }
+    )
+    YoutubeQuotaService.record_spend!(1, operation: "get_comment_threads")
+    return [] if response.code.to_i == 403 || response.code.to_i == 404
+    raise "YouTube API Error fetching comment threads (#{response.code}): #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+
+    JSON.parse(response.body).fetch("items", []).filter_map do |item|
+      snippet = item.dig("snippet", "topLevelComment", "snippet")
+      next unless snippet
+
+      {
+        "id" => item["id"],
+        "author" => snippet["authorDisplayName"],
+        "text" => snippet["textDisplay"].to_s,
+        "like_count" => snippet["likeCount"].to_i,
+        "published_at" => snippet["publishedAt"]
+      }
+    end
+  end
+
   def update_video(video_id, snippet_payload)
     fetch_access_token! if @access_token.nil?
 

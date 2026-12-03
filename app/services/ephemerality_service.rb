@@ -102,6 +102,22 @@ class EphemeralityService
           rescue StandardError => e
             Rails.logger.warn("[EphemeralityService] Failed setting #{video_id} to public: #{e.message}")
           end
+        elsif asset && EvergreenCandidateScoringService.qualifies?(asset)
+          begin
+            client.set_video_privacy(video_id, "public")
+            unless asset.evergreen_candidate? && asset.privacy == "public"
+              asset.update(privacy: "public", evergreen_candidate: true)
+              asset.record_event!(
+                "ephemerality_retirement_deferred",
+                from_status: asset.status,
+                to_status: asset.status,
+                details: { "video_id" => video_id, "target_slug" => target.slug, "reason" => "evergreen_candidate_breakout" }
+              )
+            end
+            Rails.logger.info("[EphemeralityService] Deferred retirement for evergreen candidate #{video_id}")
+          rescue StandardError => e
+            Rails.logger.warn("[EphemeralityService] Failed deferring retirement for #{video_id}: #{e.message}")
+          end
         else
           # Roll out to sovereign vault
           begin

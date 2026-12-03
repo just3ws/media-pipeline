@@ -151,4 +151,40 @@ RSpec.describe EphemeralityService do
     expect(client).not_to receive(:get_playlist_items)
     described_class.reconcile!(target, client: client)
   end
+
+  it "defers retirement and marks evergreen_candidate when an older asset has engagement" do
+    now = Time.now
+    asset = MediaAsset.create!(
+      media_target: target,
+      filename: "hit_short.mov",
+      file_path: "/tmp/hit_short.mov",
+      title: "Hubbard L Short",
+      video_id: "yt_hit",
+      status: :processed,
+      privacy: "public"
+    )
+    YoutubeVideo.create!(
+      video_id: "yt_hit",
+      media_asset: asset,
+      title: "Hubbard L Short",
+      view_count: 326,
+      like_count: 2,
+      duration_seconds: 30,
+      privacy_status: "public"
+    )
+
+    playlist_items = [
+      { "id" => "item_hit", "contentDetails" => { "videoId" => "yt_hit", "videoPublishedAt" => (now - 10.days).iso8601 } }
+    ]
+
+    allow(client).to receive(:get_playlist_items).with("PLseries").and_return(playlist_items)
+    expect(client).not_to receive(:add_playlist_item).with("PLvault", "yt_hit")
+    expect(client).to receive(:set_video_privacy).with("yt_hit", "public")
+
+    described_class.reconcile!(target, client: client, now: now)
+
+    expect(asset.reload.evergreen_candidate?).to be(true)
+    expect(asset.privacy).to eq("public")
+    expect(asset.media_asset_events.where(event_type: "ephemerality_retirement_deferred").count).to eq(1)
+  end
 end

@@ -41,9 +41,14 @@
         <%= f.select :target, options_for_select([["All Series", ""]] + MediaTarget.all.map { |t| [t.series_name, t.slug] }, params[:target]), {}, id: "target-filter", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
       </div>
 
+      <div style="min-width: 170px;">
+        <label for="evergreen-filter" style="display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 0.35rem;">Evergreen</label>
+        <%= f.select :evergreen, options_for_select([["All", ""], ["Evergreen candidates", "candidate"], ["Pinned evergreen", "pinned"]], params[:evergreen]), {}, id: "evergreen-filter", style: "width: 100%; padding: 0.5rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: #ffffff;" %>
+      </div>
+
       <div>
         <%= f.submit "Filter", style: "background: #2563eb; color: #ffffff; border: none; padding: 0.55rem 1.25rem; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 0.9rem;" %>
-        <% if params[:search].present? || params[:status].present? || params[:target].present? || params[:transcript].present? %>
+        <% if params[:search].present? || params[:status].present? || params[:target].present? || params[:transcript].present? || params[:evergreen].present? %>
           <%= link_to "Reset", media_assets_path, style: "margin-left: 0.5rem; color: #64748b; text-decoration: none; font-size: 0.85rem;" %>
         <% end %>
       </div>
@@ -90,11 +95,20 @@
                 <span style="display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; margin-top: 0.2rem;" title="Pinned as Evergreen (Permanent Public)">
                   🌲 Evergreen
                 </span>
+              <% elsif asset.evergreen_candidate? %>
+                <span style="display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.7rem; font-weight: 700; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; margin-top: 0.2rem;" title="Flagged by engagement scoring as an evergreen candidate">
+                  Candidate
+                </span>
               <% end %>
             </td>
             <td style="padding: 0.85rem 1rem; font-family: monospace;">
               <% if asset.video_id.present? %>
                 <%= link_to asset.video_id, "https://youtu.be/#{asset.video_id}", target: "_blank", rel: "noopener", style: "color: #2563eb; text-decoration: none; font-weight: 600;" %>
+                <% if (yv = @youtube_videos_by_id[asset.video_id]) %>
+                  <div style="font-size: 0.72rem; color: #475569; margin-top: 0.2rem;">
+                    <%= yv.view_count %>v · <%= yv.like_count %>l · <%= yv.comment_count %>c
+                  </div>
+                <% end %>
               <% else %>
                 <span style="color: #94a3b8;">none</span>
               <% end %>

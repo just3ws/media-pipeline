@@ -61,8 +61,11 @@ class MediaAssetsController < ApplicationController
     if params[:transcript] == "unverified"
       @scope = @scope.where.not(id: MediaAssetEvent.where(event_type: "transcription_completed").select(:media_asset_id))
     end
+    @scope = @scope.where(evergreen_candidate: true, evergreen: false) if params[:evergreen] == "candidate"
+    @scope = @scope.where(evergreen: true) if params[:evergreen] == "pinned"
 
     @assets = @scope.limit(100)
+    @youtube_videos_by_id = YoutubeVideo.where(video_id: @assets.filter_map(&:video_id)).index_by(&:video_id)
     @transcript_counts = {
       total: MediaAsset.count,
       present: MediaAsset.where.not(transcript_text: [nil, ""]).count,
