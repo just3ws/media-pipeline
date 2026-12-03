@@ -47,7 +47,7 @@
 <% auto_grade   = @media_asset.sidecar_data.to_h.dig("auto_grade").to_h %>
 <% ztranscribe_url = if @media_asset.video_id.present?
    query = { primer_text: @media_asset.media_target.publication_context, tags: Array(@media_asset.media_target.tags).join(", ") }.compact_blank
-   "#{PipelineConfigService.context_engine_url}/transcriptions/source/#{ERB::Util.url_encode(@media_asset.video_id.to_s)}?#{query.to_query}"
+   ztranscribe.transcription_by_source_path(source_id: @media_asset.video_id.to_s, **query)
    end %>
 <% intelligence_url = "#{PipelineConfigService.context_engine_url}/intelligence?source_id=#{ERB::Util.url_encode(@media_asset.video_id.to_s)}" if @media_asset.video_id.present? %>
 

@@ -1,0 +1,138 @@
+<% content_for :title, "ztranscribe Pipeline · Media Pipeline" %>
+<% if @running %>
+  <% content_for :head do %><meta http-equiv="refresh" content="5"><% end %>
+<% end %>
+
+<%= render "styles" %>
+
+<main class="zt-shell">
+  <header class="zt-header">
+    <div>
+      <p class="zt-eyebrow">Transcription &amp; knowledge ledger</p>
+      <h1 class="zt-title">ztranscribe Pipeline</h1>
+      <p class="zt-subtitle">
+        <%= @sources.size %> source<%= "s" unless @sources.size == 1 %> ·
+        <span class="mono"><%= Time.current.strftime("%H:%M:%S") %></span>
+        <% if @sources.any?(&:in_flight?) %>
+          <% if @running %>
+            · <span class="zt-pill running">live</span> · <%= link_to "Pause", transcriptions_path(live: 0), style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+          <% else %>
+            · <span class="zt-pill">paused</span> · <%= link_to "Resume live", transcriptions_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+          <% end %>
+        <% end %>
+        <% if @active_jobs && @active_jobs > 0 %>
+          · <span class="mono"><%= @active_jobs %></span> job<%= "s" unless @active_jobs == 1 %> running
+        <% end %>
+        <% if @subsystem_health.present? %>
+          · <span class="zt-pill <%= @subsystem_health[:status] %>">Subsystem: <%= @subsystem_health[:status].to_s.upcase %></span>
+        <% end %>
+      </p>
+    </div>
+
+    <div class="zt-actions">
+      <%= link_to "BPMN Map ↗", main_app.panoramic_ztranscribe_path, class: "zt-btn zt-btn--accent-outline" %>
+      <%= link_to "Media Assets", main_app.media_assets_path, class: "zt-btn" %>
+      <%= link_to "Cockpit", main_app.root_path, class: "zt-btn" %>
+    </div>
+  </header>
+
+  <% if @db_error.present? %>
+    <div class="zt-card" role="alert" style="background: #fef2f2; border-color: #fca5a5; color: var(--red-text, #991b1b);">
+      <strong>ztranscribe ledger unavailable:</strong> <span class="mono"><%= @db_error %></span>
+    </div>
+  <% end %>
+
+  <section class="zt-card" aria-label="Add video to ztranscribe">
+    <%= render "add_form" %>
+  </section>
+
+  <section class="zt-card" aria-label="Find transcription source">
+    <%= form_with url: transcriptions_path, method: :get, local: true, style: "display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;" do |f| %>
+      <%= f.label :source_id, "Find by source ID", style: "font-size: 0.82rem; font-weight: 700; color: var(--text-dim, #525866);" %>
+      <%= f.text_field :source_id, value: @source_query, class: "mono zt-input", placeholder: "YouTube video ID or local-source hash", style: "max-width: 26rem;" %>
+      <%= f.submit "Find source", class: "zt-btn" %>
+      <% if @source_query.present? %>
+        <%= link_to "Clear", transcriptions_path, style: "color: var(--meta, #64748b); font-size: 0.85rem; text-decoration: none;" %>
+      <% end %>
+    <% end %>
+  </section>
+
+  <% if @source_query.present? && @sources.empty? %>
+    <div class="zt-card" role="status" style="background: #f0fdfa; border-color: var(--accent-dim, #b9d6d1); color: var(--accent, #0f766e);">
+      No transcription source matches <code><%= @source_query %></code>. Submit the prefilled URL above to add this source to the shared pipeline.
+    </div>
+  <% elsif @source_query.present? %>
+    <p style="margin: 0 0 1rem; color: var(--meta, #64748b); font-size: 0.85rem;" role="status">
+      Showing the source matching <code><%= @source_query %></code>.
+    </p>
+  <% end %>
+
+  <% if @sources.any? %>
+    <div class="zt-summary" role="list" aria-label="Pipeline status summary">
+      <% @sources.group_by(&:ingest_status).sort_by { |k, _| k.to_s }.each do |status, group| %>
+        <div class="zt-summary__item" role="listitem">
+          <span class="zt-pill <%= status %>"><%= status %></span>
+          <span class="mono" style="font-weight: 700; color: var(--heading, #0f172a);"><%= group.size %></span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <section class="zt-card zt-card--flush" aria-label="Transcription sources">
+    <% if @sources.empty? %>
+      <div style="padding: 2rem 1.25rem; text-align: center; color: var(--meta, #64748b);">
+        <p style="margin: 0; font-weight: 700; color: var(--heading, #0f172a);">No transcription sources found.</p>
+        <p style="margin: 0.35rem 0 0; font-size: 0.88rem;">Add a URL above or run <code class="mono">zdots-ingest-media &lt;url|file&gt;</code>.</p>
+      </div>
+    <% else %>
+      <div style="overflow-x: auto;">
+        <table class="zt-table">
+          <thead>
+            <tr>
+              <th scope="col">Title &amp; Source</th>
+              <th scope="col">Channel</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Stage</th>
+              <th scope="col">Captured</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @sources.each do |s| %>
+              <tr>
+                <td>
+                  <%= link_to (s.title.presence || "Untitled"), transcription_path(s.id), style: "font-weight: 700; color: var(--heading, #0f172a); text-decoration: none; display: block;" %>
+                  <% if s.source_id.present? %>
+                    <span class="mono" style="font-size: 0.76rem; color: var(--meta, #64748b); display: block; margin-top: 0.15rem;">ID: <%= s.source_id %></span>
+                  <% end %>
+                  <a href="<%= s.source_uri %>" target="_blank" rel="noopener noreferrer" class="mono" style="font-size: 0.76rem; color: var(--accent, #0f766e); text-decoration: none;">
+                    <%= s.source_uri.truncate(54) %> ↗
+                  </a>
+                </td>
+                <td style="color: var(--text-dim, #525866);">
+                  <%= s.source_snapshot&.dig("channel").to_s.truncate(28) %>
+                  <% if s.duration_sec.present? %>
+                    <span class="mono" style="display: block; font-size: 0.76rem; color: var(--meta, #64748b);">
+                      <%= Time.at(s.duration_sec).utc.strftime("%H:%M:%S").sub(/^00:/, "") %>
+                    </span>
+                  <% end %>
+                </td>
+                <td class="mono" style="color: var(--meta, #64748b);"><%= s.source_type %></td>
+                <td><span class="zt-pill <%= s.ingest_status %>"><%= s.ingest_status %></span></td>
+                <td>
+                  <span class="mono" style="font-weight: 700;"><%= s.current_stage %></span>
+                  <% if (p = s.raw_progress) && p[0] < p[1] %>
+                    <span class="mono" style="display: block; font-size: 0.75rem; color: var(--accent, #0f766e);">
+                      chunks <%= p[0] %>/<%= p[1] %>
+                    </span>
+                  <% end %>
+                </td>
+                <td class="mono" style="color: var(--meta, #64748b); white-space: nowrap;"><%= s.captured_at&.strftime("%Y-%m-%d %H:%M") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% end %>
+  </section>
+</main>

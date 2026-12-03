@@ -118,11 +118,11 @@
                 <% else %>
                   <span style="color: #92400e;">No media-pipeline event recorded</span>
                 <% end %>
-                <% if asset.video_id.present? %><%= link_to "ztranscribe source", "#{PipelineConfigService.context_engine_url}/transcriptions/source/#{ERB::Util.url_encode(asset.video_id)}", style: "display: block; color: #2563eb;" %><% end %>
+                <% if asset.video_id.present? %><%= link_to "ztranscribe source", ztranscribe.transcription_by_source_path(source_id: asset.video_id), style: "display: block; color: #2563eb;" %><% end %>
               <% else %>
                 <span style="font-weight: 700; color: #b91c1c;">Missing</span>
                 <span style="display: block; color: #64748b;">No transcript text stored</span>
-                <% if asset.video_id.present? %><%= link_to "Check ztranscribe", "#{PipelineConfigService.context_engine_url}/transcriptions/source/#{ERB::Util.url_encode(asset.video_id)}", style: "display: block; color: #2563eb;" %><% end %>
+                <% if asset.video_id.present? %><%= link_to "Check ztranscribe", ztranscribe.transcription_by_source_path(source_id: asset.video_id), style: "display: block; color: #2563eb;" %><% end %>
               <% end %>
             </td>
             <td style="padding: 0.85rem 1rem; text-align: right; white-space: nowrap;">

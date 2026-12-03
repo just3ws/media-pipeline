@@ -24,6 +24,7 @@ Rails.application.routes.draw do
   post "/graphql", to: "graphql#execute"
   get "/jobs/failed", to: redirect("/jobs/failed/jobs")
   mount MissionControl::Jobs::Engine, at: "/jobs"
+  mount Ztranscribe::Engine, at: "/ztranscribe"
 
   # Media Assets & Central Publication Surface
   get "panoramic" => "panoramic#index", as: :panoramic

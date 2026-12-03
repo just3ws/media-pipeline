@@ -1,0 +1,300 @@
+<% content_for :title, "ztranscribe · #{@source.title.presence || @source.source_uri}" %>
+<% if @running %>
+  <% content_for :head do %><meta http-equiv="refresh" content="5"><% end %>
+<% end %>
+<% media_asset_url = main_app.media_assets_path(search: @source.source_id) if @source.source_id.to_s.match?(/\A[a-zA-Z0-9_-]+\z/) && @source.source_uri.to_s.match?(%r{youtu(?:\.be|be\.com)}i) %>
+
+<%= render "styles" %>
+
+<main class="zt-shell">
+  <nav aria-label="Breadcrumb" style="margin-bottom: 1rem; font-size: 0.85rem;">
+    <%= link_to "ztranscribe Pipeline", transcriptions_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+    <span style="color: var(--meta, #64748b);">/ <%= (@source.title.presence || @source.source_uri).truncate(64) %></span>
+  </nav>
+
+  <header class="zt-header">
+    <div>
+      <p class="zt-eyebrow">Transcription source</p>
+      <h1 class="zt-title" style="font-size: 1.75rem;"><%= @source.title.presence || @source.source_uri %></h1>
+      <p class="zt-subtitle mono">
+        <%= @source.source_type %> ·
+        <span class="zt-pill <%= @source.ingest_status %>"><%= @source.ingest_status %></span> ·
+        captured <%= @source.captured_at&.strftime("%Y-%m-%d %H:%M") %>
+        <% if @source.in_flight? %>
+          ·
+          <% if @running %>
+            <span class="zt-pill running">live</span> · <%= link_to "Pause", transcription_path(@source.id, stage: @stage, live: 0), style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+          <% else %>
+            <span class="zt-pill">paused</span> · <%= link_to "Resume live", transcription_path(@source.id, stage: @stage), style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+          <% end %>
+        <% end %>
+      </p>
+    </div>
+
+    <div class="zt-actions">
+      <%= link_to "← All Transcriptions", transcriptions_path, class: "zt-btn" %>
+      <% if media_asset_url %>
+        <%= link_to "Media Asset", media_asset_url, class: "zt-btn" %>
+      <% end %>
+      <%= link_to "BPMN Map ↗", main_app.panoramic_ztranscribe_path, class: "zt-btn zt-btn--accent-outline" %>
+    </div>
+  </header>
+
+  <section class="zt-card" aria-label="Source metadata">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 2rem; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 240px;">
+        <div class="mono" style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--meta, #64748b); margin-bottom: 0.25rem;">Source URL</div>
+        <a href="<%= @source.source_uri %>" target="_blank" rel="noopener noreferrer" class="mono" style="word-break: break-all; color: var(--accent, #0f766e); font-weight: 600;"><%= @source.source_uri %> ↗</a>
+      </div>
+      <% if @source.source_snapshot.present? %>
+        <div style="min-width: 240px; border-left: 1px solid var(--border, #e3dfd7); padding-left: 1.25rem;">
+          <div class="mono" style="font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--meta, #64748b); margin-bottom: 0.35rem;">Metadata</div>
+          <table style="font-size: 0.85rem; line-height: 1.45;">
+            <% if @source.source_snapshot["channel"].present? %>
+              <tr><td style="color: var(--meta, #64748b); padding-right: 1rem;">Channel</td><td><%= @source.source_snapshot["channel"] %></td></tr>
+            <% end %>
+            <% if @source.source_snapshot["upload_date"].present? %>
+              <tr><td style="color: var(--meta, #64748b); padding-right: 1rem;">Published</td><td><%= @source.source_snapshot["upload_date"] %></td></tr>
+            <% end %>
+            <% if @source.duration_sec.present? %>
+              <tr><td style="color: var(--meta, #64748b); padding-right: 1rem;">Duration</td><td class="mono"><%= Time.at(@source.duration_sec).utc.strftime("%H:%M:%S").sub(/^00:/, "") %></td></tr>
+            <% end %>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  </section>
+
+  <% if @pipeline_error %>
+    <div id="pipeline-error" class="zt-card" role="alert" style="background: #fef2f2; border-color: #fca5a5; color: var(--red-text, #991b1b);">
+      <strong><%= @pipeline_error[:stage] %></strong>
+      <%= if @pipeline_error[:retrying]
+            "hit an error and is retrying (attempt #{@pipeline_error[:attempts]})"
+          elsif @pipeline_error[:status] == "dead"
+            "failed after #{@pipeline_error[:attempts]} attempts"
+          else
+            "failed (#{@pipeline_error[:status]})"
+          end %>:
+      <span class="mono"><%= @pipeline_error[:message] %></span>
+      <% unless params[:debug] %>
+        <%= link_to "Worker log →", transcription_path(@source.id, stage: @stage, debug: 1, anchor: "pipeline-error"), style: "margin-left: 0.5rem; font-weight: 700; color: var(--red-text, #991b1b);" %>
+      <% end %>
+      <% if @error_log %>
+        <details open style="margin-top: 0.65rem;">
+          <summary style="cursor: pointer; font-weight: 700;">zdots-worker log</summary>
+          <pre class="mono" style="max-height: 18rem; overflow: auto; white-space: pre-wrap; font-size: 0.74rem; padding: 0.65rem; background: #ffffff; border: 1px solid #fecaca; border-radius: 6px;"><%= @error_log %></pre>
+        </details>
+      <% end %>
+    </div>
+  <% end %>
+
+  <section class="zt-card" aria-label="Pipeline stages">
+    <h2 style="margin: 0 0 0.85rem; font-size: 1.05rem; color: var(--heading, #0f172a);">Pipeline Stages</h2>
+    <div class="zt-stat-grid">
+      <% Ztranscribe::MediaSource::STAGE_ORDER.each do |stage| %>
+        <% run = @runs.find { |r| r.stage == stage } %>
+        <div class="zt-stat-card">
+          <div class="zt-stat-card__label"><%= stage %></div>
+          <div><span class="zt-pill <%= run&.status || "pending" %>"><%= run&.status || "-" %></span></div>
+          <% if stage == "raw" && (p = @source.raw_progress) %>
+            <div class="mono" style="font-size: 0.72rem; color: var(--meta, #64748b); margin-top: 0.3rem;">chunks <%= p[0] %>/<%= p[1] %></div>
+          <% end %>
+          <% if run&.content_hash %>
+            <div class="mono" style="font-size: 0.72rem; color: var(--meta, #64748b); margin-top: 0.25rem;"><%= run.content_hash[0, 12] %></div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+      <% if @source.in_flight? %>
+        <%= button_to "Cancel", transcription_cancel_path(@source.id), class: "zt-btn" %>
+        <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Stops queued/running work for this source.</span>
+      <% elsif @pipeline_error && !@pipeline_error[:retrying] %>
+        <%= button_to "Retry", transcription_retry_path(@source.id), class: "zt-btn zt-btn--primary" %>
+        <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Resumes from the first incomplete stage.</span>
+      <% end %>
+
+      <details style="margin-left: auto;">
+        <summary style="cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--red-text, #991b1b);">Delete &amp; purge...</summary>
+        <div style="margin-top: 0.5rem; padding: 0.75rem; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px;">
+          <p style="margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--red-text, #991b1b);">Permanently removes this source, its pipeline/job rows, and transcripts on disk.</p>
+          <%= button_to "Confirm delete & purge", transcription_purge_path(@source.id), method: :delete, class: "zt-btn zt-btn--danger zt-btn--small" %>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="zt-card" aria-label="Primer and tags">
+    <h2 style="margin: 0 0 0.35rem; font-size: 1.05rem; color: var(--heading, #0f172a);">Primer &amp; Tags</h2>
+    <p style="margin: 0 0 0.75rem; font-size: 0.84rem; color: var(--text-dim, #525866);">
+      Pre-context for Whisper STT vocabulary and distill/timeline prompts. Leave empty to let the <code>primed</code> stage auto-fill from video metadata.
+    </p>
+    <%= form_with url: transcription_primer_path(@source.id), method: :post do |f| %>
+      <%= f.text_area :primer_text, value: @source.primer_text, class: "mono zt-textarea", rows: 3, placeholder: "Domain context fed to Whisper and distill prompts..." %>
+      <%= f.text_field :tags, value: Array(@source.tags).join(", "), class: "mono zt-input", style: "margin-top: 0.5rem;", placeholder: "tags, comma, separated" %>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-top: 0.65rem;">
+        <%= f.submit "Save", class: "zt-btn" %>
+        <%= f.submit "Save & re-run distill", name: "rerun", class: "zt-btn zt-btn--primary" %>
+      </div>
+    <% end %>
+  </section>
+
+  <% if @doubts.present? %>
+    <section class="zt-card" aria-label="Doubt loop">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.9rem;">
+        <div>
+          <h2 style="margin: 0; font-size: 1.05rem; color: var(--heading, #0f172a);">Doubts (<%= @doubts.size %>)</h2>
+          <p style="margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--meta, #64748b);">Click a timestamp to jump into the transcript, then confirm or correct into <code>known_terms</code>.</p>
+        </div>
+        <%= button_to "AI-reduce doubts", transcription_triage_path(@source.id), class: "zt-btn zt-btn--accent-outline" %>
+      </div>
+
+      <div class="zt-doubt-workspace">
+        <div class="zt-doubt-list">
+          <% @doubts.first(40).each do |d| %>
+            <div class="zt-doubt-card">
+              <div style="display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.35rem;">
+                <a class="mono" href="#<%= d.anchor %>" style="font-size: 0.78rem; color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;"><%= d.timestamp %> →</a>
+                <span class="zt-pill <%= d.signal == "LOW_CONFIDENCE" ? "warn" : "ok" %>"><%= d.signal == "LOW_CONFIDENCE" ? "spelling?" : "unknown" %></span>
+                <span style="font-size: 0.74rem; color: var(--meta, #64748b); margin-left: auto;">×<%= d.count %></span>
+              </div>
+              <% if d.context.present? %>
+                <p style="font-size: 0.8rem; margin: 0.35rem 0; padding-left: 0.55rem; border-left: 2px solid var(--border, #e3dfd7); color: var(--text-dim, #525866);"><%= highlight_terms(d.context, [d.heard]) %></p>
+              <% end %>
+              <%= form_with url: transcription_known_terms_path(@source.id), method: :post, style: "display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;" do |f| %>
+                <%= f.hidden_field :heard, value: d.heard %>
+                <%= f.hidden_field :stage, value: @stage %>
+                <%= f.text_field :canonical, value: d.heard, class: "mono zt-input", style: "width: 9rem; padding: 0.25rem 0.45rem;" %>
+                <%= f.select :category, Ztranscribe::KnownTerm::CATEGORIES, { selected: suggested_category(d) }, { class: "zt-select", style: "width: auto; padding: 0.25rem 0.45rem;" } %>
+                <%= f.text_field :tags, placeholder: "tags", class: "zt-input", style: "width: 7rem; padding: 0.25rem 0.45rem;" %>
+                <%= f.submit "Learn", class: "zt-btn zt-btn--small" %>
+              <% end %>
+              <%= button_to "✓ just a word", transcription_known_terms_path(@source.id),
+                            params: { heard: d.heard, canonical: d.heard, category: "word", stage: @stage },
+                            class: "zt-btn zt-btn--small", form: { style: "margin-top: 0.35rem;" } %>
+            </div>
+          <% end %>
+        </div>
+
+        <% if @transcript_segments.present? %>
+          <div style="flex: 1 1 56%; min-width: 280px;">
+            <% speakers = @transcript_segments.filter_map { |s| s[:speaker] }.uniq.reject { |s| s == "UNKNOWN" } %>
+            <% if speakers.any? %>
+              <div class="zt-card" style="background: var(--craft-paper-subtle, #f4f0e8); margin-bottom: 0.85rem;">
+                <h3 style="margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--heading, #0f172a);">Speaker Identity Mapping</h3>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                  <% speakers.each do |spk| %>
+                    <%= form_with url: transcription_speaker_path(@source.id), method: :post, style: "display: flex; align-items: center; gap: 0.4rem;" do |f| %>
+                      <%= f.hidden_field :speaker_key, value: spk %>
+                      <span class="zt-pill"><%= spk %></span> →
+                      <%= f.text_field :speaker_name, value: (@source.speaker_map || {})[spk], placeholder: "Name", class: "mono zt-input", style: "width: 8rem; padding: 0.25rem 0.45rem;" %>
+                      <%= f.submit "Map", class: "zt-btn zt-btn--small" %>
+                    <% end %>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+            <div class="zt-doubt-transcript" role="region" aria-label="transcript" tabindex="0">
+              <% @transcript_segments.each do |seg| %>
+                <p id="seg-<%= seg[:off] %>" style="margin: 0 0 0.55rem;">
+                  <span class="mono" style="color: var(--meta, #64748b); font-size: 0.74rem; margin-right: 0.4rem;"><%= seg[:ts] %></span>
+                  <% if seg[:speaker] && seg[:speaker] != "UNKNOWN" %>
+                    <span class="zt-pill"><%= seg[:speaker_name] || seg[:speaker] %></span>
+                  <% end %>
+                  <%= highlight_terms(seg[:text], @doubts.map(&:heard)) %>
+                </p>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <section class="zt-card" aria-label="Stage artifacts">
+    <div class="zt-tabs">
+      <% Ztranscribe::MediaSource::STAGE_ORDER.each do |stage| %>
+        <% run = @runs.find { |r| r.stage == stage } %>
+        <% st = run&.status || "pending" %>
+        <%= link_to transcription_path(@source.id, stage: stage), class: "zt-tab#{" active" if stage == @stage}" do %>
+          <%= stage %> <span class="zt-pill <%= st %>" style="margin-left: 0.3rem;"><%= st %></span>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @stage == "cleaned" && @stage_corrections.any? %>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; margin-bottom: 0.85rem; font-size: 0.84rem;">
+        <strong><%= @stage_corrections.sum { |c| c["count"].to_i } %> correction(s) vs RAW:</strong>
+        <% @stage_corrections.each do |c| %>
+          <span class="zt-pill"><span style="color: var(--yellow, #b45309);"><%= c["from"] %></span> → <span style="color: var(--green, #059669);"><%= c["to"] %></span> ×<%= c["count"] %></span>
+        <% end %>
+      </div>
+    <% elsif @stage == "cleaned" && @stage_status == "done" %>
+      <p style="margin: 0 0 0.75rem; font-size: 0.84rem; color: var(--meta, #64748b);">No corrections: raw already matched known terms.</p>
+    <% end %>
+
+    <% if @stage == "promoted" && @stage_status == "done" %>
+      <% lid = @runs.find { |r| r.stage == "promoted" }&.run_params&.dig("lesson_id") %>
+      <div class="zt-card" style="background: #f0fdf4; border-color: #86efac; color: #15803d; margin-bottom: 0.85rem;">
+        ✓ Promoted to the Knowledge Layer<% if lid %> (lesson <span class="mono"><%= lid %></span>)<% end %>.
+      </div>
+    <% end %>
+
+    <% if @stage == "distilled" && @stage_status == "done" %>
+      <%= form_with url: transcription_distilled_path(@source.id), method: :post do |f| %>
+        <%= f.text_area :content, value: @stage_text, rows: 20, class: "mono zt-textarea" %>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.65rem;">
+          <%= f.submit "Save edits", class: "zt-btn" %>
+          <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Saving rewrites the distilled briefing and clears downstream stages.</span>
+        </div>
+      <% end %>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.65rem;">
+        <%= button_to "Promote to lesson →", transcription_promote_path(@source.id), class: "zt-btn zt-btn--primary" %>
+      </div>
+    <% elsif @stage_text.present? %>
+      <pre class="mono zt-transcript-pre" tabindex="0" role="region" aria-label="<%= @stage %> transcript"><%= @stage_text %></pre>
+    <% elsif @stage_status == "done" %>
+      <p style="color: var(--meta, #64748b);">Stage complete with no text artifact.</p>
+    <% elsif @stage == "raw" && (p = @source.raw_progress) %>
+      <p style="color: var(--text-dim, #525866);">
+        <strong>RAW</strong>: processing transcript chunks <span class="mono" style="color: var(--accent, #0f766e);"><%= p[0] %> / <%= p[1] %></span>...
+      </p>
+    <% else %>
+      <p style="color: var(--meta, #64748b);">
+        <strong><%= @stage.upcase %></strong>: status <span class="zt-pill <%= @stage_status %>"><%= @stage_status %></span>
+      </p>
+    <% end %>
+  </section>
+
+  <% if @timeline.present? %>
+    <section class="zt-card" aria-label="Timeline moments">
+      <h2 style="margin: 0 0 0.85rem; font-size: 1.05rem; color: var(--heading, #0f172a);">Timeline Moments</h2>
+      <% moments = @timeline.is_a?(Hash) ? Array(@timeline["moments"]) : Array(@timeline) %>
+      <% moments.select { |m| m.is_a?(Hash) }.each do |moment| %>
+        <div class="zt-card" style="background: var(--craft-paper-subtle, #f4f0e8); margin-bottom: 0.85rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+            <div>
+              <span class="zt-pill ok mono"><%= moment["time_range"] %></span>
+              <span class="zt-pill" style="margin-left: 0.35rem;"><%= moment["kind"] %></span>
+            </div>
+            <%= form_with url: transcription_extract_moment_path(@source.id), method: :post, style: "margin: 0;" do |f| %>
+              <%= f.hidden_field :title, value: moment["title"] %>
+              <%= f.submit "Confirm & Extract", class: "zt-btn zt-btn--primary zt-btn--small" %>
+            <% end %>
+          </div>
+          <h3 style="margin: 0 0 0.4rem; font-size: 1rem; color: var(--heading, #0f172a);"><%= moment["title"] %></h3>
+          <% if moment["quote"].present? %>
+            <blockquote style="margin: 0 0 0.5rem; padding: 0.45rem 0.75rem; border-left: 2px solid var(--accent, #0f766e); font-style: italic; color: var(--text-dim, #525866); background: var(--surface, #ffffff);">
+              "<%= moment["quote"] %>"
+            </blockquote>
+          <% end %>
+          <% if moment["reason"].present? %>
+            <p style="margin: 0; font-size: 0.84rem; color: var(--text-dim, #525866);"><strong>Why:</strong> <%= moment["reason"] %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+</main>

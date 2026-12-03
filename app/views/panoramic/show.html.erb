@@ -15,7 +15,7 @@
       <%= link_to "Ideal BPMN ↗", panoramic_flow_bpmn_path, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <% if @asset.video_id.present? && !@asset.video_id.start_with?("sim_") %>
-        <%= link_to "Open canonical ztranscribe entry ↗", "#{PipelineConfigService.context_engine_url}/transcriptions/source/#{ERB::Util.url_encode(@asset.video_id)}", target: "_blank", rel: "noopener", style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
+        <%= link_to "Open canonical ztranscribe entry", ztranscribe.transcription_by_source_path(source_id: @asset.video_id), style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <% end %>
     </div>
   </header>

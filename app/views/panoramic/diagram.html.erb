@@ -1,22 +1,60 @@
+<% is_ztranscribe = (@flow_id == "ztranscribe.v1") %>
+<% content_for :title, is_ztranscribe ? "ztranscribe Pipeline · Panoramic View" : "BPMN 2.0 Architectural Workflow · Panoramic View" %>
+
 <main style="max-width: 1500px; margin: 0 auto; padding: 2rem 1.5rem;">
   <nav aria-label="Breadcrumb" style="margin-bottom: 1rem; font-size: 0.85rem;">
-    <%= link_to "Panoramic View", panoramic_path, style: "color: #0f766e; font-weight: 700; text-decoration: none;" %> <span style="color: #94a3b8;">/ BPMN 2.0 Workflow Diagram</span>
+    <%= link_to "Panoramic View", panoramic_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+    <% if is_ztranscribe %>
+      <span style="color: var(--meta, #64748b);">/</span>
+      <%= link_to "BPMN 2.0 Workflow Diagram", panoramic_diagram_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+      <span style="color: var(--meta, #64748b);">/ ztranscribe Pipeline</span>
+    <% else %>
+      <span style="color: var(--meta, #64748b);">/ BPMN 2.0 Workflow Diagram</span>
+    <% end %>
   </nav>
 
   <header style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
-    <div>
-      <p style="margin: 0 0 0.4rem; color: #0f766e; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Process architecture</p>
-      <h1 style="margin: 0; color: #0f172a; font-size: 2rem;">BPMN 2.0 Architectural Workflow</h1>
-      <p style="margin: 0.5rem 0 0; color: #475569;">
-        Interactive renderable workflow diagram for Media Pipeline intake, GPU enrichment, inter-playlist round-robin fair-share dispatch, and sovereign archival.
+    <div style="max-width: 56rem;">
+      <p style="margin: 0 0 0.4rem; color: var(--accent, #0f766e); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">
+        <%= is_ztranscribe ? "Transcription & knowledge subprocess" : "Process architecture" %>
+      </p>
+      <h1 style="margin: 0; color: var(--heading, #0f172a); font-size: 2rem;">
+        <%= is_ztranscribe ? "ztranscribe Pipeline" : "BPMN 2.0 Architectural Workflow" %>
+      </h1>
+      <p style="margin: 0.5rem 0 0; color: var(--text-dim, #525866);">
+        <% if is_ztranscribe %>
+          Sovereign Apple Metal GPU local transcription, speaker diarization, and pgvector knowledge distillation subprocess.
+        <% else %>
+          Interactive renderable workflow diagram for Media Pipeline intake, GPU enrichment, inter-playlist round-robin fair-share dispatch, and sovereign archival.
+        <% end %>
       </p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-      <%= link_to "Panoramic Trails", panoramic_path, style: "display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;" %>
-      <%= link_to "Download BPMN 2.0 XML", panoramic_flow_bpmn_path, style: "display: inline-block; border: 1px solid #99f6e4; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
-      <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
+      <%= link_to "Panoramic Trails", panoramic_path, style: "display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;" %>
+      <% if is_ztranscribe %>
+        <%= link_to "Open ztranscribe Pipeline", ztranscribe.root_path, style: "display: inline-block; border: 1px solid var(--accent, #0f766e); background: var(--accent, #0f766e); border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
+        <%= link_to "← Parent Workflow", panoramic_diagram_path, style: "display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;" %>
+      <% else %>
+        <%= link_to "ztranscribe Pipeline ↗", panoramic_ztranscribe_path, style: "display: inline-block; border: 1px solid var(--accent-dim, #b9d6d1); background: #f0fdfa; border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--accent, #0f766e); text-decoration: none; font-weight: 700;" %>
+      <% end %>
+      <%= link_to "Download BPMN 2.0 XML", panoramic_flow_bpmn_path(flow_id: @flow_id), style: "display: inline-block; border: 1px solid var(--accent-dim, #b9d6d1); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--accent, #0f766e); text-decoration: none; font-weight: 700;" %>
+      <a href="/media_assets" style="display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;">Browse media assets</a>
     </div>
   </header>
 
   <%= render "panoramic/workflow_diagram" %>
+
+  <% if @calibration.present? %>
+    <section aria-labelledby="diagram-calibration-heading" style="background: var(--surface, #ffffff); border: 1px solid var(--border, #e3dfd7); border-radius: 10px; padding: 1rem 1.25rem; box-shadow: var(--craft-shadow);">
+      <div style="display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline;">
+        <div>
+          <h2 id="diagram-calibration-heading" style="margin: 0; color: var(--heading, #0f172a); font-size: 1.1rem;">Operational calibration · <%= @calibration[:workflow_id] %> · <code><%= @calibration[:flow_id] %></code></h2>
+          <p style="margin: 0.35rem 0 0; color: var(--meta, #64748b); font-size: 0.85rem;">
+            <%= @calibration[:run_count] %> runs across <%= @calibration[:journey_count] %> journeys · statuses: <%= @calibration[:run_outcomes].presence || "no samples" %> · whole-path p95: <%= @calibration.dig(:path_duration, :percentiles, :p95) || "no completed samples" %> ms. Context Engine: <%= @calibration[:canonical_state] %>, <%= @calibration[:canonical_run_count] %> correlated runs across <%= @calibration[:canonical_journey_count] %> journeys.
+          </p>
+        </div>
+        <%= link_to "Compare runs", panoramic_compare_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
+      </div>
+    </section>
+  <% end %>
 </main>

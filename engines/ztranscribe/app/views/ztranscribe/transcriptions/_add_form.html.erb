@@ -1,0 +1,20 @@
+<%= form_with url: transcriptions_path, method: :post, class: "zt-add-form" do |f| %>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.65rem;">
+    <div>
+      <%= f.label :url, "Video URL", style: "display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-dim, #525866); margin-bottom: 0.25rem;" %>
+      <%= f.url_field :url, value: params[:url], placeholder: "https://www.youtube.com/watch?v=...", class: "mono zt-input", required: true, "aria-label": "Video URL to add to the pipeline" %>
+    </div>
+    <div>
+      <%= f.label :tags, "Tags (comma-separated)", style: "display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-dim, #525866); margin-bottom: 0.25rem;" %>
+      <%= f.text_field :tags, value: params[:tags], placeholder: "ruby-conf, scmc, the-sound-above", class: "mono zt-input", "aria-label": "Tags for the video" %>
+    </div>
+  </div>
+  <div>
+    <%= f.label :primer_text, "Optional primer text (vocabulary or glossary hint)", style: "display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-dim, #525866); margin-bottom: 0.25rem;" %>
+    <%= f.text_area :primer_text, value: params[:primer_text], placeholder: "Optional domain vocabulary or speaker names to prime Whisper STT...", class: "mono zt-textarea", rows: 2, "aria-label": "Primer text" %>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <%= f.submit "Add to ztranscribe pipeline", class: "zt-btn zt-btn--primary" %>
+    <span style="font-size: 0.8rem; color: var(--meta, #64748b);">Captures public metadata via yt-dlp, then queues raw -> cleaned -> distilled.</span>
+  </div>
+<% end %>

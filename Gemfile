@@ -108,3 +108,6 @@ gem "ruby-lsp-rails", "~> 0.4.8", group: :development
 gem "csv", "~> 3.3"
 
 gem "json_schemer", "~> 2.4"
+
+# Decoupled ztranscribe pipeline UI and API engine
+gem "ztranscribe", path: "engines/ztranscribe"

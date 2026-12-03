@@ -223,6 +223,10 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_ztranscribe_path
 
     expect(response).to have_http_status(:ok)
+    expect(response.body).to include("ztranscribe Pipeline")
+    expect(response.body).to include("Transcription &amp; knowledge subprocess")
+    expect(response.body).to include(panoramic_flow_bpmn_path(flow_id: "ztranscribe.v1"))
+    expect(response.body).to include("Operational calibration")
     expect(response.body).to include("ztranscribe Subprocess")
     expect(response.body).to include("Media Intake &amp; Publication (Parent Workflow)")
     expect(response.body).to include("Explicit Domain Boundaries: ztranscribe Subprocess Dependency Stack")
@@ -239,5 +243,14 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("node-end_canonical")
     expect(response.body).to include("Apple Silicon Metal GPU")
     expect(response.body).to include("whisper-cli")
+  end
+
+  it "links to ztranscribe pipeline from media-pipeline navigation and panoramic index" do
+    get panoramic_path
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include('href="/ztranscribe"')
+    expect(response.body).to include('href="/panoramic/ztranscribe"')
+    expect(response.body).to include("ztranscribe Pipeline")
   end
 end

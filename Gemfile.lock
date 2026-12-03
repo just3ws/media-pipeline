@@ -1,3 +1,9 @@
+PATH
+  remote: engines/ztranscribe
+  specs:
+    ztranscribe (0.1.0)
+      rails (>= 8.0)
+
 GEM
   remote: https://rubygems.org/
   specs:
@@ -792,6 +798,7 @@ DEPENDENCIES
   web-console
   webmock (~> 3.34)
   yard (~> 0.9.45)
+  ztranscribe!
 
 CHECKSUMS
   aasm (6.0.0) sha256=c96ce60ea9574eb194e33f29d801be430b8cade2f31c8a5d137a9870ee39d404
@@ -1057,6 +1064,7 @@ CHECKSUMS
   xpath (3.2.0) sha256=6dfda79d91bb3b949b947ecc5919f042ef2f399b904013eb3ef6d20dd3a4082e
   yard (0.9.45) sha256=52e211493f7cb8a3ebf7e104a25a1e73937a3103092545d34cb88fafebb3dc51
   zeitwerk (2.8.3) sha256=2c85125a8467ce069e20123d1e709a08955c9d29c118c25b46b7b7fafdbb92e5
+  ztranscribe (0.1.0)
 
 BUNDLED WITH
   4.0.22
