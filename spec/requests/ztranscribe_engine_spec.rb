@@ -15,7 +15,7 @@ RSpec.describe "Ztranscribe::Engine", type: :request do
       where_chain = instance_double(ActiveRecord::QueryMethods::WhereChain)
       allow(Ztranscribe::Job).to receive(:where).with(type: %w[ingest_media transcribe_chunk embed]).and_return(job_relation)
       allow(job_relation).to receive(:where).with(no_args).and_return(where_chain)
-      allow(where_chain).to receive(:not).with(status: %w[done completed failed dead]).and_return(job_relation)
+      allow(where_chain).to receive(:not).with(status: %w[completed failed dead]).and_return(job_relation)
       allow(job_relation).to receive(:count).and_return(0)
 
       get ztranscribe.root_path

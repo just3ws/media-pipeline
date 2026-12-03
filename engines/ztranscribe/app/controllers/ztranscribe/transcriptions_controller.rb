@@ -19,7 +19,7 @@ module Ztranscribe
       @sources = scope.limit(100).to_a
       @running = @sources.any?(&:in_flight?) && params[:live] != "0"
       @active_jobs = Job.where(type: %w[ingest_media transcribe_chunk embed])
-                        .where.not(status: %w[done completed failed dead])
+                        .where.not(status: %w[completed failed dead])
                         .count
       @subsystem_health = safe_subsystem_health
     rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid, PG::Error => e
