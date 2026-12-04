@@ -243,6 +243,10 @@ RSpec.describe "Panoramic View", type: :request do
     expect(response.body).to include("node-end_canonical")
     expect(response.body).to include("Apple Silicon Metal GPU")
     expect(response.body).to include("whisper-cli")
+
+    get panoramic_flow_bpmn_path(flow_id: "ztranscribe.v1")
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("ztranscribe_lifecycle_statechart")
   end
 
   it "links to ztranscribe pipeline from media-pipeline navigation and panoramic index" do

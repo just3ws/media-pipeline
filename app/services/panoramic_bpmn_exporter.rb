@@ -76,7 +76,11 @@ class PanoramicBpmnExporter
     })
 
     add_flow_process(definitions)
-    add_statechart_process(definitions) if @definition.flow_id != "ztranscribe.v1"
+    if @definition.flow_id == "ztranscribe.v1"
+      add_ztranscribe_statechart_process(definitions)
+    else
+      add_statechart_process(definitions)
+    end
     add_diagram_interchange(definitions)
 
     output = +""
@@ -176,6 +180,34 @@ class PanoramicBpmnExporter
           })
         end
       end
+    end
+  end
+
+  def add_ztranscribe_statechart_process(definitions)
+    process = definitions.add_element("bpmn:process", {
+      "id" => "ztranscribe_lifecycle_statechart",
+      "name" => "Ztranscribe::MediaSource ingest_status lifecycle statechart",
+      "isExecutable" => "false"
+    })
+    process.add_element("bpmn:startEvent", { "id" => "zt_statechart_start", "name" => "Source accepted" })
+    %w[queued running done failed cancelled].each do |state|
+      process.add_element("bpmn:task", { "id" => "zt_state_#{state}", "name" => state.humanize })
+    end
+    [
+      %w[zt_statechart_start zt_state_queued enqueue],
+      %w[zt_state_queued zt_state_running claim],
+      %w[zt_state_running zt_state_done complete],
+      %w[zt_state_running zt_state_failed fail],
+      %w[zt_state_failed zt_state_queued retry],
+      %w[zt_state_queued zt_state_cancelled cancel],
+      %w[zt_state_running zt_state_cancelled cancel]
+    ].each_with_index do |(from, to, label), idx|
+      process.add_element("bpmn:sequenceFlow", {
+        "id" => "zt_statechart_transition_#{idx + 1}",
+        "name" => label,
+        "sourceRef" => from,
+        "targetRef" => to
+      })
     end
   end
 

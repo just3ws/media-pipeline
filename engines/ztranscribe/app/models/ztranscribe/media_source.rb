@@ -7,7 +7,7 @@ module Ztranscribe
     has_many :pipeline_runs, class_name: "Ztranscribe::PipelineRun", foreign_key: :media_source_id, dependent: :destroy
     has_many :panoramic_correlations, class_name: "Ztranscribe::PanoramicCorrelation", foreign_key: :media_source_id, dependent: :destroy
 
-    STAGE_ORDER = %w[raw cleaned boundaries distilled timeline promoted].freeze
+    STAGE_ORDER = %w[primed raw cleaned boundaries distilled timeline diarized embedded published promoted].freeze
 
     def current_stage
       done = pipeline_runs.select { |r| r.status == "done" && r.chunk_index.nil? }.map(&:stage)

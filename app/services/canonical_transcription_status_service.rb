@@ -38,10 +38,61 @@ class CanonicalTranscriptionStatusService
     when 401
       { "state" => "unauthorized" }
     else
-      { "state" => "unavailable" }
+      fetch_from_engine(source_id) || { "state" => "unavailable" }
     end
   rescue StandardError
-    { "state" => "unavailable" }
+    fetch_from_engine(source_id) || { "state" => "unavailable" }
+  end
+
+  def self.fetch_from_engine(source_id)
+    return nil unless defined?(Ztranscribe::MediaSource)
+    return nil unless Ztranscribe::Record.connection.data_source_exists?("media_sources")
+
+    source = Ztranscribe::MediaSource.includes(:pipeline_runs, :panoramic_correlations)
+                                     .where(source_id: source_id)
+                                     .order(created_at: :desc)
+                                     .first
+    return { "state" => "not_found" } unless source
+
+    runs = source.pipeline_runs.select { |run| run.chunk_index.nil? }
+                 .sort_by { |run| [run.started_at || run.created_at, run.created_at] }
+    current_stage = Ztranscribe::MediaSource::STAGE_ORDER.reverse.find do |stage|
+      runs.any? { |run| run.stage == stage && run.status == "done" }
+    end
+
+    {
+      "state" => "available",
+      "source" => {
+        "id" => source.id,
+        "source_id" => source.source_id,
+        "title" => source.title,
+        "ingest_status" => source.ingest_status,
+        "current_stage" => current_stage,
+        "in_flight" => source.in_flight?,
+        "raw_progress" => source.raw_progress,
+        "updated_at" => source.updated_at
+      },
+      "stages" => runs.map do |run|
+        {
+          "id" => run.id,
+          "stage" => run.stage,
+          "status" => run.status,
+          "started_at" => run.started_at,
+          "finished_at" => run.finished_at
+        }
+      end,
+      "panoramic_correlations" => source.panoramic_correlations.order(:created_at).map do |corr|
+        {
+          "journey_id" => corr.journey_id,
+          "run_id" => corr.run_id,
+          "correlation_id" => corr.correlation_id,
+          "workflow_id" => corr.workflow_id,
+          "flow_id" => corr.flow_id
+        }
+      end
+    }
+  rescue StandardError
+    nil
   end
 
   def self.calibration(workflow_id:, flow_id:, run_class: "operational", since: nil)

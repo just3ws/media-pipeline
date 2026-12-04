@@ -132,6 +132,18 @@
         <% end %>
       </div>
     <% end %>
+    <% if @correlations.present? %>
+      <div style="margin-top: 0.65rem; padding-top: 0.65rem; border-top: 1px solid var(--border, #e3dfd7); font-size: 0.8rem; color: var(--text-dim, #525866); display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
+        <strong>Panoramic Trails:</strong>
+        <% @correlations.each do |corr| %>
+          <% if corr.run_id.present? %>
+            <%= link_to "Trail #{corr.run_id.to_s[0, 8]} (#{corr.flow_id || "panoramic"}) ↗", main_app.panoramic_run_path(run_id: corr.run_id), class: "zt-btn zt-btn--small zt-btn--accent-outline" %>
+          <% else %>
+            <span class="zt-pill mono"><%= corr.flow_id || "panoramic" %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
   </section>
 
   <section class="zt-card" aria-label="Primer and tags">

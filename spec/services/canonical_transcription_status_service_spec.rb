@@ -31,6 +31,7 @@ RSpec.describe CanonicalTranscriptionStatusService do
     allow(PipelineConfigService).to receive(:context_engine_port).and_return(7010)
     allow(PipelineConfigService).to receive(:context_engine_bearer_token).and_return("")
     allow(Net::HTTP).to receive(:start).and_raise(Errno::ECONNREFUSED)
+    allow(described_class).to receive(:fetch_from_engine).and_return(nil)
 
     expect(described_class.fetch("abcDEF12345")).to eq("state" => "unavailable")
   end
