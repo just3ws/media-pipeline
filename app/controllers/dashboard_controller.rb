@@ -48,6 +48,9 @@ class DashboardController < ApplicationController
     @recent_youtube_requests = YoutubeRequestLoggerService.read_entries(limit: 10)
     @daily_reports = DailyActivityReport.recent_first.limit(30)
     @latest_report = @daily_reports.first
+    @evergreen_candidates = EvergreenCandidateScoringService.evaluate!(apply: false)[:top_candidates]
+                              .reject { |entry| entry[:asset].evergreen? }
+                              .first(10)
 
     # Sovereign YouTube Datalake, Drift & Multi-Day Publish Plan (0 API units)
     @datalake_summary = PipelineInquiryService.datalake(limit: 15)

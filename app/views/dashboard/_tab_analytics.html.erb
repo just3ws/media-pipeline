@@ -1,4 +1,50 @@
 <section id="tab-pane-analytics" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-analytics" tabindex="0" aria-label="YouTube Analytics and Corpus Intelligence" hidden>
+  <% if @evergreen_candidates.present? %>
+    <div style="background: var(--surface, #ffffff); border: 1px solid var(--border, #e3dfd7); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: var(--craft-shadow, 0 1px 3px rgba(0,0,0,0.04));">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 800; margin: 0; color: var(--heading, #0f172a);">Top Evergreen Candidates (Breakout Engagement)</h3>
+          <p style="margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--meta, #64748b);">Ranked by positive comments, likes, cohort-relative views, and 7-day velocity.</p>
+        </div>
+        <%= link_to "View all candidates →", media_assets_path(evergreen: "candidate"), style: "font-size: 0.82rem; font-weight: 700; color: var(--accent, #0f766e); text-decoration: none;" %>
+      </div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.83rem;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border, #e3dfd7); color: var(--meta, #64748b); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;">
+              <th style="padding: 0.5rem 0.75rem;">Asset</th>
+              <th style="padding: 0.5rem 0.75rem;">Series / Format</th>
+              <th style="padding: 0.5rem 0.75rem;">Engagement</th>
+              <th style="padding: 0.5rem 0.75rem;">Signals</th>
+              <th style="padding: 0.5rem 0.75rem; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @evergreen_candidates.each do |entry| %>
+              <% asset = entry[:asset] %>
+              <tr style="border-top: 1px solid var(--border, #e3dfd7);">
+                <td style="padding: 0.6rem 0.75rem; font-weight: 700;">
+                  <%= link_to (asset.title.presence || asset.filename).truncate(56), media_asset_path(asset), style: "color: var(--heading, #0f172a); text-decoration: none;" %>
+                </td>
+                <td style="padding: 0.6rem 0.75rem; color: var(--text-dim, #525866);">
+                  <code><%= entry[:target_slug] %></code> · <%= entry[:format] %>
+                </td>
+                <td class="mono" style="padding: 0.6rem 0.75rem; color: var(--heading, #0f172a);">
+                  <%= entry[:views] %>v · <%= entry[:likes] %>l · <%= entry[:comments] %>c
+                  <span style="color: var(--accent, #0f766e); font-weight: 700;">(<%= entry[:views_multiple] %>x)</span>
+                </td>
+                <td style="padding: 0.6rem 0.75rem; color: var(--meta, #64748b);"><%= entry[:reasons].join(", ") %></td>
+                <td style="padding: 0.6rem 0.75rem; text-align: right;">
+                  <%= button_to "Pin Evergreen", toggle_evergreen_media_asset_path(asset, evergreen: true), method: :post, style: "background: var(--accent, #0f766e); color: #ffffff; border: none; border-radius: 5px; padding: 0.3rem 0.65rem; font-size: 0.76rem; font-weight: 700; cursor: pointer;" %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% end %>
+
   <!-- Visual Analytics Charts -->
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
