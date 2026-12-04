@@ -178,27 +178,15 @@ module Ztranscribe
       end
       backlink = "Video: #{@source.title.presence || @source.source_uri} - " \
                  "#{@source.source_uri} (distilled #{distilled.content_hash.to_s[0, 12]})"
-      trace = "media:#{@source.id}"
-
-      lesson = Lesson.where(source_trace_id: trace).first
-      if lesson
-        lesson.update!(content: content, context: backlink)
-      else
-        lesson = Lesson.create!(
-          content: content,
-          context: backlink,
-          tags: ["video-distillation"],
-          source_type: "distill",
-          source_trace_id: trace
-        )
+      zdotdir = ENV["ZDOTDIR"] || File.expand_path("~/.config/zsh")
+      env = { "PATH" => "#{File.dirname(RbConfig.ruby)}:#{zdotdir}/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", "ZDOTDIR" => zdotdir }
+      out, status = Bundler.with_unbundled_env do
+        Open3.capture2e(env, File.join(zdotdir, "bin", "zdots-ctx"), "add-lesson", content, backlink, "video-distillation")
       end
-
-      Job.enqueue_idempotent!(
-        type: "embed",
-        payload: { table: "lessons", id: lesson.id, text: content },
-        priority: 10,
-        fingerprint: Digest::MD5.hexdigest("embed-lessons-#{lesson.id}-#{distilled.content_hash}")
-      )
+      unless status.success?
+        flash[:alert] = "Lesson promotion failed: #{out.lines.last(2).join.strip}"
+        return redirect_to transcription_path(@source.id, stage: "distilled")
+      end
 
       PipelineRun.where(media_source_id: @source.id, stage: "promoted").delete_all
       PipelineRun.create!(
@@ -207,7 +195,7 @@ module Ztranscribe
         status: "done",
         artifact_path: distilled.artifact_path,
         content_hash: distilled.content_hash,
-        run_params: { "lesson_id" => lesson.id, "embed" => "enqueued" },
+        run_params: { "embed" => "enqueued", "output" => out.strip.truncate(200) },
         started_at: Time.current,
         finished_at: Time.current
       )

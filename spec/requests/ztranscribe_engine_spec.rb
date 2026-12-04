@@ -54,4 +54,16 @@ RSpec.describe "Ztranscribe::Engine", type: :request do
       expect(JSON.parse(response.body)).to eq("status" => "error", "error" => "invalid_source_id")
     end
   end
+
+  describe "my_test PostgreSQL enum contract" do
+    it "executes active job count against the real job_status enum without enum mismatch" do
+      skip "my_test database unavailable" unless Ztranscribe::Record.connection.data_source_exists?("jobs")
+
+      expect {
+        Ztranscribe::Job.where(type: %w[ingest_media transcribe_chunk embed])
+                        .where.not(status: %w[completed failed dead])
+                        .count
+      }.not_to raise_error
+    end
+  end
 end

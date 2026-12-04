@@ -99,6 +99,9 @@
           <% if run&.content_hash %>
             <div class="mono" style="font-size: 0.72rem; color: var(--meta, #64748b); margin-top: 0.25rem;"><%= run.content_hash[0, 12] %></div>
           <% end %>
+          <% if run&.status == "failed" && run.error_message.present? %>
+            <div class="mono" style="font-size: 0.72rem; color: var(--red-text, #991b1b); margin-top: 0.3rem; word-break: break-word;"><%= run.error_message.truncate(100) %></div>
+          <% end %>
         </div>
       <% end %>
     </div>
@@ -283,9 +286,15 @@
         <strong>RAW</strong>: processing transcript chunks <span class="mono" style="color: var(--accent, #0f766e);"><%= p[0] %> / <%= p[1] %></span>...
       </p>
     <% else %>
+      <% current_run = @runs.find { |r| r.stage == @stage } %>
       <p style="color: var(--meta, #64748b);">
         <strong><%= @stage.upcase %></strong>: status <span class="zt-pill <%= @stage_status %>"><%= @stage_status %></span>
       </p>
+      <% if @stage_status == "failed" && current_run&.error_message.present? %>
+        <div class="zt-card" role="alert" style="background: #fef2f2; border-color: #fca5a5; color: var(--red-text, #991b1b); margin-top: 0.5rem;">
+          <strong>Stage error:</strong> <span class="mono"><%= current_run.error_message %></span>
+        </div>
+      <% end %>
     <% end %>
   </section>
 
