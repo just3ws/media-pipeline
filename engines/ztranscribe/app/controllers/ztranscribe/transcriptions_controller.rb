@@ -21,6 +21,8 @@ module Ztranscribe
       @active_jobs = Job.where(type: %w[ingest_media transcribe_chunk embed])
                         .where.not(status: %w[completed failed dead])
                         .count
+      @pending_jobs = Job.where(type: %w[ingest_media transcribe_chunk embed], status: "pending").count
+      @running_jobs = Job.where(type: %w[ingest_media transcribe_chunk embed], status: "running").count
       @subsystem_health = safe_subsystem_health
     rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid, PG::Error => e
       @db_error = e.message
@@ -97,6 +99,7 @@ module Ztranscribe
       @stage_text = run&.status == "done" ? read_artifact(run) : nil
       @stage_corrections = (@stage == "cleaned" && run&.run_params) ? Array(run.run_params["corrections"]) : []
       @running = @source.in_flight? && params[:live] != "0"
+      @source_jobs = source_jobs(@source.id).order(created_at: :desc).limit(10).to_a
       @pipeline_error = pipeline_error
       @error_log = (params[:debug] && @pipeline_error) ? worker_log_tail(@pipeline_error[:id]) : nil
       @doubts = []

@@ -1,7 +1,4 @@
 <% content_for :title, "ztranscribe · #{@source.title.presence || @source.source_uri}" %>
-<% if @running %>
-  <% content_for :head do %><meta http-equiv="refresh" content="5"><% end %>
-<% end %>
 <% media_asset_url = main_app.media_assets_path(search: @source.source_id) if @source.source_id.to_s.match?(/\A[a-zA-Z0-9_-]+\z/) && @source.source_uri.to_s.match?(%r{youtu(?:\.be|be\.com)}i) %>
 
 <%= render "styles" %>
@@ -110,9 +107,10 @@
       <% if @source.in_flight? %>
         <%= button_to "Cancel", transcription_cancel_path(@source.id), class: "zt-btn" %>
         <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Stops queued/running work for this source.</span>
-      <% elsif @pipeline_error && !@pipeline_error[:retrying] %>
-        <%= button_to "Retry", transcription_retry_path(@source.id), class: "zt-btn zt-btn--primary" %>
-        <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Resumes from the first incomplete stage.</span>
+      <% end %>
+      <% if @source.ingest_status.in?(%w[failed cancelled]) || (@pipeline_error && !@pipeline_error[:retrying]) || @source_jobs&.any? { |j| j.status.to_s == "pending" } %>
+        <%= button_to "Retry now", transcription_retry_path(@source.id), class: "zt-btn zt-btn--primary" %>
+        <span style="font-size: 0.82rem; color: var(--meta, #64748b);">Clears backoff and resumes from the first incomplete stage.</span>
       <% end %>
 
       <details style="margin-left: auto;">
@@ -123,6 +121,17 @@
         </div>
       </details>
     </div>
+
+    <% if @source_jobs.present? %>
+      <div style="margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border, #e3dfd7); font-size: 0.8rem; color: var(--text-dim, #525866);">
+        <strong>Worker Jobs:</strong>
+        <% @source_jobs.each do |job| %>
+          <span class="zt-pill <%= job.status %>" style="margin-left: 0.35rem;">
+            <%= job.type %>: <%= job.status %> (attempts: <%= job.attempts %><% if job.status.to_s == "pending" && job.next_run_at %>, next: <%= job.next_run_at.strftime("%H:%M:%S") %><% end %>)
+          </span>
+        <% end %>
+      </div>
+    <% end %>
   </section>
 
   <section class="zt-card" aria-label="Primer and tags">

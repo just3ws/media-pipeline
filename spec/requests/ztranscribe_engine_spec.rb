@@ -14,6 +14,8 @@ RSpec.describe "Ztranscribe::Engine", type: :request do
       job_relation = instance_double(ActiveRecord::Relation)
       where_chain = instance_double(ActiveRecord::QueryMethods::WhereChain)
       allow(Ztranscribe::Job).to receive(:where).with(type: %w[ingest_media transcribe_chunk embed]).and_return(job_relation)
+      allow(Ztranscribe::Job).to receive(:where).with(type: %w[ingest_media transcribe_chunk embed], status: "pending").and_return(job_relation)
+      allow(Ztranscribe::Job).to receive(:where).with(type: %w[ingest_media transcribe_chunk embed], status: "running").and_return(job_relation)
       allow(job_relation).to receive(:where).with(no_args).and_return(where_chain)
       allow(where_chain).to receive(:not).with(status: %w[completed failed dead]).and_return(job_relation)
       allow(job_relation).to receive(:count).and_return(0)

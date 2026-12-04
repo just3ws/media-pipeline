@@ -1,7 +1,4 @@
 <% content_for :title, "ztranscribe Pipeline · Media Pipeline" %>
-<% if @running %>
-  <% content_for :head do %><meta http-equiv="refresh" content="5"><% end %>
-<% end %>
 
 <%= render "styles" %>
 
@@ -21,7 +18,7 @@
           <% end %>
         <% end %>
         <% if @active_jobs && @active_jobs > 0 %>
-          · <span class="mono"><%= @active_jobs %></span> job<%= "s" unless @active_jobs == 1 %> running
+          · <span class="mono"><%= @running_jobs.to_i %></span> running / <span class="mono"><%= @pending_jobs.to_i %></span> queued
         <% end %>
         <% if @subsystem_health.present? %>
           · <span class="zt-pill <%= @subsystem_health[:status] %>">Subsystem: <%= @subsystem_health[:status].to_s.upcase %></span>
@@ -67,6 +64,7 @@
     </p>
   <% end %>
 
+  <div id="zt-live-region">
   <% if @sources.any? %>
     <div class="zt-summary" role="list" aria-label="Pipeline status summary">
       <% @sources.group_by(&:ingest_status).sort_by { |k, _| k.to_s }.each do |status, group| %>
@@ -135,4 +133,29 @@
       </div>
     <% end %>
   </section>
+  </div>
 </main>
+
+<% if @running %>
+  <script>
+    (function() {
+      var timer = setInterval(function() {
+        var active = document.activeElement;
+        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+          return;
+        }
+        fetch(window.location.href, { headers: { "Accept": "text/html" } })
+          .then(function(r) { return r.ok ? r.text() : null; })
+          .then(function(html) {
+            if (!html) return;
+            var doc = new DOMParser().parseFromString(html, "text/html");
+            var next = doc.getElementById("zt-live-region");
+            var curr = document.getElementById("zt-live-region");
+            if (next && curr) curr.innerHTML = next.innerHTML;
+          })
+          .catch(function() {});
+      }, 5000);
+      document.addEventListener("turbo:before-visit", function() { clearInterval(timer); }, { once: true });
+    })();
+  </script>
+<% end %>
