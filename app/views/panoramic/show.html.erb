@@ -13,6 +13,7 @@
     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
       <span style="border-radius: 999px; background: <%= @status.start_with?("Published") ? "#dcfce7" : (@status.include?("Attention") || @status == "Failed" ? "#fee2e2" : "#fef3c7") %>; padding: 0.45rem 0.75rem; color: #1e293b; font-size: 0.82rem; font-weight: 800;"><%= @status %></span>
       <%= link_to "Ideal BPMN ↗", panoramic_flow_bpmn_path, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
+      <%= link_to "Export Live SVG", panoramic_run_diagram_svg_path(run_id: @run_id, nested: true), target: "_blank", rel: "noopener", data: { testid: "export-run-svg-btn" }, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <% if @asset.video_id.present? && !@asset.video_id.start_with?("sim_") %>
         <%= link_to "Open canonical ztranscribe entry", ztranscribe.transcription_by_source_path(source_id: @asset.video_id), style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>

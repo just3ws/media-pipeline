@@ -28,6 +28,12 @@
           Interactive renderable workflow diagram for Media Pipeline intake, GPU enrichment, inter-playlist round-robin fair-share dispatch, and sovereign archival.
         <% end %>
       </p>
+      <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <%= link_to "Export Live SVG", panoramic_diagram_svg_path(flow_id: @flow_id), target: "_blank", rel: "noopener", data: { testid: "export-flow-svg-btn" }, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.45rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.82rem; font-weight: 700;" %>
+        <% unless is_ztranscribe %>
+          <%= link_to "Export Nested SVG (with ztranscribe)", panoramic_diagram_svg_path(flow_id: @flow_id, nested: true), target: "_blank", rel: "noopener", data: { testid: "export-nested-svg-btn" }, style: "border: 1px solid #c4b5fd; border-radius: 6px; padding: 0.45rem 0.75rem; color: #5b21b6; text-decoration: none; font-size: 0.82rem; font-weight: 700;" %>
+        <% end %>
+      </div>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
       <%= link_to "Panoramic Trails", panoramic_path, style: "display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;" %>

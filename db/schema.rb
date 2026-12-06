@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_154500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -285,8 +285,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_150000) do
     t.datetime "updated_at", null: false
     t.decimal "path_duration_ms", precision: 14, scale: 2
     t.bigint "transcription_job_id"
+    t.uuid "parent_run_id"
+    t.string "parent_checkpoint_id"
     t.index ["journey_id", "started_at"], name: "index_panoramic_runs_on_journey_and_start"
     t.index ["media_asset_id"], name: "index_panoramic_runs_on_media_asset_id"
+    t.index ["parent_run_id"], name: "index_panoramic_runs_on_parent_run_id"
     t.index ["run_class", "started_at"], name: "index_panoramic_runs_on_class_and_start"
     t.index ["transcription_job_id"], name: "index_panoramic_runs_on_transcription_job_id"
     t.index ["workflow_id", "flow_id", "started_at"], name: "index_panoramic_runs_on_workflow_and_start"
@@ -417,6 +420,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_150000) do
   add_foreign_key "panoramic_observations", "panoramic_runs"
   add_foreign_key "panoramic_runs", "media_assets"
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
+  add_foreign_key "panoramic_runs", "panoramic_runs", column: "parent_run_id"
   add_foreign_key "panoramic_runs", "transcription_jobs"
   add_foreign_key "youtube_playlists", "media_targets", on_delete: :nullify
   add_foreign_key "youtube_video_snapshots", "youtube_videos", on_delete: :cascade

@@ -75,6 +75,31 @@ class PanoramicController < ApplicationController
       filename: "#{definition.flow_id}.bpmn"
   end
 
+  def diagram_svg
+    requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    nested = ActiveModel::Type::Boolean.new.cast(params[:nested]) || false
+    svg = PanoramicD2Renderer.render_live_svg(flow_id: flow_id, nested: nested)
+    send_data svg, type: "image/svg+xml; charset=utf-8", disposition: "inline", filename: "#{flow_id}#{nested ? '.nested' : ''}.svg"
+  end
+
+  def ztranscribe_diagram_svg
+    svg = PanoramicD2Renderer.render_live_svg(flow_id: "ztranscribe.v1", nested: false)
+    send_data svg, type: "image/svg+xml; charset=utf-8", disposition: "inline", filename: "ztranscribe.v1.svg"
+  end
+
+  def run_diagram_svg
+    run_id = params[:run_id].to_s
+    return head :not_found unless run_id.match?(RUN_ID_FORMAT)
+
+    run = PanoramicRun.find_by(id: run_id)
+    return head :not_found unless run
+
+    nested = ActiveModel::Type::Boolean.new.cast(params[:nested]) || false
+    svg = PanoramicD2Renderer.render_live_svg(flow_id: run.flow_id, run: run, nested: nested)
+    send_data svg, type: "image/svg+xml; charset=utf-8", disposition: "inline", filename: "#{run.flow_id}-#{run.id}.svg"
+  end
+
   def show
     @run_id = params[:run_id].to_s
     return head :not_found unless @run_id.match?(RUN_ID_FORMAT)

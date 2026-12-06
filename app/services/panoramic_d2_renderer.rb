@@ -12,8 +12,45 @@ class PanoramicD2Renderer
 
   Result = Data.define(:flow_id, :d2_path, :svg_path, :compiled, :error)
 
-  def self.render(flow_definition)
-    new(flow_definition).to_d2
+  def self.render(flow_definition, stats: {}, nested: false)
+    new(flow_definition, stats: stats, nested: nested).to_d2
+  end
+
+  def self.render_live_svg(flow_id:, run: nil, nested: false, d2_bin: nil)
+    definition = PanoramicFlowRegistry.fetch(flow_id)
+    stats = collect_checkpoint_stats(flow_id: flow_id, run: run)
+    d2_source = render(definition, stats: stats, nested: nested)
+
+    resolved_d2 = resolve_d2_bin(d2_bin)
+    raise "d2 binary not found in PATH" unless resolved_d2
+
+    Dir.mktmpdir("panoramic-svg-") do |dir|
+      d2_path = File.join(dir, "#{flow_id}.d2")
+      svg_path = File.join(dir, "#{flow_id}.svg")
+      File.write(d2_path, d2_source)
+      res = compile_svg_file(flow_id: flow_id, d2_bin: resolved_d2, d2_path: d2_path, svg_path: svg_path)
+      raise(res.error || "D2 compilation failed") unless res.compiled && File.file?(svg_path)
+
+      File.read(svg_path)
+    end
+  end
+
+  def self.collect_checkpoint_stats(flow_id:, run: nil)
+    scope =
+      if run
+        run_ids = [run.id] + run.child_runs.pluck(:id)
+        PanoramicObservation.where(panoramic_run_id: run_ids)
+      else
+        PanoramicObservation.joins(:panoramic_run).where(panoramic_runs: { flow_id: flow_id })
+      end
+
+    grouped = scope.pluck(:checkpoint_id, :outcome, :duration_ms, :time_since_previous_ms).group_by(&:first)
+    grouped.transform_values do |rows|
+      durations = rows.filter_map { |_, _, dur, prev| (dur || prev)&.to_f }.sort
+      median_ms = durations.empty? ? nil : durations[durations.length / 2].round
+      errors = rows.count { |_, outcome, _, _| outcome == "error" }
+      { count: rows.size, median_ms: median_ms, errors: errors }
+    end
   end
 
   def self.compile_all!(flow_ids: DEFAULT_FLOW_IDS, output_dir: Rails.root.join(DEFAULT_OUTPUT_DIR), compile_svg: true, d2_bin: nil)
@@ -100,10 +137,12 @@ class PanoramicD2Renderer
     end
   end
 
-  attr_reader :flow_definition
+  attr_reader :flow_definition, :stats, :nested
 
-  def initialize(flow_definition)
+  def initialize(flow_definition, stats: {}, nested: false)
     @flow_definition = flow_definition
+    @stats = stats || {}
+    @nested = nested
   end
 
   def to_d2
@@ -177,6 +216,17 @@ class PanoramicD2Renderer
     style = style_for_node(node)
 
     out = []
+    if nested && node["call_activity"] && node["subprocess_flow_id"].present?
+      sub_def = PanoramicFlowRegistry.fetch(node["subprocess_flow_id"])
+      out << "  #{node_id}: #{d2_quote(label)} {"
+      out << "    style.fill: \"#f5f3ff\""
+      out << "    style.stroke: \"#6d28d9\""
+      out << "    style.stroke-dash: 3"
+      out.concat(render_embedded_subprocess(sub_def, prefix: "    "))
+      out << "  }"
+      return out
+    end
+
     out << "  #{node_id}: #{d2_quote(label)} {"
     out << "    shape: #{style[:shape]}"
     out << "    style.fill: #{d2_quote(style[:fill])}"
@@ -186,6 +236,31 @@ class PanoramicD2Renderer
     out << "    tooltip: #{d2_quote(node["description"].to_s)}" if node["description"].present?
     out << "  }"
     out
+  end
+
+  def render_embedded_subprocess(sub_def, prefix:)
+    sub_lines = []
+    sub_nodes = {}
+    sub_def.nodes.each do |sn|
+      sid = sanitize_id("sub_#{sn['id']}")
+      sub_nodes[sn["id"]] = sid
+      sub_label = format_node_label(sn)
+      sub_style = style_for_node(sn)
+      sub_lines << "#{prefix}#{sid}: #{d2_quote(sub_label)} {"
+      sub_lines << "#{prefix}  shape: #{sub_style[:shape]}"
+      sub_lines << "#{prefix}  style.fill: #{d2_quote(sub_style[:fill])}"
+      sub_lines << "#{prefix}  style.stroke: #{d2_quote(sub_style[:stroke])}"
+      sub_lines << "#{prefix}  style.font-color: #{d2_quote(sub_style[:font_color])}"
+      sub_lines << "#{prefix}}"
+    end
+    sub_def.flows.each do |sf|
+      src = sub_nodes[sf["from"]]
+      dst = sub_nodes[sf["to"]]
+      next unless src && dst
+
+      sub_lines.concat(render_edge(src, dst, sf["condition"]).map { |l| "#{prefix}#{l}" })
+    end
+    sub_lines
   end
 
   def render_edge(source, target, condition)
@@ -218,9 +293,18 @@ class PanoramicD2Renderer
   def format_node_label(node)
     name = node.fetch("name").to_s
     service = node["service_task"].to_s.strip
-    return name if service.empty? || node["kind"] == "gateway"
+    base = service.empty? || node["kind"] == "gateway" ? name : "#{name}\\n[#{service}]"
 
-    "#{name}\\n[#{service}]"
+    metrics = Array(node["checkpoint_ids"]).filter_map { |cid| stats[cid] }
+    return base if metrics.empty?
+
+    total_count = metrics.sum { |m| m[:count] }
+    medians = metrics.filter_map { |m| m[:median_ms] }
+    err_count = metrics.sum { |m| m[:errors] }
+    stat_parts = ["n=#{total_count}"]
+    stat_parts << "p50=#{medians.max}ms" if medians.any?
+    stat_parts << "err=#{err_count}" if err_count.positive?
+    "#{base}\\n(#{stat_parts.join(' | ')})"
   end
 
   def style_for_node(node)
