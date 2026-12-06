@@ -37,10 +37,11 @@ RSpec.describe "Transcribe Studio & Version Lineage Browser Flow", type: :system
     find('[data-testid="zt-source-url"]').set("https://www.youtube.com/watch?v=watts123")
     find('[data-testid="zt-preflight-btn"]').click
 
-    expect(find('[data-testid="zt-title"]').value).to eq("Alan Watts - Seeing Through the Net")
-    expect(find('[data-testid="zt-description"]').value).to eq("A classic lecture on perception and non-duality.")
-    expect(find('[data-testid="zt-guidance"]').value).to eq("Alan Watts, Vedanta, non-duality, perception")
-    expect(find('[data-testid="zt-tags"]').value).to eq("Alan Watts, Philosophy, Non-Duality")
+    expect(find('[data-testid="zt-status-msg"]')).to have_text("Preflight ready")
+    expect(page).to have_field("zt-title", with: "Alan Watts - Seeing Through the Net")
+    expect(page).to have_field("zt-description", with: "A classic lecture on perception and non-duality.")
+    expect(page).to have_field("zt-guidance", with: "Alan Watts, Vedanta, non-duality, perception")
+    expect(page).to have_field("zt-tags", with: "Alan Watts, Philosophy, Non-Duality")
 
     select("Audio only (.m4a for commute)", from: "zt-archive-mode")
     find('[data-testid="zt-submit-btn"]').click
