@@ -2251,6 +2251,9 @@
     (data.jobs || []).forEach(function(job) {
       const card = document.createElement('div');
       card.className = 'zt-job-card';
+      card.setAttribute('data-testid', 'zt-job-card');
+      card.setAttribute('data-job-id', job.id);
+      card.setAttribute('data-status', job.status);
       card.style.cssText = 'border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; cursor: pointer; background: #f8fafc;';
       card.onclick = function() { inspectTranscriptionJob(job.id); };
 
@@ -2292,8 +2295,11 @@
     gatesEl.innerHTML = '';
     (job.gates || []).forEach(function(g) {
       const chip = document.createElement('span');
+      chip.setAttribute('data-testid', 'zt-gate-chip');
+      chip.setAttribute('data-checkpoint-id', g.checkpoint_id);
+      chip.setAttribute('data-outcome', g.outcome);
       chip.style.cssText = 'font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;';
-      chip.textContent = g.checkpoint_id + (g.duration_ms ? ' (' + g.duration_ms + 'ms)' : '');
+      chip.textContent = g.checkpoint_id + (g.duration_ms != null ? ' (' + Math.round(Number(g.duration_ms)) + 'ms)' : '');
       gatesEl.appendChild(chip);
     });
 

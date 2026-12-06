@@ -1,4 +1,4 @@
-<section id="tab-pane-transcribe" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-transcribe" tabindex="0" aria-label="Transcribe Studio" hidden>
+<section id="tab-pane-transcribe" data-testid="transcribe-pane" class="yt-tab-pane" role="tabpanel" aria-labelledby="tab-btn-transcribe" tabindex="0" aria-label="Transcribe Studio" hidden>
   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; align-items: start;">
     <!-- Left Column: Drop-in / URL Form + Pre-flight Description & LLM Tags -->
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
@@ -13,8 +13,8 @@
       </div>
 
       <form id="ztranscribe-form" onsubmit="submitTranscriptionJob(event)">
-        <div id="zt-dropzone" style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1rem; text-align: center; background: #f8fafc; margin-bottom: 0.85rem; cursor: pointer;" onclick="document.getElementById('zt-file-input').click()">
-          <input type="file" id="zt-file-input" accept="video/*,audio/*" style="display: none;" onchange="handleZtFileSelected(this)">
+        <div id="zt-dropzone" data-testid="zt-dropzone" style="border: 2px dashed #cbd5e1; border-radius: 8px; padding: 1rem; text-align: center; background: #f8fafc; margin-bottom: 0.85rem; cursor: pointer;" onclick="document.getElementById('zt-file-input').click()">
+          <input type="file" id="zt-file-input" data-testid="zt-file-input" accept="video/*,audio/*" style="display: none;" onchange="handleZtFileSelected(this)">
           <div id="zt-dropzone-label" style="font-size: 0.85rem; color: #334155; font-weight: 600;">
             Drop a video or audio file here, or click to browse
           </div>
@@ -24,8 +24,8 @@
         <div style="margin-bottom: 0.85rem;">
           <label for="zt-source-url" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Or YouTube / Media URL</label>
           <div style="display: flex; gap: 0.5rem;">
-            <input type="url" id="zt-source-url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=..." style="flex: 1; padding: 0.5rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
-            <button type="button" id="zt-preflight-btn" onclick="runTranscriptionPreflight()" style="background: #1e293b; color: #ffffff; border: none; padding: 0.5rem 0.85rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+            <input type="url" id="zt-source-url" data-testid="zt-source-url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=..." style="flex: 1; padding: 0.5rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;">
+            <button type="button" id="zt-preflight-btn" data-testid="zt-preflight-btn" onclick="runTranscriptionPreflight()" style="background: #1e293b; color: #ffffff; border: none; padding: 0.5rem 0.85rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
               Fetch Description &amp; Suggest Tags
             </button>
           </div>
@@ -33,28 +33,28 @@
 
         <div style="margin-bottom: 0.75rem;">
           <label for="zt-title" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Title</label>
-          <input type="text" id="zt-title" autocomplete="off" placeholder="Auto-filled on fetch or enter manually" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; box-sizing: border-box;">
+          <input type="text" id="zt-title" data-testid="zt-title" autocomplete="off" placeholder="Auto-filled on fetch or enter manually" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; box-sizing: border-box;">
         </div>
 
         <div style="margin-bottom: 0.75rem;">
           <label for="zt-description" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Fetched Description</label>
-          <textarea id="zt-description" rows="3" placeholder="Prepopulated when you click Fetch Description..." style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; box-sizing: border-box;"></textarea>
+          <textarea id="zt-description" data-testid="zt-description" rows="3" placeholder="Prepopulated when you click Fetch Description..." style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; box-sizing: border-box;"></textarea>
         </div>
 
         <div style="margin-bottom: 0.75rem;">
           <label for="zt-guidance" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Training Guidance (Whisper --prompt)</label>
-          <textarea id="zt-guidance" rows="2" placeholder="Prepopulated from description (proper nouns, speaker names, domain terms)" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; box-sizing: border-box;"></textarea>
+          <textarea id="zt-guidance" data-testid="zt-guidance" rows="2" placeholder="Prepopulated from description (proper nouns, speaker names, domain terms)" style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; box-sizing: border-box;"></textarea>
         </div>
 
         <div style="margin-bottom: 0.85rem;">
           <label for="zt-tags" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">LLM-Suggested Tags (comma-separated)</label>
-          <input type="text" id="zt-tags" autocomplete="off" placeholder="Philosophy, Alan Watts, Non-Duality..." style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; box-sizing: border-box;">
+          <input type="text" id="zt-tags" data-testid="zt-tags" autocomplete="off" placeholder="Philosophy, Alan Watts, Non-Duality..." style="width: 100%; padding: 0.45rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; box-sizing: border-box;">
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.85rem;">
           <div>
             <label for="zt-profile" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Whisper Profile</label>
-            <select id="zt-profile" style="width: 100%; padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem;">
+            <select id="zt-profile" data-testid="zt-profile" style="width: 100%; padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem;">
               <option value="max-accuracy" selected>max-accuracy (large-v3)</option>
               <option value="standard">standard (large-v3-turbo)</option>
               <option value="light">light (small.en)</option>
@@ -62,7 +62,7 @@
           </div>
           <div>
             <label for="zt-archive-mode" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Google Drive Archive</label>
-            <select id="zt-archive-mode" style="width: 100%; padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem;">
+            <select id="zt-archive-mode" data-testid="zt-archive-mode" style="width: 100%; padding: 0.45rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.82rem;">
               <option value="none" selected>Transcripts only (no media kept)</option>
               <option value="audio_only">Audio only (.m4a for commute)</option>
               <option value="video_and_audio">Video + Audio (study &amp; screenshots)</option>
@@ -72,18 +72,18 @@
 
         <div style="display: flex; gap: 1.25rem; margin-bottom: 1rem; font-size: 0.82rem; color: #334155;">
           <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-            <input type="checkbox" id="zt-diarize"> Speaker diarization
+            <input type="checkbox" id="zt-diarize" data-testid="zt-diarize"> Speaker diarization
           </label>
           <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-            <input type="checkbox" id="zt-summarize" checked> Local AI summary (11500)
+            <input type="checkbox" id="zt-summarize" data-testid="zt-summarize" checked> Local AI summary (11500)
           </label>
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <button type="submit" id="zt-submit-btn" style="background: #0f766e; color: #ffffff; border: none; padding: 0.55rem 1.15rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
+          <button type="submit" id="zt-submit-btn" data-testid="zt-submit-btn" style="background: #0f766e; color: #ffffff; border: none; padding: 0.55rem 1.15rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer;">
             Start Transcription
           </button>
-          <span id="zt-status-msg" style="font-size: 0.8rem; color: #475569;"></span>
+          <span id="zt-status-msg" data-testid="zt-status-msg" style="font-size: 0.8rem; color: #475569;"></span>
         </div>
       </form>
     </div>
@@ -92,13 +92,13 @@
     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0;">Recent Transcriptions &amp; Panoramic Gates</h3>
-        <button type="button" onclick="refreshTranscriptionJobs()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Refresh</button>
+        <button type="button" id="zt-refresh-btn" data-testid="zt-refresh-btn" onclick="refreshTranscriptionJobs()" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.78rem; font-weight: 600; cursor: pointer;">Refresh</button>
       </div>
 
-      <div id="zt-jobs-list" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 360px; overflow-y: auto; margin-bottom: 1rem;">
+      <div id="zt-jobs-list" data-testid="zt-jobs-list" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 360px; overflow-y: auto; margin-bottom: 1rem;">
         <% if @transcription_jobs.present? %>
           <% @transcription_jobs.each do |tj| %>
-            <div class="zt-job-card" onclick="inspectTranscriptionJob(<%= tj.id %>)" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; cursor: pointer; background: #f8fafc;">
+            <div class="zt-job-card" data-testid="zt-job-card" data-job-id="<%= tj.id %>" data-status="<%= tj.status %>" onclick="inspectTranscriptionJob(<%= tj.id %>)" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; cursor: pointer; background: #f8fafc;">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
                 <strong style="font-size: 0.85rem; color: #0f172a;"><%= tj.display_title.truncate(65) %></strong>
                 <%
@@ -118,15 +118,15 @@
         <% end %>
       </div>
 
-      <div id="zt-inspector" style="display: none; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
-        <h4 id="zt-inspector-title" style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;"></h4>
-        <div id="zt-inspector-gates" style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem;"></div>
-        <div id="zt-inspector-links" style="font-size: 0.8rem; margin-bottom: 0.75rem;"></div>
+      <div id="zt-inspector" data-testid="zt-inspector" style="display: none; border-top: 1px solid #e2e8f0; padding-top: 1rem;">
+        <h4 id="zt-inspector-title" data-testid="zt-inspector-title" style="font-size: 0.92rem; font-weight: 800; color: #0f172a; margin: 0 0 0.5rem 0;"></h4>
+        <div id="zt-inspector-gates" data-testid="zt-inspector-gates" style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem;"></div>
+        <div id="zt-inspector-links" data-testid="zt-inspector-links" style="font-size: 0.8rem; margin-bottom: 0.75rem;"></div>
         <label for="zt-inspector-transcript" style="display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 0.25rem;">Transcript (editable for mistranslated words)</label>
-        <textarea id="zt-inspector-transcript" rows="8" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-family: monospace; font-size: 0.8rem; box-sizing: border-box;"></textarea>
+        <textarea id="zt-inspector-transcript" data-testid="zt-inspector-transcript" rows="8" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-family: monospace; font-size: 0.8rem; box-sizing: border-box;"></textarea>
         <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center;">
-          <button type="button" onclick="saveTranscriptCorrections()" style="background: #0f766e; color: #ffffff; border: none; padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Save Corrections</button>
-          <span id="zt-save-msg" style="font-size: 0.78rem; color: #475569;"></span>
+          <button type="button" id="zt-save-btn" data-testid="zt-save-btn" onclick="saveTranscriptCorrections()" style="background: #0f766e; color: #ffffff; border: none; padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer;">Save Corrections</button>
+          <span id="zt-save-msg" data-testid="zt-save-msg" style="font-size: 0.78rem; color: #475569;"></span>
         </div>
       </div>
     </div>

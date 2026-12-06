@@ -5,46 +5,77 @@ require "open3"
 require "tmpdir"
 
 # Executes ad-hoc transcription jobs from the Cockpit Transcribe tab, recording
-# Panoramic View ztranscribe.v1 gate observations and optionally archiving audio
-# (.m4a) or video (.mp4) to Google Drive before purging local scratch files.
+# nested, measurable Panoramic View ztranscribe.v1 ingress, gateway, egress, and
+# error checkpoints, and optionally archiving audio/video to Google Drive.
 class TranscribeMediaJob < ApplicationJob
   queue_as :media_processing
 
   ZTRANSCRIBE_BIN = File.expand_path("~/github.com/just3ws/ztranscribe/bin/ztranscribe")
   YTDLP_BIN = ENV.fetch("YTDLP_BIN", "/opt/homebrew/bin/yt-dlp")
 
+  class InputValidationError < StandardError; end
+  class TranscriptionExecutionError < StandardError; end
+
   def perform(transcription_job_id)
     job_record = TranscriptionJob.find(transcription_job_id)
     flow = PanoramicFlowRegistry.fetch("ztranscribe.v1")
     run = create_panoramic_run(job_record, flow)
+    @gate_history = []
+    @last_observed_at = run.started_at
 
     job_record.update!(status: "running", started_at: Time.current, panoramic_run_id: run.id, error_message: nil)
     scratch_dir = Dir.mktmpdir("ztranscribe-job-#{job_record.id}-")
 
+    validate_input!(job_record)
+
     start_checkpoint = job_record.source_kind == "url" ? "transcription.canonical_ingress" : "transcription.fast_ingress"
-    record_gate(run, start_checkpoint, stage: "ingress", component: "media-pipeline", outcome: "entry")
+    record_gate(run, start_checkpoint, stage: "ingress", component: "media-pipeline", outcome: "entry",
+                disposition: "continued")
     record_gate(run, "transcription.input_routing", stage: "ingress", component: "ztranscribe", outcome: "continue",
+                gate_id: "input_routing_gate", disposition: "continued",
                 decision: job_record.source_kind == "url" ? "path_b_url" : "path_a_upload")
 
     if job_record.training_guidance.present?
-      record_gate(run, "canonical_transcription.primed", stage: "ingress", component: "ztranscribe", outcome: "continue")
+      record_gate(run, "canonical_transcription.primed", stage: "ingress", component: "ztranscribe",
+                  outcome: "continue", disposition: "continued")
     end
 
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     transcript_outputs = run_ztranscribe!(job_record, scratch_dir)
     raw_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000).round
     record_gate(run, "canonical_transcription.raw", stage: "inference", component: "ztranscribe",
-                outcome: "continue", duration_ms: raw_ms)
+                outcome: "continue", disposition: "continued", duration_ms: raw_ms)
 
     txt = transcript_outputs[:txt].to_s
     vtt = transcript_outputs[:vtt].to_s
-    raise "ztranscribe produced empty transcript output." if txt.strip.empty? && vtt.strip.empty?
+    if txt.strip.empty? && vtt.strip.empty?
+      record_gate(run, "transcription.confidence_gate", stage: "inference", component: "ztranscribe",
+                  gate_id: "transcription_confidence_gate", outcome: "error", disposition: "failed",
+                  decision: "empty_output", reason_code: "empty_transcript")
+      raise TranscriptionExecutionError, "ztranscribe produced empty transcript output."
+    end
 
     record_gate(run, "transcription.confidence_gate", stage: "inference", component: "ztranscribe",
-                outcome: "continue", decision: "verified_non_empty")
+                gate_id: "transcription_confidence_gate", outcome: "continue", disposition: "continued",
+                decision: "verified_non_empty")
+
+    record_gate(run, "canonical_transcription.cleaned", stage: "lexical", component: "ztranscribe",
+                outcome: "continue", disposition: "continued")
+
+    if job_record.summarize? && transcript_outputs[:summary_md].present?
+      record_gate(run, "canonical_transcription.distilled", stage: "distillation", component: "ztranscribe",
+                  outcome: "continue", disposition: "continued")
+    end
+
+    record_gate(run, "transcription.diarization_gate", stage: "distillation", component: "ztranscribe",
+                gate_id: "diarization_gate", outcome: "continue",
+                disposition: job_record.diarize? ? "continued" : "skipped",
+                decision: job_record.diarize? ? "diarize_enabled" : "diarize_skipped")
 
     archive_attrs = archive_if_requested(job_record, scratch_dir)
-    record_gate(run, "transcription.cleaned", stage: "lexical", component: "ztranscribe", outcome: "exit")
+
+    record_gate(run, "canonical_transcription.complete", stage: "distillation", component: "ztranscribe",
+                outcome: "exit", disposition: "continued")
 
     job_record.update!(
       status: "completed",
@@ -56,8 +87,20 @@ class TranscribeMediaJob < ApplicationJob
     )
     run.update!(status: "completed", completed_at: Time.current,
                 path_duration_ms: ((Time.current - run.started_at) * 1000).round)
+  rescue InputValidationError => e
+    if run
+      record_gate(run, "transcription.input_error", stage: "ingress", component: "ztranscribe",
+                  outcome: "error", disposition: "failed", reason_code: "invalid_input")
+      run.update!(status: "failed", completed_at: Time.current)
+    end
+    job_record&.update!(status: "failed", completed_at: Time.current, error_message: "#{e.class}: #{e.message}")
+    raise
   rescue StandardError => e
-    run&.update!(status: "failed", completed_at: Time.current)
+    if run
+      record_gate(run, "transcription.stt_error", stage: "inference", component: "ztranscribe",
+                  outcome: "error", disposition: "failed", reason_code: e.class.name.underscore)
+      run.update!(status: "failed", completed_at: Time.current)
+    end
     job_record&.update!(status: "failed", completed_at: Time.current, error_message: "#{e.class}: #{e.message}")
     raise
   ensure
@@ -68,6 +111,15 @@ class TranscribeMediaJob < ApplicationJob
   end
 
   private
+
+  def validate_input!(job_record)
+    if job_record.source_kind == "upload"
+      path = job_record.local_scratch_path
+      raise InputValidationError, "Uploaded scratch file missing: #{path}" unless path.present? && File.file?(path)
+    elsif job_record.source_url.blank?
+      raise InputValidationError, "Source URL is blank."
+    end
+  end
 
   def create_panoramic_run(job_record, flow)
     PanoramicRun.create!(
@@ -86,7 +138,20 @@ class TranscribeMediaJob < ApplicationJob
     )
   end
 
-  def record_gate(run, checkpoint_id, stage:, component:, outcome:, decision: nil, duration_ms: nil)
+  def record_gate(run, checkpoint_id, stage:, component:, outcome:, disposition:, gate_id: nil,
+                  decision: nil, reason_code: nil, duration_ms: nil)
+    now = Time.current
+    since_prev_ms = @last_observed_at ? ((now - @last_observed_at) * 1000).round : 0
+    @last_observed_at = now
+    @gate_history << {
+      "checkpoint_id" => checkpoint_id,
+      "stage" => stage,
+      "outcome" => outcome,
+      "disposition" => disposition,
+      "gate_id" => gate_id,
+      "decision" => decision
+    }.compact
+
     PanoramicObservation.create!(
       panoramic_run: run,
       journey_id: run.journey_id,
@@ -94,11 +159,18 @@ class TranscribeMediaJob < ApplicationJob
       checkpoint_id: checkpoint_id,
       stage: stage,
       component: component,
-      outcome: outcome,
+      gate_id: gate_id,
       decision: decision,
+      reason_code: reason_code,
+      disposition: disposition,
+      outcome: outcome,
       duration_ms: duration_ms,
-      workflow_context: { "origin" => { "component" => "ztranscribe" }, "gate_history" => [] },
-      observed_at: Time.current
+      time_since_previous_ms: since_prev_ms,
+      workflow_context: {
+        "origin" => { "component" => "ztranscribe", "flow_id" => run.flow_id },
+        "gate_history" => @gate_history.deep_dup
+      },
+      observed_at: now
     )
   end
 
@@ -122,7 +194,9 @@ class TranscribeMediaJob < ApplicationJob
     cmd += ["--summarize", "--ai-backend", "local"] if job_record.summarize?
 
     _out, err, status = Open3.capture3(*cmd)
-    raise "ztranscribe exited #{status.exitstatus}: #{err.lines.last(5).join.strip}" unless status.success?
+    unless status.success?
+      raise TranscriptionExecutionError, "ztranscribe exited #{status.exitstatus}: #{err.lines.last(5).join.strip}"
+    end
 
     txt_file = Dir.glob(File.join(out_dir, "**/*.txt")).first
     vtt_file = Dir.glob(File.join(out_dir, "**/*.vtt")).first
@@ -141,7 +215,7 @@ class TranscribeMediaJob < ApplicationJob
       ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
       "-i", source_path, "-vn", "-acodec", "pcm_s16le", "-ar", "16000", "-ac", "1", wav_path
     )
-    raise "WAV extraction failed: #{err.lines.first.to_s.strip}" unless status.success? && File.file?(wav_path)
+    raise InputValidationError, "WAV extraction failed: #{err.lines.first.to_s.strip}" unless status.success? && File.file?(wav_path)
   end
 
   def archive_if_requested(job_record, scratch_dir)
@@ -166,8 +240,8 @@ class TranscribeMediaJob < ApplicationJob
     template = File.join(scratch_dir, "archive_source.%(ext)s")
     fmt = mode == "audio_only" ? "bestaudio/best" : "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best"
     _out, err, status = Open3.capture3(ytdlp, "-f", fmt, "--no-playlist", "-o", template, url)
-    raise "yt-dlp archive download failed: #{err.lines.first.to_s.strip}" unless status.success?
+    raise TranscriptionExecutionError, "yt-dlp archive download failed: #{err.lines.first.to_s.strip}" unless status.success?
 
-    Dir.glob(File.join(scratch_dir, "archive_source.*")).first || raise("Downloaded archive file not found.")
+    Dir.glob(File.join(scratch_dir, "archive_source.*")).first || raise(TranscriptionExecutionError, "Downloaded archive file not found.")
   end
 end

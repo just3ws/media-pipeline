@@ -32,14 +32,14 @@
   </details>
 <% end %>
 <% if @media_asset.superseded? || @media_asset.superseded_assets.exists? || @media_asset.canonical_slot.present? %>
-  <div style="margin: 0.75rem 0; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+  <div data-testid="version-lineage-card" style="margin: 0.75rem 0; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
     <strong>Version Lineage</strong>
     <% if @media_asset.canonical_slot.present? %>
-      <span style="margin-left: 0.5rem; font-size: 0.85rem; color: #475569;">Slot: <code><%= @media_asset.canonical_slot %></code></span>
+      <span data-testid="lineage-slot" style="margin-left: 0.5rem; font-size: 0.85rem; color: #475569;">Slot: <code><%= @media_asset.canonical_slot %></code></span>
     <% end %>
     <% if @media_asset.superseded? %>
       <% head = @media_asset.canonical_head %>
-      <p style="margin: 0.4rem 0 0; font-size: 0.9rem;">
+      <p data-testid="lineage-superseded-link" style="margin: 0.4rem 0 0; font-size: 0.9rem;">
         <%= @media_asset.superseded_label || "[Superseded]" %> Superseded by
         <%= link_to "asset ##{head.id}: #{head.title.presence || head.filename}", media_asset_path(head) %>
         <% if head.video_id.present? %>

@@ -3,7 +3,7 @@
 require "rails_helper"
 
 RSpec.describe TranscribeMediaJob do
-  it "records Panoramic ztranscribe.v1 gates and saves transcript output" do
+  it "records nested Panoramic ztranscribe.v1 ingress, gateway, and egress checkpoints" do
     job_record = TranscriptionJob.create!(
       source_kind: "url",
       source_url: "https://www.youtube.com/watch?v=test123",
@@ -27,13 +27,53 @@ RSpec.describe TranscribeMediaJob do
     expect(job_record.status).to eq("completed")
     expect(job_record.transcript_text).to include("You cannot see your own eyes.")
     expect(job_record.panoramic_run_id).to be_present
-    expect(job_record.panoramic_observations.pluck(:checkpoint_id)).to include(
-      "transcription.canonical_ingress",
-      "transcription.input_routing",
-      "canonical_transcription.primed",
-      "canonical_transcription.raw",
-      "transcription.confidence_gate",
-      "transcription.cleaned"
+
+    observations = job_record.panoramic_observations
+    expect(observations.pluck(:checkpoint_id)).to eq(%w[
+      transcription.canonical_ingress
+      transcription.input_routing
+      canonical_transcription.primed
+      canonical_transcription.raw
+      transcription.confidence_gate
+      canonical_transcription.cleaned
+      transcription.diarization_gate
+      canonical_transcription.complete
+    ])
+
+    last_obs = observations.last
+    expect(last_obs.outcome).to eq("exit")
+    expect(last_obs.time_since_previous_ms).not_to be_nil
+    expect(last_obs.workflow_context["gate_history"].size).to eq(8)
+  end
+
+  it "captures transcription.input_error when an uploaded scratch file is missing" do
+    job_record = TranscriptionJob.create!(
+      source_kind: "upload",
+      source_filename: "missing.mp4",
+      local_scratch_path: "/tmp/nonexistent-ztranscribe-file.mp4",
+      whisper_profile: "light",
+      archive_mode: "none"
     )
+
+    expect { described_class.perform_now(job_record.id) }.to raise_error(TranscribeMediaJob::InputValidationError)
+    job_record.reload
+    expect(job_record.status).to eq("failed")
+    expect(job_record.panoramic_observations.pluck(:checkpoint_id)).to include("transcription.input_error")
+  end
+
+  it "captures transcription.stt_error when ztranscribe fails" do
+    job_record = TranscriptionJob.create!(
+      source_kind: "url",
+      source_url: "https://www.youtube.com/watch?v=broken",
+      whisper_profile: "light",
+      archive_mode: "none"
+    )
+
+    allow(Open3).to receive(:capture3).and_return(["", "whisper metal OOM", instance_double(Process::Status, success?: false, exitstatus: 1)])
+
+    expect { described_class.perform_now(job_record.id) }.to raise_error(TranscribeMediaJob::TranscriptionExecutionError)
+    job_record.reload
+    expect(job_record.status).to eq("failed")
+    expect(job_record.panoramic_observations.pluck(:checkpoint_id)).to include("transcription.stt_error")
   end
 end
