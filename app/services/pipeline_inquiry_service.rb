@@ -47,6 +47,7 @@ class PipelineInquiryService
     { command: "mp review", category: "editorial", summary: "List, inspect, clear, and batch-release editorial review holds." },
     { command: "mp report", category: "reporting", summary: "Inspect daily activity reports, overnight production, and rate-limit timeline." },
     { command: "mp metadata", category: "catalog", summary: "Inspect, edit, and propagate video titles, descriptions, and tags." },
+    { command: "mp supersede", category: "catalog", summary: "Retire legacy, archived, or rough-cut videos to unlisted with canonical YouTube redirects and series canonization." },
     { command: "mp playlists", category: "youtube", summary: "Preview or synchronize configured YouTube playlist descriptions." },
     { command: "mp reconcile", category: "youtube", summary: "Compare local catalog records with YouTube or resolve uncertain uploads." },
     { command: "mp drive", category: "storage", summary: "Audit, reconcile, evict, and sync Google Drive workspaces and NotebookLM corpus." },
@@ -422,6 +423,7 @@ class PipelineInquiryService
             diagrams: "bin/mp-diagrams",
             export: "bin/mp-export",
             inquire: "bin/mp-inquire",
+            pechakucha_pull: "bin/mp-pechakucha-pull",
             verify_proof: "bin/mp-verify-proof",
             mcp_stdio: "bin/mcp_server.rb"
           },

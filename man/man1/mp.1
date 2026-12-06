@@ -40,6 +40,8 @@
 .Op Fl -reserve-units Ar count
 .Nm mp-quota
 .Op Ar options
+.Nm mp-supersede
+.Op Ar legacy_id_or_vid canonical_id_or_vid | Cm series Ar target | Cm canonize Ar target
 .Sh DESCRIPTION
 The
 .Nm
@@ -81,6 +83,9 @@ enqueueing discovered media for processing.
 Inspects the quarantine ledger for settled zero-byte or corrupt intake files.
 .It Cm metadata
 Inspects, edits, and propagates video titles, descriptions, and tags.
+.It Cm supersede
+Retires legacy, archived, or rough-cut videos to unlisted with canonical
+YouTube description redirects, category prefixes, and series slot canonization.
 .It Cm sync
 Synchronizes media series targets and playlist identifiers from definitions.
 .It Cm playlists

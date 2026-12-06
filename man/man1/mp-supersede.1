@@ -1,0 +1,76 @@
+.Dd December 6, 2026
+.Dt MP-SUPERSEDE 1
+.Os
+.Sh NAME
+.Nm mp-supersede
+.Nd Retire legacy, archived, or rough-cut videos to unlisted with canonical redirects
+.Sh SYNOPSIS
+.Nm
+.Op Fl -reason Ar category
+.Op Fl -no-prefix
+.Op Fl -keep-playlist
+.Op Fl -archive-playlist Ar id
+.Op Fl -
+.Ar legacy_id_or_vid
+.Ar canonical_id_or_vid
+.Nm
+.Cm series
+.Ar target_slug
+.Nm
+.Cm canonize
+.Ar target_slug
+.Sh DESCRIPTION
+The
+.Nm
+command manages canonical video lineage across YouTube series without breaking
+existing external links.
+When a video is replaced by a newer version,
+.Nm
+sets the superseded video to
+.Cm unlisted
+on YouTube, prepends a canonical pointer block at the top of its description
+linking to the replacement video, applies a category prefix to its title
+.Pq Sq [Legacy] , Sq [Archived] , No or Sq [Rough Cut] ,
+and removes it from the primary public series playlist.
+.Sh SUBCOMMANDS
+.Bl -tag -width "canonize target_slug"
+.It Cm series Ar target_slug
+Lists active canonical public videos, assigned
+.Cm canonical_slot
+keys, and superseded unlisted predecessors for the series.
+.It Cm canonize Ar target_slug
+Assigns
+.Cm canonical_slot
+identifiers to all active public videos in the series that do not yet have one.
+.El
+.Sh OPTIONS
+.Bl -tag -width "--archive-playlist id"
+.It Fl -reason Ar category
+Sets the supersede category:
+.Cm legacy
+.Pq product or game upgrade ,
+.Cm archived
+.Pq reprocessed or repaired copy ,
+or
+.Cm rough_cut
+.Pq early take kept unlisted .
+Defaults to
+.Cm legacy .
+.It Fl -no-prefix
+Do not prepend the category prefix to the superseded video title.
+.It Fl -keep-playlist
+Keep the superseded video in the primary public series playlist.
+.It Fl -archive-playlist Ar id
+Also insert the superseded video into a dedicated unlisted archive playlist.
+.El
+.Sh EXAMPLES
+Retire a wind-noisy original to unlisted pointing to its reprocessed copy:
+.Pp
+.Dl $ mp supersede --reason archived -- -vVGVIqq8XM 601
+.Pp
+Inspect and canonize the Phalanx Duel series:
+.Pp
+.Dl $ mp supersede canonize phalanx-duel
+.Dl $ mp supersede series phalanx-duel
+.Sh AUTHORS
+.An Mike Hall
