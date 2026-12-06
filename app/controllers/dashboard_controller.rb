@@ -43,6 +43,7 @@ class DashboardController < ApplicationController
     @sync_distribution = MediaAsset.group(:sync_state).count
     @recording_timeline = MediaAsset.where.not(recorded_at: nil).group("DATE(recorded_at)").count
     @total_assets = MediaAsset.count
+    @transcription_jobs = TranscriptionJob.recent_first.limit(20)
     @total_transcripts = MediaAsset.where.not(transcript_text: [nil, ""]).count
     @youtube_summary = YoutubeRequestLoggerService.summary(days: 7)
     @recent_youtube_requests = YoutubeRequestLoggerService.read_entries(limit: 10)

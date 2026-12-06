@@ -29,7 +29,7 @@
 #
 class PanoramicObservation < ApplicationRecord
   belongs_to :panoramic_run
-  belongs_to :media_asset_event
+  belongs_to :media_asset_event, optional: true
 
   validates :checkpoint_id, :stage, :component, :outcome, :observed_at, presence: true
   validates :workflow_context, presence: true

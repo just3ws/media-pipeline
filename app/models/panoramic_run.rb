@@ -24,7 +24,8 @@
 # | path_duration_ms | decimal | true | Trigger-to-terminal execution duration |
 #
 class PanoramicRun < ApplicationRecord
-  belongs_to :media_asset
+  belongs_to :media_asset, optional: true
+  belongs_to :transcription_job, optional: true
   belongs_to :baseline_run, class_name: "PanoramicRun", optional: true
   has_many :baseline_dependents, class_name: "PanoramicRun", foreign_key: :baseline_run_id, dependent: :nullify
   has_many :panoramic_observations, dependent: :delete_all

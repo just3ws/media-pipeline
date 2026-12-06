@@ -35,6 +35,12 @@ Rails.application.routes.draw do
   get "panoramic/compare" => "panoramic#compare", as: :panoramic_compare
   get "panoramic/:run_id" => "panoramic#show", as: :panoramic_run
 
+  resources :transcriptions, only: [:index, :create, :show, :update] do
+    collection do
+      post :preflight
+    end
+  end
+
   resources :media_assets, only: [:index, :show, :edit, :update] do
     member do
       post :recover_interruption

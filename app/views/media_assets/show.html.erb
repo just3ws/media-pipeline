@@ -31,6 +31,34 @@
     <% end %>
   </details>
 <% end %>
+<% if @media_asset.superseded? || @media_asset.superseded_assets.exists? || @media_asset.canonical_slot.present? %>
+  <div style="margin: 0.75rem 0; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc;">
+    <strong>Version Lineage</strong>
+    <% if @media_asset.canonical_slot.present? %>
+      <span style="margin-left: 0.5rem; font-size: 0.85rem; color: #475569;">Slot: <code><%= @media_asset.canonical_slot %></code></span>
+    <% end %>
+    <% if @media_asset.superseded? %>
+      <% head = @media_asset.canonical_head %>
+      <p style="margin: 0.4rem 0 0; font-size: 0.9rem;">
+        <%= @media_asset.superseded_label || "[Superseded]" %> Superseded by
+        <%= link_to "asset ##{head.id}: #{head.title.presence || head.filename}", media_asset_path(head) %>
+        <% if head.video_id.present? %>
+          (<%= link_to "https://www.youtube.com/watch?v=#{head.video_id}", "https://www.youtube.com/watch?v=#{head.video_id}", target: "_blank", rel: "noopener" %>)
+        <% end %>
+      </p>
+    <% elsif @media_asset.superseded_assets.exists? %>
+      <ul style="margin: 0.4rem 0 0; padding-left: 1.2rem; font-size: 0.9rem;">
+        <% @media_asset.superseded_assets.order(:id).each do |old_asset| %>
+          <li>
+            <%= old_asset.superseded_label || "[Superseded]" %>
+            <%= link_to "asset ##{old_asset.id}: #{old_asset.title.presence || old_asset.filename}", media_asset_path(old_asset) %>
+            (<%= old_asset.privacy %>)
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+<% end %>
 <% storage = @media_asset.source_storage %>
 <p>Content identity SHA-256: <%= storage.dig(:content_identity, :sha256).presence || "not fingerprinted" %>; local residency: <%= storage.dig(:local_residency, :state) %>; logical bytes: <%= storage.dig(:local_residency, :logical_bytes) %>; local allocated bytes: <%= storage.dig(:local_residency, :allocated_bytes) %>; local file instance: device <%= storage.dig(:local_residency, :device) %>, inode <%= storage.dig(:local_residency, :inode) %>. Drive folder moves retain the same asset and content identity.</p>
 <% if @media_asset.canceled? %>

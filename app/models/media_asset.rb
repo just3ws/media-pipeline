@@ -48,8 +48,16 @@ class MediaAsset < ApplicationRecord
     .vtt .txt .prompt .md .card.md .jpg .jpeg .png .error.log .blocked.json
   ].freeze
   EDITORIAL_WAIVER_TARGETS = %w[phalanx-duel chicago-code-camp].freeze
+  SUPERSEDED_REASONS = {
+    "legacy" => "[Legacy]",
+    "archived" => "[Archived]",
+    "rough_cut" => "[Rough Cut]"
+  }.freeze
 
   belongs_to :duplicate_of, class_name: "MediaAsset", optional: true
+  belongs_to :superseded_by, class_name: "MediaAsset", optional: true
+  has_many :superseded_assets, class_name: "MediaAsset", foreign_key: :superseded_by_id,
+           dependent: :nullify, inverse_of: :superseded_by
   belongs_to :media_target, counter_cache: true
   has_one :editorial_review, dependent: :destroy
   has_many :media_asset_events, -> { order(created_at: :asc) }, dependent: :destroy
@@ -60,6 +68,7 @@ class MediaAsset < ApplicationRecord
   validates :filename, presence: true
   validates :title, length: { maximum: 100 }, allow_blank: true
   validates :description, length: { maximum: 5000 }, allow_blank: true
+  validates :superseded_reason, inclusion: { in: SUPERSEDED_REASONS.keys }, allow_blank: true
 
   before_validation :assign_panoramic_journey_id, on: :create
 
@@ -703,6 +712,27 @@ class MediaAsset < ApplicationRecord
 
   def suggested_pinned_comment
     sentiment_analysis["suggested_pinned_comment"]
+  end
+
+  def superseded?
+    superseded_by_id.present?
+  end
+
+  def superseded_label
+    SUPERSEDED_REASONS[superseded_reason.to_s]
+  end
+
+  def canonical_head
+    seen = Set.new([id])
+    current = self
+    while current.superseded_by_id.present?
+      break if seen.include?(current.superseded_by_id)
+
+      seen << current.superseded_by_id
+      current = current.superseded_by
+      break unless current
+    end
+    current
   end
 
   private

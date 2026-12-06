@@ -1480,7 +1480,8 @@
               '<span style="background: ' + statusBackground + '; color: ' + statusColor + '; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">' + statusLabel + '</span>' +
               '<a href="/media_assets/' + item.id + '" style="font-size: 0.72rem; color: #6d28d9; font-weight: 700; text-decoration: underline;">Details</a>' +
             '</div>' +
-            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #4c1d95; word-break: break-all;">' + item.filename + '</div>' +
+            '<div style="font-weight: 700; color: #4c1d95; line-height: 1.35;">' + escapeHtml(item.title || item.filename) + '</div>' +
+            (item.title && item.title !== item.filename ? '<div style="font-family: ui-monospace, monospace; font-size: 0.7rem; color: #6d28d9; opacity: 0.8; word-break: break-all; margin-top: 0.15rem;">' + escapeHtml(item.filename) + '</div>' : '') +
             '<div style="font-size: 0.72rem; color: #7c3aed; margin-top: 0.3rem;">' + (item.target_series_name || '') + '</div>' +
             quotaWaitDetails +
             renderSubstateBadges(item.summary_badges) +
@@ -1501,7 +1502,8 @@
               '<span style="background: #ffedd5; color: #9a3412; font-size: 0.7rem; font-weight: 800; padding: 0.1rem 0.45rem; border-radius: 9999px;">' + String(item.status || 'publishing').toUpperCase() + '</span>' +
               '<span style="font-size: 0.72rem; color: #c2410c;">' + (item.elapsed_seconds || 0) + 's active</span>' +
             '</div>' +
-            '<div style="font-family: ui-monospace, monospace; font-weight: 700; color: #7c2d12; word-break: break-all;">' + item.filename + '</div>' +
+            '<div style="font-weight: 700; color: #7c2d12; line-height: 1.35;">' + escapeHtml(item.title || item.filename) + '</div>' +
+            (item.title && item.title !== item.filename ? '<div style="font-family: ui-monospace, monospace; font-size: 0.7rem; color: #9a3412; opacity: 0.8; word-break: break-all; margin-top: 0.15rem;">' + escapeHtml(item.filename) + '</div>' : '') +
             '<div style="font-size: 0.72rem; color: #9a3412; margin-top: 0.3rem;">Step: ' + item.current_step + '</div>' +
             (item.video_id ? '<div style="font-size: 0.7rem; color: #64748b; margin-top: 0.2rem;">YouTube ID: ' + item.video_id + '</div>' : '') +
           '</div>';
@@ -2119,8 +2121,230 @@
     if (spatialMap) spatialMap.setView([42.25, -88.1], 7);
   }
 
+  let activeTranscriptionJobId = null;
+
+  function csrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+  }
+
+  function handleZtFileSelected(input) {
+    const label = document.getElementById('zt-dropzone-label');
+    if (input.files && input.files.length > 0) {
+      label.textContent = 'Selected: ' + input.files[0].name;
+    } else {
+      label.textContent = 'Drop a video or audio file here, or click to browse';
+    }
+  }
+
+  function initZtDropzone() {
+    const dz = document.getElementById('zt-dropzone');
+    const input = document.getElementById('zt-file-input');
+    if (!dz || !input) return;
+    dz.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      dz.style.borderColor = '#0f766e';
+    });
+    dz.addEventListener('dragleave', function() {
+      dz.style.borderColor = '#cbd5e1';
+    });
+    dz.addEventListener('drop', function(e) {
+      e.preventDefault();
+      dz.style.borderColor = '#cbd5e1';
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        input.files = e.dataTransfer.files;
+        handleZtFileSelected(input);
+      }
+    });
+  }
+
+  async function runTranscriptionPreflight() {
+    const btn = document.getElementById('zt-preflight-btn');
+    const msg = document.getElementById('zt-status-msg');
+    const formData = new FormData();
+    const fileInput = document.getElementById('zt-file-input');
+    const urlVal = document.getElementById('zt-source-url').value.trim();
+    const descVal = document.getElementById('zt-description').value.trim();
+    const titleVal = document.getElementById('zt-title').value.trim();
+
+    if (fileInput.files && fileInput.files.length > 0) {
+      formData.append('file', fileInput.files[0]);
+    } else if (urlVal) {
+      formData.append('source_url', urlVal);
+    } else if (descVal) {
+      formData.append('description', descVal);
+      formData.append('title', titleVal);
+    } else {
+      msg.textContent = 'Provide a file, YouTube URL, or description first.';
+      return;
+    }
+
+    btn.disabled = true;
+    msg.textContent = 'Fetching description and generating LLM tags...';
+    try {
+      const res = await fetch('/transcriptions/preflight', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrfToken() },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Preflight failed');
+
+      if (data.title) document.getElementById('zt-title').value = data.title;
+      if (data.description) document.getElementById('zt-description').value = data.description;
+      if (data.training_guidance) document.getElementById('zt-guidance').value = data.training_guidance;
+      if (Array.isArray(data.tags)) document.getElementById('zt-tags').value = data.tags.join(', ');
+      msg.textContent = 'Preflight ready (' + (data.suggestion_source || 'ok') + '). Review guidance & tags, then click Start Transcription.';
+    } catch (err) {
+      msg.textContent = 'Error: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function submitTranscriptionJob(e) {
+    e.preventDefault();
+    const msg = document.getElementById('zt-status-msg');
+    const btn = document.getElementById('zt-submit-btn');
+    const formData = new FormData();
+    const fileInput = document.getElementById('zt-file-input');
+    if (fileInput.files && fileInput.files.length > 0) {
+      formData.append('file', fileInput.files[0]);
+    }
+    formData.append('source_url', document.getElementById('zt-source-url').value.trim());
+    formData.append('title', document.getElementById('zt-title').value.trim());
+    formData.append('fetched_description', document.getElementById('zt-description').value.trim());
+    formData.append('training_guidance', document.getElementById('zt-guidance').value.trim());
+    formData.append('tags', document.getElementById('zt-tags').value.trim());
+    formData.append('whisper_profile', document.getElementById('zt-profile').value);
+    formData.append('archive_mode', document.getElementById('zt-archive-mode').value);
+    formData.append('diarize', document.getElementById('zt-diarize').checked ? '1' : '0');
+    formData.append('summarize', document.getElementById('zt-summarize').checked ? '1' : '0');
+
+    btn.disabled = true;
+    msg.textContent = 'Queueing transcription job...';
+    try {
+      const res = await fetch('/transcriptions', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrfToken() },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Queue failed');
+
+      msg.textContent = 'Queued job #' + data.job.id + '.';
+      await refreshTranscriptionJobs();
+      inspectTranscriptionJob(data.job.id);
+    } catch (err) {
+      msg.textContent = 'Error: ' + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function refreshTranscriptionJobs() {
+    const list = document.getElementById('zt-jobs-list');
+    if (!list) return;
+    const res = await fetch('/transcriptions');
+    const data = await res.json();
+    list.innerHTML = '';
+    (data.jobs || []).forEach(function(job) {
+      const card = document.createElement('div');
+      card.className = 'zt-job-card';
+      card.style.cssText = 'border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; cursor: pointer; background: #f8fafc;';
+      card.onclick = function() { inspectTranscriptionJob(job.id); };
+
+      const header = document.createElement('div');
+      header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;';
+      const titleEl = document.createElement('strong');
+      titleEl.style.cssText = 'font-size: 0.85rem; color: #0f172a;';
+      titleEl.textContent = job.title;
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 999px; background: ' +
+        (job.status === 'completed' ? '#dcfce7' : (job.status === 'failed' ? '#fee2e2' : '#e0f2fe')) + '; color: ' +
+        (job.status === 'completed' ? '#166534' : (job.status === 'failed' ? '#991b1b' : '#075985')) + ';';
+      badge.textContent = job.status;
+      header.appendChild(titleEl);
+      header.appendChild(badge);
+
+      const meta = document.createElement('div');
+      meta.style.cssText = 'font-size: 0.75rem; color: #64748b; margin-top: 0.25rem;';
+      meta.textContent = 'profile=' + job.whisper_profile + ' | archive=' + job.archive_mode +
+        (job.tags && job.tags.length ? ' | tags: ' + job.tags.slice(0, 4).join(', ') : '');
+
+      card.appendChild(header);
+      card.appendChild(meta);
+      list.appendChild(card);
+    });
+  }
+
+  async function inspectTranscriptionJob(id) {
+    activeTranscriptionJobId = id;
+    const res = await fetch('/transcriptions/' + id);
+    const data = await res.json();
+    const job = data.job;
+    if (!job) return;
+
+    document.getElementById('zt-inspector').style.display = 'block';
+    document.getElementById('zt-inspector-title').textContent = '#' + job.id + ' ' + job.title + ' (' + job.status + ')';
+
+    const gatesEl = document.getElementById('zt-inspector-gates');
+    gatesEl.innerHTML = '';
+    (job.gates || []).forEach(function(g) {
+      const chip = document.createElement('span');
+      chip.style.cssText = 'font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;';
+      chip.textContent = g.checkpoint_id + (g.duration_ms ? ' (' + g.duration_ms + 'ms)' : '');
+      gatesEl.appendChild(chip);
+    });
+
+    const linksEl = document.getElementById('zt-inspector-links');
+    linksEl.innerHTML = '';
+    if (job.drive_audio_url) {
+      const a = document.createElement('a');
+      a.href = job.drive_audio_url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = 'Google Drive Audio (.m4a)  ';
+      linksEl.appendChild(a);
+    }
+    if (job.drive_video_url) {
+      const v = document.createElement('a');
+      v.href = job.drive_video_url;
+      v.target = '_blank';
+      v.rel = 'noopener';
+      v.textContent = 'Google Drive Video (.mp4)';
+      linksEl.appendChild(v);
+    }
+    if (job.error_message) {
+      const errEl = document.createElement('div');
+      errEl.style.color = '#991b1b';
+      errEl.textContent = job.error_message;
+      linksEl.appendChild(errEl);
+    }
+
+    document.getElementById('zt-inspector-transcript').value = job.transcript_text || '';
+  }
+
+  async function saveTranscriptCorrections() {
+    if (!activeTranscriptionJobId) return;
+    const msg = document.getElementById('zt-save-msg');
+    msg.textContent = 'Saving...';
+    const res = await fetch('/transcriptions/' + activeTranscriptionJobId, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken()
+      },
+      body: JSON.stringify({
+        transcript_text: document.getElementById('zt-inspector-transcript').value
+      })
+    });
+    msg.textContent = res.ok ? 'Saved.' : 'Save failed.';
+  }
+
   window.addEventListener('DOMContentLoaded', function() {
     initSpatialMap();
     calculateQuotaBudget();
+    initZtDropzone();
   });
 </script>

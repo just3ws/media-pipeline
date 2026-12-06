@@ -368,6 +368,50 @@ class GoogleDriveClient
     Dir.glob(gdrive_pattern).first
   end
 
+  def upload_media_file(local_path:, name:, parent_id:, mime_type: "application/octet-stream")
+    fetch_access_token! if @access_token.nil?
+    raise ArgumentError, "File not found: #{local_path}" unless File.file?(local_path)
+
+    total_bytes = File.size(local_path)
+    init_uri = URI("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink")
+    init_req = Net::HTTP::Post.new(init_uri)
+    init_req["Authorization"] = "Bearer #{@access_token}"
+    init_req["Content-Type"] = "application/json; charset=UTF-8"
+    init_req["X-Upload-Content-Type"] = mime_type
+    init_req["X-Upload-Content-Length"] = total_bytes.to_s
+    init_req.body = JSON.generate({ name: name, parents: [parent_id].compact })
+
+    init_res = execute_http(init_uri, init_req)
+    raise "Drive upload init failed: HTTP #{init_res.code} #{init_res.body}" unless init_res.is_a?(Net::HTTPSuccess)
+
+    session_uri = URI(init_res["location"])
+    chunk_size = 8 * 1024 * 1024
+    offset = 0
+    final_res = nil
+
+    File.open(local_path, "rb") do |file|
+      while offset < total_bytes
+        chunk = file.read(chunk_size)
+        break if chunk.nil? || chunk.empty?
+
+        end_byte = offset + chunk.bytesize - 1
+        put_req = Net::HTTP::Put.new(session_uri)
+        put_req["Content-Type"] = mime_type
+        put_req["Content-Length"] = chunk.bytesize.to_s
+        put_req["Content-Range"] = "bytes #{offset}-#{end_byte}/#{total_bytes}"
+        put_req.body = chunk
+
+        final_res = execute_http(session_uri, put_req)
+        code = final_res.code.to_i
+        raise "Drive chunk upload failed: HTTP #{code} #{final_res.body}" unless [200, 201, 308].include?(code)
+
+        offset += chunk.bytesize
+      end
+    end
+
+    JSON.parse(final_res.body)
+  end
+
   private
 
   def sanitize_drive_properties(hash)

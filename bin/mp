@@ -33,6 +33,7 @@ Commands:
   reconcile    Compare records or resolve an ambiguous upload outcome
   recover      Inspect cloud-backed source hydration and media integrity (read-only)
   titles       Curate, review, and reconcile YouTube titles from transcripts
+  supersede    Retire legacy, archived, or rough-cut videos to unlisted with canonical redirects
   panoramic    Inspect journeys, compare runs, calibrate SLIs, and evaluate versioned SLO policies
   diagrams     Build/check D2 topology diagrams and emit Graphviz DOT asset lineage DAGs
   export       Export canonical transcripts/monographs (Typst PDF, Pandoc EPUB, MD) and Markmap mind maps
@@ -67,6 +68,7 @@ Commands:
   episode-handoff           Stage a cleared episode package through Drive intake
   episode-pair-check       Verify a reviewed article/video pair before release
   clip-montage              Search transcripts and build vertical Shorts or multi-clip montages
+  pechakucha-pull           Pull a PechaKucha presentation MP4 + metadata and optionally stage it
 
 Options:
   -h, --help      Show this help message

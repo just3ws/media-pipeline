@@ -1,0 +1,87 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "optparse"
+require_relative "../config/environment"
+
+def find_asset_by_ref!(ref)
+  if ref.to_s.match?(/\A\d+\z/)
+    MediaAsset.find(ref.to_i)
+  else
+    MediaAsset.find_by!(video_id: ref.to_s)
+  end
+end
+
+subcommand = ARGV.first
+
+case subcommand
+when "series"
+  slug = ARGV[1] || abort("Usage: mp supersede series <target_slug>")
+  summary = CanonicalSupersedeService.series_summary(slug)
+  puts "#{summary[:series_name]} (#{summary[:target]}) | playlist=#{summary[:playlist_id]}"
+  puts "Canonical public: #{summary[:canonical_count]} | Superseded unlisted: #{summary[:superseded_count]} | Unlisted other: #{summary[:unlisted_unlinked_count]} | Private other: #{summary[:private_unlinked_count]}"
+  puts "\n--- Canonical Public (#{summary[:canonical].size}) ---"
+  summary[:canonical].each do |a|
+    slot = a.canonical_slot.presence || "(unassigned)"
+    puts "  [##{a.id}] #{a.video_id} | slot=#{slot} | #{a.title}"
+  end
+  if summary[:superseded].any?
+    puts "\n--- Superseded Unlisted (#{summary[:superseded].size}) ---"
+    summary[:superseded].each do |a|
+      head = a.canonical_head
+      puts "  [##{a.id}] #{a.video_id} (#{a.superseded_reason}) -> ##{head.id} #{head.video_id} | #{a.title}"
+    end
+  end
+when "canonize"
+  slug = ARGV[1] || abort("Usage: mp supersede canonize <target_slug>")
+  assigned = CanonicalSupersedeService.canonize_series!(slug)
+  puts "Canonized #{slug}: assigned canonical_slot to #{assigned} public assets."
+when "-h", "--help", nil
+  puts <<~HELP
+    Usage:
+      mp supersede <legacy_id_or_vid> <canonical_id_or_vid> [options]
+      mp supersede series <target_slug>
+      mp supersede canonize <target_slug>
+
+    Options:
+      --reason REASON          legacy | archived | rough_cut (default: legacy)
+      --no-prefix              Do not prepend [Legacy]/[Archived]/[Rough Cut] to title
+      --keep-playlist          Keep legacy video in primary public playlist
+      --archive-playlist ID    Optionally add legacy video to an archive playlist
+  HELP
+else
+  options = { reason: "legacy", prefix_title: true, remove_from_playlist: true, archive_playlist_id: nil }
+  parser = OptionParser.new do |opts|
+    opts.on("--reason REASON", %w[legacy archived rough_cut]) { |v| options[:reason] = v }
+    opts.on("--no-prefix") { options[:prefix_title] = false }
+    opts.on("--keep-playlist") { options[:remove_from_playlist] = false }
+    opts.on("--archive-playlist ID") { |v| options[:archive_playlist_id] = v }
+  end
+  args = parser.parse(ARGV)
+  legacy_ref, canonical_ref = args
+  abort("Usage: mp supersede <legacy_id_or_vid> <canonical_id_or_vid> [options]") if legacy_ref.blank? || canonical_ref.blank?
+
+  canonical_asset = find_asset_by_ref!(canonical_ref)
+  if legacy_ref.to_s.match?(/\A\d+\z/) || MediaAsset.exists?(video_id: legacy_ref.to_s)
+    legacy_asset = find_asset_by_ref!(legacy_ref)
+    result = CanonicalSupersedeService.supersede!(
+      legacy_asset: legacy_asset,
+      canonical_asset: canonical_asset,
+      reason: options[:reason],
+      prefix_title: options[:prefix_title],
+      remove_from_playlist: options[:remove_from_playlist],
+      archive_playlist_id: options[:archive_playlist_id]
+    )
+    puts "Superseded asset ##{result.id} (#{result.video_id}) as #{result.superseded_reason} -> ##{result.superseded_by_id} (#{canonical_asset.canonical_head.video_id})"
+  else
+    vid = CanonicalSupersedeService.supersede_video!(
+      legacy_video_id: legacy_ref.to_s,
+      canonical_asset: canonical_asset,
+      reason: options[:reason],
+      prefix_title: options[:prefix_title],
+      remove_from_playlist: options[:remove_from_playlist],
+      archive_playlist_id: options[:archive_playlist_id]
+    )
+    puts "Superseded unlinked YouTube video #{vid} as #{options[:reason]} -> ##{canonical_asset.canonical_head.id} (#{canonical_asset.canonical_head.video_id})"
+  end
+end

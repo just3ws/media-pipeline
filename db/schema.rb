@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -96,11 +96,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["media_asset_id"], name: "index_editorial_reviews_on_media_asset_id", unique: true
-    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_consent_status_valid"
-    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying::text, 'publish_short'::character varying::text, 'hold_for_edit'::character varying::text, 'private_candidate'::character varying::text, 'discard_candidate'::character varying::text])", name: "editorial_reviews_decision_valid"
-    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying::text, 'short_form'::character varying::text, 'incomplete'::character varying::text])", name: "editorial_reviews_recording_quality_valid"
-    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_rights_status_valid"
-    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying::text, 'needs_edit'::character varying::text, 'hold'::character varying::text])", name: "editorial_reviews_sensitive_status_valid"
+    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_consent_status_valid"
+    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying, 'publish_short'::character varying, 'hold_for_edit'::character varying, 'private_candidate'::character varying, 'discard_candidate'::character varying]::text[])", name: "editorial_reviews_decision_valid"
+    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying, 'short_form'::character varying, 'incomplete'::character varying]::text[])", name: "editorial_reviews_recording_quality_valid"
+    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_rights_status_valid"
+    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying, 'needs_edit'::character varying, 'hold'::character varying]::text[])", name: "editorial_reviews_sensitive_status_valid"
   end
 
   create_table "media_asset_chunks", force: :cascade do |t|
@@ -186,6 +186,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
     t.boolean "editorial_review_required", default: true, null: false
     t.boolean "evergreen_candidate", default: false, null: false
     t.boolean "evergreen_requested", default: false, null: false
+    t.bigint "superseded_by_id"
+    t.string "superseded_reason"
+    t.string "canonical_slot"
+    t.index ["canonical_slot"], name: "index_media_assets_on_canonical_slot"
     t.index ["content_sha256"], name: "index_media_assets_on_content_sha256", unique: true
     t.index ["duplicate_of_id"], name: "index_media_assets_on_duplicate_of_id"
     t.index ["editorial_review_required"], name: "index_media_assets_on_editorial_review_required"
@@ -196,6 +200,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
     t.index ["panoramic_journey_id"], name: "index_media_assets_on_panoramic_journey_id", unique: true
+    t.index ["superseded_by_id"], name: "index_media_assets_on_superseded_by_id"
     t.index ["sync_state"], name: "index_media_assets_on_sync_state"
   end
 
@@ -228,7 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
 
   create_table "panoramic_observations", force: :cascade do |t|
     t.uuid "panoramic_run_id", null: false
-    t.bigint "media_asset_event_id", null: false
+    t.bigint "media_asset_event_id"
     t.uuid "journey_id", null: false
     t.uuid "correlation_id", null: false
     t.string "checkpoint_id", null: false
@@ -260,7 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
   end
 
   create_table "panoramic_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.bigint "media_asset_id", null: false
+    t.bigint "media_asset_id"
     t.uuid "journey_id", null: false
     t.uuid "correlation_id", null: false
     t.string "workflow_id", null: false
@@ -279,9 +284,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.decimal "path_duration_ms", precision: 14, scale: 2
+    t.bigint "transcription_job_id"
     t.index ["journey_id", "started_at"], name: "index_panoramic_runs_on_journey_and_start"
     t.index ["media_asset_id"], name: "index_panoramic_runs_on_media_asset_id"
     t.index ["run_class", "started_at"], name: "index_panoramic_runs_on_class_and_start"
+    t.index ["transcription_job_id"], name: "index_panoramic_runs_on_transcription_job_id"
     t.index ["workflow_id", "flow_id", "started_at"], name: "index_panoramic_runs_on_workflow_and_start"
   end
 
@@ -302,6 +309,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["policy_id", "policy_version", "window_started_at", "window_ended_at"], name: "index_panoramic_slo_evaluations_on_policy_window", unique: true
+  end
+
+  create_table "transcription_jobs", force: :cascade do |t|
+    t.string "source_kind", default: "url", null: false
+    t.string "source_url"
+    t.string "source_filename"
+    t.string "local_scratch_path"
+    t.string "title"
+    t.text "fetched_description"
+    t.text "training_guidance"
+    t.jsonb "tags", default: [], null: false
+    t.string "whisper_profile", default: "max-accuracy", null: false
+    t.boolean "diarize", default: false, null: false
+    t.boolean "summarize", default: false, null: false
+    t.string "archive_mode", default: "none", null: false
+    t.string "status", default: "queued", null: false
+    t.text "transcript_text"
+    t.text "transcript_vtt"
+    t.text "summary_md"
+    t.string "drive_audio_file_id"
+    t.string "drive_audio_url"
+    t.string "drive_video_file_id"
+    t.string "drive_video_url"
+    t.uuid "panoramic_run_id"
+    t.text "error_message"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_transcription_jobs_on_created_at"
+    t.index ["panoramic_run_id"], name: "index_transcription_jobs_on_panoramic_run_id"
+    t.index ["status"], name: "index_transcription_jobs_on_status"
   end
 
   create_table "youtube_playlists", force: :cascade do |t|
@@ -372,11 +411,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_150000) do
   add_foreign_key "media_asset_events", "media_assets"
   add_foreign_key "media_asset_versions", "media_assets"
   add_foreign_key "media_assets", "media_assets", column: "duplicate_of_id"
+  add_foreign_key "media_assets", "media_assets", column: "superseded_by_id"
   add_foreign_key "media_assets", "media_targets"
   add_foreign_key "panoramic_observations", "media_asset_events"
   add_foreign_key "panoramic_observations", "panoramic_runs"
   add_foreign_key "panoramic_runs", "media_assets"
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
+  add_foreign_key "panoramic_runs", "transcription_jobs"
   add_foreign_key "youtube_playlists", "media_targets", on_delete: :nullify
   add_foreign_key "youtube_video_snapshots", "youtube_videos", on_delete: :cascade
   add_foreign_key "youtube_videos", "media_assets", on_delete: :nullify
