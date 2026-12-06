@@ -17,10 +17,10 @@ RSpec.describe FieldAudioConditioningService do
     FileUtils.remove_entry(tmpdir)
   end
 
-  it "conditions an opted-in target into a derived copy using lossless video copy and broadcast_level preset" do
+  it "conditions an opted-in target into a derived copy using lossless video copy and outdoor_speech preset" do
     derived_path = File.join(tmpdir, "VID_20261120_064201.conditioned.mp4")
     expect(Open3).to receive(:capture3) do |*cmd|
-      expect(cmd).to include("-c:v", "copy", "-af", described_class::PRESETS.fetch("broadcast_level"), derived_path)
+      expect(cmd).to include("-c:v", "copy", "-af", described_class::PRESETS.fetch("outdoor_speech"), derived_path)
       File.write(derived_path, "conditioned-bytes")
       ["", "", instance_double(Process::Status, success?: true)]
     end
@@ -30,7 +30,7 @@ RSpec.describe FieldAudioConditioningService do
     )
 
     expect(result.applied).to be(true)
-    expect(result.preset).to eq("broadcast_level")
+    expect(result.preset).to eq("outdoor_speech")
     expect(result.path).to eq(derived_path)
     expect(File.read(working_file)).to eq("original-bytes")
   end
@@ -38,7 +38,7 @@ RSpec.describe FieldAudioConditioningService do
   it "supports the gentle_smooth alternative preset via environment variable" do
     derived_path = File.join(tmpdir, "VID_20261120_064201.conditioned.mp4")
     allow(ENV).to receive(:fetch).and_call_original
-    allow(ENV).to receive(:fetch).with("AUDIO_CONDITIONING_PRESET", "broadcast_level").and_return("gentle_smooth")
+    allow(ENV).to receive(:fetch).with("AUDIO_CONDITIONING_PRESET", "outdoor_speech").and_return("gentle_smooth")
 
     expect(Open3).to receive(:capture3) do |*cmd|
       expect(cmd).to include("-af", described_class::PRESETS.fetch("gentle_smooth"))

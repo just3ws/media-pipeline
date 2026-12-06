@@ -13,12 +13,16 @@ class FieldAudioConditioningService
   # smoothing while forensic EMI clips route to dehum; upgrade trigger: when
   # multiple series require distinct per-target DSP profiles in media_intake_targets.yml.
   PRESETS = {
+    "outdoor_speech" => "highpass=f=120,highpass=f=120,afftdn=nf=-25:tn=1,adeclick=t=1.5:w=55,acompressor=threshold=-22dB:ratio=2.5:attack=15:release=150:makeup=2,loudnorm=I=-16:TP=-1.5:LRA=11",
     "broadcast_level" => "highpass=f=85,adeclick=t=1.5:w=55,dynaudnorm=f=150:g=15:p=0.9:m=6,loudnorm=I=-14:TP=-1.5:LRA=9",
     "gentle_smooth" => "highpass=f=80,adeclick=t=2:w=55,acompressor=threshold=-20dB:ratio=3:attack=10:release=120:makeup=2,loudnorm=I=-14:TP=-1.5:LRA=11"
   }.freeze
 
   DEFAULT_PRESET = "broadcast_level"
   DEFAULT_TARGETS = %w[ramblin-amblin].freeze
+  TARGET_DEFAULT_PRESETS = {
+    "ramblin-amblin" => "outdoor_speech"
+  }.freeze
 
   def self.prepare_upload_copy(asset:, target:, working_file:, audio_bypassed: false, ffmpeg_bin: nil)
     new(ffmpeg_bin: ffmpeg_bin).prepare_upload_copy(
@@ -34,7 +38,7 @@ class FieldAudioConditioningService
   end
 
   def prepare_upload_copy(asset:, target:, working_file:, audio_bypassed: false)
-    preset = active_preset
+    preset = active_preset(target: target)
     return skipped(working_file, preset, "disabled") unless enabled?
     return skipped(working_file, preset, "target_not_opted_in") unless eligible_target?(target)
     return skipped(working_file, preset, "audio_bypassed") if audio_bypassed
@@ -79,9 +83,10 @@ class FieldAudioConditioningService
     ENV.fetch("AUDIO_CONDITIONING_ENABLED", "true").downcase != "false"
   end
 
-  def active_preset
-    requested = ENV.fetch("AUDIO_CONDITIONING_PRESET", DEFAULT_PRESET).to_s.strip
-    PRESETS.key?(requested) ? requested : DEFAULT_PRESET
+  def active_preset(target: nil)
+    default_for_target = TARGET_DEFAULT_PRESETS.fetch(target&.slug.to_s, DEFAULT_PRESET)
+    requested = ENV.fetch("AUDIO_CONDITIONING_PRESET", default_for_target).to_s.strip
+    PRESETS.key?(requested) ? requested : default_for_target
   end
 
   def eligible_target?(target)
