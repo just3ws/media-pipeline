@@ -314,6 +314,7 @@ class MediaAsset < ApplicationRecord
   end
 
   def editorial_review_required?
+    return false if mike_said_so_overridden?
     return true if editorial_review&.persisted? && !episode_release_evidence_required?
     return false if editorial_review_waived?
     return true if blocked? && error_message.to_s.start_with?("Editorial review required")
@@ -325,6 +326,67 @@ class MediaAsset < ApplicationRecord
     return false unless media_target&.editorial_review_required?
 
     %i[curated_vault solo_desk policy_synthesis].include?(media_target.editorial_tier)
+  end
+
+  def mike_said_so_overridden?
+    event = media_asset_events.where(event_type: "editorial_override_mike_said_so").reorder(id: :desc).first
+    return false unless event
+
+    details = event.details.to_h
+    details["target_slug"] == media_target&.slug &&
+      details["content_sha256"] == content_sha256 &&
+      details["title_sha256"] == Digest::SHA256.hexdigest(title.to_s)
+  end
+
+  def latest_mike_said_so_override
+    media_asset_events.where(event_type: "editorial_override_mike_said_so").reorder(id: :desc).first
+  end
+
+  def mike_said_so_override!(confirmation:, rationale:, operator: "mike@just3ws.com", channel: "ui", release: true)
+    raise ArgumentError, "Confirmation must be exactly 'Mike said so'." unless confirmation.to_s.strip.casecmp("mike said so").zero?
+    raise ArgumentError, "An operator rationale is required." if rationale.to_s.strip.empty?
+    raise ArgumentError, "Wait for active work to finish before overriding." if %w[hydrating processing enriching publishing uploaded].include?(status)
+    raise ArgumentError, "Canceled, duplicate, or un-reconciled upload assets cannot be overridden." if canceled? || duplicate? || cancel_requested_at || youtube_upload_session_url.present?
+
+    now = Time.current
+    with_lock do
+      record_event!("editorial_override_mike_said_so", from_status: status, to_status: status, details: {
+        "overridden_by" => operator.to_s,
+        "overridden_at" => now.iso8601(6),
+        "confirmation_phrase" => "Mike said so",
+        "channel" => channel.to_s,
+        "rationale" => rationale.to_s.strip,
+        "target_slug" => media_target&.slug,
+        "content_sha256" => content_sha256,
+        "title_sha256" => Digest::SHA256.hexdigest(title.to_s)
+      })
+
+      if (run_id = PanoramicTrailService.latest_run_id(self))
+        PanoramicTrailService.checkpoint!(
+          asset: self,
+          run_id: run_id,
+          point_id: "enrichment.editorial_review_gate",
+          stage: "enrichment",
+          component: "operator",
+          outcome: "released",
+          details: { "decision" => "mike_said_so_override", "disposition" => "overridden" }
+        )
+      end
+
+      if release && blocked?
+        previous_status = status
+        transition_queue_dir!("enriched")
+        update!(status: :enriched, error_message: nil, error_context: nil)
+        record_event!("editorial_override_released", from_status: previous_status, to_status: "enriched", details: {
+          "overridden_by" => operator.to_s,
+          "overridden_at" => now.iso8601(6),
+          "channel" => channel.to_s,
+          "rationale" => rationale.to_s.strip
+        })
+        ActiveRecord.after_all_transactions_commit { PublishDispatchJob.perform_later }
+      end
+    end
+    true
   end
 
   def episode_release_evidence_required?
@@ -358,6 +420,8 @@ class MediaAsset < ApplicationRecord
   end
 
   def editorial_publication_cleared?
+    return true if mike_said_so_overridden?
+
     if episode_release_evidence_required?
       review = editorial_review
       return false unless review&.reviewer == EpisodeAutomatedPipelineReleasePolicyService::REVIEWER

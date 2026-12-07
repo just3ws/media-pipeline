@@ -19,6 +19,8 @@ parser = OptionParser.new do |opts|
   opts.on("--sensitive-content STATUS", "cleared") { |value| review[:sensitive_content_status] = value }
   opts.on("--metadata-approved", "Attest that the metadata is approved") { review[:metadata_approved] = true }
   opts.on("--rationale TEXT", "Record the operator's review or release rationale") { |value| options[:rationale] = value }
+  opts.on("--mike-said-so", "Execute a timestamped 'Mike said so' operator override") { options[:mike_said_so] = true }
+  opts.on("--channel CHANNEL", "Override channel (cli or agent, default: cli)") { |value| options[:channel] = value }
   opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
 end
 
@@ -63,7 +65,21 @@ begin
   failed = false
   assets.each do |asset|
     row = service.inspect_asset(asset, batch: command == "batch")
-    if command == "clear" || (command == "batch" && options[:apply] && row[:release_blocker].nil?)
+    if command == "clear" && options[:mike_said_so]
+      begin
+        asset.mike_said_so_override!(
+          confirmation: "Mike said so",
+          rationale: options[:rationale].presence || "Mike said so operator override",
+          operator: "mike@just3ws.com",
+          channel: options[:channel].presence || "cli",
+          release: true
+        )
+        row = service.inspect_asset(asset.reload).except(:release_blocker).merge(released: true, override: "mike_said_so")
+      rescue ArgumentError => error
+        failed = true
+        row[:release_blocker] = error.message
+      end
+    elsif command == "clear" || (command == "batch" && options[:apply] && row[:release_blocker].nil?)
       begin
         service.release!(asset, batch: command == "batch", review_attributes: review.presence, rationale: options[:rationale])
         row = service.inspect_asset(asset).except(:release_blocker).merge(released: true)

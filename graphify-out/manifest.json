@@ -516,9 +516,9 @@
     "semantic_hash": "1e2f63044a80e6f7491a8c8e541173c2"
   },
   "bin/mp": {
-    "mtime": 1796567663.0603406,
-    "seen": 1796568596.8556411,
-    "ast_hash": "a8f189c0a530b6db21880dc5f2149910",
+    "mtime": 1796650486.9960074,
+    "seen": 1796651076.051641,
+    "ast_hash": "04410680c447981bf33d06ab0336b989",
     "semantic_hash": ""
   },
   "bin/mp-assets": {
@@ -762,9 +762,9 @@
     "semantic_hash": "1071b77d49f7a75a3edd5991f5ad8ba2"
   },
   "config/routes.rb": {
-    "mtime": 1796603905.9444408,
-    "seen": 1796609445.519009,
-    "ast_hash": "c8c424b7ac9c0b1f2fa1b41fd4f2751a",
+    "mtime": 1796650408.9630907,
+    "seen": 1796651076.051732,
+    "ast_hash": "96c77bcd34b1fa9fb505a99c51b70e17",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -852,15 +852,15 @@
     "semantic_hash": "42062f0ce26183f3d344ea0991ad7e4b"
   },
   "db/queue_schema.rb": {
-    "mtime": 1796571715.3888316,
-    "seen": 1796571875.356837,
+    "mtime": 1796650774.0897803,
+    "seen": 1796651076.051774,
     "ast_hash": "9bf42cb7ab238a849a44664e65e5bb19",
     "semantic_hash": "9bf42cb7ab238a849a44664e65e5bb19"
   },
   "db/schema.rb": {
-    "mtime": 1796571715.358205,
-    "seen": 1796571875.356838,
-    "ast_hash": "61dcb73f7d2f6f7c52054254a7a651ae",
+    "mtime": 1796650774.0313075,
+    "seen": 1796651076.051775,
+    "ast_hash": "9a5fbc7fa1bb86ca077dc653bca7b18c",
     "semantic_hash": ""
   },
   "db/seeds.rb": {
@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "app/services/panoramic_trail_service.rb": {
-    "mtime": 1796645541.504862,
-    "seen": 1796646456.3198059,
-    "ast_hash": "b0f61e051ed948073e676ad3c37a7795",
+    "mtime": 1796650803.2648509,
+    "seen": 1796651076.051581,
+    "ast_hash": "6fc9adcff1c66c558b23ed3c85101962",
     "semantic_hash": ""
   },
   "spec/requests/panoramic_spec.rb": {
@@ -4158,9 +4158,9 @@
     "semantic_hash": ""
   },
   "app/services/media_pipeline_mcp_server.rb": {
-    "mtime": 1795759338.0308192,
-    "seen": 1795791606.0118651,
-    "ast_hash": "b23124d2fec93ec0688a8823e4c6dd66",
+    "mtime": 1796650803.3717709,
+    "seen": 1796651076.051559,
+    "ast_hash": "2c1d90fba24bd30552b09d986c165fb3",
     "semantic_hash": ""
   },
   "app/services/pipeline_inquiry_service.rb": {
@@ -4794,15 +4794,69 @@
     "semantic_hash": ""
   },
   "spec/services/otel_metrics_service_spec.rb": {
-    "mtime": 1796646084.6690955,
-    "seen": 1796646456.319971,
-    "ast_hash": "ae35824afbebbe65f21e849b26f86c78",
+    "mtime": 1796650518.1170938,
+    "seen": 1796651076.051935,
+    "ast_hash": "12aa8571775eb7fb1a6608263106d17f",
     "semantic_hash": ""
   },
   "app/javascript/otel_browser.js": {
-    "mtime": 1796649775.3523324,
-    "seen": 1796649964.281492,
-    "ast_hash": "5f24741bde56d52a948d02d449e4cb7a",
+    "mtime": 1796650408.945003,
+    "seen": 1796651076.0514219,
+    "ast_hash": "042ea62dd4dddf51759910cca1f779c8",
+    "semantic_hash": ""
+  },
+  "app/controllers/errors_controller.rb": {
+    "mtime": 1796650408.9981954,
+    "seen": 1796651076.051379,
+    "ast_hash": "e0e3c31dbc0aee4b6d5edf30f1e86cd2",
+    "semantic_hash": ""
+  },
+  "app/models/pipeline_error.rb": {
+    "mtime": 1796650803.2846723,
+    "seen": 1796651076.051469,
+    "ast_hash": "7774356f66b1b47c55c605fb34ff253b",
+    "semantic_hash": ""
+  },
+  "app/services/error_telemetry_subscriber.rb": {
+    "mtime": 1796650916.0619013,
+    "seen": 1796651076.051542,
+    "ast_hash": "4d9862525ff8f9a0eb2621d4af297676",
+    "semantic_hash": ""
+  },
+  "bin/mp-errors": {
+    "mtime": 1796650803.350308,
+    "seen": 1796651076.051667,
+    "ast_hash": "15efee9f0f8d8fb555d1720b884714e7",
+    "semantic_hash": ""
+  },
+  "config/initializers/error_telemetry.rb": {
+    "mtime": 1796650355.5521533,
+    "seen": 1796651076.051722,
+    "ast_hash": "98711dc8c3cfbb712160642001d34826",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261207133500_create_pipeline_errors.rb": {
+    "mtime": 1796650276.696418,
+    "seen": 1796651076.0517719,
+    "ast_hash": "b0a3205a3bb292587299d9d02efb9fe4",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261207134500_add_last_gate_to_pipeline_errors.rb": {
+    "mtime": 1796650770.112924,
+    "seen": 1796651076.0517728,
+    "ast_hash": "d8e281dcadeb407cc6ef0ff4e8d0b5c9",
+    "semantic_hash": ""
+  },
+  "spec/requests/errors_spec.rb": {
+    "mtime": 1796650518.096137,
+    "seen": 1796651076.05185,
+    "ast_hash": "cf86217571a70a30c9b96097e5b3ad00",
+    "semantic_hash": ""
+  },
+  "spec/services/error_telemetry_subscriber_spec.rb": {
+    "mtime": 1796650829.653041,
+    "seen": 1796651076.051917,
+    "ast_hash": "36072112653a7822501dbd1ee9a1afc6",
     "semantic_hash": ""
   }
 }

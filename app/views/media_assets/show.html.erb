@@ -309,6 +309,37 @@
     </section>
   <% end %>
 
+  <% if (override_event = @media_asset.latest_mike_said_so_override) && @media_asset.mike_said_so_overridden? %>
+    <% ov = override_event.details.to_h %>
+    <div role="status" style="margin: 0.75rem 0; padding: 0.75rem 1rem; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 8px; color: #065f46; font-size: 0.84rem;">
+      <strong>"Mike said so" Override Active</strong> by <code><%= ov["overridden_by"] %></code>
+      via <code><%= ov["channel"] %></code> at <code><%= ov["overridden_at"] %></code>:
+      <%= ov["rationale"] %>
+    </div>
+  <% elsif @media_asset.blocked? %>
+    <details style="margin: 0.75rem 0; padding: 0.75rem 1rem; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px;">
+      <summary style="cursor: pointer; font-weight: 800; color: #92400e; font-size: 0.88rem;">
+        "Mike said so" Operator Override (Historical Timestamped Release)
+      </summary>
+      <p style="margin: 0.5rem 0; font-size: 0.8rem; color: #78350f;">
+        Bypasses editorial/quality hold with a permanent hash-bound audit event (<code>content_sha256</code> + <code>title_sha256</code> + timestamp).
+      </p>
+      <%= form_with url: mike_said_so_override_media_asset_path(@media_asset), method: :post, style: "display: flex; flex-direction: column; gap: 0.5rem;" do %>
+        <label style="font-size: 0.8rem; font-weight: 700; color: #78350f;">
+          Confirmation phrase (type <code>Mike said so</code>)
+          <%= text_field_tag :confirmation, "", placeholder: "Mike said so", required: true, autocomplete: "off", style: "width: 100%; padding: 0.4rem 0.6rem; border: 1px solid #d97706; border-radius: 5px; margin-top: 0.2rem;" %>
+        </label>
+        <label style="font-size: 0.8rem; font-weight: 700; color: #78350f;">
+          Rationale
+          <%= text_field_tag :rationale, "", placeholder: "Why this is cleared for publication", required: true, autocomplete: "off", style: "width: 100%; padding: 0.4rem 0.6rem; border: 1px solid #d97706; border-radius: 5px; margin-top: 0.2rem;" %>
+        </label>
+        <div>
+          <%= submit_tag "Confirm & Release Override", style: "background: #b45309; color: #ffffff; border: none; border-radius: 6px; padding: 0.45rem 0.9rem; font-size: 0.82rem; font-weight: 700; cursor: pointer;" %>
+        </div>
+      <% end %>
+    </details>
+  <% end %>
+
   <% if @media_asset.editorial_review_waived? %>
     <p role="status">The operator waived editorial review for this recording and title.</p>
   <% elsif @media_asset.editorial_review_required? || @media_asset.editorial_review.present? %>

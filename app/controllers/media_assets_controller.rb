@@ -4,7 +4,7 @@ require "fileutils"
 require "open3"
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :mike_said_so_override, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -127,6 +127,18 @@ class MediaAssetsController < ApplicationController
     redirect_to media_asset_path(@media_asset), notice: "Editorial review saved. Publication is released only when every required check is cleared."
   rescue ActiveRecord::RecordInvalid, ArgumentError => error
     redirect_to media_asset_path(@media_asset), alert: "Editorial review was not accepted: #{error.message}"
+  end
+
+  def mike_said_so_override
+    @media_asset.mike_said_so_override!(
+      confirmation: params[:confirmation],
+      rationale: params[:rationale],
+      operator: params[:operator].presence || "mike@just3ws.com",
+      channel: "ui"
+    )
+    redirect_to media_asset_path(@media_asset), notice: "Mike said so override recorded and queued for publication."
+  rescue ArgumentError => error
+    redirect_to media_asset_path(@media_asset), alert: "Override rejected: #{error.message}"
   end
 
   def update

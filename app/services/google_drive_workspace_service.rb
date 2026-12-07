@@ -998,6 +998,12 @@ class GoogleDriveWorkspaceService
       OtelMetricsService.record_fileprovider_retry(operation: "write_cloud_file")
       sleep(0.25 * (2**(attempts - 1)))
       retry
+    rescue Errno::EPERM => e
+      # launchd-spawned ruby may lack macOS TCC access to ~/Library/CloudStorage;
+      # record handled error for visibility and let Drive v3 sync proceed.
+      Rails.error.report(e, handled: true, severity: :warning, context: { path: path.to_s }) if defined?(Rails)
+      Rails.logger.warn("GoogleDriveWorkspaceService: skipping local cloud write (#{e.message})") if defined?(Rails)
+      nil
     end
   end
 end

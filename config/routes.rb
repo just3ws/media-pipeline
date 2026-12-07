@@ -63,6 +63,7 @@ Rails.application.routes.draw do
       post :mark_duplicate
       post :toggle_evergreen
       post :complete_editorial_review
+      post :mike_said_so_override
       post :bypass_publication_guard
       post :sync_captions
       post :sync_playlist
