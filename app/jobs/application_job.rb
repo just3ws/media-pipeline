@@ -53,6 +53,17 @@ class ApplicationJob < ActiveJob::Base
       fields << "span_id:#{span_id}" if span_id
 
       Rails.logger.info fields.join("\t")
+      OtelMetricsService.emit_log(
+        severity: status == "failed" ? "ERROR" : "INFO",
+        body: "Job #{job.class.name} #{status} in #{duration_ms}ms",
+        attributes: {
+          "job.name" => job.class.name,
+          "job.id" => job.job_id.to_s,
+          "job.queue" => job.queue_name.to_s,
+          "job.status" => status,
+          "duration_ms" => duration_ms
+        }.merge(error ? { "error.message" => error } : {})
+      )
     end
   end
 end

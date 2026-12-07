@@ -4,9 +4,14 @@ class PublishDispatchJob < ApplicationJob
   queue_as :default
   limits_concurrency to: 1, key: -> { "publish_dispatch_global" }
 
+  ORPHANED_PUBLISH_GRACE_PERIOD = 10.minutes
+
   def perform
     # 1. Sweep expired quota cooldowns if any
     YoutubeQuotaService.unblock_expired_assets!
+
+    # 2. Recover any stale publishing/uploaded rows whose worker job was pruned/lost
+    reconcile_orphaned_publish_assets!
 
     # 2. Check quota cooldown and budget
     if YoutubeQuotaService.in_cooldown?
@@ -46,6 +51,58 @@ class PublishDispatchJob < ApplicationJob
 
   private
 
+  def reconcile_orphaned_publish_assets!
+    stale_assets = MediaAsset.publish_in_flight.where("updated_at < ?", ORPHANED_PUBLISH_GRACE_PERIOD.ago)
+    return if stale_assets.none?
+
+    active_ids = active_publish_job_asset_ids
+    stale_assets.find_each do |asset|
+      next if active_ids.include?(asset.id)
+
+      asset.with_lock do
+        asset.reload
+        next unless asset.publishing? || asset.uploaded?
+
+        previous_status = asset.status
+        if asset.video_id.blank? && asset.youtube_upload_session_url.blank?
+          asset.update!(status: :enriched, error_message: nil, error_context: nil)
+          asset.record_event!("publication_lane_recovered", from_status: previous_status, to_status: "enriched",
+            details: { "reason" => "orphaned_publish_without_active_job" })
+        else
+          asset.update!(
+            status: :failed,
+            error_message: "Publish job was pruned or lost while upload session or remote video was active; reconcile before retrying.",
+            error_context: nil
+          )
+          asset.record_event!("publication_lane_reconciliation_required", from_status: previous_status, to_status: "failed",
+            details: {
+              "reason" => "orphaned_publish_with_remote_state",
+              "video_id_present" => asset.video_id.present?,
+              "upload_session_present" => asset.youtube_upload_session_url.present?
+            })
+        end
+      end
+    end
+  end
+
+  def active_publish_job_asset_ids
+    claimed_ids = SolidQueue::ClaimedExecution.joins(:job)
+      .where(solid_queue_jobs: { queue_name: PipelineConfigService.publish_queue })
+      .filter_map { |exec| extract_asset_id(exec.job.arguments) }
+    queued_ids = SolidQueue::Job.where(queue_name: PipelineConfigService.publish_queue, finished_at: nil)
+      .where.missing(:failed_execution)
+      .filter_map { |job| extract_asset_id(job.arguments) }
+    (claimed_ids + queued_ids).uniq
+  end
+
+  def extract_asset_id(arguments)
+    if arguments.is_a?(Hash)
+      Array(arguments["arguments"]).first
+    else
+      Array(arguments).first
+    end
+  end
+
   def publish_in_flight?
     return true if MediaAsset.publish_in_flight.exists?
 
@@ -57,12 +114,7 @@ class PublishDispatchJob < ApplicationJob
     # conservative WIP hold.
     SolidQueue::Job.where(queue_name: PipelineConfigService.publish_queue, finished_at: nil)
       .where.missing(:failed_execution).any? do |job|
-      arguments = job.arguments
-      asset_id = if arguments.is_a?(Hash)
-                   Array(arguments["arguments"]).first
-      else
-                   Array(arguments).first
-      end
+      asset_id = extract_asset_id(job.arguments)
       next true if asset_id.blank?
 
       MediaAsset.where(id: asset_id, status: %i[enriched publishing uploaded failed]).exists?

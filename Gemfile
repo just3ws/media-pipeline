@@ -72,6 +72,10 @@ gem "mission_control-jobs", "~> 1.3"
 gem "opentelemetry-sdk", "~> 1.13"
 gem "opentelemetry-instrumentation-all", "~> 0.99.0"
 gem "opentelemetry-exporter-otlp", "~> 0.37.0"
+gem "opentelemetry-metrics-sdk", "~> 0.22.0"
+gem "opentelemetry-exporter-otlp-metrics", "~> 0.15.0"
+gem "opentelemetry-logs-sdk", "~> 0.8.0"
+gem "opentelemetry-exporter-otlp-logs", "~> 0.7.0"
 
 gem "signet", "~> 0.22.1"
 

@@ -114,4 +114,47 @@ RSpec.describe PublishDispatchJob, type: :job do
       expect(described_class.new.send(:publish_in_flight?)).to be true
     end
   end
+
+  describe "orphaned publish lane recovery" do
+    it "recovers an orphaned stale publishing asset without remote state back to enriched and dispatches" do
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
+      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish, upload_required: true).and_return(true)
+
+      orphaned = MediaAsset.create!(
+        media_target: target,
+        filename: "orphaned-no-session.mp4",
+        status: :publishing,
+        updated_at: 15.minutes.ago
+      )
+
+      expect { described_class.new.perform }
+        .to have_enqueued_job(PublishMediaAssetJob).with(orphaned.id)
+      expect(orphaned.reload.status).to eq("enriched")
+      expect(orphaned.media_asset_events.pluck(:event_type)).to include("publication_lane_recovered")
+    end
+
+    it "moves an orphaned stale publishing asset with an upload session to failed and unblocks other assets" do
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
+      allow(YoutubeQuotaService).to receive(:can_afford?).with(:publish, upload_required: true).and_return(true)
+
+      orphaned = MediaAsset.create!(
+        media_target: target,
+        filename: "orphaned-with-session.mp4",
+        status: :publishing,
+        youtube_upload_session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=stale",
+        updated_at: 15.minutes.ago
+      )
+      next_ready = MediaAsset.create!(
+        media_target: target,
+        filename: "next-ready.mp4",
+        status: :enriched
+      )
+
+      expect { described_class.new.perform }
+        .to have_enqueued_job(PublishMediaAssetJob).with(next_ready.id)
+      expect(orphaned.reload.status).to eq("failed")
+      expect(orphaned.error_message).to include("reconcile before retrying")
+      expect(orphaned.media_asset_events.pluck(:event_type)).to include("publication_lane_reconciliation_required")
+    end
+  end
 end

@@ -1,0 +1,161 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "fileutils"
+require "json"
+require "net/http"
+require "optparse"
+require "uri"
+require "yaml"
+
+# PechaKucha's public web app client key (embedded in pechakucha.com frontend bundle).
+PUBLIC_API_KEY = ENV.fetch("PECHAKUCHA_API_KEY", "6WdMumlfh26EkJbvGNrbF2xaulxlxUGL5WDcAsXg")
+API_BASE = "https://liveapi.pechakucha.com/rest/presentations"
+CANONICAL_BASE = "https://www.pechakucha.com/presentations"
+
+options = {
+  out: nil,
+  stage: nil,
+  vtt: nil,
+  dry_run: false,
+  json: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp-pechakucha-pull <url-or-slug> [options]"
+  opts.on("--out PATH", "Output MP4 file path") { |v| options[:out] = v }
+  opts.on("--stage TARGET", "Stage MP4 + sidecar YAML into media-pipeline target (e.g. the-sound-above)") { |v| options[:stage] = v }
+  opts.on("--vtt PATH", "Optional WebVTT caption file to copy alongside the MP4") { |v| options[:vtt] = v }
+  opts.on("--dry-run", "Fetch metadata and verify media URL without downloading") { options[:dry_run] = true }
+  opts.on("--json", "Output metadata as JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end
+
+parser.parse!
+input = ARGV.shift
+if input.nil? || input.strip.empty?
+  warn parser.banner
+  exit 1
+end
+
+slug = input.strip.sub(%r{\Ahttps?://(?:www\.)?pechakucha\.com/presentations/}i, "").sub(%r{/.*\z}, "")
+canonical_url = "#{CANONICAL_BASE}/#{slug}"
+
+def http_get_json(url, headers = {})
+  uri = URI(url)
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 30) do |http|
+    req = Net::HTTP::Get.new(uri)
+    headers.each { |k, v| req[k] = v }
+    res = http.request(req)
+    raise "HTTP #{res.code} fetching #{url}: #{res.body.to_s[0, 200]}" unless res.is_a?(Net::HTTPSuccess)
+
+    JSON.parse(res.body)
+  end
+end
+
+def http_head(url)
+  uri = URI(url)
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 30) do |http|
+    res = http.request(Net::HTTP::Head.new(uri))
+    { code: res.code.to_i, content_type: res["content-type"], content_length: res["content-length"]&.to_i }
+  end
+end
+
+def download_file(url, dest_path)
+  uri = URI(url)
+  FileUtils.mkdir_p(File.dirname(dest_path))
+  tmp_path = "#{dest_path}.part"
+  Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: 120) do |http|
+    req = Net::HTTP::Get.new(uri)
+    http.request(req) do |res|
+      raise "HTTP #{res.code} downloading #{url}" unless res.is_a?(Net::HTTPSuccess)
+
+      File.open(tmp_path, "wb") do |file|
+        res.read_body { |chunk| file.write(chunk) }
+      end
+    end
+  end
+  FileUtils.mv(tmp_path, dest_path)
+end
+
+def strip_html(html)
+  html.to_s.gsub(/<[^>]+>/, " ").gsub(/\s+/, " ").strip
+end
+
+data = http_get_json("#{API_BASE}/#{URI.encode_www_form_component(slug)}", "x-api-key" => PUBLIC_API_KEY)
+video_url = data["presentation_video_url"].to_s
+raise "No presentation_video_url found for #{slug}" if video_url.empty?
+
+title = data["entity_name"].to_s.strip
+title = slug.tr("-", " ").capitalize if title.empty?
+description_text = strip_html(data["description"])
+created_at = data["created_time"]
+head_info = http_head(video_url)
+
+out_path = if options[:out]
+  File.expand_path(options[:out])
+elsif options[:stage]
+  File.expand_path("~/ai/media-pipeline/just3ws-mike/#{options[:stage]}/staged/#{slug}.mp4")
+else
+  File.expand_path("./#{slug}.mp4")
+end
+
+result = {
+  slug: slug,
+  title: title,
+  canonical_url: canonical_url,
+  video_url: video_url,
+  content_type: head_info[:content_type],
+  content_length: head_info[:content_length],
+  created_time: created_at,
+  output_path: out_path,
+  dry_run: options[:dry_run]
+}
+
+if options[:dry_run]
+  if options[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "Slug:       #{slug}"
+    puts "Title:      #{title}"
+    puts "Source:     #{canonical_url}"
+    puts "Video URL:  #{video_url} (#{head_info[:content_length]} bytes, #{head_info[:content_type]})"
+    puts "Output:     #{out_path} [dry-run]"
+  end
+  exit 0
+end
+
+download_file(video_url, out_path)
+
+if options[:stage]
+  sidecar_path = out_path.sub(/\.mp4\z/i, ".yml")
+  sidecar_desc = "Original PechaKucha presentation: #{canonical_url}\n\n#{description_text}".strip
+  sidecar = {
+    "title" => title,
+    "description" => sidecar_desc,
+    "tags" => ["PechaKucha", "Community", "UGtastic", "Mike Hall"],
+    "canonical_source_url" => canonical_url
+  }
+  File.write(sidecar_path, YAML.dump(sidecar))
+  result[:sidecar_path] = sidecar_path
+end
+
+if options[:vtt]
+  vtt_src = File.expand_path(options[:vtt])
+  raise "VTT file not found: #{vtt_src}" unless File.file?(vtt_src)
+
+  vtt_dest = out_path.sub(/\.mp4\z/i, ".vtt")
+  FileUtils.cp(vtt_src, vtt_dest)
+  result[:vtt_path] = vtt_dest
+end
+
+if options[:json]
+  puts JSON.pretty_generate(result)
+else
+  puts "Downloaded: #{out_path} (#{File.size(out_path)} bytes)"
+  puts "Sidecar:    #{result[:sidecar_path]}" if result[:sidecar_path]
+  puts "Captions:   #{result[:vtt_path]}" if result[:vtt_path]
+end

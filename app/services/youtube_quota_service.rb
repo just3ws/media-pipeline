@@ -71,6 +71,11 @@ class YoutubeQuotaService
       end
 
       persist_ledger!(data)
+      OtelMetricsService.record_quota_spend(
+        units: units,
+        remaining_units: [daily_budget - data[key].to_i, 0].max,
+        operation: operation
+      )
       Rails.logger.info("YoutubeQuotaService: Recorded #{units} units for #{operation || 'operation'}. Spent today: #{data[key]}/#{daily_budget}")
       data[key]
     end

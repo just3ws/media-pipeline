@@ -45,7 +45,7 @@ RSpec.describe PanoramicDiagramRenderer do
   it "generates client-side node metadata for interactive introspection" do
     data = renderer.client_nodes_data
 
-    expect(data.keys.size).to eq(20)
+    expect(data.keys.size).to eq(22)
     expect(data["round_robin_gate"]["kind"]).to eq("gateway")
     expect(data["round_robin_gate"]["checkpoints"]).to eq(["publication.round_robin_gate"])
     expect(data["round_robin_gate"]["gate_decisions"]["exit"].first["condition"]).to eq(
@@ -66,7 +66,7 @@ RSpec.describe PanoramicDiagramRenderer do
     matrix = renderer.gate_decision_matrix
 
     expect(matrix.keys).to contain_exactly(
-      "content_identity", "title_review", "round_robin_gate", "quota_gate"
+      "content_identity", "av_grade_gate", "editorial_review_gate", "title_review", "round_robin_gate", "quota_gate"
     )
     expect(matrix["round_robin_gate"]["entry"]["identifier"]).to eq("entry")
     expect(matrix["round_robin_gate"]["exit"].first["condition"]).to include("intra-playlist FIFO order")

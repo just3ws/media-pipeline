@@ -302,7 +302,7 @@ run_doctor() {
     echo "       Remedy: System Settings > Privacy & Security > Full Disk Access, add $active_ruby, then update granted_ruby here"
     warnings=$((warnings + 1))
   fi
-  if [[ -f "$LOG_FILE" ]] && tail -n 2000 "$LOG_FILE" | grep -qE "EPERM.*CloudStorage|Access error.*CloudStorage"; then
+  if [[ -f "$LOG_FILE" ]] && grep -qE "EPERM.*CloudStorage|Access error.*CloudStorage" < <(tail -n 2000 "$LOG_FILE"); then
     echo "[WARN] Recent EPERM on CloudStorage in service log: Full Disk Access not effective"
     echo "       Remedy: grant Full Disk Access to $active_ruby and run 'mp service restart'"
     warnings=$((warnings + 1))

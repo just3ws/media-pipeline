@@ -32,4 +32,14 @@ RSpec.describe GoogleDriveWorkspaceSyncJob, type: :job do
     result = described_class.perform_now(poll_mutations: false)
     expect(result[:status]).to eq("local_only")
   end
+
+  it "enqueues a retry on transient Errno::EDEADLK FileProvider locks" do
+    service = instance_double(GoogleDriveWorkspaceService)
+    allow(GoogleDriveWorkspaceService).to receive(:new).and_return(service)
+    allow(service).to receive(:sync_cloud_workspace!).and_raise(Errno::EDEADLK, "Resource deadlock avoided")
+
+    expect {
+      described_class.perform_now
+    }.to have_enqueued_job(described_class)
+  end
 end

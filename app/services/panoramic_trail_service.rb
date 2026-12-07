@@ -298,7 +298,8 @@ class PanoramicTrailService
         "TRACEPARENT" => meta[:traceparent],
         "ZDOTS_TRACE_ID" => meta[:trace_id],
         "ZDOTS_PARENT_SPAN_ID" => meta[:parent_span_id],
-        "ZDOTS_SPAN_ID" => meta[:parent_span_id]
+        "ZDOTS_SPAN_ID" => meta[:parent_span_id],
+        "ZDOTS_OTLP_ENDPOINT" => PipelineConfigService.otel_endpoint
       }
     end
 

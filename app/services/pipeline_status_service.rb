@@ -3,6 +3,7 @@
 class PipelineStatusService
   def self.payload
     counts = MediaAsset.group(:status).count
+    OtelMetricsService.record_queue_snapshot(counts: counts)
     target_counts = MediaAsset.group(:media_target_id).count
     staged_cards = staged_card_payloads
     enriched_cards = enriched_card_payloads
@@ -16,7 +17,7 @@ class PipelineStatusService
       }
     end
 
-    recent_events = MediaAsset.includes(:media_target).order(updated_at: :desc).limit(10).map do |a|
+    recent_events = MediaAsset.includes(:media_target, :media_asset_events).order(updated_at: :desc).limit(10).map do |a|
       {
         id: a.id,
         filename: a.filename,
@@ -108,6 +109,9 @@ class PipelineStatusService
 
         candidate_paths = begin
           Dir.glob(File.join(dir, "*.{mp4,mov,m4v,mkv}"))
+        rescue Errno::EPERM => e
+          Rails.logger.debug("PipelineStatusService: cannot read staged dir #{dir}: #{e.message}")
+          []
         rescue SystemCallError => e
           Rails.logger.warn("PipelineStatusService: cannot read staged dir #{dir}: #{e.message}")
           []
@@ -315,7 +319,7 @@ class PipelineStatusService
   end
 
   def self.processed_card_payloads(limit = 12)
-    assets = MediaAsset.includes(:media_target).where(status: :processed).order(updated_at: :desc).limit(limit)
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :processed).order(updated_at: :desc).limit(limit)
     assets.map do |a|
       {
         id: a.id,

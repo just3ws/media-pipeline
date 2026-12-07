@@ -88,6 +88,11 @@ class VideoAutoGradeService
     duration = probe.dig("format", "duration").to_f
     duration = @duration_seconds.to_f if duration.zero? && @duration_seconds.to_f.positive?
 
+    OtelMetricsService.record_av_grade(
+      status: overall["score"],
+      lufs: audio_grade.dig("metrics", "integrated_lufs")
+    )
+
     {
       "graded_at"  => Time.current.iso8601,
       "duration_s" => duration.positive? ? duration.round(1) : nil,

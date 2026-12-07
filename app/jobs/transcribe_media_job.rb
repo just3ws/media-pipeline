@@ -41,7 +41,7 @@ class TranscribeMediaJob < ApplicationJob
     end
 
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    transcript_outputs = run_ztranscribe!(job_record, scratch_dir)
+    transcript_outputs = run_ztranscribe!(job_record, scratch_dir, run_id: run.id)
     raw_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0) * 1000).round
     record_gate(run, "canonical_transcription.raw", stage: "inference", component: "ztranscribe",
                 outcome: "continue", disposition: "continued", duration_ms: raw_ms)
@@ -174,7 +174,7 @@ class TranscribeMediaJob < ApplicationJob
     )
   end
 
-  def run_ztranscribe!(job_record, scratch_dir)
+  def run_ztranscribe!(job_record, scratch_dir, run_id: nil)
     out_dir = File.join(scratch_dir, "out")
     FileUtils.mkdir_p(out_dir)
 
@@ -193,7 +193,8 @@ class TranscribeMediaJob < ApplicationJob
     cmd << "--diarize" if job_record.diarize?
     cmd += ["--summarize", "--ai-backend", "local"] if job_record.summarize?
 
-    _out, err, status = Open3.capture3(*cmd)
+    otel_env = PanoramicTrailService.subprocess_otel_env(run_id: run_id)
+    _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
     unless status.success?
       raise TranscriptionExecutionError, "ztranscribe exited #{status.exitstatus}: #{err.lines.last(5).join.strip}"
     end

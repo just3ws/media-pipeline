@@ -90,6 +90,24 @@ nodes:
     service_task: MediaMetadataService, PipelineClassifierService, CadenceAnalyzerService
     sli: Strict zero em dash compliance, Title <= 100 chars
     runbook: Edit metadata in Episode Studio or /media_assets/:id/edit
+  - id: av_grade_gate
+    kind: gateway
+    name: AV quality grade passed?
+    stage: enrichment
+    checkpoint_ids: [enrichment.av_grade_gate]
+    description: Evaluates video resolution, EBU R128 loudness, true peak, and transcript density
+    service_task: VideoAutoGradeService#grade
+    sli: Local ffprobe + loudnorm check without API quota
+    runbook: Inspect AV grade warnings on /media_assets/:id and remediate or hold
+  - id: editorial_review_gate
+    kind: gateway
+    name: Editorial review required?
+    stage: enrichment
+    checkpoint_ids: [enrichment.editorial_review_gate]
+    description: Enforces 6-tier playlist editorial policy, rights, consent, and release clearance
+    service_task: MediaAsset#editorial_review_required?
+    sli: Policy gate evaluated in < 5ms
+    runbook: Complete editorial review in cockpit or via bin/mp review
   - id: title_review
     kind: gateway
     name: Title review required?
@@ -222,7 +240,19 @@ flows:
   - from: local_transcription
     to: enrichment
   - from: enrichment
+    to: av_grade_gate
+  - from: av_grade_gate
+    to: review_hold
+    condition: "error: av quality failure"
+  - from: av_grade_gate
+    to: editorial_review_gate
+    condition: "exit: av grade passed"
+  - from: editorial_review_gate
+    to: review_hold
+    condition: "error: editorial review required"
+  - from: editorial_review_gate
     to: title_review
+    condition: "exit: editorial review cleared"
   - from: title_review
     to: review_hold
     condition: "error: review required"

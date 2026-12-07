@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-11-30
+     CURRENT FOCUS - last updated 2026-12-02
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,20 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - PUBLISH-LANE RECOVERY, PECHAKUCHA PULL, SCMC CURATION & SYNTHESIS BUNDLE (2026-12-02):
+         Fixed orphaned `publishing`/`uploaded` deadlock in `PublishDispatchJob`
+         (`reconcile_orphaned_publish_assets!`) and stale conditioned-session 400
+         size-mismatch on retry in `PublishMediaAssetJob` (`stale_conditioned_upload_session_cleared`).
+         Updated Cockpit `Ready / quota wait` and `Publishing` cards (`_tab_queue.html.erb`,
+         `_scripts.html.erb`) to show `title` above `filename`.
+         Built `bin/mp-pechakucha-pull` (wired into `bin/mp`, `man/man1/mp-pechakucha-pull.1`,
+         and `PipelineInquiryService.capabilities`) and staged/enriched Mike's 2013 PechaKucha (#593).
+         Added `episode-synthesis-bundle` skill/playbook + `docs/specs/synthesis-bundle-experiment-plan.md`,
+         synthesized `2026-11-30-angine-de-poitrine.bundle/` into #594 (`1920x1080`),
+         curated `Angine de Poitrine with zouz - 2026-11-30` (`PLaoHNywA8owE`, public) and
+         10 SCMC videos into `UGtastic Marginalia` (`PLCun5kLIQkSQ`), and archived/transcribed
+         `q-zss3t-uIE` into `_external_archive/scmc/` and `just3ws.github.io`.
 
        - MORNING PIPELINE SNAPSHOT (2026-11-30 05:07 CST):
          The report preview tallied 13 UGtastic YouTube deliveries since 06:00 CST

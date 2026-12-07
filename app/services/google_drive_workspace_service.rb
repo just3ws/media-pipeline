@@ -11,6 +11,8 @@ require "yaml"
 # corpus anthologies, and settled local SSD block eviction.
 class GoogleDriveWorkspaceService
   VIDEO_EXTENSIONS = %w[.mp4 .mov .m4v .mkv].freeze
+  EXTERNAL_ARCHIVE_MEDIA_EXTENSIONS = %w[.mp4 .mov .m4v .mkv .m4a .webm .wav].freeze
+  EXTERNAL_ARCHIVE_DIR_NAME = "_external_archive"
   COCKPIT_FOLDER_NAME = "00 - Media Pipeline Cockpit"
   NOTEBOOKLM_DIR_NAME = "_notebooklm_corpus"
 
@@ -294,7 +296,7 @@ class GoogleDriveWorkspaceService
 
     stem = File.basename(asset.filename.presence || asset.file_path, ".*")
     card_path = File.join(dir, "#{stem}.card.md")
-    File.write(card_path, build_asset_card_markdown(asset))
+    write_cloud_file(card_path, build_asset_card_markdown(asset))
     card_path
   rescue StandardError => e
     Rails.logger.warn("GoogleDriveWorkspaceService#write_asset_companion_card! error for ##{asset.id}: #{e.message}") if defined?(Rails)
@@ -335,6 +337,36 @@ class GoogleDriveWorkspaceService
           else
             errors << { path: fpath, allocated_bytes: alloc }
           end
+        end
+      end
+    end
+
+    # Also evict settled large media files in _external_archive (e.g., concert supercuts & bundles)
+    # strictly gated on FileProvider confirming isUploaded = 1 and isUploading = 0.
+    ext_dir = File.join(@base_dir, EXTERNAL_ARCHIVE_DIR_NAME)
+    if File.directory?(ext_dir)
+      list_regular_files(ext_dir).each do |fpath|
+        next unless EXTERNAL_ARCHIVE_MEDIA_EXTENSIONS.include?(File.extname(fpath).downcase)
+
+        alloc = allocated_bytes(fpath)
+        next unless alloc >= 1_048_576
+
+        unless file_provider_uploaded?(fpath)
+          skipped << { path: fpath, reason: "upload_in_flight_or_unconfirmed", allocated_bytes: alloc }
+          next
+        end
+
+        if dry_run
+          evicted << { path: fpath, reclaimed_bytes: alloc, dry_run: true }
+          next
+        end
+
+        if evict_file_provider_item(fpath)
+          post_alloc = allocated_bytes(fpath)
+          reclaimed = [alloc - post_alloc, 0].max
+          evicted << { path: fpath, reclaimed_bytes: reclaimed.positive? ? reclaimed : alloc, dry_run: false }
+        else
+          errors << { path: fpath, allocated_bytes: alloc }
         end
       end
     end
@@ -762,13 +794,13 @@ class GoogleDriveWorkspaceService
 
     readme_path = File.join(@base_dir, "README.md")
     html_path = File.join(@base_dir, "index.html")
-    File.write(readme_path, md_content)
-    File.write(html_path, html_content)
+    write_cloud_file(readme_path, md_content)
+    write_cloud_file(html_path, html_content)
 
     cockpit_dir = File.join(@base_dir, "00-mobile-cockpit")
     FileUtils.mkdir_p(cockpit_dir)
-    File.write(File.join(cockpit_dir, "README.md"), md_content)
-    File.write(File.join(cockpit_dir, "index.html"), html_content)
+    write_cloud_file(File.join(cockpit_dir, "README.md"), md_content)
+    write_cloud_file(File.join(cockpit_dir, "index.html"), html_content)
 
     { readme: readme_path, html: html_path }
   end
@@ -821,7 +853,7 @@ class GoogleDriveWorkspaceService
       end
 
       path = File.join(corpus_dir, "#{target.slug}-complete-corpus.md")
-      File.write(path, lines.join("\n") + "\n")
+      write_cloud_file(path, lines.join("\n") + "\n")
       written << path
     end
 
@@ -920,6 +952,18 @@ class GoogleDriveWorkspaceService
     end
   end
 
+  def file_provider_uploaded?(path)
+    return false unless File.executable?("/usr/bin/fileproviderctl")
+
+    real_path = File.realpath(path)
+    out, _err, status = Open3.capture3("/usr/bin/fileproviderctl", "evaluate", real_path)
+    return false unless status.success?
+
+    out.include?("isUploaded = 1;") && out.include?("isUploading = 0;")
+  rescue StandardError
+    false
+  end
+
   def evict_file_provider_item(path)
     return false unless File.executable?("/usr/bin/swift")
 
@@ -941,5 +985,19 @@ class GoogleDriveWorkspaceService
     allocated_bytes(path).zero?
   rescue StandardError
     false
+  end
+
+  def write_cloud_file(path, content, max_attempts: 3)
+    attempts = 0
+    begin
+      attempts += 1
+      File.write(path, content)
+    rescue Errno::EDEADLK, Errno::ETIMEDOUT
+      raise if attempts >= max_attempts
+
+      OtelMetricsService.record_fileprovider_retry(operation: "write_cloud_file")
+      sleep(0.25 * (2**(attempts - 1)))
+      retry
+    end
   end
 end

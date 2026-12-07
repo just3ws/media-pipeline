@@ -1,0 +1,46 @@
+.Dd December 2, 2026
+.Dt MP-PECHAKUCHA-PULL 1
+.Os media-pipeline
+.Sh NAME
+.Nm mp pechakucha-pull
+.Nd download a PechaKucha presentation video and metadata for staging
+.Sh SYNOPSIS
+.Nm
+.Ar url-or-slug
+.Op Fl -out Ar path
+.Op Fl -stage Ar target
+.Op Fl -vtt Ar path
+.Op Fl -dry-run
+.Op Fl -json
+.Op Fl h
+.Sh DESCRIPTION
+Fetches presentation metadata and the compiled MP4 video URL from PechaKucha's
+REST API for
+.Ar url-or-slug ,
+verifies the remote media headers, and downloads the MP4 locally.
+When
+.Fl -stage
+is given, writes the MP4 and a metadata YAML sidecar into the target series'
+.Pa staged/
+directory with the canonical
+.Pa pechakucha.com
+URL linked at the top of the description.
+.Sh OPTIONS
+.Bl -tag -width "--stage target"
+.It Fl -out Ar path
+Write the downloaded MP4 to
+.Ar path .
+.It Fl -stage Ar target
+Stage the MP4 and sidecar YAML into
+.Pa ~/ai/media-pipeline/just3ws-mike/<target>/staged/<slug>.mp4 .
+.It Fl -vtt Ar path
+Copy an existing WebVTT caption file alongside the downloaded MP4.
+.It Fl -dry-run
+Fetch metadata and verify the remote video headers without downloading.
+.It Fl -json
+Emit extracted metadata and output paths as JSON.
+.It Fl h , Fl -help
+Show usage summary and exit.
+.El
+.Sh SEE ALSO
+.Xr mp 1

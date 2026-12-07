@@ -50,8 +50,15 @@ module MediaEnrichmentSteps
 
     cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
     otel_env = PanoramicTrailService.subprocess_otel_env
+    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
     raise "ztranscribe failed: #{err}" unless status.success?
+
+    OtelMetricsService.record_transcription_rtf(
+      elapsed_seconds: elapsed,
+      audio_duration_seconds: try(:asset)&.duration_seconds
+    )
 
     # ztranscribe outputs to out_dir/stem/stem.txt or out_dir/stem.txt
     expected_dir = File.join(out_dir, stem)

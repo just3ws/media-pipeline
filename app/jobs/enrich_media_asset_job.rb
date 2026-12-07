@@ -307,6 +307,25 @@ class EnrichMediaAssetJob < ApplicationJob
       technical_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
       technical_quality_failed = technical_grade["score"] == "fail"
       editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "enrichment.av_grade_gate",
+        stage: "enrichment",
+        component: "media-pipeline",
+        outcome: technical_quality_failed ? "error" : "exit",
+        details: { "component_status" => technical_grade&.dig("score").to_s }
+      )
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "enrichment.editorial_review_gate",
+        stage: "enrichment",
+        component: "media-pipeline",
+        outcome: editorial_review_required ? "review_required" : "released",
+        details: { "component_status" => editorial_review_required ? "blocked" : "cleared" }
+      )
+
       if title_review_required || episode_release_required || technical_quality_failed || editorial_review_required
         asset.transition_queue_dir!("blocked")
         reason = if title_review_required

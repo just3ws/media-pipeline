@@ -464,5 +464,46 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.media_asset_events.where(event_type: "youtube_title_synced")).to exist
       expect(SiteSyncService).to have_received(:sync_asset!).with(have_attributes(title: "Libraries must remain public spaces"))
     end
+
+    it "clears a stale conditioned upload session and re-conditions before uploading" do
+      asset = MediaAsset.create!(
+        editorial_review_required: false,
+        media_target: target,
+        filename: File.basename(temp_video.path),
+        file_path: asset_source_path,
+        status: :enriched,
+        title: "Conditioned Resume Test",
+        description: "Description",
+        transcript_text: "Transcript",
+        transcript_vtt: "WEBVTT\n",
+        youtube_upload_session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=stale"
+      )
+      asset.record_event!("audio_conditioned", details: { "preset" => "broadcast_level", "video_copy" => true })
+
+      job = described_class.new
+      allow(job).to receive(:stage_working_file).and_return(temp_video.path)
+      allow(job).to receive(:mirror_and_release)
+      allow(job).to receive(:release_working_file)
+      allow(SiteSyncService).to receive(:sync_asset!).and_return(true)
+
+      skipped = FieldAudioConditioningService::Result.new(path: temp_video.path, applied: false, preset: "broadcast_level", reason: "resuming_upload_session")
+      conditioned = FieldAudioConditioningService::Result.new(path: temp_video.path, applied: true, preset: "broadcast_level", reason: "conditioned")
+      allow(FieldAudioConditioningService).to receive(:prepare_upload_copy).and_return(skipped, conditioned)
+
+      client = instance_double(YoutubeClient)
+      allow(YoutubeClient).to receive(:new).and_return(client)
+      allow(client).to receive(:upload_caption)
+      allow(client).to receive(:playlist_contains_video?).and_return(true)
+      allow(client).to receive(:upload_video).and_return({
+        "id" => "yt_reconditioned_789",
+        "snippet" => { "title" => "Conditioned Resume Test", "description" => "Description", "categoryId" => "28" }
+      })
+
+      job.perform(asset.id)
+
+      expect(client).to have_received(:upload_video).with(temp_video.path, anything, session_url: nil)
+      expect(asset.reload).to be_processed
+      expect(asset.media_asset_events.where(event_type: "stale_conditioned_upload_session_cleared")).to exist
+    end
   end
 end

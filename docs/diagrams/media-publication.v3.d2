@@ -89,6 +89,20 @@ enrichment: "Media enrichment" {
     style.font-color: "#0f172a"
     tooltip: "Synthesizes metadata, classifies narrative archetype, and generates 768-dim embeddings"
   }
+  av_grade_gate: "AV quality grade passed?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Evaluates video resolution, EBU R128 loudness, true peak, and transcript density"
+  }
+  editorial_review_gate: "Editorial review required?" {
+    shape: diamond
+    style.fill: "#fef3c7"
+    style.stroke: "#d97706"
+    style.font-color: "#78350f"
+    tooltip: "Enforces 6-tier playlist editorial policy, rights, consent, and release clearance"
+  }
   title_review: "Title review required?" {
     shape: diamond
     style.fill: "#fef3c7"
@@ -219,7 +233,25 @@ intake.start -> intake.intake
 intake.intake -> hydration.hydration
 local_transcription.audio_extract -> local_transcription.local_transcription
 local_transcription.local_transcription -> enrichment.enrichment
-enrichment.enrichment -> enrichment.title_review
+enrichment.enrichment -> enrichment.av_grade_gate
+enrichment.av_grade_gate -> enrichment.review_hold: "av quality failure" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+enrichment.av_grade_gate -> enrichment.editorial_review_gate: "av grade passed" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+enrichment.editorial_review_gate -> enrichment.review_hold: "editorial review required" {
+  style.stroke: "#dc2626"
+  style.stroke-dash: 4
+  style.font-color: "#b91c1c"
+}
+enrichment.editorial_review_gate -> enrichment.title_review: "editorial review cleared" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
 enrichment.title_review -> enrichment.review_hold: "review required" {
   style.stroke: "#dc2626"
   style.stroke-dash: 4
