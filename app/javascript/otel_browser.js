@@ -151,6 +151,50 @@ function initBrowserOtel() {
       throw err;
     }
   };
+
+  const emitJsError = (errType, message, stack) => {
+    const ts = nowNs();
+    emitBrowserSpan(otelEndpoint, {
+      traceId: match ? match[1] : randomHex(16),
+      spanId: randomHex(8),
+      parentSpanId: match ? match[2] : undefined,
+      name: `browser.error ${errType}`,
+      kind: 1,
+      startTimeUnixNano: ts,
+      endTimeUnixNano: ts,
+      attributes: [
+        { key: "error", value: { boolValue: true } },
+        { key: "exception.type", value: { stringValue: String(errType) } },
+        {
+          key: "exception.message",
+          value: { stringValue: String(message).slice(0, 500) },
+        },
+        {
+          key: "exception.stacktrace",
+          value: { stringValue: String(stack || "").slice(0, 1500) },
+        },
+        { key: "url.path", value: { stringValue: window.location.pathname } },
+      ],
+      status: { code: 2 },
+    });
+  };
+
+  window.addEventListener("error", (event) => {
+    emitJsError(
+      event.error?.name || "Error",
+      event.message || "Unhandled window error",
+      event.error?.stack || `${event.filename}:${event.lineno}:${event.colno}`,
+    );
+  });
+
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason;
+    emitJsError(
+      reason?.name || "UnhandledRejection",
+      reason?.message || String(reason || "Unhandled promise rejection"),
+      reason?.stack || "",
+    );
+  });
 }
 
 initBrowserOtel();

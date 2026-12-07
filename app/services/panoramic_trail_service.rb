@@ -74,6 +74,15 @@ class PanoramicTrailService
           attach_trace_context(pv, run_id)
         end
         persist_event!(asset, "panoramic_trail_started", { "pv" => pv })
+        set_process_context(
+          run_id: run_id,
+          journey_id: run.journey_id,
+          correlation_id: run.correlation_id,
+          flow_id: run.flow_id,
+          point_id: "intake.detected",
+          stage: "intake",
+          media_asset_id: asset.id
+        )
       end
       run_id
     rescue StandardError => error
@@ -137,6 +146,17 @@ class PanoramicTrailService
       end
 
       event = persist_event(asset, "panoramic_checkpoint", { "pv" => pv }, duration_ms: duration_ms)
+      set_process_context(
+        run_id: run_id,
+        journey_id: pv["journey_id"],
+        correlation_id: pv["correlation_id"],
+        flow_id: pv["flow_id"],
+        point_id: point_id,
+        stage: stage,
+        media_asset_id: asset.id,
+        last_gate_id: pv["gate_id"],
+        last_gate_decision: pv["gate_id"].present? ? (safe_input["decision"].presence || outcome.to_s) : nil
+      )
       if %w[canceled interrupted duplicate].include?(outcome.to_s)
         finish_run!(run_id, outcome.to_s)
       elsif outcome.to_s == "entry"
@@ -163,12 +183,23 @@ class PanoramicTrailService
 
     def with_job_context(job)
       previous = Thread.current[:panoramic_job_context]
+      previous_process = Thread.current[:panoramic_process_context]
       enqueued_at = job.respond_to?(:enqueued_at) ? job.enqueued_at : nil
       wait_ms = enqueued_at.present? ? ((Time.current - enqueued_at) * 1000).round(2) : nil
       Thread.current[:panoramic_job_context] = { "queue_wait_ms" => wait_ms, "job_id" => job.job_id, "consumed" => false }
       yield
     ensure
       Thread.current[:panoramic_job_context] = previous
+      Thread.current[:panoramic_process_context] = previous_process
+    end
+
+    def current_process_context
+      Thread.current[:panoramic_process_context]&.dup || {}
+    end
+
+    def set_process_context(attrs)
+      current = Thread.current[:panoramic_process_context] || {}
+      Thread.current[:panoramic_process_context] = current.merge(attrs.compact)
     end
 
     def measure(asset:, run_id: nil, point_id:, stage:, component:, details: {},

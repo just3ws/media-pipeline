@@ -128,6 +128,18 @@ class MediaPipelineMcpServer
       }
     },
     {
+      name: "media_pipeline_errors",
+      description: "List fingerprinted runtime errors from Rails.error mapped to OTel trace IDs and Panoramic View run/journey IDs.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          status: { type: "string", enum: %w[unresolved resolved all], description: "Filter by resolution state (default: unresolved)." },
+          run_id: { type: "string", description: "Optional Panoramic View run_id filter." },
+          limit: { type: "integer", description: "Maximum errors to return (default: 20)." }
+        }
+      }
+    },
+    {
       name: "media_pipeline_targets",
       description: "List configured YouTube series targets, playlists, editorial tiers, ephemerality policies, and per-status asset counts.",
       inputSchema: {
@@ -441,6 +453,32 @@ class MediaPipelineMcpServer
           statuses: args["statuses"]
         )
       )
+    when "media_pipeline_errors"
+      status = args["status"].presence || "unresolved"
+      scope = PipelineError.recent_first
+      scope = status == "unresolved" ? scope.unresolved : (status == "resolved" ? scope.where.not(resolved_at: nil) : scope)
+      scope = scope.where(panoramic_run_id: args["run_id"]) if args["run_id"].present?
+      rows = scope.limit((args["limit"] || 20).to_i).map do |err|
+        {
+          id: err.id,
+          exception_class: err.exception_class,
+          message: err.message,
+          occurrences_count: err.occurrences_count,
+          handled: err.handled?,
+          source: err.source,
+          last_trace_id: err.last_trace_id,
+          jaeger_trace_url: err.jaeger_trace_url,
+          panoramic_run_id: err.panoramic_run_id,
+          panoramic_journey_id: err.panoramic_journey_id,
+          panoramic_point_id: err.panoramic_point_id,
+          panoramic_stage: err.panoramic_stage,
+          panoramic_last_gate_id: err.panoramic_last_gate_id,
+          panoramic_last_gate_decision: err.panoramic_last_gate_decision,
+          media_asset_id: err.media_asset_id,
+          app_backtrace: Array(err.app_backtrace).first(5)
+        }
+      end
+      JSON.pretty_generate({ count: rows.size, status: status, errors: rows })
     when "media_pipeline_targets"
       JSON.pretty_generate(PipelineInquiryService.targets(slug: args["slug"]))
     when "media_pipeline_reports"

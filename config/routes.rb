@@ -21,6 +21,12 @@ Rails.application.routes.draw do
     post "operations/run_doctor" => "operations#run_doctor", as: :run_doctor
   end
   get "/admin" => redirect("/admin/operations")
+  resources :errors, only: [:index] do
+    member do
+      post :resolve
+      post :reopen
+    end
+  end
   post "/graphql", to: "graphql#execute"
   get "/jobs/failed", to: redirect("/jobs/failed/jobs")
   mount MissionControl::Jobs::Engine, at: "/jobs"

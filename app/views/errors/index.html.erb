@@ -1,0 +1,87 @@
+<% content_for :title, "Pipeline Errors | Media Pipeline" %>
+
+<div style="max-width: 1200px; margin: 1.5rem auto; padding: 0 1.25rem; font-family: system-ui, -apple-system, sans-serif;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="margin: 0; font-size: 1.5rem; font-weight: 800; color: #0f172a;">Pipeline Error Ledger</h1>
+      <p style="margin: 0.25rem 0 0; color: #475569; font-size: 0.88rem;">
+        Fingerprinted runtime errors from <code>Rails.error</code> mapped to OpenTelemetry traces and Panoramic View ingress runs.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="<%= errors_path %>" style="padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; <%= @show_resolved ? "background: #e2e8f0; color: #334155;" : "background: #0f172a; color: #ffffff;" %>">
+        Unresolved (<%= @unresolved_count %>)
+      </a>
+      <a href="<%= errors_path(status: "resolved") %>" style="padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.82rem; font-weight: 700; text-decoration: none; <%= @show_resolved ? "background: #0f172a; color: #ffffff;" : "background: #e2e8f0; color: #334155;" %>">
+        Resolved (<%= @resolved_count %>)
+      </a>
+    </div>
+  </div>
+
+  <% if @errors.empty? %>
+    <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2rem; text-align: center; color: #475569;">
+      No <%= @show_resolved ? "resolved" : "unresolved" %> errors recorded.
+    </div>
+  <% else %>
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <% @errors.each do |err| %>
+        <div style="background: #ffffff; border: 1px solid #cbd5e1; border-left: 4px solid <%= err.handled? ? "#d97706" : "#dc2626" %>; border-radius: 8px; padding: 1rem 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <strong style="font-size: 1rem; color: #0f172a;"><%= err.exception_class %></strong>
+                <span style="font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 9999px; background: #fee2e2; color: #991b1b;">
+                  <%= err.occurrences_count %>x
+                </span>
+                <span style="font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.45rem; border-radius: 9999px; background: #f1f5f9; color: #334155;">
+                  <%= err.handled? ? "handled" : "unhandled" %> · <%= err.source %>
+                </span>
+                <% if err.panoramic_last_gate_id.present? %>
+                  <span style="font-size: 0.72rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 9999px; background: #ede9fe; color: #5b21b6;">
+                    gate: <%= err.panoramic_last_gate_id %><%= " (#{err.panoramic_last_gate_decision})" if err.panoramic_last_gate_decision.present? %>
+                  </span>
+                <% end %>
+                <% if err.panoramic_stage.present? || err.panoramic_point_id.present? %>
+                  <span style="font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.45rem; border-radius: 9999px; background: #dbeafe; color: #1e40af;">
+                    <%= [err.panoramic_stage, err.panoramic_point_id].compact_blank.join(" / ") %>
+                  </span>
+                <% end %>
+              </div>
+              <p style="margin: 0.35rem 0 0.5rem; color: #1e293b; font-size: 0.88rem; word-break: break-word;">
+                <%= err.message %>
+              </p>
+              <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.78rem; color: #475569;">
+                <span>Last seen: <%= time_ago_in_words(err.last_seen_at) %> ago</span>
+                <% if err.media_asset_id.present? %>
+                  <a href="/media_assets/<%= err.media_asset_id %>" style="color: #0284c7; text-decoration: none; font-weight: 600;">
+                    Asset #<%= err.media_asset_id %>
+                  </a>
+                <% end %>
+                <% if err.panoramic_run_id.present? %>
+                  <a href="/panoramic/<%= err.panoramic_run_id %>" style="color: #0284c7; text-decoration: none; font-weight: 600;">
+                    Panoramic Run (<%= err.panoramic_run_id.first(8) %>)
+                  </a>
+                <% end %>
+                <% if err.jaeger_trace_url.present? %>
+                  <a href="<%= err.jaeger_trace_url %>" target="_blank" rel="noopener" style="color: #7c3aed; text-decoration: none; font-weight: 600;">
+                    Jaeger Trace ↗
+                  </a>
+                <% end %>
+              </div>
+              <% if err.app_backtrace.present? %>
+                <pre style="margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 0.74rem; color: #334155; overflow-x: auto;"><%= Array(err.app_backtrace).first(5).join("\n") %></pre>
+              <% end %>
+            </div>
+            <div>
+              <% if err.resolved? %>
+                <%= button_to "Reopen", reopen_error_path(err), method: :post, style: "background: #e2e8f0; color: #0f172a; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;" %>
+              <% else %>
+                <%= button_to "Resolve", resolve_error_path(err), method: :post, style: "background: #0f766e; color: #ffffff; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.78rem; font-weight: 700; cursor: pointer;" %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

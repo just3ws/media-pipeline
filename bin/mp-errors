@@ -1,0 +1,101 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require_relative "../config/environment"
+
+options = {
+  status: "unresolved",
+  since_hours: nil,
+  run_id: nil,
+  limit: 25,
+  json: false,
+  resolve_id: nil
+}
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: mp errors [options]"
+  opts.on("--unresolved", "Show unresolved errors (default)") { options[:status] = "unresolved" }
+  opts.on("--resolved", "Show resolved errors") { options[:status] = "resolved" }
+  opts.on("--all", "Show all errors") { options[:status] = "all" }
+  opts.on("--since HOURS", Float, "Filter errors seen in the last N hours") { |h| options[:since_hours] = h }
+  opts.on("--run-id RUN_ID", String, "Filter errors linked to a Panoramic View run_id") { |id| options[:run_id] = id }
+  opts.on("--limit N", Integer, "Maximum rows to display (default: 25)") { |n| options[:limit] = n }
+  opts.on("--resolve ID", Integer, "Mark error ID as resolved") { |id| options[:resolve_id] = id }
+  opts.on("--json", "Emit structured JSON for AI agent diagnostics") { options[:json] = true }
+  opts.on("-h", "--help", "Show this help") do
+    puts opts
+    exit 0
+  end
+end.parse!
+
+if options[:resolve_id]
+  err = PipelineError.find(options[:resolve_id])
+  err.resolve!
+  if options[:json]
+    puts JSON.pretty_generate({ status: "resolved", id: err.id, exception_class: err.exception_class })
+  else
+    puts "Resolved error ##{err.id} (#{err.exception_class}, #{err.occurrences_count}x)"
+  end
+  exit 0
+end
+
+scope = PipelineError.recent_first
+scope = case options[:status]
+        when "unresolved" then scope.unresolved
+        when "resolved" then scope.where.not(resolved_at: nil)
+        else scope
+        end
+scope = scope.where("last_seen_at >= ?", options[:since_hours].hours.ago) if options[:since_hours]
+scope = scope.where(panoramic_run_id: options[:run_id]) if options[:run_id].present?
+rows = scope.limit(options[:limit]).to_a
+
+payload = rows.map do |err|
+  {
+    id: err.id,
+    fingerprint: err.fingerprint,
+    exception_class: err.exception_class,
+    message: err.message,
+    handled: err.handled?,
+    severity: err.severity,
+    source: err.source,
+    occurrences_count: err.occurrences_count,
+    first_seen_at: err.first_seen_at.iso8601,
+    last_seen_at: err.last_seen_at.iso8601,
+    resolved_at: err.resolved_at&.iso8601,
+    last_trace_id: err.last_trace_id,
+    jaeger_trace_url: err.jaeger_trace_url,
+    panoramic_run_id: err.panoramic_run_id,
+    panoramic_journey_id: err.panoramic_journey_id,
+    panoramic_correlation_id: err.panoramic_correlation_id,
+    panoramic_flow_id: err.panoramic_flow_id,
+    panoramic_point_id: err.panoramic_point_id,
+    panoramic_stage: err.panoramic_stage,
+    panoramic_last_gate_id: err.panoramic_last_gate_id,
+    panoramic_last_gate_decision: err.panoramic_last_gate_decision,
+    media_asset_id: err.media_asset_id,
+    app_backtrace: Array(err.app_backtrace).first(5),
+    last_context: err.last_context
+  }
+end
+
+if options[:json]
+  puts JSON.pretty_generate({ count: payload.size, status: options[:status], errors: payload })
+else
+  puts "PIPELINE ERRORS (#{options[:status]}, count=#{payload.size})"
+  puts "-" * 72
+  if payload.empty?
+    puts "None."
+  else
+    payload.each do |err|
+      pv = [err[:panoramic_stage], err[:panoramic_point_id]].compact.join("/")
+      gate_tag = err[:panoramic_last_gate_id] ? " [gate:#{err[:panoramic_last_gate_id]}(#{err[:panoramic_last_gate_decision]})]" : ""
+      pv_tag = pv.empty? ? "" : " [pv:#{pv} run:#{err[:panoramic_run_id]&.first(8)}]"
+      asset_tag = err[:media_asset_id] ? " [asset:#{err[:media_asset_id]}]" : ""
+      puts "##{err[:id]} (#{err[:occurrences_count]}x, #{err[:handled] ? 'handled' : 'unhandled'}) #{err[:exception_class]}#{gate_tag}#{pv_tag}#{asset_tag}"
+      puts "  #{err[:message]}"
+      puts "  trace=#{err[:last_trace_id] || 'none'} | frame=#{err[:app_backtrace].first || 'n/a'}"
+    end
+  end
+end
