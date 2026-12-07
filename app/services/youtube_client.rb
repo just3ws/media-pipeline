@@ -523,6 +523,12 @@ class YoutubeClient
             "YouTube resumable upload session expired; outcome is ambiguous. Use 'mp reconcile upload' after checking YouTube Studio before starting another upload."
     end
     offset = status
+    chunk_attempts = 0
+    transient_errors = [
+      Errno::ECONNRESET, Errno::EPIPE, EOFError,
+      Net::OpenTimeout, Net::ReadTimeout, OpenSSL::SSL::SSLError
+    ].freeze
+    transient_http_codes = [408, 500, 502, 503, 504].freeze
 
     while offset < file_size
       chunk_offset = offset
@@ -538,18 +544,31 @@ class YoutubeClient
       start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       response = nil
       request_error = nil
+      retry_chunk = false
       begin
         response = upload_http.request(request)
-        if [200, 201].include?(response.code.to_i)
+        code = response.code.to_i
+        if [200, 201].include?(code)
           return JSON.parse(response.body)
-        elsif response.code.to_i == 308
+        elsif code == 308
           next_offset = offset_from_upload_response(response)
           raise "YouTube resumable upload made no progress" if next_offset <= offset
 
           offset = next_offset
+          chunk_attempts = 0
+        elsif transient_http_codes.include?(code) && chunk_attempts < 2
+          chunk_attempts += 1
+          request_error = "HTTP #{code} (retrying chunk attempt #{chunk_attempts})"
+          retry_chunk = true
         else
           raise "Failed to upload video chunk (#{response.code}): #{response.body}"
         end
+      rescue *transient_errors => e
+        raise if chunk_attempts >= 2
+
+        chunk_attempts += 1
+        request_error = "#{e.class}: #{e.message} (retrying chunk attempt #{chunk_attempts})"
+        retry_chunk = true
       rescue StandardError => e
         request_error = e.message
         raise
@@ -575,6 +594,13 @@ class YoutubeClient
           response_summary: parsed_body ? { video_id: parsed_body["id"] } : { next_offset: offset, error: response&.body&.slice(0, 200) },
           error: request_error
         )
+      end
+
+      if retry_chunk
+        sleep(chunk_attempts)
+        resumed = resumable_upload_offset(upload_http, upload_url, file_size)
+        return JSON.parse(resumed.body) if resumed.is_a?(Net::HTTPResponse) && [200, 201].include?(resumed.code.to_i)
+        offset = resumed if resumed.is_a?(Integer)
       end
     end
 

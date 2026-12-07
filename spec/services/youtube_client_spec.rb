@@ -273,5 +273,39 @@ RSpec.describe YoutubeClient do
 
       client.set_video_privacy("vid_priv", "private")
     end
+
+    it "retries transient Errno::ECONNRESET during upload_video chunk PUT" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      tmp = Tempfile.new(["yt-chunk", ".mp4"])
+      tmp.write("x" * 1024)
+      tmp.close
+
+      ok_resp = instance_double(Net::HTTPResponse, code: "200", body: { "id" => "yt_ok" }.to_json)
+      upload_http = instance_double(Net::HTTP)
+      allow(upload_http).to receive(:use_ssl=)
+      allow(upload_http).to receive(:open_timeout=)
+      allow(upload_http).to receive(:write_timeout=)
+      allow(upload_http).to receive(:read_timeout=)
+      calls = 0
+      allow(upload_http).to receive(:request) do
+        calls += 1
+        raise Errno::ECONNRESET, "SSL_write" if calls == 1
+
+        ok_resp
+      end
+      allow(Net::HTTP).to receive(:new).and_return(upload_http)
+      allow(client).to receive(:resumable_upload_offset).and_return(0)
+      allow(client).to receive(:sleep)
+
+      result = client.upload_video(
+        tmp.path,
+        { snippet: { title: "Test", description: "Desc" } },
+        session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc"
+      )
+      expect(result["id"]).to eq("yt_ok")
+      expect(calls).to eq(2)
+    ensure
+      tmp&.unlink
+    end
   end
 end
