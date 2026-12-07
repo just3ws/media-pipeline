@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_134500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_140500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -22,7 +22,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_134500) do
     t.string "name"
     t.text "properties"
     t.datetime "time"
+    t.string "trace_id"
+    t.string "span_id"
     t.index ["name", "time"], name: "index_ahoy_events_on_name_and_time"
+    t.index ["trace_id"], name: "index_ahoy_events_on_trace_id"
     t.index ["user_id"], name: "index_ahoy_events_on_user_id"
     t.index ["visit_id"], name: "index_ahoy_events_on_visit_id"
   end
@@ -53,6 +56,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_134500) do
     t.string "os_version"
     t.string "platform"
     t.datetime "started_at"
+    t.string "trace_id"
+    t.string "span_id"
+    t.index ["trace_id"], name: "index_ahoy_visits_on_trace_id"
     t.index ["user_id"], name: "index_ahoy_visits_on_user_id"
     t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"

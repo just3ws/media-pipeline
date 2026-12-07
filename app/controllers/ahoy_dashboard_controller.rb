@@ -27,8 +27,23 @@ class AhoyDashboardController < ApplicationController
     @top_pages = Ahoy::Visit.where.not(landing_page: [nil, ""]).group(:landing_page).order("count_all DESC").limit(8).count
     @top_events = Ahoy::Event.group(:name).order("count_all DESC").limit(8).count
 
-    # Recent Feeds
-    @recent_visits = Ahoy::Visit.order(started_at: :desc).limit(15)
-    @recent_events = Ahoy::Event.includes(:visit).order(time: :desc).limit(15)
+    @jaeger_url = PipelineConfigService.jaeger_url
+    @filter_trace_id = params[:trace_id].presence
+    @filter_visit_token = params[:visit_token].presence
+    @trace_correlated_visits = Ahoy::Visit.where.not(trace_id: [nil, ""]).count
+    @trace_correlated_events = Ahoy::Event.where.not(trace_id: [nil, ""]).count
+
+    # Recent Feeds (optionally filtered by trace_id or visit_token for Jaeger <-> Ahoy mapping)
+    visits_scope = Ahoy::Visit.order(started_at: :desc)
+    visits_scope = visits_scope.where(trace_id: @filter_trace_id) if @filter_trace_id
+    visits_scope = visits_scope.where(visit_token: @filter_visit_token) if @filter_visit_token
+    @recent_visits = visits_scope.limit(15)
+
+    events_scope = Ahoy::Event.includes(:visit).order(time: :desc)
+    events_scope = events_scope.where(trace_id: @filter_trace_id) if @filter_trace_id
+    if @filter_visit_token
+      events_scope = events_scope.joins(:visit).where(ahoy_visits: { visit_token: @filter_visit_token })
+    end
+    @recent_events = events_scope.limit(15)
   end
 end

@@ -326,6 +326,10 @@
       </p>
       <%= form_with url: mike_said_so_override_media_asset_path(@media_asset), method: :post, style: "display: flex; flex-direction: column; gap: 0.5rem;" do %>
         <label style="font-size: 0.8rem; font-weight: 700; color: #78350f;">
+          Guard category scope
+          <%= select_tag :scope, options_for_select([["All overridable holds (editorial, quality, title)", "all"], ["Editorial review only", "editorial_review"], ["Technical quality failure only", "technical_quality_failure"], ["Title review only", "title_review"]], "all"), style: "width: 100%; padding: 0.4rem 0.6rem; border: 1px solid #d97706; border-radius: 5px; margin-top: 0.2rem; background: #ffffff;" %>
+        </label>
+        <label style="font-size: 0.8rem; font-weight: 700; color: #78350f;">
           Confirmation phrase (type <code>Mike said so</code>)
           <%= text_field_tag :confirmation, "", placeholder: "Mike said so", required: true, autocomplete: "off", style: "width: 100%; padding: 0.4rem 0.6rem; border: 1px solid #d97706; border-radius: 5px; margin-top: 0.2rem;" %>
         </label>

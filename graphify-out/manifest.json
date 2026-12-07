@@ -66,9 +66,9 @@
     "semantic_hash": "7dfe62c4659dc4418acd6dff0126ed40"
   },
   "app/controllers/media_assets_controller.rb": {
-    "mtime": 1796604072.5704725,
-    "seen": 1796609445.518847,
-    "ast_hash": "2b8e131cbc72b64fb784cbc7862f391c",
+    "mtime": 1796651481.8716474,
+    "seen": 1796651781.75288,
+    "ast_hash": "93de50aef60c78733c1c4cdae2bfd403",
     "semantic_hash": ""
   },
   "app/controllers/operations_controller.rb": {
@@ -300,9 +300,9 @@
     "semantic_hash": "8061f2304feb5db0f90c9086b9c30377"
   },
   "app/models/media_asset.rb": {
-    "mtime": 1796567644.1951065,
-    "seen": 1796568596.8555598,
-    "ast_hash": "101a89f820c50aa0bc6faeb21fc221ba",
+    "mtime": 1796651448.043739,
+    "seen": 1796651781.752946,
+    "ast_hash": "4ec791b3a2549cb285f6b5517306079a",
     "semantic_hash": ""
   },
   "app/models/media_asset_chunk.rb": {
@@ -762,9 +762,9 @@
     "semantic_hash": "1071b77d49f7a75a3edd5991f5ad8ba2"
   },
   "config/routes.rb": {
-    "mtime": 1796650408.9630907,
-    "seen": 1796651076.051732,
-    "ast_hash": "96c77bcd34b1fa9fb505a99c51b70e17",
+    "mtime": 1796651481.8393059,
+    "seen": 1796651781.7531881,
+    "ast_hash": "7d9f6cb53314d7371550e79fde79ffb7",
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
@@ -3972,9 +3972,9 @@
     "semantic_hash": ""
   },
   "app/services/google_drive_workspace_service.rb": {
-    "mtime": 1796646077.2956245,
-    "seen": 1796646456.319791,
-    "ast_hash": "d9f15b21eed9337e86e223139f6861c9",
+    "mtime": 1796651131.846422,
+    "seen": 1796651781.753025,
+    "ast_hash": "2344fa276a11a5627a062bfc4a6a4703",
     "semantic_hash": ""
   },
   "bin/mp-drive": {
@@ -4050,9 +4050,9 @@
     "semantic_hash": ""
   },
   "bin/mp-review": {
-    "mtime": 1795566907.2202883,
-    "seen": 1795698844.445472,
-    "ast_hash": "115d9f20c9ee3c6081608801b487c628",
+    "mtime": 1796651481.9269938,
+    "seen": 1796651781.7531478,
+    "ast_hash": "1c6382ba8ef347d998acb629e9825f32",
     "semantic_hash": ""
   },
   "db/migrate/20261124120000_add_editorial_review_required_to_media_targets.rb": {
@@ -4857,6 +4857,12 @@
     "mtime": 1796650829.653041,
     "seen": 1796651076.051917,
     "ast_hash": "36072112653a7822501dbd1ee9a1afc6",
+    "semantic_hash": ""
+  },
+  "spec/models/mike_said_so_override_spec.rb": {
+    "mtime": 1796651539.639022,
+    "seen": 1796651781.753286,
+    "ast_hash": "e2f2c7e9dd819509d2429cf22a6bdb20",
     "semantic_hash": ""
   }
 }

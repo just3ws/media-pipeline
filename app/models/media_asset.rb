@@ -328,25 +328,34 @@ class MediaAsset < ApplicationRecord
     %i[curated_vault solo_desk policy_synthesis].include?(media_target.editorial_tier)
   end
 
-  def mike_said_so_overridden?
+  def mike_said_so_overridden?(category = nil)
     event = media_asset_events.where(event_type: "editorial_override_mike_said_so").reorder(id: :desc).first
     return false unless event
 
     details = event.details.to_h
-    details["target_slug"] == media_target&.slug &&
+    hash_ok = details["target_slug"] == media_target&.slug &&
       details["content_sha256"] == content_sha256 &&
       details["title_sha256"] == Digest::SHA256.hexdigest(title.to_s)
+    return false unless hash_ok
+    return true if category.nil?
+
+    scope = details.fetch("scope", "all").to_s
+    scope == "all" || scope == category.to_s
   end
 
   def latest_mike_said_so_override
     media_asset_events.where(event_type: "editorial_override_mike_said_so").reorder(id: :desc).first
   end
 
-  def mike_said_so_override!(confirmation:, rationale:, operator: "mike@just3ws.com", channel: "ui", release: true)
+  def mike_said_so_override!(confirmation:, rationale:, operator: "mike@just3ws.com", channel: "ui", scope: "all", release: true)
     raise ArgumentError, "Confirmation must be exactly 'Mike said so'." unless confirmation.to_s.strip.casecmp("mike said so").zero?
     raise ArgumentError, "An operator rationale is required." if rationale.to_s.strip.empty?
     raise ArgumentError, "Wait for active work to finish before overriding." if %w[hydrating processing enriching publishing uploaded].include?(status)
     raise ArgumentError, "Canceled, duplicate, or un-reconciled upload assets cannot be overridden." if canceled? || duplicate? || cancel_requested_at || youtube_upload_session_url.present?
+
+    allowed_scopes = %w[all editorial_review technical_quality_failure title_review episode_release_evidence].freeze
+    normalized_scope = scope.to_s.presence || "all"
+    raise ArgumentError, "Invalid override scope: #{normalized_scope}." unless allowed_scopes.include?(normalized_scope)
 
     now = Time.current
     with_lock do
@@ -355,6 +364,7 @@ class MediaAsset < ApplicationRecord
         "overridden_at" => now.iso8601(6),
         "confirmation_phrase" => "Mike said so",
         "channel" => channel.to_s,
+        "scope" => normalized_scope,
         "rationale" => rationale.to_s.strip,
         "target_slug" => media_target&.slug,
         "content_sha256" => content_sha256,

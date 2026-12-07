@@ -23,9 +23,19 @@ class Ahoy::Store < Ahoy::DatabaseStore
 
     span = OpenTelemetry::Trace.current_span
     if span&.context&.valid?
+      data[:trace_id] = span.context.hex_trace_id
+      data[:span_id] = span.context.hex_span_id
       data[:properties] ||= {}
       data[:properties][:trace_id] = span.context.hex_trace_id
       data[:properties][:span_id] = span.context.hex_span_id
+
+      attrs = { "ahoy.event_name" => data[:name].to_s }
+      attrs["ahoy.visit_id"] = data[:visit_id].to_i if data[:visit_id].present?
+      if respond_to?(:ahoy) && ahoy
+        attrs["ahoy.visit_token"] = ahoy.visit_token.to_s if ahoy.visit_token.present?
+        attrs["ahoy.visitor_token"] = ahoy.visitor_token.to_s if ahoy.visitor_token.present?
+      end
+      span.add_attributes(attrs)
     end
     super(data)
   end
@@ -34,6 +44,16 @@ class Ahoy::Store < Ahoy::DatabaseStore
     # Store only the normalized, low-cardinality cockpit path. Query strings
     # and asset identifiers do not belong in analytics records.
     data[:landing_page] = request.path
+
+    span = OpenTelemetry::Trace.current_span
+    if span&.context&.valid?
+      data[:trace_id] = span.context.hex_trace_id
+      data[:span_id] = span.context.hex_span_id
+      attrs = { "ahoy.landing_page" => data[:landing_page].to_s }
+      attrs["ahoy.visit_token"] = data[:visit_token].to_s if data[:visit_token].present?
+      attrs["ahoy.visitor_token"] = data[:visitor_token].to_s if data[:visitor_token].present?
+      span.add_attributes(attrs)
+    end
     super(data)
   end
 end

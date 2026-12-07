@@ -8,3 +8,4 @@ import "chartkick";
 
 window.ahoy = ahoy;
 ahoy.configure({ trackVisits: false });
+window.__otelWrapAhoy?.(ahoy);

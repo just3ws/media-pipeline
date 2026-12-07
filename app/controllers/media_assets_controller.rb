@@ -134,7 +134,8 @@ class MediaAssetsController < ApplicationController
       confirmation: params[:confirmation],
       rationale: params[:rationale],
       operator: params[:operator].presence || "mike@just3ws.com",
-      channel: "ui"
+      channel: "ui",
+      scope: params[:scope].presence || "all"
     )
     redirect_to media_asset_path(@media_asset), notice: "Mike said so override recorded and queued for publication."
   rescue ArgumentError => error

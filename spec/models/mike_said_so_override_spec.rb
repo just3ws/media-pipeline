@@ -74,4 +74,26 @@ RSpec.describe "Mike said so override", type: :request do
     expect(response).to redirect_to(media_asset_path(asset))
     expect(asset.reload.status).to eq("enriched")
   end
+
+  it "supports category-scoped overrides in MediaPublicationGuardService without disabling other guards" do
+    allow(PublishDispatchJob).to receive(:perform_later)
+    asset.update!(sidecar_data: {
+      "auto_grade" => { "overall" => { "score" => "fail", "summary" => "Low audio" } },
+      "title_review" => { "status" => "review_required" }
+    })
+
+    asset.mike_said_so_override!(
+      confirmation: "Mike said so",
+      rationale: "Audio is intentionally ambient",
+      scope: "technical_quality_failure"
+    )
+
+    guard_report = MediaPublicationGuardService.new.call(asset.reload)
+    tech = guard_report[:guards].find { |g| g[:key] == "technical_quality_failure" }
+    title = guard_report[:guards].find { |g| g[:key] == "title_review" }
+    expect(tech[:triggered]).to be(true)
+    expect(tech[:bypassed]).to be(true)
+    expect(tech[:blocks_publication]).to be(false)
+    expect(title[:blocks_publication]).to be(true)
+  end
 end

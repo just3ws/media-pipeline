@@ -20,8 +20,44 @@ function metaContent(name) {
   return el ? el.getAttribute("content") : null;
 }
 
+function readCookie(name) {
+  const prefix = `${name}=`;
+  const parts = document.cookie ? document.cookie.split("; ") : [];
+  for (const part of parts) {
+    if (part.startsWith(prefix)) {
+      return decodeURIComponent(part.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+function ahoyAttributes() {
+  const attrs = [];
+  const visitToken =
+    window.ahoy?.getVisitId?.() || readCookie("ahoy_visit") || null;
+  const visitorToken =
+    window.ahoy?.getVisitorId?.() || readCookie("ahoy_visitor") || null;
+  if (visitToken) {
+    attrs.push({
+      key: "ahoy.visit_token",
+      value: { stringValue: String(visitToken) },
+    });
+  }
+  if (visitorToken) {
+    attrs.push({
+      key: "ahoy.visitor_token",
+      value: { stringValue: String(visitorToken) },
+    });
+  }
+  return attrs;
+}
+
 function emitBrowserSpan(endpoint, span) {
   if (!endpoint) return;
+  const mergedSpan = {
+    ...span,
+    attributes: [...(span.attributes || []), ...ahoyAttributes()],
+  };
   const payload = JSON.stringify({
     resourceSpans: [
       {
@@ -33,7 +69,7 @@ function emitBrowserSpan(endpoint, span) {
             },
           ],
         },
-        scopeSpans: [{ spans: [span] }],
+        scopeSpans: [{ spans: [mergedSpan] }],
       },
     ],
   });
@@ -195,6 +231,36 @@ function initBrowserOtel() {
       reason?.stack || "",
     );
   });
+
+  window.__otelWrapAhoy = function wrapAhoy(ahoyInstance) {
+    if (!ahoyInstance || typeof ahoyInstance.track !== "function") return;
+    if (ahoyInstance.__otelWrapped) return;
+    const origTrack = ahoyInstance.track.bind(ahoyInstance);
+    ahoyInstance.track = function tracedAhoyTrack(name, properties = {}) {
+      const ts = nowNs();
+      const traceId = match ? match[1] : randomHex(16);
+      const spanId = randomHex(8);
+      emitBrowserSpan(otelEndpoint, {
+        traceId,
+        spanId,
+        parentSpanId: match ? match[2] : undefined,
+        name: `ahoy.event ${name}`,
+        kind: 1,
+        startTimeUnixNano: ts,
+        endTimeUnixNano: ts,
+        attributes: [
+          { key: "ahoy.event_name", value: { stringValue: String(name) } },
+        ],
+        status: { code: 1 },
+      });
+      return origTrack(name, properties);
+    };
+    ahoyInstance.__otelWrapped = true;
+  };
+
+  if (window.ahoy) {
+    window.__otelWrapAhoy(window.ahoy);
+  }
 }
 
 initBrowserOtel();

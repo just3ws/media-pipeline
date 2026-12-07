@@ -21,6 +21,7 @@ parser = OptionParser.new do |opts|
   opts.on("--rationale TEXT", "Record the operator's review or release rationale") { |value| options[:rationale] = value }
   opts.on("--mike-said-so", "Execute a timestamped 'Mike said so' operator override") { options[:mike_said_so] = true }
   opts.on("--channel CHANNEL", "Override channel (cli or agent, default: cli)") { |value| options[:channel] = value }
+  opts.on("--scope SCOPE", "Guard scope (all, editorial_review, technical_quality_failure, title_review)") { |value| options[:scope] = value }
   opts.on("-h", "--help", "Show this help") { puts opts; exit 0 }
 end
 
@@ -72,6 +73,7 @@ begin
           rationale: options[:rationale].presence || "Mike said so operator override",
           operator: "mike@just3ws.com",
           channel: options[:channel].presence || "cli",
+          scope: options[:scope].presence || "all",
           release: true
         )
         row = service.inspect_asset(asset.reload).except(:release_blocker).merge(released: true, override: "mike_said_so")

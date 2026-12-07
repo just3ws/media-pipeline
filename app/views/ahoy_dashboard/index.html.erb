@@ -57,7 +57,23 @@
       <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">Tracked Events</div>
       <div style="font-size: 1.6rem; font-weight: 800; color: #7c3aed;"><%= number_with_delimiter(@total_events) %></div>
     </div>
+
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.15rem; box-shadow: 0 1px 2px rgba(0,0,0,0.03);">
+      <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 0.25rem;">OTel Linked</div>
+      <div style="font-size: 1.1rem; font-weight: 800; color: #0284c7;"><%= @trace_correlated_visits %> visits · <%= @trace_correlated_events %> events</div>
+    </div>
   </section>
+
+  <% if @filter_trace_id.present? || @filter_visit_token.present? %>
+    <div style="margin-bottom: 1.25rem; padding: 0.75rem 1rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+      <span>
+        Filtered by
+        <%= "trace_id=#{@filter_trace_id}" if @filter_trace_id %>
+        <%= "visit_token=#{@filter_visit_token}" if @filter_visit_token %>
+      </span>
+      <%= link_to "Clear filter", ahoy_dashboard_path, style: "color: #1d4ed8; font-weight: 700; text-decoration: none;" %>
+    </div>
+  <% end %>
 
   <!-- Trend Charts Row -->
   <section aria-label="Traffic Trends" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
@@ -124,6 +140,7 @@
                 <th style="padding: 0.4rem 0.5rem;">Location</th>
                 <th style="padding: 0.4rem 0.5rem;">Browser / OS</th>
                 <th style="padding: 0.4rem 0.5rem;">Landing Page</th>
+                <th style="padding: 0.4rem 0.5rem;">Visit / OTel Trace</th>
               </tr>
             </thead>
             <tbody>
@@ -133,6 +150,14 @@
                   <td style="padding: 0.5rem;"><%= [v.city, v.country].compact.join(", ").presence || "Local" %></td>
                   <td style="padding: 0.5rem;"><%= [v.browser, v.os].compact.join(" / ").presence || "Unknown" %></td>
                   <td style="padding: 0.5rem; font-family: monospace; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><%= v.landing_page.presence || "/" %></td>
+                  <td style="padding: 0.5rem; font-family: monospace; font-size: 0.75rem; white-space: nowrap;">
+                    <% if v.visit_token.present? %>
+                      <%= link_to v.visit_token.first(8), ahoy_dashboard_path(visit_token: v.visit_token), style: "color: #0284c7; text-decoration: none; font-weight: 600;" %>
+                    <% end %>
+                    <% if v.trace_id.present? %>
+                      · <%= link_to "Jaeger ↗", "#{@jaeger_url}/trace/#{v.trace_id}", target: "_blank", rel: "noopener", style: "color: #7c3aed; text-decoration: none; font-weight: 600;" %>
+                    <% end %>
+                  </td>
                 </tr>
               <% end %>
             </tbody>
@@ -154,10 +179,12 @@
                 <th style="padding: 0.4rem 0.5rem;">Time</th>
                 <th style="padding: 0.4rem 0.5rem;">Event</th>
                 <th style="padding: 0.4rem 0.5rem;">Properties</th>
+                <th style="padding: 0.4rem 0.5rem;">Visit / OTel Trace</th>
               </tr>
             </thead>
             <tbody>
               <% @recent_events.each do |e| %>
+                <% event_trace_id = e.trace_id.presence || e.properties.to_h["trace_id"] %>
                 <tr style="border-bottom: 1px solid #f1f5f9;">
                   <td style="padding: 0.5rem; font-family: monospace; color: #475569;"><%= e.time&.strftime("%m-%d %H:%M:%S") || "n/a" %></td>
                   <td style="padding: 0.5rem;">
@@ -167,6 +194,14 @@
                   </td>
                   <td style="padding: 0.5rem; font-family: monospace; font-size: 0.75rem; color: #64748b; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                     <%= e.properties.to_json %>
+                  </td>
+                  <td style="padding: 0.5rem; font-family: monospace; font-size: 0.75rem; white-space: nowrap;">
+                    <% if e.visit&.visit_token.present? %>
+                      <%= link_to e.visit.visit_token.first(8), ahoy_dashboard_path(visit_token: e.visit.visit_token), style: "color: #0284c7; text-decoration: none; font-weight: 600;" %>
+                    <% end %>
+                    <% if event_trace_id.present? %>
+                      · <%= link_to "Jaeger ↗", "#{@jaeger_url}/trace/#{event_trace_id}", target: "_blank", rel: "noopener", style: "color: #7c3aed; text-decoration: none; font-weight: 600;" %>
+                    <% end %>
                   </td>
                 </tr>
               <% end %>
