@@ -56,7 +56,7 @@ class PublishMediaAssetJob < ApplicationJob
     end
 
     auto_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
-    if auto_grade["score"] == "fail"
+    if auto_grade["score"] == "fail" && !asset.mike_said_so_overridden?("technical_quality_failure")
       reason = auto_grade["summary"].presence || "AV auto-grade reported a technical failure."
       asset.with_lock do
         asset.transition_queue_dir!("blocked")
