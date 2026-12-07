@@ -553,6 +553,7 @@
                 "verification": {
                   "enum": [
                     "verified",
+                    "author_perspective",
                     "not_applicable"
                   ]
                 }
@@ -926,6 +927,7 @@
             "interviewer_statement",
             "paraphrase",
             "host_statement",
+            "author_claim",
             "interpretation"
           ]
         },
@@ -956,9 +958,15 @@
           "enum": [
             "unverified",
             "verified",
+            "author_perspective",
             "held",
             "not_applicable"
           ]
+        },
+        "what_would_verify": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
         },
         "verification_review": {
           "$ref": "#/$defs/review"
@@ -1106,7 +1114,7 @@
           ]
         },
         "voice_clone": {
-          "const": false
+          "type": "boolean"
         },
         "ai_depiction_of_real_person": {
           "const": false

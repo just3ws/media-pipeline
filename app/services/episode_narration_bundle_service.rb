@@ -18,6 +18,9 @@ class EpisodeNarrationBundleService
   PRONUNCIATIONS_PATH = File.expand_path("../../config/episode_pronunciations.yml", __dir__)
   ESPEAK_NG = "/opt/homebrew/opt/espeak-ng/bin/espeak-ng"
   MACOS_SAY = "/usr/bin/say"
+  UVX_BIN = "/opt/homebrew/bin/uvx"
+  MIKE_VOICE_ID = EpisodeConfig::MIKE_VOICE_ID
+  MIKE_VOICE_MODEL = EpisodeConfig::MIKE_VOICE_MODEL
   FFMPEG = PipelineConfigService.ffmpeg_bin
   FFPROBE = PipelineConfigService.ffprobe_bin
   ALLOWED_VOICES = EpisodeConfig::ALLOWED_VOICES
@@ -27,15 +30,26 @@ class EpisodeNarrationBundleService
     def ready? = status == "narration_ready"
   end
 
+  def self.mike_ref_wav
+    configured = PipelineConfigService.env_val("EPISODE_MIKE_VOICE_REF")
+    configured && !configured.empty? ? File.expand_path(configured) : EpisodeConfig::MIKE_VOICE_REF_DEFAULT
+  end
+
+  def self.mike_voice_available?
+    File.executable?(UVX_BIN) && File.file?(mike_ref_wav)
+  end
+
   def initialize(
     package_store: EpisodePackageDraftStore.new, input_root: INPUT_ROOT,
     espeak_ng: ESPEAK_NG, macos_say: MACOS_SAY, ffmpeg: FFMPEG, ffprobe: FFPROBE,
+    uvx_bin: UVX_BIN, mike_ref_wav: self.class.mike_ref_wav,
     command_runner: ->(*command, **options) { Open3.capture3(*command, **options) },
     artifact_screen: EpisodeArtifactScreenService.method(:screen)
   )
     @package_store = package_store
     @input_root = File.expand_path(input_root)
     @espeak_ng, @macos_say, @ffmpeg, @ffprobe = espeak_ng, macos_say, ffmpeg, ffprobe
+    @uvx_bin, @mike_ref_wav = uvx_bin, mike_ref_wav
     @command_runner, @artifact_screen = command_runner, artifact_screen
   end
 
@@ -48,7 +62,7 @@ class EpisodeNarrationBundleService
     return held("stale_package_hash", package_id: plan["package_id"]) unless record["package_sha256"] == plan["package_sha256"]
 
     package = record.fetch("package")
-    return held("narration_not_disclosed", package_id: plan["package_id"]) unless package.dig("release", "ai_disclosure").to_s.match?(/synthetic narrat(?:or|ion)|AI[- ]generated narration/i)
+    return held("narration_not_disclosed", package_id: plan["package_id"]) unless package.dig("release", "ai_disclosure").to_s.match?(/synthetic (?:narrat(?:or|ion)|model of Mike Hall's voice)|AI[- ](?:generated|assembled) narration/i)
     return held("narration_beat_mismatch", package_id: plan["package_id"]) unless matching_beats?(package, plan)
     return held("narration_text_not_in_script", package_id: plan["package_id"]) unless text_bound_to_script?(package, plan)
 
@@ -160,7 +174,7 @@ class EpisodeNarrationBundleService
       @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "1",
       "-i", concat
     ]
-    concat_command.concat(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]) if beat_voice.start_with?("macos:")
+    concat_command.concat(["-af", "loudnorm=I=-14:TP=-1.5:LRA=11"]) if beat_voice.start_with?("macos:", "mike:")
     concat_command.concat(["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", audio_tmp])
     _stdout, _stderr, status = @command_runner.call(*concat_command)
     return ["narration_audio_concat_failed"] unless status.success? && File.file?(audio_tmp) && File.size(audio_tmp).positive?
@@ -195,6 +209,29 @@ class EpisodeNarrationBundleService
   end
 
   def synthesize_line(plan, voice, text_path, wav_path, work_dir, index, line_index)
+    if voice == MIKE_VOICE_ID
+      return false unless File.file?(@mike_ref_wav)
+
+      prefix = format("line-%03d-%03d-mike", index, line_index)
+      text = File.read(text_path, encoding: "UTF-8").strip
+      _stdout, _stderr, tts_status = @command_runner.call(
+        @uvx_bin, "--from", "mlx-audio", "mlx_audio.tts.generate",
+        "--model", MIKE_VOICE_MODEL,
+        "--ref_audio", @mike_ref_wav,
+        "--text", text,
+        "--output_path", work_dir,
+        "--file_prefix", prefix
+      )
+      generated = Dir.glob(File.join(work_dir, "#{prefix}*.wav")).sort.first
+      return false unless tts_status.success? && generated && File.file?(generated) && File.size(generated).positive?
+
+      _stdout, _stderr, ffmpeg_status = @command_runner.call(
+        @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", generated,
+        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
+      )
+      return ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+    end
+
     if voice.start_with?("macos:")
       voice_name = voice.delete_prefix("macos:")
       aiff_path = File.join(work_dir, format("line-%03d-%03d.aiff", index, line_index))
@@ -219,7 +256,7 @@ class EpisodeNarrationBundleService
   end
 
   def spoken_text(line)
-    text = line.to_s.sub(/\A(?:Archivist|Skeptic):\s*/i, "").dup
+    text = line.to_s.sub(/\A(?:Archivist|Skeptic|Mike|Zoe):\s*/i, "").dup
     pronunciations.each do |term, spoken|
       pattern = /\b#{Regexp.escape(term)}\b/i
       text.gsub!(pattern, spoken)

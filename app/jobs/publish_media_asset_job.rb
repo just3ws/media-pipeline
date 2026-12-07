@@ -172,25 +172,43 @@ class PublishMediaAssetJob < ApplicationJob
           span.set_attribute("youtube.dry_run", true)
         else
           client = YoutubeClient.new
+          sweep_metadata_pre_publish!(asset)
           metadata = MediaPublicationContract::Metadata.new(
             title: asset.title, description: asset.description.to_s, tags: Array(asset.tags)
           )
+          status_payload = {
+            privacyStatus: asset.privacy.presence || "unlisted",
+            selfDeclaredMadeForKids: false,
+            containsSyntheticMedia: contains_synthetic_media?(asset, target)
+          }
+          if (publish_at = scheduled_publish_at(asset))
+            status_payload[:privacyStatus] = "private"
+            status_payload[:publishAt] = publish_at.utc.iso8601
+          end
           payload = {
             snippet: metadata.youtube_snippet(category_id: target.category_id || "28", default_audio_language: target.default_audio_language),
-            status: {
-              privacyStatus: asset.privacy.presence || "unlisted",
-              selfDeclaredMadeForKids: false,
-              containsSyntheticMedia: contains_synthetic_media?(asset, target)
-            }
+            status: status_payload
           }
 
+          audio_bypassed = guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_STREAM_RULE) ||
+            guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
           conditioning = FieldAudioConditioningService.prepare_upload_copy(
             asset: asset,
             target: target,
             working_file: working_file,
-            audio_bypassed: guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_STREAM_RULE) ||
-              guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
+            audio_bypassed: audio_bypassed
           )
+          if conditioning.reason == "resuming_upload_session" && asset.media_asset_events.where(event_type: "audio_conditioned").exists?
+            asset.update!(youtube_upload_session_url: nil)
+            asset.record_event!("stale_conditioned_upload_session_cleared",
+              details: { "reason" => "ephemeral_conditioned_copy_unavailable" })
+            conditioning = FieldAudioConditioningService.prepare_upload_copy(
+              asset: asset,
+              target: target,
+              working_file: working_file,
+              audio_bypassed: audio_bypassed
+            )
+          end
           conditioned_file = conditioning.path if conditioning.applied
           if conditioning.applied
             asset.record_event!("audio_conditioned", details: {
@@ -444,5 +462,32 @@ class PublishMediaAssetJob < ApplicationJob
     ws = GoogleDriveWorkspaceService.new
     ws.write_asset_companion_card!(asset) rescue nil
     ws.send(:evict_file_provider_item, archive_dest) if cloud_backed_path?(archive_dest)
+  end
+
+  def sweep_metadata_pre_publish!(asset)
+    cleaned_title = MediaPublicationContract::Metadata.sweep_title(asset.title)
+    cleaned_desc = MediaPublicationContract::Metadata.sweep_description(asset.description)
+    updates = {}
+    updates[:title] = cleaned_title if cleaned_title.present? && cleaned_title != asset.title
+    updates[:description] = cleaned_desc if cleaned_desc != asset.description.to_s
+    return if updates.empty?
+
+    asset.update!(updates)
+    asset.record_event!("metadata_swept_pre_publish", details: { "fields" => updates.keys.map(&:to_s) })
+  end
+
+  def scheduled_publish_at(asset)
+    raw = asset.sidecar_data&.dig("publish_at") || asset.sidecar_data&.dig(:publish_at)
+    if raw.present?
+      parsed = Time.iso8601(raw.to_s)
+      return parsed if parsed > Time.current
+    end
+
+    delay_hours = asset.sidecar_data&.dig("publish_delay_hours") || asset.sidecar_data&.dig(:publish_delay_hours)
+    return delay_hours.to_f.hours.from_now if delay_hours.present? && delay_hours.to_f.positive?
+
+    nil
+  rescue ArgumentError
+    nil
   end
 end

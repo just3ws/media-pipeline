@@ -103,9 +103,9 @@ RSpec.describe EpisodePackageDraftService do
 
     expect(article.fetch("kind")).to eq("article")
     expect(article.fetch("content")).to include(EpisodePackageDraftService::AI_DISCLOSURE)
-    expect(article.fetch("content")).to include(source.fetch("canonical_url"), locator, "Proposed source fact")
+    expect(article.fetch("content")).to include(source.fetch("canonical_url"), locator, "Cited source fact")
     expect(script.fetch("kind")).to eq("episode_script")
-    expect(script.fetch("content")).to include("AI NARRATOR", "not a direct quotation", locator)
+    expect(script.fetch("content")).to include("[ZOE,", "[MIKE,", locator)
     expect(article.fetch("content")).to include("AI 8-Ball provenance", run.fetch("draw_id"), run.fetch("seed"), run.fetch("catalog_snapshot_id"))
     expect(package.dig("claims", 0, "verification")).to eq("unverified")
     expect(package.dig("reviews", "privacy", "status")).to eq("pending")
@@ -116,8 +116,8 @@ RSpec.describe EpisodePackageDraftService do
     expect(beat.fetch("visual_treatment")).to eq("original_graphic")
     expect(beat.fetch("what_viewers_see")).to include("citation card")
     expect(beat.fetch("voice_treatment")).to eq("synthetic_narration")
-    expect(beat.fetch("what_viewers_hear")).to include("synthetic AI narration", "audio not yet made")
-    expect(beat.fetch("story_relevance")).to include("unverified")
+    expect(beat.fetch("what_viewers_hear")).to include("Zoe (AI co-host)")
+    expect(beat.fetch("story_relevance")).to include("direct attribution")
     expect(JSON.generate(package)).not_to include("Reviewed public passage.")
     expect(EpisodePackageContract.validate(package)).to be_valid
     expect(package.dig("provenance", "research_prompt_version")).to eq(EpisodeResearchProvider::PROMPT_VERSION)

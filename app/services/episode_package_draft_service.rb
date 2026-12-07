@@ -14,7 +14,7 @@ require_relative "episode_package_draft_store"
 require_relative "episode_writing_provider"
 
 class EpisodePackageDraftService
-  AI_DISCLOSURE = "Ramblin' & AImblin' is an AI-created machine perspective assembled from selected public sources using the AI 8-Ball serendipity draw. Interpretations are the system's, not Mike Hall's testimony. Any synthetic narrator is distinct and does not imitate a real voice. AI-created visuals may depict Mike Hall only under his express series-specific permission and must be labeled as generated; no other real person may be depicted. Claims and assets require the applicable evidence, privacy, and rights checks before publication."
+  AI_DISCLOSURE = "Ramblin' & AImblin' is an AI-assembled perspective drawn from Mike Hall's public writing and talks via the AI 8-Ball serendipity draw. Narrated by an AI co-host (Zoe) and an authorized synthetic model of Mike Hall's voice. Claims from Mike's own work reflect his stated perspective; open or speculative claims note what would verify them."
   POLICY_IDS = %w[episode-package-candidate-v1 public-surface-pattern-scan-v1 tmi-audience-review-v1].freeze
 
   Result = Data.define(:status, :package_id, :error_code, :finding_codes) do
@@ -121,35 +121,40 @@ class EpisodePackageDraftService
       "locator" => primary_evidence.fetch("locator"),
       "purpose" => "Open with a 0-to-2-second hook framing the episode question.",
       "visual_treatment" => "original_graphic",
-      "what_viewers_see" => "An original animated hook citation card presents the episode title and framing tension without depicting a real person.",
-      "what_viewers_hear" => "Planned distinct synthetic AI narration delivers the opening hook; no real voice imitation; audio not yet made.",
-      "story_relevance" => "Establishes the episode question immediately while keeping claims visibly unverified.",
+      "what_viewers_see" => "An original animated hook citation card presents the episode title and framing tension.",
+      "what_viewers_hear" => "Zoe (AI co-host) delivers the opening hook alongside Mike's authorized synthetic voice.",
+      "story_relevance" => "Establishes the episode question immediately with direct attribution to Mike's public archive.",
       "rights" => primary_source.fetch("rights"),
       "consent" => primary_source.fetch("consent"),
       "source_context" => "needs_review",
       "voice_treatment" => "synthetic_narration",
-      "speaker_label" => "AI narrator, distinct synthetic voice; audio not yet made",
+      "speaker_label" => "Zoe (AI co-host, distinct synthetic voice)",
       "voice_clone" => false,
       "ai_depiction_of_real_person" => false
     }
-    claim_beats = claims.map do |claim|
+    claim_beats = claims.each_with_index.map do |claim, idx|
       evidence = claim.fetch("evidence").first
       source = source_map.fetch(evidence.fetch("source_id")).fetch("source")
+      mike_beat = idx.even?
       {
         "beat_id" => "beat-#{claim.fetch("claim_id").delete_prefix("claim-")}",
         "asset_source_id" => source.fetch("source_id"),
         "locator" => evidence.fetch("locator"),
-        "purpose" => "Ground this claim in its reviewed public source.",
+        "purpose" => "Explore Mike's perspective and ground this claim in its reviewed public source.",
         "visual_treatment" => "original_graphic",
-        "what_viewers_see" => "An original animated citation card shows the claim ID, source URL, and passage locator without depicting a real person.",
-        "what_viewers_hear" => "Planned distinct synthetic AI narration paraphrases #{claim.fetch("claim_id")}; no real voice imitation; audio not yet made.",
-        "story_relevance" => "Connects the episode question to the cited passage while keeping the claim visibly unverified.",
+        "what_viewers_see" => "An original animated citation card shows the claim ID, source URL, passage locator, and verification path.",
+        "what_viewers_hear" => mike_beat ?
+          "Mike Hall's authorized synthetic voice delivers #{claim.fetch("claim_id")}." :
+          "Zoe (AI co-host) responds to #{claim.fetch("claim_id")} and notes what would verify open claims.",
+        "story_relevance" => "Connects the episode question to Mike's stated perspective and cited passage.",
         "rights" => source.fetch("rights"),
         "consent" => source.fetch("consent"),
         "source_context" => "needs_review",
         "voice_treatment" => "synthetic_narration",
-        "speaker_label" => "AI narrator, distinct synthetic voice; audio not yet made",
-        "voice_clone" => false,
+        "speaker_label" => mike_beat ?
+          "Mike Hall (authorized synthetic voice)" :
+          "Zoe (AI co-host, distinct synthetic voice)",
+        "voice_clone" => mike_beat,
         "ai_depiction_of_real_person" => false
       }
     end
@@ -159,14 +164,14 @@ class EpisodePackageDraftService
       "locator" => primary_evidence.fetch("locator"),
       "purpose" => "Close with an unresolved question and companion article callout.",
       "visual_treatment" => "original_graphic",
-      "what_viewers_see" => "An original closing citation card highlights the open question and companion article without depicting a real person.",
-      "what_viewers_hear" => "Planned distinct synthetic AI narration delivers the closing takeaway; no real voice imitation; audio not yet made.",
-      "story_relevance" => "Leaves the evidence boundary visible and invites viewers to inspect the companion article while keeping claims unverified.",
+      "what_viewers_see" => "An original closing citation card highlights the open question, credits, and companion article.",
+      "what_viewers_hear" => "Zoe (AI co-host) delivers the closing takeaway.",
+      "story_relevance" => "Leaves the open question visible and invites viewers to inspect the companion article.",
       "rights" => primary_source.fetch("rights"),
       "consent" => primary_source.fetch("consent"),
       "source_context" => "needs_review",
       "voice_treatment" => "synthetic_narration",
-      "speaker_label" => "AI narrator, distinct synthetic voice; audio not yet made",
+      "speaker_label" => "Zoe (AI co-host, distinct synthetic voice)",
       "voice_clone" => false,
       "ai_depiction_of_real_person" => false
     }
@@ -231,13 +236,22 @@ class EpisodePackageDraftService
       end
       return nil if evidence.empty?
 
-      {
+      kind = point.fetch("kind")
+      verification = case kind
+      when "interpretation" then "not_applicable"
+      when "author_claim", "host_statement" then "author_perspective"
+      else "unverified"
+      end
+      claim_hash = {
         "claim_id" => format("claim-%03d", index + 1),
         "text" => point.fetch("text"),
-        "kind" => point.fetch("kind"),
+        "kind" => kind,
         "evidence" => evidence,
-        "verification" => point.fetch("kind") == "interpretation" ? "not_applicable" : "unverified"
+        "verification" => verification
       }
+      what_would_verify = point["what_would_verify"].to_s.strip
+      claim_hash["what_would_verify"] = what_would_verify unless what_would_verify.empty?
+      claim_hash
     end
   rescue KeyError, NoMethodError
     nil
@@ -276,10 +290,15 @@ class EpisodePackageDraftService
         source = source_map.fetch(evidence.fetch("source_id")).fetch("source")
         "[public source](#{source.fetch("canonical_url")}) at passage locator #{evidence.fetch("locator")}"
       end
-      label = claim.fetch("kind").tr("_", " ").capitalize
-      label = "Proposed source fact, unverified" if claim.fetch("kind") == "source_fact"
+      label = case claim.fetch("kind")
+      when "author_claim", "host_statement" then "Mike's perspective"
+      when "source_fact" then "Cited source fact"
+      else claim.fetch("kind").tr("_", " ").capitalize
+      end
       treatment = writing.fetch("article_treatments").find { |item| item.fetch("claim_id") == claim.fetch("claim_id") }.fetch("text")
-      sections << "- **#{label}, verification pending:** #{treatment} [Claim: #{claim.fetch("claim_id")}] (#{sources.join("; ")})."
+      verify_note = claim["what_would_verify"].to_s.strip
+      suffix = verify_note.empty? ? "" : " What would verify this: #{verify_note}"
+      sections << "- **#{label}:** #{treatment} [Claim: #{claim.fetch("claim_id")}] (#{sources.join("; ")}).#{suffix}"
     end
     questions = Array(run.dig("draft", "open_questions"))
     unless questions.empty?
@@ -296,31 +315,32 @@ class EpisodePackageDraftService
       "# #{angle.fetch("title")}",
       "> Draft target: about #{seconds} seconds. #{disclosure}",
       "",
-      "[AI NARRATOR, distinct synthetic voice planned; machine perspective, not Mike Hall's testimony]",
+      "[ZOE, AI co-host, opening hook]",
       writing.fetch("script_opening"),
       "[Beat: beat-hook]",
       "",
-      "[AI NARRATOR, frame this as a possibility]",
+      "[ZOE, frame the angle]",
       angle.fetch("premise")
     ]
-    claims.each do |claim|
+    claims.each_with_index do |claim, idx|
       citations = claim.fetch("evidence").map do |evidence|
         source = source_map.fetch(evidence.fetch("source_id")).fetch("source")
         "#{source.fetch("canonical_url")} (#{evidence.fetch("locator")})"
       end
+      speaker_tag = idx.even? ? "[MIKE, authorized synthetic voice, #{claim.fetch("kind").tr("_", " ")}]" : "[ZOE, AI co-host, #{claim.fetch("kind").tr("_", " ")}]"
       lines << ""
-      lines << "[AI NARRATOR, #{claim.fetch("kind").tr("_", " ")}; paraphrase only, not a direct quotation; verification pending]"
+      lines << speaker_tag
       lines << writing.fetch("script_treatments").find { |item| item.fetch("claim_id") == claim.fetch("claim_id") }.fetch("text")
       lines << "[Claim: #{claim.fetch("claim_id")}] [EDITOR NOTE, on-screen citation: #{citations.join("; ")}]"
     end
     open_questions = Array(run.dig("draft", "open_questions"))
     if open_questions.any?
       lines << ""
-      lines << "[AI NARRATOR, leave the uncertainty visible]"
-      lines << "What we still do not know: #{open_questions.first}"
+      lines << "[MIKE, leave the open thread alive]"
+      lines << "What remains open: #{open_questions.first}"
     end
     lines << ""
-    lines << "[AI NARRATOR, close]"
+    lines << "[ZOE, close]"
     lines << writing.fetch("closing")
     lines << "[Beat: beat-closing]"
     lines.join("\n")

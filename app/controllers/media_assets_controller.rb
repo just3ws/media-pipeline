@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require "fileutils"
+require "open3"
+
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -345,6 +348,28 @@ class MediaAssetsController < ApplicationController
     redirect_to @media_asset, notice: notice
   rescue SystemCallError => error
     redirect_to @media_asset, alert: "Could not open Finder for the recorded source location: #{error.class.name}."
+  end
+
+  def thumbnail
+    cache_dir = Rails.root.join("tmp", "thumbnails")
+    FileUtils.mkdir_p(cache_dir)
+    asset_id = Integer(@media_asset.id)
+    thumb_path = cache_dir.join("#{asset_id}.jpg")
+
+    if !File.file?(thumb_path) && @media_asset.file_path.present? && File.file?(@media_asset.file_path) && File.size(@media_asset.file_path).positive?
+      ffmpeg = PipelineConfigService.ffmpeg_bin
+      Open3.capture3(
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-ss", "1", "-i", @media_asset.file_path,
+        "-frames:v", "1", "-update", "1", "-vf", "scale=480:-2", "-q:v", "3", thumb_path.to_s
+      )
+    end
+
+    if File.file?(thumb_path) && File.size(thumb_path).positive?
+      send_data File.binread(thumb_path), type: "image/jpeg", disposition: "inline"
+    else
+      head :not_found
+    end
   end
 
   private

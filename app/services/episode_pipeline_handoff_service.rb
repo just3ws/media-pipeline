@@ -10,7 +10,7 @@ require_relative "episode_render_bundle_review_service"
 require_relative "episode_drive_asset_archive_service"
 
 class EpisodePipelineHandoffService
-  PLAYLIST_ID = "PLBL0frEzrqqQ"
+  PLAYLIST_ID = EpisodeConfig::PLAYLIST_ID
   TARGET_SLUG = "ramblin-aimblin"
   ARTICLE_HOST = "www.just3ws.com"
   MAX_DESCRIPTION_CHARS = 5_000

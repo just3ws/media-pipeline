@@ -32,6 +32,9 @@ development:
   youtube_datalake_sync:
     class: YoutubeDatalakeSyncJob
     schedule: every day at 2:15am America/Chicago
+  youtube_metadata_drift_batch:
+    class: YoutubeMetadataDriftBatchJob
+    schedule: every day at 3:30am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
@@ -44,7 +47,10 @@ development:
     schedule: every 13 hours
   clip_montage_extract_cycle:
     class: ClipMontageExtractJob
-    schedule: every day at 7am America/Chicago
+    schedule: every day at 5am America/Chicago
+  pre_publish_metadata_sweep:
+    class: PrePublishMetadataSweepJob
+    schedule: every 15 minutes
 
 production:
   clear_solid_queue_finished_jobs:
@@ -80,6 +86,9 @@ production:
   youtube_datalake_sync:
     class: YoutubeDatalakeSyncJob
     schedule: every day at 2:15am America/Chicago
+  youtube_metadata_drift_batch:
+    class: YoutubeMetadataDriftBatchJob
+    schedule: every day at 3:30am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
@@ -92,4 +101,7 @@ production:
     schedule: every 13 hours
   clip_montage_extract_cycle:
     class: ClipMontageExtractJob
-    schedule: every day at 7am America/Chicago
+    schedule: every day at 5am America/Chicago
+  pre_publish_metadata_sweep:
+    class: PrePublishMetadataSweepJob
+    schedule: every 15 minutes

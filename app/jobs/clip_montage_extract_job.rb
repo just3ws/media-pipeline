@@ -54,8 +54,12 @@ class ClipMontageExtractJob < ApplicationJob
       manifest = ClipMontageBuilderService.load_manifest(manifest_path)
       result = ClipMontageBuilderService.build(manifest, stage: stage)
       target = MediaTarget.find_by(slug: manifest["target_slug"].to_s)
+      stamp_delayed_publish_sidecar!(result.staged_path, manifest) if stage && result.staged_path.present?
       if stage && result.staged_path.present? && target && !target.editorial_review_required?
         promotion = StagingPromotionService.promote(file_path: result.staged_path, target_slug: target.slug)
+        if (asset = MediaAsset.find_by(id: promotion[:asset_id]))
+          asset.update!(sidecar_data: asset.sidecar_data.to_h.merge("publish_at" => delayed_publish_at.iso8601))
+        end
         Rails.logger.info("ClipMontageExtractJob: promoted generated clip into hydration (asset_id=#{promotion[:asset_id]})")
       end
     rescue MediaStaging::StagingDeferred => e
@@ -95,5 +99,21 @@ class ClipMontageExtractJob < ApplicationJob
     }))
     FileUtils.chmod(0o600, held_path)
     FileUtils.chmod(0o600, "#{held_path}.reason.json")
+  end
+
+  def delayed_publish_at
+    PipelineConfigService.clip_publish_delay_hours.hours.from_now.utc
+  end
+
+  def stamp_delayed_publish_sidecar!(staged_path, manifest)
+    sidecar_path = staged_path.sub(/\.[^.]+\z/, ".yml")
+    existing = File.file?(sidecar_path) ? (YAML.safe_load_file(sidecar_path, permitted_classes: [Date, Time], aliases: false) || {}) : {}
+    payload = existing.merge(
+      "title" => existing["title"].presence || manifest["title"],
+      "publish_at" => delayed_publish_at.iso8601
+    ).compact
+    File.write(sidecar_path, YAML.dump(payload))
+  rescue StandardError => e
+    Rails.logger.warn("ClipMontageExtractJob: failed to write delayed publish sidecar (#{e.message})")
   end
 end

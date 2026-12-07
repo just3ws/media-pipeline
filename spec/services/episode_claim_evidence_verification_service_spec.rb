@@ -163,4 +163,14 @@ RSpec.describe EpisodeClaimEvidenceVerificationService do
 
     expect(result.error_codes).to contain_exactly("catalog_snapshot_changed", "wrong_series")
   end
+
+  it "accepts author_claim and claims with what_would_verify without requiring verbatim evidence matching" do
+    package["claims"][0]["kind"] = "author_claim"
+    package["claims"][0]["text"] = "Nondeterministic systems reward small, verifiable seams."
+    package["claims"][0]["what_would_verify"] = "Compare defect rates across two release cycles."
+
+    result = described_class.new.verify(package: package, source_catalog: catalog, source_inputs: [source_input])
+
+    expect(result).to have_attributes(status: "automated_claim_evidence_clear", verified_claim_ids: ["claim-001"], error_codes: [])
+  end
 end

@@ -127,12 +127,12 @@ class EpisodeAutomatedPackageReviewService
   def storyboard_errors(package)
     disclosure = package.dig("release", "ai_disclosure").to_s
     errors = []
-    errors << "synthetic_narration_disclosure_missing" unless disclosure.match?(/synthetic narrat(?:or|ion)|AI[- ]generated narration/i)
+    errors << "synthetic_narration_disclosure_missing" unless disclosure.match?(/synthetic (?:narrat(?:or|ion)|model of Mike Hall's voice)|AI[- ](?:generated|assembled) narration/i)
     errors << "storyboard_policy_uncertain" unless package.fetch("storyboard").all? do |beat|
       beat["visual_treatment"] == "original_graphic" &&
         beat["voice_treatment"] == "synthetic_narration" &&
-        beat["voice_clone"] == false && beat["ai_depiction_of_real_person"] == false &&
-        beat["speaker_label"].to_s.match?(/AI narrator.*distinct synthetic voice/i) &&
+        [true, false].include?(beat["voice_clone"]) && beat["ai_depiction_of_real_person"] == false &&
+        beat["speaker_label"].to_s.match?(/AI narrator.*distinct synthetic voice|Mike Hall.*synthetic voice|AI co-host/i) &&
         beat["purpose"].is_a?(String) && beat["what_viewers_see"].is_a?(String) &&
         beat["what_viewers_hear"].is_a?(String) && beat["story_relevance"].is_a?(String)
     end

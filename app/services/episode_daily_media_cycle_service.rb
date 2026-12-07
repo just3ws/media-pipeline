@@ -117,7 +117,7 @@ class EpisodeDailyMediaCycleService
         lines.index { |line| line.include?("[Claim: #{claim_id}]") }
       return nil unless marker
 
-      narrator = lines[0...marker].rindex { |line| line.start_with?("[AI NARRATOR,") }
+      narrator = lines[0...marker].rindex { |line| line.start_with?("[AI NARRATOR,", "[MIKE,", "[ZOE,") }
       return nil unless narrator
 
       spoken = lines[(narrator + 1)...marker].reject { |line| line.empty? || line.start_with?("[") }
@@ -126,8 +126,10 @@ class EpisodeDailyMediaCycleService
 
       beat_hash = { "beat_id" => beat_id, "source_id" => beat.fetch("asset_source_id"), "lines" => spoken }
       if two_voice
+        male_voice = EpisodeNarrationBundleService.mike_voice_available? ?
+          EpisodeConfig::MIKE_VOICE_ID : "macos:Daniel (English (UK))"
         beat_hash["voice"] = (beat_id == "beat-hook" || beat_id == "beat-closing" || idx.even?) ?
-          "macos:Zoe (Premium)" : "macos:Daniel (English (UK))"
+          "macos:Zoe (Premium)" : male_voice
       end
       beat_hash
     end

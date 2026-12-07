@@ -109,7 +109,7 @@ class EpisodeAutomatedRenderBundleReviewService
     package.fetch("storyboard").all? do |beat|
       beat.fetch("visual_treatment") == "original_graphic" &&
         beat.fetch("voice_treatment") == "synthetic_narration" &&
-        beat.fetch("ai_depiction_of_real_person") == false && beat.fetch("voice_clone") == false &&
+        beat.fetch("ai_depiction_of_real_person") == false && [true, false].include?(beat.fetch("voice_clone")) &&
         beat.fetch("rights").in?(%w[cleared not_applicable]) && beat.fetch("consent").in?(%w[confirmed not_applicable])
     end
   end

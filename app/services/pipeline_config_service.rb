@@ -104,6 +104,25 @@ class PipelineConfigService
       quota.dig("reset_window", "local_display") || "02:00 CT (00:00 PT)"
     end
 
+    def operator_timezone
+      env_val("OPERATOR_TIMEZONE") || "America/Chicago"
+    end
+
+    def drift_batch_limit
+      val = env_val("DRIFT_BATCH_LIMIT").to_i
+      val.positive? ? val : 20
+    end
+
+    def drift_min_quota_reserve
+      val = env_val("DRIFT_MIN_QUOTA_RESERVE").to_i
+      val.positive? ? val : 3_000
+    end
+
+    def clip_publish_delay_hours
+      val = env_val("CLIP_MONTAGE_PUBLISH_DELAY_HOURS").to_f
+      val.positive? ? val : 6.0
+    end
+
     def working_directory
       default_root = defined?(Rails) && Rails.respond_to?(:root) && Rails.root ? Rails.root.to_s : File.expand_path("../..", __dir__)
       File.expand_path(env_val("MEDIA_PIPELINE_WORKDIR") || pipeline["working_directory"] || default_root)

@@ -13,13 +13,12 @@ require_relative "episode_source_pool_prewarm_service"
 class EpisodeDailyResearchCycleService
   POLICY_ID = EpisodeAutomatedSourceReviewService::POLICY_ID
   QUESTION = <<~QUESTION.strip.freeze
-    Across the selected public sources, find the most specific and surprising
-    supported perspective for Ramblin' & AImblin'. Prefer vivid details,
-    tensions, oddities, or unfinished ideas that have not been reduced to a
-    generic summary. Separate source facts from interpretation, name what the
-    evidence cannot establish, and return no angle if the material is dull,
-    thin, or uncertain. Do not invent chronology, causation, adoption, impact,
-    outcomes, people, speech, or visual assets.
+    Across the selected public sources, find the most vivid, surprising, and
+    dimensional perspective for Ramblin' & AImblin'. Treat Mike Hall's own
+    articles and talks as his stated authorial perspective and claims. Welcome
+    orthogonals, zigs and zags, and nondeterministic or probabilistic thinking.
+    For any open or speculative claim, capture what_would_verify rather than
+    rejecting it. Do not fabricate dialogue, people, or visual assets.
   QUESTION
 
   Result = Data.define(:status, :cycle_key, :research_run_id, :error_code) do
@@ -59,7 +58,7 @@ class EpisodeDailyResearchCycleService
       return hold_cycle(cycle_key, "source_catalog_unavailable", now) unless catalog
 
       research = @workbench.run(
-        question: QUESTION,
+        question: ENV.fetch("EPISODE_RESEARCH_QUESTION", QUESTION),
         seed: seed_for(cycle_key),
         filters: {},
         limit: 3,

@@ -39,11 +39,18 @@ module EpisodeConfig
     public_source_review: "public-source-review-v1"
   }.freeze
 
+  MIKE_VOICE_ID = "mike:chatterbox"
+  MIKE_VOICE_MODEL = "mlx-community/chatterbox-turbo-fp16"
+  MIKE_VOICE_REF_DEFAULT = File.expand_path(
+    "~/ai/media-pipeline/just3ws-mike/the-sound-above/assets/voice-corpus/h2n-calm-reflective-ref.wav"
+  )
+
   ALLOWED_VOICES = [
     "en-us",
     "macos:Zoe (Premium)",
     "macos:Samantha",
-    "macos:Daniel (English (UK))"
+    "macos:Daniel (English (UK))",
+    MIKE_VOICE_ID
   ].freeze
 
   module_function

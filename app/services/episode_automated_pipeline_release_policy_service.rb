@@ -11,7 +11,7 @@ require_relative "episode_source_catalog_store"
 class EpisodeAutomatedPipelineReleasePolicyService
   POLICY_ID = "ramblin-aimblin-pipeline-release-v1"
   REVIEWER = "Ramblin' & AImblin' automated policy v1"
-  PLAYLIST_ID = "PLBL0frEzrqqQ"
+  PLAYLIST_ID = EpisodeConfig::PLAYLIST_ID
   ARTICLE_HOST = "www.just3ws.com"
   REVIEW = Data.define(:status, :evidence_sha256, :captions, :error_codes) do
     def clear? = status == "automated_episode_release_clear"

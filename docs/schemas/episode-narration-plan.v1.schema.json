@@ -9,7 +9,7 @@
     "schema_version": { "const": "1.0" },
     "package_id": { "type": "string", "pattern": "^episode-[a-f0-9]{24}$" },
     "package_sha256": { "$ref": "#/$defs/sha256" },
-    "voice": { "enum": ["en-us", "macos:Zoe (Premium)", "macos:Samantha", "macos:Daniel (English (UK))"] },
+    "voice": { "enum": ["en-us", "macos:Zoe (Premium)", "macos:Samantha", "macos:Daniel (English (UK))", "mike:chatterbox"] },
     "speed_wpm": { "type": "integer", "minimum": 120, "maximum": 220 },
     "pitch": { "type": "integer", "minimum": 25, "maximum": 65 },
     "beats": {
@@ -23,7 +23,7 @@
         "properties": {
           "beat_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,79}$" },
           "source_id": { "type": "string", "minLength": 1, "maxLength": 128 },
-          "voice": { "enum": ["en-us", "macos:Zoe (Premium)", "macos:Samantha", "macos:Daniel (English (UK))"] },
+          "voice": { "enum": ["en-us", "macos:Zoe (Premium)", "macos:Samantha", "macos:Daniel (English (UK))", "mike:chatterbox"] },
           "lines": {
             "type": "array",
             "minItems": 1,

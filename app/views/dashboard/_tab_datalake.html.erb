@@ -99,6 +99,68 @@
     <% end %>
   </div>
 
+  <!-- Scheduled Automation & Delayed Releases -->
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+      <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #0f172a;">Scheduled Automation &amp; Delayed Releases</h3>
+      <span style="font-size: 0.8rem; color: #64748b;">
+        Recurring tasks: <%= Array(@recurring_schedules).size %> | Pending/Blocked: <%= Array(@pending_queue_assets).size %> | Delayed <code>publishAt</code>: <%= Array(@delayed_release_assets).size %>
+      </span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.85rem;">
+      <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem 1rem; background: #f8fafc;">
+        <strong style="display: block; font-size: 0.86rem; color: #0f172a; margin-bottom: 0.5rem;">Solid Queue Recurring Schedule (America/Chicago)</strong>
+        <% if Array(@recurring_schedules).empty? %>
+          <p style="margin: 0; font-size: 0.82rem; color: #64748b;">No recurring tasks registered.</p>
+        <% else %>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.8rem; color: #334155;">
+            <% @recurring_schedules.each do |task| %>
+              <li style="margin-bottom: 0.3rem;">
+                <strong><%= task[:key] %></strong>: <code><%= task[:schedule] %></code>
+                <% if task[:next_time] %>
+                  <span style="color: #64748b;">(next: <%= task[:next_time].strftime("%Y-%m-%d %H:%M %Z") %>)</span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+
+      <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem 1rem; background: #f8fafc;">
+        <strong style="display: block; font-size: 0.86rem; color: #0f172a; margin-bottom: 0.5rem;">Pending, Enriched &amp; Blocked Queue</strong>
+        <% if Array(@pending_queue_assets).empty? %>
+          <p style="margin: 0; font-size: 0.82rem; color: #64748b;">No assets currently pending, hydrating, enriched, or blocked.</p>
+        <% else %>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.8rem; color: #334155;">
+            <% @pending_queue_assets.each do |asset| %>
+              <li style="margin-bottom: 0.3rem;">
+                <%= link_to "##{asset.id} #{asset.title.presence || asset.filename}", media_asset_path(asset.id), style: "color: #0f172a; font-weight: 600; text-decoration: none;" %>
+                <span style="color: #64748b;">(<%= asset.media_target&.slug %> &middot; <%= asset.status %>)</span>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+
+      <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.85rem 1rem; background: #f8fafc;">
+        <strong style="display: block; font-size: 0.86rem; color: #0f172a; margin-bottom: 0.5rem;">Queued Delayed Releases (YouTube <code>publishAt</code>)</strong>
+        <% if Array(@delayed_release_assets).empty? %>
+          <p style="margin: 0; font-size: 0.82rem; color: #64748b;">No assets currently carry a scheduled <code>publish_at</code> release timestamp.</p>
+        <% else %>
+          <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.8rem; color: #334155;">
+            <% @delayed_release_assets.each do |item| %>
+              <li style="margin-bottom: 0.3rem;">
+                <%= link_to "##{item[:id]} #{item[:title]}", media_asset_path(item[:id]), style: "color: #0f172a; font-weight: 600; text-decoration: none;" %>
+                <span style="color: #64748b;">(<%= item[:target_slug] %> · <%= item[:status] %>) &rarr; <%= item[:publish_at].strftime("%Y-%m-%d %H:%M %Z") %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
   <!-- 3-Tier Playlist Taxonomy (MP-008) -->
   <% tax = @playlist_taxonomy || {} %>
   <% tax_summary = tax[:summary] || {} %>

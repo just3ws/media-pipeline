@@ -90,6 +90,14 @@
   </nav>
 
   <div class="asset-heading">
+    <% thumb_src = if @media_asset.file_path.present?
+         thumbnail_media_asset_path(@media_asset)
+       elsif @media_asset.video_id.present?
+         "https://i.ytimg.com/vi/#{@media_asset.video_id}/mqdefault.jpg"
+       end %>
+    <% if thumb_src %>
+      <img src="<%= thumb_src %>" alt="Video thumbnail for <%= @media_asset.title.presence || @media_asset.filename %>" style="width: 180px; height: auto; border-radius: 8px; border: 1px solid #cbd5e1; object-fit: cover; flex-shrink: 0;" loading="lazy" onerror="this.style.display='none'">
+    <% end %>
     <div>
       <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
         <h1>

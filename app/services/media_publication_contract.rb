@@ -30,12 +30,23 @@ class MediaPublicationContract
   end
 
   class Metadata < Data.define(:title, :description, :tags)
+    MAX_TITLE_LENGTH = 100
+    MAX_DESCRIPTION_LENGTH = 5_000
+
+    def self.sweep_title(title)
+      title.to_s.gsub(/\s*\u2014\s*/, " - ").gsub(/\s+/, " ").strip.truncate(MAX_TITLE_LENGTH, omission: "")
+    end
+
+    def self.sweep_description(description)
+      description.to_s.gsub(/\s*\u2014\s*/, " - ").strip.truncate(MAX_DESCRIPTION_LENGTH, omission: "")
+    end
+
     def initialize(title:, description:, tags:)
-      unless title.is_a?(String) && !title.strip.empty? && title.length <= 100
-        raise Error, "Publication title must contain 1 to 100 characters"
+      unless title.is_a?(String) && !title.strip.empty? && title.length <= MAX_TITLE_LENGTH
+        raise Error, "Publication title must contain 1 to #{MAX_TITLE_LENGTH} characters"
       end
-      unless description.is_a?(String) && description.length <= 5000 && !description.match?(/[<>]/)
-        raise Error, "Publication description must be a string of at most 5000 characters without angle brackets"
+      unless description.is_a?(String) && description.length <= MAX_DESCRIPTION_LENGTH && !description.match?(/[<>]/)
+        raise Error, "Publication description must be a string of at most #{MAX_DESCRIPTION_LENGTH} characters without angle brackets"
       end
       unless tags.is_a?(Array) && tags.length <= 20 && tags.all? { |tag| tag.is_a?(String) }
         raise Error, "Publication tags must contain at most 20 strings"

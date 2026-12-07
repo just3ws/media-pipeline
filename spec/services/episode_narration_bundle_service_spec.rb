@@ -158,4 +158,41 @@ RSpec.describe EpisodeNarrationBundleService do
 
     expect(spoken).to include("Oh-gull-vee", "just three double yous", "S C M C", "Yoogtastic")
   end
+
+  it "synthesizes Mike's authorized voice via mlx-audio Chatterbox Turbo and normalizes to -14 LUFS" do
+    ref_wav = File.join(input_root, "mike-ref.wav")
+    File.binwrite(ref_wav, "RIFF")
+    uvx_commands = []
+    ffmpeg_commands = []
+    chatterbox_runner = lambda do |*command|
+      case command.first
+      when "uvx"
+        uvx_commands << command
+        out_dir = command[command.index("--output_path") + 1]
+        prefix = command[command.index("--file_prefix") + 1]
+        File.binwrite(File.join(out_dir, "#{prefix}_000.wav"), "RIFF")
+        ["", "", instance_double(Process::Status, success?: true)]
+      when "ffmpeg"
+        ffmpeg_commands << command
+        File.binwrite(command.last, "RIFF")
+        ["", "", instance_double(Process::Status, success?: true)]
+      when "ffprobe"
+        duration = command.last.include?("beat-") ? "5.0\n" : "2.5\n"
+        [duration, "", instance_double(Process::Status, success?: true)]
+      end
+    end
+    mike_service = described_class.new(
+      package_store: package_store, input_root: input_root, espeak_ng: "espeak", macos_say: "say",
+      ffmpeg: "ffmpeg", ffprobe: "ffprobe", uvx_bin: "uvx", mike_ref_wav: ref_wav,
+      command_runner: chatterbox_runner, artifact_screen: ->(_text, **_options) { screen }
+    )
+    mike_plan = plan.merge("voice" => EpisodeConfig::MIKE_VOICE_ID)
+
+    result = mike_service.narrate(mike_plan, scanner_path: "/local/scanner")
+
+    expect(result).to be_ready
+    expect(uvx_commands.length).to eq(2)
+    expect(uvx_commands.first).to include("mlx_audio.tts.generate", "--ref_audio", ref_wav)
+    expect(ffmpeg_commands.last).to include("-af", "loudnorm=I=-14:TP=-1.5:LRA=11")
+  end
 end

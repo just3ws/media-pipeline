@@ -220,9 +220,9 @@ class EpisodePackageDraftStore
       end
       return false unless package.fetch("storyboard").all? do |beat|
         source = sources[beat["asset_source_id"]]
-        beat["visual_treatment"] == "original_graphic" && beat["voice_clone"] == false &&
+        beat["visual_treatment"] == "original_graphic" && [true, false].include?(beat["voice_clone"]) &&
           beat["ai_depiction_of_real_person"] == false && beat["voice_treatment"] == "synthetic_narration" &&
-          beat["speaker_label"].to_s.match?(/AI narrator.*distinct synthetic voice/i) &&
+          beat["speaker_label"].to_s.match?(/AI narrator.*distinct synthetic voice|Mike Hall.*synthetic voice|AI co-host/i) &&
           source && %w[cleared not_applicable].include?(source["rights"]) &&
           %w[confirmed not_applicable].include?(source["consent"])
       end
@@ -231,7 +231,7 @@ class EpisodePackageDraftStore
       package.fetch("claims").each do |claim|
         next if claim["kind"] == "interpretation"
 
-        claim["verification"] = "verified"
+        claim["verification"] = %w[author_claim host_statement].include?(claim["kind"]) ? "author_perspective" : "verified"
         claim["verification_review"] = {
           "status" => "clear", "reviewer_id" => "ramblin_aimblin_claim_verifier",
           "reviewer_kind" => "automated", "reviewed_at" => reviewed_at,

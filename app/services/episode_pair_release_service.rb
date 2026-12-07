@@ -13,7 +13,7 @@ require "securerandom"
 class EpisodePairReleaseService
   REQUIRED_TARGET_SLUG = "ramblin-aimblin"
   REQUIRED_POLICY_ID = EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID
-  CANONICAL_PLAYLIST_ID = "PLBL0frEzrqqQ"
+  CANONICAL_PLAYLIST_ID = EpisodeConfig::PLAYLIST_ID
 
   Result = Data.define(:release_id, :state, :rolled_back, :reason_code, :record)
 

@@ -158,7 +158,7 @@ class EpisodePackageContract
           claim["verification"] != "not_applicable"
         else
           review = claim["verification_review"]
-          claim["verification"] != "verified" || !review.is_a?(Hash) ||
+          !%w[verified author_perspective].include?(claim["verification"]) || !review.is_a?(Hash) ||
             review["status"] != "clear" || review["reviewer_kind"] != expected_reviewer_kind(automated_release)
         end
       end

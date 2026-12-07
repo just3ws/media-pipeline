@@ -232,7 +232,7 @@ class EpisodeRenderBundleService
   end
 
   def synthetic_disclosed?(package)
-    package.dig("release", "ai_disclosure").to_s.match?(/synthetic narrat(?:or|ion)|AI[- ]generated narration/i)
+    package.dig("release", "ai_disclosure").to_s.match?(/synthetic (?:narrat(?:or|ion)|model of Mike Hall's voice)|AI[- ](?:generated|assembled) narration/i)
   end
 
   def allowed_extensions?(beat, binding)
@@ -552,16 +552,23 @@ class EpisodeRenderBundleService
   end
 
   def seeded_camera_motion(seed, beat_id, duration, width, height)
-    direction = Digest::SHA256.hexdigest("#{seed}:#{beat_id}")[0, 2].to_i(16) % 4
+    variant = Digest::SHA256.hexdigest("#{seed}:#{beat_id}")[0, 2].to_i(16) % 6
     frames = [(duration * 30).ceil, 1].max
-    travel = "(iw-iw/zoom)*on/#{frames}"
-    x, y = case direction
-    when 0 then [travel, "(ih-ih/zoom)/2"]
-    when 1 then ["(iw-iw/zoom)-#{travel}", "(ih-ih/zoom)/2"]
-    when 2 then ["(iw-iw/zoom)/2", travel]
-    else ["(iw-iw/zoom)/2", "(ih-ih/zoom)-#{travel}"]
+    progress = "on/#{frames}"
+    case variant
+    when 0 # Ken Burns slow zoom-in toward upper-right
+      "zoompan=z='min(1.0+0.14*#{progress},1.18)':x='(iw-iw/zoom)*#{progress}':y='(ih-ih/zoom)*(1-#{progress})*0.5':d=1:s=#{width}x#{height}:fps=30"
+    when 1 # Ken Burns zoom-out from tight crop
+      "zoompan=z='max(1.16-0.14*#{progress},1.0)':x='(iw-iw/zoom)*0.5':y='(ih-ih/zoom)*0.5':d=1:s=#{width}x#{height}:fps=30"
+    when 2 # Diagonal pan left-to-right with subtle zoom
+      "zoompan=z=1.08:x='(iw-iw/zoom)*#{progress}':y='(ih-ih/zoom)*#{progress}':d=1:s=#{width}x#{height}:fps=30"
+    when 3 # Diagonal pan right-to-left with subtle zoom
+      "zoompan=z=1.08:x='(iw-iw/zoom)*(1-#{progress})':y='(ih-ih/zoom)*(1-#{progress})':d=1:s=#{width}x#{height}:fps=30"
+    when 4 # Vertical drift upward
+      "zoompan=z='min(1.04+0.08*#{progress},1.14)':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*(1-#{progress})':d=1:s=#{width}x#{height}:fps=30"
+    else # Vertical drift downward
+      "zoompan=z='min(1.04+0.08*#{progress},1.14)':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)*#{progress}':d=1:s=#{width}x#{height}:fps=30"
     end
-    "zoompan=z=1.06:x='#{x}':y='#{y}':d=1:s=#{width}x#{height}:fps=30"
   end
 
   def finalize_outputs(package, plan, segments, work_dir, bundle_dir, scanner_path)
@@ -692,7 +699,7 @@ class EpisodeRenderBundleService
 
     if beat_id == "beat-hook"
       hook_lines = svg_wrapped_lines(title, max_chars: short_mode ? 20 : 38, max_lines: 4)
-      kicker = "AI 8-BALL · MACHINE READ"
+      kicker = "RAMBLIN' &amp; AIMBLIN' · MIKE &amp; ZOE"
       headline_size = short_mode ? 62 : 64
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
@@ -703,12 +710,12 @@ class EpisodeRenderBundleService
           <rect x="90" y="160" width="#{progress_width}" height="8" rx="4" fill="#ed7d3a"/>
           <path d="M0 #{height - 230} L#{width / 3} #{height - 275} L#{width * 2 / 3} #{height - 195} L#{width} #{height - 255} V#{height} H0Z" fill="#ed7d3a" stroke="#090e14" stroke-width="6"/>
           <path d="M0 #{height - 230} L#{width / 3} #{height - 275} L#{width * 2 / 3} #{height - 195} L#{width} #{height - 255} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
-          <rect x="90" y="220" width="440" height="52" rx="10" fill="#0f766e" stroke="#090e14" stroke-width="4"/>
+          <rect x="90" y="220" width="520" height="52" rx="10" fill="#0f766e" stroke="#090e14" stroke-width="4"/>
           <text x="118" y="255" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">#{kicker}</text>
           #{svg_text(hook_lines, x: 90, y: 375, size: headline_size, color: "#f5f1e8", line_height: headline_size + 18)}
           #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
           <text x="90" y="#{height - 280}" fill="#f5f1e8" font-size="28" font-family="Arial">SOURCE #{source_number} · #{source_host}</text>
-          <text x="90" y="#{height - 150}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
+          <text x="90" y="#{height - 150}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">MIKE'S PERSPECTIVE · AUTHORIZED VOICE MODEL + ZOE</text>
         </svg>
       SVG
     elsif beat_id == "beat-closing"
@@ -734,15 +741,22 @@ class EpisodeRenderBundleService
           <text x="116" y="#{credits_y + 40}" fill="#ed7d3a" font-size="22" font-weight="700" font-family="Arial">CREDITS &amp; ASSET ATTRIBUTIONS</text>
           #{svg_text(credit_rows, x: 116, y: credits_y + 76, size: 22, color: "#f5f1e8", line_height: 30)}
           <text x="90" y="#{height - 290}" fill="#f5f1e8" font-size="28" font-weight="700" font-family="Arial">COMPANION ARTICLE IN DESCRIPTION</text>
-          <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATORS</text>
+          <text x="90" y="#{height - 150}" fill="#f5f1e8" font-size="24" font-weight="700" font-family="Arial">MIKE'S PERSPECTIVE · ZOE + AUTHORIZED VOICE MODEL</text>
         </svg>
       SVG
     else
       claim_text = claim ? claim.fetch("text") : beat.fetch("purpose")
+      verify_note = claim && claim["what_would_verify"].to_s.strip
+      verify_badge = if verify_note && !verify_note.empty?
+        verify_line = svg_wrapped_lines("VERIFY BY: #{verify_note}", max_chars: short_mode ? 42 : 76, max_lines: 1).first.to_s
+        %(<text x="90" y="#{height - 365}" fill="#ed7d3a" font-size="22" font-weight="700" font-family="Arial">#{escape_xml(verify_line)}</text>)
+      else
+        ""
+      end
       title_size = short_mode ? 34 : 46
       body_size = short_mode ? 40 : 44
       title_lines = svg_wrapped_lines(title, max_chars: short_mode ? 38 : 68, max_lines: 2)
-      claim_lines = svg_wrapped_lines(claim_text, max_chars: short_mode ? 26 : 48, max_lines: short_mode ? 8 : 6)
+      claim_lines = svg_wrapped_lines(claim_text, max_chars: short_mode ? 26 : 48, max_lines: short_mode ? 7 : 5)
       <<~SVG
         <svg xmlns="http://www.w3.org/2000/svg" width="#{width}" height="#{height}" viewBox="0 0 #{width} #{height}">
           #{ditko_montage_defs_svg}
@@ -753,9 +767,10 @@ class EpisodeRenderBundleService
           <path d="M0 #{height - 205} L#{width / 4} #{height - 255} L#{width * 2 / 3} #{height - 175} L#{width} #{height - 225} V#{height} H0Z" fill="#ed7d3a" stroke="#090e14" stroke-width="6"/>
           <path d="M0 #{height - 205} L#{width / 4} #{height - 255} L#{width * 2 / 3} #{height - 175} L#{width} #{height - 225} V#{height} H0Z" fill="url(#benday)" opacity="0.22"/>
           #{paper_diorama_svg(index, width, height, source_kind: source["kind"])}
-          <text x="90" y="218" fill="#9ed4c8" font-size="26" font-weight="700" font-family="Arial">THE MACHINE'S READ · BEAT #{index + 1}/#{total_beats}</text>
+          <text x="90" y="218" fill="#9ed4c8" font-size="26" font-weight="700" font-family="Arial">MIKE &amp; ZOE · BEAT #{index + 1}/#{total_beats}</text>
           #{svg_text(title_lines, x: 90, y: 278, size: title_size, color: "#f5f1e8", line_height: title_size + 10)}
           #{svg_text(claim_lines, x: 90, y: short_mode ? 410 : 420, size: body_size, color: "#f5f1e8", line_height: body_size + 14)}
+          #{verify_badge}
           <text x="90" y="#{height - 320}" fill="#f5f1e8" font-size="28" font-family="Arial">#{escape_xml(evidence_label)}</text>
           <text x="90" y="#{height - 278}" fill="#f5f1e8" font-size="28" font-family="Arial">SOURCE #{source_number} · #{source_host}</text>
           <text x="90" y="#{height - 165}" fill="#101820" font-size="24" font-weight="700" font-family="Arial">AI-CREATED INTERPRETATION · DISTINCT SYNTHETIC NARRATOR</text>
@@ -900,7 +915,9 @@ class EpisodeRenderBundleService
       voice_ids = Array(parsed["voices"]).reject(&:empty?)
       voice_ids = [parsed["voice"].to_s].reject(&:empty?) if voice_ids.empty?
       voice_ids.each do |voice_id|
-        voices << if voice_id.start_with?("macos:")
+        voices << if voice_id == EpisodeConfig::MIKE_VOICE_ID
+          "Mike Hall Voice Model: Chatterbox Turbo (authorized local mlx-audio synthesis)"
+        elsif voice_id.start_with?("macos:")
           "Synthetic Voice: macOS #{voice_id.delete_prefix("macos:")} (local neural TTS, non-cloned)"
         else
           "Synthetic Voice: eSpeak NG (#{voice_id}, local TTS, non-cloned)"

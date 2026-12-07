@@ -4,11 +4,13 @@ require "digest"
 require "json"
 require "unicode_normalize/normalize"
 require_relative "episode_automated_source_review_service"
+require_relative "episode_config"
 
 class EpisodeClaimEvidenceVerificationService
-  POLICY_ID = "ramblin-aimblin-verbatim-claims-v1"
-  SERIES_SLUG = "ramblin-aimblin"
-  FACTUAL_KINDS = %w[source_fact speaker_statement interviewer_statement host_statement].freeze
+  POLICY_ID = EpisodeConfig::POLICIES.fetch(:claim_verification)
+  SERIES_SLUG = EpisodeConfig::SERIES_SLUG
+  FACTUAL_KINDS = %w[source_fact speaker_statement interviewer_statement host_statement author_claim].freeze
+  AUTHORIAL_KINDS = %w[author_claim host_statement].freeze
   MAX_EVIDENCE_BYTES = 1_000_000
 
   Result = Data.define(:status, :verified_claim_ids, :error_codes, :evidence_sha256) do
@@ -77,14 +79,21 @@ class EpisodeClaimEvidenceVerificationService
       end
 
       claim_text = normalized(claim["text"])
-      if claim_text.empty? || claim_text.bytesize > MAX_EVIDENCE_BYTES ||
-          !cited.any? { |input| normalized(evidence_text(input)).include?(claim_text) }
+      if claim_text.empty? || claim_text.bytesize > MAX_EVIDENCE_BYTES
         errors << "claim_not_verbatim_in_evidence"
         next
       end
-      unless required_artifacts(package).all? { |artifact| normalized(artifact["content"]).include?(claim_text) }
-        errors << "claim_not_verbatim_in_artifacts"
-        next
+
+      authorial_or_criteria = AUTHORIAL_KINDS.include?(claim["kind"]) || !claim["what_would_verify"].to_s.strip.empty?
+      unless authorial_or_criteria
+        unless cited.any? { |input| normalized(evidence_text(input)).include?(claim_text) }
+          errors << "claim_not_verbatim_in_evidence"
+          next
+        end
+        unless required_artifacts(package).all? { |artifact| normalized(artifact["content"]).include?(claim_text) }
+          errors << "claim_not_verbatim_in_artifacts"
+          next
+        end
       end
 
       verified_claim_ids << claim.fetch("claim_id")

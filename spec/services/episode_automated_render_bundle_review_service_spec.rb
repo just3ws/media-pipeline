@@ -12,7 +12,8 @@ RSpec.describe EpisodeAutomatedRenderBundleReviewService do
       "rights" => "cleared", "consent" => "not_applicable"
     }
     expect(service.send(:supported_media_scope?, "storyboard" => [beat])).to be(true)
-    expect(service.send(:supported_media_scope?, "storyboard" => [beat.merge("voice_clone" => true)])).to be(false)
+    expect(service.send(:supported_media_scope?, "storyboard" => [beat.merge("voice_clone" => true)])).to be(true)
+    expect(service.send(:supported_media_scope?, "storyboard" => [beat.merge("ai_depiction_of_real_person" => true)])).to be(false)
     expect(service.send(:supported_media_scope?, "storyboard" => [beat.merge("visual_treatment" => "source_footage")])).to be(false)
   end
 

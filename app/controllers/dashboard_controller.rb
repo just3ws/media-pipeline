@@ -59,6 +59,9 @@ class DashboardController < ApplicationController
     @publish_plan = PipelineInquiryService.plan(include_captions: true)
     @publish_plan_no_captions = PipelineInquiryService.plan(include_captions: false)
     @playlist_taxonomy = PipelineInquiryService.taxonomy
+    @recurring_schedules = load_recurring_schedules
+    @delayed_release_assets = load_delayed_release_assets
+    @pending_queue_assets = load_pending_queue_assets
 
     # Content & Best Practices Quality Audit
     dash = "%\u2014%"
@@ -102,5 +105,44 @@ class DashboardController < ApplicationController
 
     violations = @overlength_titles.count + @overlength_descriptions.count + @em_dash_violations.count
     [((total - violations).to_f / total * 100).round, 0].max
+  end
+
+  def load_recurring_schedules
+    return [] unless defined?(SolidQueue::RecurringTask)
+
+    SolidQueue::RecurringTask.order(:key).map do |task|
+      {
+        key: task.key,
+        schedule: task.schedule,
+        class_name: task.class_name.presence || "Command",
+        next_time: task.next_time&.in_time_zone(PipelineConfigService.operator_timezone)
+      }
+    end
+  rescue StandardError
+    []
+  end
+
+  def load_delayed_release_assets
+    MediaAsset.where.not(sidecar_data: nil).filter_map do |asset|
+      publish_at = asset.sidecar_data.is_a?(Hash) ? asset.sidecar_data["publish_at"] : nil
+      next if publish_at.blank?
+
+      {
+        id: asset.id,
+        title: asset.title.presence || asset.filename,
+        status: asset.status,
+        target_slug: asset.media_target&.slug,
+        publish_at: Time.iso8601(publish_at.to_s).in_time_zone(PipelineConfigService.operator_timezone)
+      }
+    rescue ArgumentError
+      nil
+    end.sort_by { |item| item[:publish_at] }
+  end
+
+  def load_pending_queue_assets
+    MediaAsset.where(status: [:pending, :hydrating, :processing, :enriched, :blocked])
+              .includes(:media_target)
+              .order(id: :desc)
+              .limit(30)
   end
 end
