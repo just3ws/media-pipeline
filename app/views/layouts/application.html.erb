@@ -50,6 +50,10 @@
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <% if (otel_span = OpenTelemetry::Trace.current_span)&.context&.valid? %>
+      <meta name="traceparent" content="00-<%= otel_span.context.hex_trace_id %>-<%= otel_span.context.hex_span_id %>-01">
+    <% end %>
+    <meta name="otel-endpoint" content="<%= PipelineConfigService.otel_endpoint %>">
 
     <%= yield :head %>
 

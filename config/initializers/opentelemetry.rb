@@ -18,7 +18,9 @@ else
   ENV["OTEL_METRICS_EXPORTER"] ||= "otlp"
   ENV["OTEL_LOGS_EXPORTER"] ||= "otlp"
 end
-ENV["OTEL_SERVICE_NAME"] ||= "media-pipeline"
+if ENV["OTEL_SERVICE_NAME"].blank? || ENV["OTEL_SERVICE_NAME"] == "zdots-shell"
+  ENV["OTEL_SERVICE_NAME"] = "media-pipeline"
+end
 
 # Direct OTel logs to stderr at WARN level so CLI outputs and stdio remain pure
 OpenTelemetry.logger = Logger.new($stderr, level: Logger::WARN)

@@ -1,0 +1,156 @@
+// Lightweight browser OpenTelemetry tracer for Media Pipeline Cockpit.
+// Propagates W3C traceparent headers on same-origin fetch requests and emits
+// OTLP/HTTP JSON spans to the local collector without external bundle deps.
+
+const TRACEPARENT_RE = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/i;
+
+function randomHex(bytes) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function nowNs() {
+  const ms = performance.timeOrigin + performance.now();
+  return String(Math.round(ms * 1e6));
+}
+
+function metaContent(name) {
+  const el = document.querySelector(`meta[name="${name}"]`);
+  return el ? el.getAttribute("content") : null;
+}
+
+function emitBrowserSpan(endpoint, span) {
+  if (!endpoint) return;
+  const payload = JSON.stringify({
+    resourceSpans: [
+      {
+        resource: {
+          attributes: [
+            {
+              key: "service.name",
+              value: { stringValue: "media-pipeline-web" },
+            },
+          ],
+        },
+        scopeSpans: [{ spans: [span] }],
+      },
+    ],
+  });
+
+  try {
+    if (navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: "application/json" });
+      navigator.sendBeacon(`${endpoint}/v1/traces`, blob);
+    }
+  } catch {
+    // Best-effort telemetry; never block UI interactions.
+  }
+}
+
+function initBrowserOtel() {
+  if (typeof window === "undefined" || !window.crypto?.getRandomValues) return;
+
+  const otelEndpoint = metaContent("otel-endpoint");
+  if (!otelEndpoint) return;
+
+  const pageTraceparent = metaContent("traceparent");
+  const match = pageTraceparent ? pageTraceparent.match(TRACEPARENT_RE) : null;
+  if (match) {
+    const startNs = String(Math.round(performance.timeOrigin * 1e6));
+    const emitPageLoad = () => {
+      emitBrowserSpan(otelEndpoint, {
+        traceId: match[1],
+        spanId: randomHex(8),
+        parentSpanId: match[2],
+        name: `browser.page_load ${window.location.pathname}`,
+        kind: 1,
+        startTimeUnixNano: startNs,
+        endTimeUnixNano: nowNs(),
+        attributes: [
+          { key: "url.path", value: { stringValue: window.location.pathname } },
+        ],
+        status: { code: 1 },
+      });
+    };
+    if (document.readyState === "complete") {
+      emitPageLoad();
+    } else {
+      window.addEventListener("load", emitPageLoad, { once: true });
+    }
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function tracedFetch(input, init = {}) {
+    const urlStr = typeof input === "string" ? input : input?.url || "";
+    let parsed;
+    try {
+      parsed = new URL(urlStr, window.location.origin);
+    } catch {
+      return origFetch(input, init);
+    }
+
+    const isSameOrigin = parsed.origin === window.location.origin;
+    const isHealthCheck = parsed.pathname === "/up";
+    if (!isSameOrigin || isHealthCheck) {
+      return origFetch(input, init);
+    }
+
+    const traceId = randomHex(16);
+    const spanId = randomHex(8);
+    const headers = new Headers(
+      init.headers || (input instanceof Request ? input.headers : undefined),
+    );
+    if (!headers.has("traceparent")) {
+      headers.set("traceparent", `00-${traceId}-${spanId}-01`);
+    }
+
+    const method = (
+      init.method || (input instanceof Request ? input.method : "GET")
+    ).toUpperCase();
+    const startNs = nowNs();
+
+    try {
+      const response = await origFetch(input, { ...init, headers });
+      emitBrowserSpan(otelEndpoint, {
+        traceId,
+        spanId,
+        name: `HTTP ${method} ${parsed.pathname}`,
+        kind: 3,
+        startTimeUnixNano: startNs,
+        endTimeUnixNano: nowNs(),
+        attributes: [
+          { key: "http.request.method", value: { stringValue: method } },
+          { key: "url.path", value: { stringValue: parsed.pathname } },
+          {
+            key: "http.response.status_code",
+            value: { intValue: response.status },
+          },
+        ],
+        status: { code: response.status >= 500 ? 2 : 1 },
+      });
+      return response;
+    } catch (err) {
+      emitBrowserSpan(otelEndpoint, {
+        traceId,
+        spanId,
+        name: `HTTP ${method} ${parsed.pathname}`,
+        kind: 3,
+        startTimeUnixNano: startNs,
+        endTimeUnixNano: nowNs(),
+        attributes: [
+          { key: "http.request.method", value: { stringValue: method } },
+          { key: "url.path", value: { stringValue: parsed.pathname } },
+          {
+            key: "error.message",
+            value: { stringValue: String(err?.message || err) },
+          },
+        ],
+        status: { code: 2 },
+      });
+      throw err;
+    }
+  };
+}
+
+initBrowserOtel();
