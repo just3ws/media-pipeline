@@ -57,4 +57,36 @@ RSpec.describe ClipMontageExtractJob, type: :job do
     expect(File.exist?(manifest)).to be(true)
     expect(Dir.glob(File.join(completed_dir, "*")).length).to eq(0)
   end
+
+  it "alternates across target_slugs relative to the last completed manifest" do
+    FileUtils.mkdir_p(completed_dir)
+    File.write(
+      File.join(completed_dir, "20261207T110208Z_prev.yml"),
+      "title: Prev\ntarget_slug: ramblin-amblin\nclips:\n  - asset_id: 277\n    start: 0\n    end: 10\n"
+    )
+    ramblin = File.join(queue_dir, "01-ramblin.yml")
+    sound = File.join(queue_dir, "02-sound-above.yml")
+    File.write(ramblin, "title: Ramblin\ntarget_slug: ramblin-amblin\nclips:\n  - asset_id: 277\n    start: 0\n    end: 10\n")
+    File.write(sound, "title: SoundAbove\ntarget_slug: the-sound-above\nclips:\n  - asset_id: 551\n    start: 0\n    end: 10\n")
+
+    fake_result = ClipMontageBuilderService::Result.new(
+      output_path: "/tmp/sa.mp4",
+      ass_path: "/tmp/sa.ass",
+      vtt_path: "/tmp/sa.vtt",
+      manifest_path: "/tmp/sa.json",
+      keyframes: [],
+      duration_seconds: 10.0,
+      sha256: "b" * 64,
+      loudness: {},
+      staged_path: nil
+    )
+
+    expect(ClipMontageBuilderService).to receive(:build)
+      .with(hash_including("title" => "SoundAbove"), stage: true)
+      .and_return(fake_result)
+
+    described_class.perform_now(queue_dir: queue_dir, completed_dir: completed_dir, stage: true)
+    expect(File.exist?(ramblin)).to be(true)
+    expect(File.exist?(sound)).to be(false)
+  end
 end

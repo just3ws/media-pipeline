@@ -46,7 +46,7 @@ class ClipMontageExtractJob < ApplicationJob
       candidates = Dir.glob(File.join(queue_dir, "*.{yml,yaml,json}")).sort
     end
 
-    manifest_path = candidates.first
+    manifest_path = select_next_manifest(candidates, completed_dir: completed_dir)
     return nil unless manifest_path
 
     Rails.logger.info("ClipMontageExtractJob: extracting #{File.basename(manifest_path)}")
@@ -99,6 +99,19 @@ class ClipMontageExtractJob < ApplicationJob
     }))
     FileUtils.chmod(0o600, held_path)
     FileUtils.chmod(0o600, "#{held_path}.reason.json")
+  end
+
+  def select_next_manifest(candidates, completed_dir:)
+    return nil if candidates.empty?
+
+    last_completed = Dir.glob(File.join(completed_dir, "*.{yml,yaml,json}")).max_by { |p| File.basename(p) }
+    last_target = last_completed ? (ClipMontageBuilderService.load_manifest(last_completed)["target_slug"].to_s rescue nil) : nil
+    return candidates.first if last_target.blank?
+
+    alternating = candidates.find do |path|
+      (ClipMontageBuilderService.load_manifest(path)["target_slug"].to_s rescue nil) != last_target
+    end
+    alternating || candidates.first
   end
 
   def delayed_publish_at
