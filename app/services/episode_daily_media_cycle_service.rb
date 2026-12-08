@@ -213,6 +213,7 @@ class EpisodeDailyMediaCycleService
   def hold_cycle(cycle_key, code, now)
     reason = code.to_s.downcase.gsub(/[^a-z0-9_]/, "_").gsub(/\A_+|_+\z/, "")[0, 64]
     reason = "media_cycle_held" unless reason.match?(/\A[a-z][a-z0-9_]*\z/)
+    Rails.logger.warn("EpisodeDailyMediaCycleService: held cycle #{cycle_key} (#{reason})") if defined?(Rails) && Rails.logger
     @cycle_store.advance(cycle_key: cycle_key, status: "held", now: now, reason_code: reason)
     held(cycle_key, reason)
   end

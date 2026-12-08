@@ -195,4 +195,26 @@ RSpec.describe EpisodeNarrationBundleService do
     expect(uvx_commands.first).to include("mlx_audio.tts.generate", "--ref_audio", ref_wav)
     expect(ffmpeg_commands.last).to include("-af", "loudnorm=I=-14:TP=-1.5:LRA=11")
   end
+
+  it "logs TTS stderr when synthesis fails" do
+    failing_runner = lambda do |*command, **_options|
+      if command.first == "espeak"
+        ["", "espeak error: bad voice", instance_double(Process::Status, success?: false, exitstatus: 1)]
+      else
+        ["", "", instance_double(Process::Status, success?: true, exitstatus: 0)]
+      end
+    end
+    failing_service = described_class.new(
+      package_store: package_store, input_root: input_root, espeak_ng: "espeak", macos_say: "say",
+      ffmpeg: "ffmpeg", ffprobe: "ffprobe",
+      command_runner: failing_runner, artifact_screen: ->(_text, **_options) { screen }
+    )
+    allow(Rails.logger).to receive(:error)
+
+    result = failing_service.narrate(plan.merge("voice" => "en-us"), scanner_path: "/local/scanner")
+
+    expect(result).not_to be_ready
+    expect(result.error_codes).to eq(["narration_voice_generation_failed"])
+    expect(Rails.logger).to have_received(:error).with(/espeak-ng failed: espeak error: bad voice/)
+  end
 end

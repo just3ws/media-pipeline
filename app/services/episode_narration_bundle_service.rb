@@ -210,11 +210,14 @@ class EpisodeNarrationBundleService
 
   def synthesize_line(plan, voice, text_path, wav_path, work_dir, index, line_index)
     if voice == MIKE_VOICE_ID
-      return false unless File.file?(@mike_ref_wav)
+      unless File.file?(@mike_ref_wav)
+        log_tts_failure(voice, index, line_index, "ref_audio missing: #{@mike_ref_wav}")
+        return false
+      end
 
       prefix = format("line-%03d-%03d-mike", index, line_index)
       text = File.read(text_path, encoding: "UTF-8").strip
-      _stdout, _stderr, tts_status = @command_runner.call(
+      _stdout, stderr, tts_status = @command_runner.call(
         @uvx_bin, "--from", "mlx-audio", "mlx_audio.tts.generate",
         "--model", MIKE_VOICE_MODEL,
         "--ref_audio", @mike_ref_wav,
@@ -223,36 +226,59 @@ class EpisodeNarrationBundleService
         "--file_prefix", prefix
       )
       generated = Dir.glob(File.join(work_dir, "#{prefix}*.wav")).sort.first
-      return false unless tts_status.success? && generated && File.file?(generated) && File.size(generated).positive?
+      unless tts_status.success? && generated && File.file?(generated) && File.size(generated).positive?
+        log_tts_failure(voice, index, line_index, "mlx-audio failed (exit=#{tts_status.respond_to?(:exitstatus) ? tts_status.exitstatus : 'unknown'}): #{stderr_tail(stderr)}")
+        return false
+      end
 
-      _stdout, _stderr, ffmpeg_status = @command_runner.call(
+      _stdout, ffmpeg_stderr, ffmpeg_status = @command_runner.call(
         @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", generated,
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
       )
-      return ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+      ok = ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+      log_tts_failure(voice, index, line_index, "ffmpeg transcode failed: #{stderr_tail(ffmpeg_stderr)}") unless ok
+      return ok
     end
 
     if voice.start_with?("macos:")
       voice_name = voice.delete_prefix("macos:")
       aiff_path = File.join(work_dir, format("line-%03d-%03d.aiff", index, line_index))
-      _stdout, _stderr, say_status = @command_runner.call(
+      _stdout, say_stderr, say_status = @command_runner.call(
         @macos_say, "-v", voice_name, "-r", plan.fetch("speed_wpm").to_s, "-f", text_path, "-o", aiff_path
       )
-      return false unless say_status.success? && File.file?(aiff_path) && File.size(aiff_path).positive?
+      unless say_status.success? && File.file?(aiff_path) && File.size(aiff_path).positive?
+        log_tts_failure(voice, index, line_index, "say failed: #{stderr_tail(say_stderr)}")
+        return false
+      end
 
-      _stdout, _stderr, ffmpeg_status = @command_runner.call(
+      _stdout, ffmpeg_stderr, ffmpeg_status = @command_runner.call(
         @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", aiff_path,
         "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
       )
-      return ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+      ok = ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+      log_tts_failure(voice, index, line_index, "ffmpeg transcode failed: #{stderr_tail(ffmpeg_stderr)}") unless ok
+      return ok
     end
 
     command = [
       @espeak_ng, "-v", voice, "-s", plan.fetch("speed_wpm").to_s,
       "-p", plan.fetch("pitch").to_s, "-a", "170", "-f", text_path, "-w", wav_path
     ]
-    _stdout, _stderr, status = @command_runner.call(*command)
-    status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+    _stdout, espeak_stderr, status = @command_runner.call(*command)
+    ok = status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+    log_tts_failure(voice, index, line_index, "espeak-ng failed: #{stderr_tail(espeak_stderr)}") unless ok
+    ok
+  end
+
+  def stderr_tail(stderr)
+    text = stderr.to_s.strip
+    text.length > 400 ? text[-400..] : text
+  end
+
+  def log_tts_failure(voice, index, line_index, detail)
+    return unless defined?(Rails) && Rails.logger
+
+    Rails.logger.error("EpisodeNarrationBundleService: TTS synthesis failed (voice=#{voice}, beat=#{index}, line=#{line_index}): #{detail}")
   end
 
   def spoken_text(line)

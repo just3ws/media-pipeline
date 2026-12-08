@@ -46,4 +46,36 @@ RSpec.describe YoutubeMetadataDriftBatchJob do
 
     expect(result).to eq({ updated: 0, errors: 0, skipped_quota: true })
   end
+
+  it "skips non-owned channel videos so it avoids 403 errors" do
+    owned_asset = MediaAsset.create!(media_target: target, filename: "owned.mp4", title: "Owned Updated", description: "Desc", status: :processed, video_id: "vid_own_0001")
+    owned_asset_2 = MediaAsset.create!(media_target: target, filename: "owned2.mp4", title: "Owned2", description: "Desc", status: :processed, video_id: "vid_own_0002")
+    foreign_asset = MediaAsset.create!(media_target: target, filename: "foreign.mp4", title: "Foreign Updated", description: "Desc", status: :processed, video_id: "vid_ext_0001")
+
+    YoutubeVideo.create!(
+      video_id: "vid_own_0001", channel_id: "UC_OWNED", title: "Owned Stale", description: "Desc", privacy_status: "public",
+      published_at: 2.days.ago, media_asset: owned_asset
+    )
+    YoutubeVideo.create!(
+      video_id: "vid_own_0002", channel_id: "UC_OWNED", title: "Owned2", description: "Desc", privacy_status: "public",
+      published_at: 3.days.ago, media_asset: owned_asset_2
+    )
+    YoutubeVideo.create!(
+      video_id: "vid_ext_0001", channel_id: "UC_FOREIGN", title: "Foreign Stale", description: "Desc", privacy_status: "public",
+      published_at: 1.day.ago, media_asset: foreign_asset
+    )
+
+    allow(YoutubeQuotaService).to receive(:remaining_units).and_return(5_000)
+    synced_ids = []
+    client = instance_double(YoutubeClient)
+    allow(client).to receive(:update_video) do |video_id, _payload|
+      synced_ids << video_id
+      { "id" => video_id }
+    end
+
+    result = described_class.new.perform(batch_limit: 20, min_quota_reserve: 3_000, client: client)
+
+    expect(result).to eq({ updated: 1, errors: 0, skipped_quota: false })
+    expect(synced_ids).to eq(["vid_own_0001"])
+  end
 end

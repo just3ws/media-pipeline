@@ -59,9 +59,21 @@ class YoutubeMetadataDriftBatchJob < ApplicationJob
   private
 
   def candidates
-    YoutubeVideo.present_on_youtube
-                .includes(media_asset: :media_target)
-                .where.not(media_asset_id: nil)
-                .order(published_at: :desc, media_asset_id: :desc)
+    scope = YoutubeVideo.present_on_youtube
+                        .includes(media_asset: :media_target)
+                        .where.not(media_asset_id: nil)
+    if (channel_id = canonical_channel_id)
+      scope = scope.where(channel_id: [nil, "", channel_id])
+    end
+    scope.order(published_at: :desc, media_asset_id: :desc)
+  end
+
+  def canonical_channel_id
+    YoutubeVideo.where.not(media_asset_id: nil)
+                .where.not(channel_id: [nil, ""])
+                .group(:channel_id)
+                .count
+                .max_by { |_, count| count }
+                &.first
   end
 end
