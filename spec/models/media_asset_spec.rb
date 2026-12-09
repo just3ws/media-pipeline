@@ -206,6 +206,21 @@ RSpec.describe MediaAsset, type: :model do
       expect(asset.sync_to_youtube!(client: client)).to eq({ "id" => "vid_999" })
     end
 
+    it "#sync_to_youtube! includes recordingDetails when recorded_at is present" do
+      asset.update!(recorded_at: Time.utc(2014, 4, 22, 0, 0, 0))
+      client = instance_double(YoutubeClient)
+      expect(client).to receive(:update_video).with(
+        "vid_999",
+        hash_including(
+          "snippet",
+          "status",
+          "recordingDetails" => { "recordingDate" => "2014-04-22T00:00:00Z" }
+        )
+      ).and_return({ "id" => "vid_999" })
+
+      expect(asset.sync_to_youtube!(client: client)).to eq({ "id" => "vid_999" })
+    end
+
     it "#export_sidecar_yaml! writes structured yaml" do
       Dir.mktmpdir do |dir|
         dest = File.join(dir, "presentation.yml")

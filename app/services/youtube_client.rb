@@ -204,7 +204,8 @@ class YoutubeClient
     body = {
       "id" => video_id,
       "snippet" => snippet_payload["snippet"] || snippet_payload[:snippet],
-      "status" => snippet_payload["status"] || snippet_payload[:status]
+      "status" => snippet_payload["status"] || snippet_payload[:status],
+      "recordingDetails" => snippet_payload["recordingDetails"] || snippet_payload[:recordingDetails]
     }.compact
     parts = body.keys.reject { |key| key == "id" }.join(",")
     uri = URI("#{API_BASE}/videos?part=#{parts}")

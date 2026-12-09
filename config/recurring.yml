@@ -35,6 +35,9 @@ development:
   youtube_metadata_drift_batch:
     class: YoutubeMetadataDriftBatchJob
     schedule: every day at 3:30am America/Chicago
+  site_video_metadata_sync:
+    class: SiteVideoMetadataSyncJob
+    schedule: every day at 3:45am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
@@ -89,6 +92,9 @@ production:
   youtube_metadata_drift_batch:
     class: YoutubeMetadataDriftBatchJob
     schedule: every day at 3:30am America/Chicago
+  site_video_metadata_sync:
+    class: SiteVideoMetadataSyncJob
+    schedule: every day at 3:45am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]

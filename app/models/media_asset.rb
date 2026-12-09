@@ -286,7 +286,12 @@ class MediaAsset < ApplicationRecord
       "privacyStatus" => privacy.presence || self.privacy.presence || media_target&.default_privacy || "unlisted"
     }
 
-    client.update_video(video_id, { "snippet" => snippet, "status" => status_payload })
+    payload = { "snippet" => snippet, "status" => status_payload }
+    if recorded_at.present?
+      payload["recordingDetails"] = { "recordingDate" => recorded_at.utc.strftime("%Y-%m-%dT%H:%M:%SZ") }
+    end
+
+    client.update_video(video_id, payload)
   end
 
   def approve_title_review!(source: "human")
