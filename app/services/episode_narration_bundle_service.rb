@@ -19,6 +19,7 @@ class EpisodeNarrationBundleService
   ESPEAK_NG = "/opt/homebrew/opt/espeak-ng/bin/espeak-ng"
   MACOS_SAY = "/usr/bin/say"
   UVX_BIN = "/opt/homebrew/bin/uvx"
+  COORDINATED_COPY_HELPER = File.expand_path("../../bin/media_pipeline_coordinated_copy.swift", __dir__)
   MIKE_VOICE_ID = EpisodeConfig::MIKE_VOICE_ID
   MIKE_VOICE_MODEL = EpisodeConfig::MIKE_VOICE_MODEL
   FFMPEG = PipelineConfigService.ffmpeg_bin
@@ -210,17 +211,15 @@ class EpisodeNarrationBundleService
 
   def synthesize_line(plan, voice, text_path, wav_path, work_dir, index, line_index)
     if voice == MIKE_VOICE_ID
-      unless File.file?(@mike_ref_wav)
-        log_tts_failure(voice, index, line_index, "ref_audio missing: #{@mike_ref_wav}")
-        return false
-      end
+      ref_wav = stage_mike_ref_wav(work_dir, index, line_index)
+      return false unless ref_wav
 
       prefix = format("line-%03d-%03d-mike", index, line_index)
       text = File.read(text_path, encoding: "UTF-8").strip
       _stdout, stderr, tts_status = @command_runner.call(
         @uvx_bin, "--from", "mlx-audio", "mlx_audio.tts.generate",
         "--model", MIKE_VOICE_MODEL,
-        "--ref_audio", @mike_ref_wav,
+        "--ref_audio", ref_wav,
         "--text", text,
         "--output_path", work_dir,
         "--file_prefix", prefix
@@ -268,6 +267,43 @@ class EpisodeNarrationBundleService
     ok = status.success? && File.file?(wav_path) && File.size(wav_path).positive?
     log_tts_failure(voice, index, line_index, "espeak-ng failed: #{stderr_tail(espeak_stderr)}") unless ok
     ok
+  end
+
+  def stage_mike_ref_wav(work_dir, index, line_index)
+    unless File.file?(@mike_ref_wav)
+      log_tts_failure(MIKE_VOICE_ID, index, line_index, "ref_audio missing: #{@mike_ref_wav}")
+      return nil
+    end
+
+    return @mike_ref_wav unless cloud_backed_path?(@mike_ref_wav) || dataless_file?(@mike_ref_wav)
+
+    staged_ref = File.join(work_dir, "mike-ref.wav")
+    return staged_ref if File.file?(staged_ref) && File.size(staged_ref).positive?
+
+    target_size = (File.size(@mike_ref_wav) rescue nil)
+    unless target_size&.positive? && File.file?(COORDINATED_COPY_HELPER)
+      log_tts_failure(MIKE_VOICE_ID, index, line_index, "coordinated ref_audio staging unavailable: #{@mike_ref_wav}")
+      return nil
+    end
+
+    _stdout, stderr, status = @command_runner.call(
+      "/usr/bin/swift", COORDINATED_COPY_HELPER, @mike_ref_wav, staged_ref, target_size.to_s
+    )
+    unless status.success? && File.file?(staged_ref) && File.size(staged_ref) == target_size
+      log_tts_failure(MIKE_VOICE_ID, index, line_index, "coordinated ref_audio copy failed: #{stderr_tail(stderr)}")
+      return nil
+    end
+
+    staged_ref
+  end
+
+  def cloud_backed_path?(path)
+    resolved = File.realpath(path) rescue File.expand_path(path.to_s)
+    resolved.include?("/CloudStorage/")
+  end
+
+  def dataless_file?(path)
+    (File.stat(path).blocks rescue 0).zero?
   end
 
   def stderr_tail(stderr)

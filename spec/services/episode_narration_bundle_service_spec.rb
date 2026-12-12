@@ -217,4 +217,47 @@ RSpec.describe EpisodeNarrationBundleService do
     expect(result.error_codes).to eq(["narration_voice_generation_failed"])
     expect(Rails.logger).to have_received(:error).with(/espeak-ng failed: espeak error: bad voice/)
   end
+
+  it "stages cloud-backed reference audio via coordinated copy before running mlx-audio" do
+    ref_wav = File.join(input_root, "mike-ref.wav")
+    File.binwrite(ref_wav, "RIFF1234")
+    swift_commands = []
+    uvx_commands = []
+
+    runner = lambda do |*command|
+      case command.first
+      when "/usr/bin/swift"
+        swift_commands << command
+        File.binwrite(command[3], "RIFF1234")
+        ["complete\t8\t8\n", "", instance_double(Process::Status, success?: true, exitstatus: 0)]
+      when "uvx"
+        uvx_commands << command
+        out_dir = command[command.index("--output_path") + 1]
+        prefix = command[command.index("--file_prefix") + 1]
+        File.binwrite(File.join(out_dir, "#{prefix}_000.wav"), "RIFF")
+        ["", "", instance_double(Process::Status, success?: true, exitstatus: 0)]
+      when "ffmpeg"
+        File.binwrite(command.last, "RIFF")
+        ["", "", instance_double(Process::Status, success?: true, exitstatus: 0)]
+      when "ffprobe"
+        duration = command.last.include?("beat-") ? "5.0\n" : "2.5\n"
+        [duration, "", instance_double(Process::Status, success?: true, exitstatus: 0)]
+      end
+    end
+
+    mike_service = described_class.new(
+      package_store: package_store, input_root: input_root, espeak_ng: "espeak", macos_say: "say",
+      ffmpeg: "ffmpeg", ffprobe: "ffprobe", uvx_bin: "uvx", mike_ref_wav: ref_wav,
+      command_runner: runner, artifact_screen: ->(_text, **_options) { screen }
+    )
+    allow(mike_service).to receive(:cloud_backed_path?).with(ref_wav).and_return(true)
+
+    result = mike_service.narrate(plan.merge("voice" => EpisodeConfig::MIKE_VOICE_ID), scanner_path: "/local/scanner")
+
+    expect(result).to be_ready
+    expect(swift_commands.length).to eq(1)
+    expect(swift_commands.first[1]).to eq(described_class::COORDINATED_COPY_HELPER)
+    expect(uvx_commands.length).to eq(2)
+    expect(uvx_commands.first[uvx_commands.first.index("--ref_audio") + 1]).to end_with("/mike-ref.wav")
+  end
 end
