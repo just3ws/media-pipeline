@@ -386,3 +386,49 @@ The Context Engine aggregate endpoint is versioned at
 statistics, not source content. After deploying route changes, reload the app
 through its authorized lifecycle and confirm the endpoint is reachable before
 relying on cross-system stage measurements.
+
+## Post-Stream Studio Workbench Workflow (Enrich, Sync Metadata, Archive & Evict)
+
+When you livestream via OBS to YouTube and also save a local recording, you can
+run the local recording through `media-pipeline` to generate transcripts,
+captions, tightened titles/descriptions, and `pgvector` embeddings, update the
+existing YouTube broadcast in place (without re-uploading the video), archive the
+master to Google Drive, and evict the local NVMe bytes.
+
+### 1. Before Streaming: Verify Stream Key & Broadcast Binding
+
+OBS sends video to whichever YouTube broadcast is bound to its configured stream
+key. Before going live:
+
+```bash
+bin/mp-live list
+```
+
+- Confirm which stream key OBS is using (`Default stream key` vs. `Staging & Testing Stream Key`).
+- Create and bind a dedicated broadcast for the session rather than reusing an older scheduled broadcast, and enable auto-stop in YouTube Studio if you want YouTube to end the broadcast automatically when OBS disconnects.
+
+### 2. After Streaming: Stage Recording with `video_id` Sidecar
+
+1. Ensure the broadcast has transitioned to `complete` in YouTube Studio (click **End Stream** if `enableAutoStop` was `false`).
+2. Move the OBS recording from `~/Movies/` into `studio-workbench/staged/`:
+
+```bash
+STAGED="$HOME/ai/media-pipeline/just3ws-mike/studio-workbench/staged"
+mv "$HOME/Movies/<recording>.mov" "$STAGED/<slug>.mov"
+```
+
+3. Create a matching `<slug>.yml` sidecar in the same `staged/` directory:
+
+```yaml
+video_id: "<YOUTUBE_VIDEO_ID>"
+sync_metadata: true
+recorded_at: "YYYY-MM-DDTHH:MM:SSZ"
+```
+
+4. Promote the staged file from the Cockpit (**Staged** tab) or via `StagingPromotionService.promote`.
+
+### 3. Automated Pipeline Behavior
+
+- **Enrichment (`EnrichMediaAssetJob`)**: Binds `sidecar_data["video_id"]` onto `asset.video_id`, runs audio DSP and `ztranscribe` STT, curates a tightened title/description/tags, grades A/V quality, and indexes `pgvector` chunks (`media_asset_chunks`).
+- **Editorial Review**: Because `studio-workbench` requires editorial review, inspect the generated title, description, and captions at `/media_assets/<id>` and clear the hold when ready.
+- **Publish & Evict (`PublishMediaAssetJob`)**: Because `asset.video_id` is already present, `upload_required` is `false` (no duplicate video upload and 0 video insert calls). With `sync_metadata: true`, `YoutubeTitleSyncService` updates the YouTube title, description, tags, and `defaultAudioLanguage`, uploads WebVTT captions, assigns the `studio-workbench` playlist, mirrors the original recording to `processed/YYYY-MM/` on Google Drive, and evicts local NVMe bytes.
