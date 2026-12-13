@@ -549,7 +549,7 @@ install_service() {
   if launchctl print "gui/$user_id/$SERVICE_NAME" >/dev/null 2>&1; then
     stop_service
   fi
-  cp "$PLIST_SRC" "$PLIST_DEST"
+  sed "s|__HOME__|${HOME}|g; s|__REPO_DIR__|${REPO_DIR}|g" "$PLIST_SRC" > "$PLIST_DEST"
   chmod 644 "$PLIST_DEST"
   echo "Installed $PLIST_DEST"
   launchctl bootstrap "gui/$user_id" "$PLIST_DEST" 2>/dev/null || launchctl load "$PLIST_DEST" 2>/dev/null || true
