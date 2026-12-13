@@ -73,6 +73,7 @@ when "create"
     auto_start: true,
     auto_stop: true,
     dvr: true,
+    replace_bound: false,
     apply: false,
     json: false
   }
@@ -88,6 +89,7 @@ when "create"
     opts.on("--start-in-minutes N", Integer, "Scheduled start offset in minutes from now (default: 2)") { |v| opts_h[:start_in_minutes] = v }
     opts.on("--[no-]auto-start", "Enable or disable YouTube auto-start when OBS connects (default: true)") { |v| opts_h[:auto_start] = v }
     opts.on("--[no-]auto-stop", "Enable or disable YouTube auto-stop when OBS disconnects (default: true)") { |v| opts_h[:auto_stop] = v }
+    opts.on("--replace-bound", "Delete any existing upcoming broadcast bound to the target stream_id before binding") { opts_h[:replace_bound] = true }
     opts.on("--apply", "Execute YouTube API writes (dry-run by default)") { opts_h[:apply] = true }
     opts.on("--json", "Emit JSON output") { opts_h[:json] = true }
     opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
@@ -145,6 +147,21 @@ when "create"
 
     preferred = streams.find { |s| s.dig("snippet", "title").to_s.casecmp?("Default stream key") }
     stream_id = (preferred || streams.first)["id"]
+  end
+
+  colliding = client.list_live_broadcasts(status: "upcoming").select do |b|
+    b.dig("contentDetails", "boundStreamId") == stream_id
+  end
+  if colliding.any?
+    if opts_h[:replace_bound]
+      colliding.each do |b|
+        client.delete_live_broadcast(b["id"])
+        warn "Deleted colliding upcoming broadcast #{b['id']} (#{b.dig('snippet', 'title')}) on stream #{stream_id}"
+      end
+    else
+      ids = colliding.map { |b| "#{b['id']} (#{b.dig('snippet', 'title')})" }.join(", ")
+      raise "Stream #{stream_id} already has upcoming broadcast(s) bound: #{ids}. Re-run with --replace-bound to clear them so OBS auto-start/auto-stop maps 1:1."
+    end
   end
 
   created = client.create_live_broadcast(
