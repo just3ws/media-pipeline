@@ -2,11 +2,10 @@
 title: Media Publication Pipeline
 slug: media-pipeline
 version: 1.1.1
-last_updated: "2026-11-04T21:36:35Z"
-commit_sha: c0242e98d085de45632cf1d507be1a8a7451b02c
+last_updated: "2026-12-13T14:10:00Z"
 architecture_phase: production_ready
-framework: Rails 8.1.4
-ruby_version: 4.0.9
+framework: Rails 8.1.4.1
+ruby_version: 4.0.10
 license: "AGPL-3.0-or-later AND CC-BY-NC-SA-4.0"
 service_endpoints:
   public_proxy: "https://media-pipeline.localhost"
@@ -18,7 +17,6 @@ service_endpoints:
   graphiql_ide: "https://media-pipeline.localhost/graphiql"
   mission_control_jobs: "https://media-pipeline.localhost/jobs"
   opentelemetry: "http://127.0.0.1:4318"
-  openobserve: "http://127.0.0.1:5080"
   jaeger_query: "http://127.0.0.1:16686"
   gemstash_mirror: "https://gemstash.localhost"
   lateral_reference: "https://www.just3ws.localhost"
@@ -71,11 +69,11 @@ The active channel storage root is `just3ws-mike` (renamed from the legacy `whoi
                v
 +-------------------------------------------------------------+
 |          zdots opentelemetry-collector (Port 4318)          |
-|               (Active PID 876, PHI Redaction)               |
-+--------------+------------------------------+---------------+
-               |                              |
-               v                              v
-      OpenObserve (5080)                 Jaeger (14318)
+|                        (PHI Redaction)                      |
++------------------------------+------------------------------+
+                               |
+                               v
+                         Jaeger (16686)
 ```
 
 ## Key Capabilities
@@ -83,8 +81,8 @@ The active channel storage root is `just3ws-mike` (renamed from the legacy `whoi
 1. **Clean Architectural Boundaries**: Separates media ingestion, audio extraction, `ztranscribe` transcription, and YouTube Data API publishing from the static personal portfolio site (`just3ws.github.io`).
 2. **Safe Array Execution**: Invokes `ffmpeg`, `ztranscribe`, and external utilities via direct argument arrays (`Open3.capture3(*args)`). Zero shell string interpolation or escaping failures on filenames with quotes, spaces, or symbols.
 3. **Redress via Mission Control**: Built-in web cockpit at `/jobs` to view queued, in-flight, failed, and blocked jobs. Inspect backtraces, edit metadata inline, and retry failed jobs with a single click.
-4. **OpenTelemetry Telemetry**: Emits spans and traces directly to the zdots-managed `opentelemetry-collector` on port 4318, streaming to OpenObserve (5080) and Jaeger (14318).
-5. **Unified `$HOME/ai/media-pipeline` Storage Topology**: Operates on `/Users/mike/ai/media-pipeline`, a symbolic link to Google Drive's native Apple FileProvider stream (`My Drive/ai/media-pipeline`), using `NSFileCoordinator` on-demand reads and local NVMe staging (`tmp/staging/`) while preserving seamless mobile and cloud intake.
+4. **OpenTelemetry Telemetry**: Emits spans and traces directly to the zdots-managed `opentelemetry-collector` on port 4318, streaming to Jaeger.
+5. **Unified `$HOME/ai/media-pipeline` Storage Topology**: Operates on `$HOME/ai/media-pipeline`, a symbolic link to Google Drive's native Apple FileProvider stream (`My Drive/ai/media-pipeline`), using `NSFileCoordinator` on-demand reads and local NVMe staging (`tmp/staging/`) while preserving seamless mobile and cloud intake.
 6. **Centralized Configuration (`PipelineConfigService`)**: All working directories, storage roots, companion repository paths, service ports, host URLs, and launchd daemon identifiers live in `config/pipeline_stages.yml` and resolve through `PipelineConfigService` with environment variable overrides.
 7. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
 8. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
@@ -104,6 +102,8 @@ All command-line operations use the `mp` dispatcher or standalone `mp-*` utiliti
 - `mp report` (`mp-report`): Inspect daily activity reports, 24-hour production deliveries, and rate-limit cooldown timelines.
 - `mp sentiment` (`mp-sentiment`, `mp-classify`): Inspect affective tone classifications, mindfulness flags, and pinnable takeaways.
 - `mp youtube` (`mp-youtube`): Audit outbound YouTube Data API v3 request logs, latency, and quota patterns.
+- `mp live` (`mp-live`): List, create, and bind YouTube Live broadcasts to your channel stream.
+- `mp clip-montage` (`mp-clip-montage`): Search transcripts, discover Shorts proposals, and build vertical clip montages.
 - `mp titles` (`mp-titles`): Review and reconcile transcript-grounded YouTube titles via Apfel / local LLM.
 - `mp reconcile` (`mp-reconcile`): Compare local and YouTube records or resolve ambiguous upload outcomes.
 - `mp recover` (`mp-recover`): Inspect File Provider source hydration and container integrity without starting workers.
@@ -182,7 +182,7 @@ handling, and on-demand profiles.
 
 - `ramblin-amblin`: Ramblin' & Amblin' field notes (`PLNtb969T2-l0`)
 - `the-sound-above`: UGtastic / WHOIS Tech Community oral-history rewatches (`PLVcmLmfz2uyA`)
-- `studio-workbench`: Studio Workbench hands-on process cinema and live engineering investigations (`PL_STUDIO_WORKBENCH_PENDING`)
+- `studio-workbench`: Studio Workbench hands-on process cinema and live engineering investigations (`PLHsdpV47tSqk`)
 - `errata`: Technical readings, code reviews, and demos (`PLKPAHha6I990`)
 - `phalanx-duel`: Phalanx Duel game demonstrations (`PLHenvAZhJjHo`)
 - `marginalia`: UGtastic / WHOIS Tech Community historical archive marginalia (`PLCun5kLIQkSQ`)
@@ -206,3 +206,10 @@ handling, and on-demand profiles.
 - [GraphQL Schema SDL](docs/schema.graphql)
 - [Man Page (mandoc)](docs/man/mp.1)
 - [Dual Licensing](LICENSE.md)
+
+## Backlog & Cross-Repo Coordination
+
+Work across `media-pipeline`, `ztranscribe`, `just3ws.github.io`, and `phalanxduel.github.io` is tracked in `backlog/` (`MrLesk/Backlog.md`) via `backlog task list` (`MP-001` through `MP-013`).
+
+- **Live Broadcast & Hygiene CLI:** `mp live list|create`, `YoutubeGhostPruneService`, and nightly `YoutubeEmbeddableBackfillJob` (`04:05 America/Chicago`, prioritized by *The Sound Above* sequence).
+- **Operator Cockpit Triage:** 6-frame `screencap` strips, `Refresh screencaps`, and `Prev`/`Next`/`Jump` asset navigation on `/media_assets/:id`.
