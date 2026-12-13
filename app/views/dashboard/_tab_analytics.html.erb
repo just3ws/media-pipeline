@@ -90,12 +90,25 @@
         <button type="button" id="search-mode-hybrid" onclick="setSearchMode('hybrid')" style="padding: 0.4rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid #2563eb; background: #2563eb; color: #ffffff;">
           🔍 Hybrid Search (Vector + FTS)
         </button>
+        <button type="button" id="search-mode-timeline" onclick="setSearchMode('timeline')" style="padding: 0.4rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid #cbd5e1; background: #ffffff; color: #475569;">
+          📈 Topic Timeline
+        </button>
         <button type="button" id="search-mode-ai" onclick="setSearchMode('ai')" style="padding: 0.4rem 0.85rem; font-size: 0.8rem; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid #cbd5e1; background: #ffffff; color: #475569;">
           🧠 Ask Local AI (RAG)
         </button>
       </div>
 
-      <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+        <div id="timeline-range-controls" style="display: none; gap: 0.4rem; align-items: center;">
+          <label for="timeline-from-input" style="font-size: 0.8rem; font-weight: 700; color: #475569;">From:</label>
+          <input type="text" id="timeline-from-input" placeholder="2011" autocomplete="off" style="width: 72px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.8rem; color: #334155;" aria-label="Timeline start year or date">
+          <label for="timeline-to-input" style="font-size: 0.8rem; font-weight: 700; color: #475569;">To:</label>
+          <input type="text" id="timeline-to-input" placeholder="2026" autocomplete="off" style="width: 72px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.3rem 0.5rem; font-size: 0.8rem; color: #334155;" aria-label="Timeline end year or date">
+          <label style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; color: #475569; cursor: pointer;">
+            <input type="checkbox" id="timeline-overlaps-check">
+            <span>Audit overlaps</span>
+          </label>
+        </div>
         <label for="search-target-filter" style="font-size: 0.82rem; font-weight: 700; color: #475569;">Series:</label>
         <select id="search-target-filter" style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.35rem 0.65rem; font-size: 0.82rem; color: #334155;">
           <option value="">All Series</option>

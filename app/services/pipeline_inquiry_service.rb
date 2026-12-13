@@ -270,6 +270,18 @@ class PipelineInquiryService
       }
     end
 
+    def timeline(topics:, target: nil, from: nil, to: nil, max_distance: nil, limit: 60, include_overlaps: false)
+      TranscriptTimelineService.query(
+        topics: topics,
+        target_slug: target.presence,
+        from: from,
+        to: to,
+        max_distance: max_distance,
+        limit: clamp_limit(limit, default: 60, max: 250),
+        include_overlaps: include_overlaps
+      )
+    end
+
     def youtube(days: 7, requests_limit: 20, operation: nil, error_only: false)
       days_i = clamp_limit(days, default: 7, max: 90)
       req_limit = clamp_limit(requests_limit, default: 20, max: 100)

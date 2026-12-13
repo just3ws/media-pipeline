@@ -101,6 +101,8 @@ Rails.application.routes.draw do
   get "api/reports/compare" => "api#report_compare"
   get "api/reports/:date" => "api#report_detail"
   get "api/search" => "intelligence#search"
+  get "api/timeline" => "intelligence#timeline"
+  get "api/palette" => "intelligence#palette"
   match "api/ask" => "intelligence#ask", via: [:get, :post]
 
   # Operations Control Deck

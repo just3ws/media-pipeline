@@ -1,0 +1,78 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+
+options = {
+  limit: 60,
+  json: false,
+  overlaps: false
+}
+
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: mp timeline <topics> [options]"
+  opts.separator "Trace one or more comma-separated topics chronologically across video transcripts."
+  opts.on("--target SLUG", "Filter by series target slug") { |v| options[:target] = v }
+  opts.on("--from DATE", "Start year or ISO date (e.g. 2015 or 2015-01-01)") { |v| options[:from] = v }
+  opts.on("--to DATE", "End year or ISO date") { |v| options[:to] = v }
+  opts.on("--max-distance FLOAT", Float, "Maximum cosine distance (default: 0.48)") { |v| options[:max_distance] = v }
+  opts.on("--limit N", Integer, "Maximum events (default: 60)") { |v| options[:limit] = v }
+  opts.on("--overlaps", "Include linear recording overlap audit") { options[:overlaps] = true }
+  opts.on("--json", "Output JSON") { options[:json] = true }
+  opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+end
+
+begin
+  args = parser.parse!(ARGV)
+  topics = args.join(" ").strip
+  if topics.empty? && !options[:overlaps]
+    warn "mp timeline: provide one or more topics (or --overlaps)."
+    warn parser
+    exit 2
+  end
+
+  require_relative "../config/environment"
+
+  if topics.empty? && options[:overlaps]
+    report = TranscriptTimelineService.audit_overlaps(target_slug: options[:target], limit: options[:limit])
+    if options[:json]
+      puts JSON.pretty_generate(report)
+    else
+      puts "Checked #{report[:checked_assets]} timed assets; found #{report[:overlap_count]} overlapping pairs."
+      report[:anomalies].each do |a|
+        puts "  #{a[:overlap_seconds]}s | ##{a.dig(:first, :asset_id)} (#{a.dig(:first, :filename)}) overlaps ##{a.dig(:second, :asset_id)} (#{a.dig(:second, :filename)})"
+      end
+    end
+    exit 0
+  end
+
+  result = TranscriptTimelineService.query(
+    topics: topics,
+    target_slug: options[:target],
+    from: options[:from],
+    to: options[:to],
+    max_distance: options[:max_distance],
+    limit: options[:limit],
+    include_overlaps: options[:overlaps]
+  )
+
+  if options[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "TRANSCRIPT TIMELINE: #{result[:topics].join(' | ')} (#{result[:total_events]} events)"
+    puts "Range: #{result.dig(:date_range, :earliest) || '-'} .. #{result.dig(:date_range, :latest) || '-'}"
+    puts "-" * 96
+    result[:events].each do |ev|
+      dist = ev[:cosine_distance] ? format("d=%.3f", ev[:cosine_distance]) : "lexical"
+      puts format("%s @%s | #%-3d | %-18s | %-20s | %-8s | %s",
+        ev[:recorded_date], ev[:timestamp_label], ev[:asset_id],
+        ev[:series_slug].to_s.slice(0, 18), ev[:topic].slice(0, 20),
+        dist, ev[:youtube_url] || ev[:title])
+    end
+  end
+rescue OptionParser::ParseError => e
+  warn "mp timeline: #{e.message}"
+  warn parser
+  exit 2
+end

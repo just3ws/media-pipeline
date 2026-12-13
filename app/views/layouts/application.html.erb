@@ -114,6 +114,11 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <button type="button" id="mpCmdTrigger" title="Command Palette (Cmd+Ctrl+K)" style="background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 0.22rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;">
+          <span aria-hidden="true">⚡</span>
+          <span>Jump</span>
+          <kbd style="background: #0f172a; color: #94a3b8; border-radius: 3px; padding: 0.05rem 0.3rem; font-size: 0.68rem;">⌘⌃K</kbd>
+        </button>
         <span style="font-size: 0.72rem; font-weight: 700; background: #1e293b; color: #38bdf8; padding: 0.2rem 0.55rem; border-radius: 9999px;">
           Strict 1-Item WIP Limit
         </span>
@@ -140,5 +145,6 @@
     <main style="max-width: none; margin: 1.5rem auto; padding: 0 1.5rem;">
       <%= yield %>
     </main>
+    <%= render "shared/command_palette" %>
   </body>
 </html>

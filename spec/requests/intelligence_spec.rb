@@ -81,4 +81,39 @@ RSpec.describe "Intelligence", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
     end
   end
+
+  describe "GET /api/timeline" do
+    it "returns chronological topic timeline events" do
+      asset.update!(recorded_at: Time.utc(2025, 5, 1, 12, 0, 0), duration_seconds: 120.0)
+      allow(EmbeddingService).to receive(:embed).and_return(nil)
+
+      get "/api/timeline", params: { topics: "refactoring" }
+      expect(response).to have_http_status(:ok)
+
+      json = JSON.parse(response.body)
+      expect(json["topics"]).to eq(["refactoring"])
+      expect(json["total_events"]).to eq(1)
+      expect(json["events"].first["asset_id"]).to eq(asset.id)
+      expect(json["events"].first["recorded_date"]).to eq("2025-05-01")
+    end
+  end
+
+  describe "GET /api/palette" do
+    it "returns live assets, targets, and spoken moments for command palette queries" do
+      allow(EmbeddingService).to receive(:embed).and_return(nil)
+
+      get "/api/palette", params: { q: "refactoring" }
+      expect(response).to have_http_status(:ok)
+
+      json = JSON.parse(response.body)
+      expect(json["moments"]).not_to be_empty
+      expect(json["moments"].first["asset_id"]).to eq(asset.id)
+      expect(json["moments"].first["timestamp"]).to eq("00:15")
+
+      get "/api/palette", params: { q: "##{asset.id}" }
+      expect(response).to have_http_status(:ok)
+      by_id = JSON.parse(response.body)
+      expect(by_id["assets"].first["id"]).to eq(asset.id)
+    end
+  end
 end

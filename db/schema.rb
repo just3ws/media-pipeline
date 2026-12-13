@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_140500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_003131) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -195,6 +195,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_140500) do
     t.bigint "superseded_by_id"
     t.string "superseded_reason"
     t.string "canonical_slot"
+    t.jsonb "temporal_provenance", default: {}, null: false
+    t.integer "origin_confidence"
     t.index ["canonical_slot"], name: "index_media_assets_on_canonical_slot"
     t.index ["content_sha256"], name: "index_media_assets_on_content_sha256", unique: true
     t.index ["duplicate_of_id"], name: "index_media_assets_on_duplicate_of_id"
@@ -205,6 +207,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_140500) do
     t.index ["evergreen_requested"], name: "index_media_assets_on_evergreen_requested"
     t.index ["latitude", "longitude"], name: "index_media_assets_on_latitude_and_longitude"
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
+    t.index ["origin_confidence"], name: "index_media_assets_on_origin_confidence"
     t.index ["panoramic_journey_id"], name: "index_media_assets_on_panoramic_journey_id", unique: true
     t.index ["superseded_by_id"], name: "index_media_assets_on_superseded_by_id"
     t.index ["sync_state"], name: "index_media_assets_on_sync_state"

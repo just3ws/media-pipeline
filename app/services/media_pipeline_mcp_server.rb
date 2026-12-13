@@ -58,6 +58,23 @@ class MediaPipelineMcpServer
       }
     },
     {
+      name: "media_pipeline_timeline",
+      description: "Trace one or more comma-separated topics chronologically across video transcripts using pgvector + FTS, returning wall-clock timestamps, year buckets, confidence levels, and optional linear recording overlap checks.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          topics: { type: "string", description: "Topic or comma-separated topics (e.g., 'software craftsmanship, strangler fig')." },
+          target: { type: "string", description: "Optional series target slug filter." },
+          from: { type: "string", description: "Optional start year or ISO date (e.g., '2015' or '2015-01-01')." },
+          to: { type: "string", description: "Optional end year or ISO date." },
+          max_distance: { type: "number", default: 0.48, minimum: 0.1, maximum: 1.0 },
+          limit: { type: "integer", default: 60, minimum: 1, maximum: 250 },
+          include_overlaps: { type: "boolean", default: false }
+        },
+        required: ["topics"]
+      }
+    },
+    {
       name: "media_pipeline_youtube_inquiry",
       description: "Inspect YouTube pipeline state: daily quota budget/spend/reset, upload call limits, outbound API telemetry summary, recent API requests, and playlist mappings.",
       inputSchema: {
@@ -424,6 +441,20 @@ class MediaPipelineMcpServer
           args["query"],
           target: args["target"],
           limit: args["limit"] || PipelineInquiryService::DEFAULT_SEARCH_LIMIT
+        )
+      )
+    when "media_pipeline_timeline"
+      raise ArgumentError, "topics is required" if args["topics"].to_s.strip.blank?
+
+      JSON.pretty_generate(
+        PipelineInquiryService.timeline(
+          topics: args["topics"],
+          target: args["target"],
+          from: args["from"],
+          to: args["to"],
+          max_distance: args["max_distance"],
+          limit: args["limit"] || 60,
+          include_overlaps: args["include_overlaps"] == true
         )
       )
     when "media_pipeline_youtube_inquiry"

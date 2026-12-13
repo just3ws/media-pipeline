@@ -1069,9 +1069,23 @@
   function setSearchMode(mode) {
     currentSearchMode = mode;
     var btnHybrid = document.getElementById('search-mode-hybrid');
+    var btnTimeline = document.getElementById('search-mode-timeline');
     var btnAi = document.getElementById('search-mode-ai');
+    var rangeControls = document.getElementById('timeline-range-controls');
     var input = document.getElementById('transcript-search-input');
     var submitBtn = document.getElementById('corpus-query-btn');
+
+    var resetBtn = function(btn) {
+      if (!btn) return;
+      btn.style.background = '#ffffff';
+      btn.style.color = '#475569';
+      btn.style.borderColor = '#cbd5e1';
+    };
+    resetBtn(btnHybrid);
+    resetBtn(btnTimeline);
+    resetBtn(btnAi);
+
+    if (rangeControls) rangeControls.style.display = (mode === 'timeline') ? 'flex' : 'none';
 
     if (mode === 'hybrid') {
       if (btnHybrid) {
@@ -1079,27 +1093,165 @@
         btnHybrid.style.color = '#ffffff';
         btnHybrid.style.borderColor = '#2563eb';
       }
-      if (btnAi) {
-        btnAi.style.background = '#ffffff';
-        btnAi.style.color = '#475569';
-        btnAi.style.borderColor = '#cbd5e1';
-      }
       if (input) input.placeholder = "Search concepts or spoken quotes across transcripts...";
       if (submitBtn) submitBtn.textContent = "Search";
+    } else if (mode === 'timeline') {
+      if (btnTimeline) {
+        btnTimeline.style.background = '#0f766e';
+        btnTimeline.style.color = '#ffffff';
+        btnTimeline.style.borderColor = '#0f766e';
+      }
+      if (input) input.placeholder = "Enter comma-separated topics (e.g. 'software craftsmanship, strangler fig, AI')...";
+      if (submitBtn) submitBtn.textContent = "Build Timeline";
     } else {
       if (btnAi) {
         btnAi.style.background = '#7c3aed';
         btnAi.style.color = '#ffffff';
         btnAi.style.borderColor = '#7c3aed';
       }
-      if (btnHybrid) {
-        btnHybrid.style.background = '#ffffff';
-        btnHybrid.style.color = '#475569';
-        btnHybrid.style.borderColor = '#cbd5e1';
-      }
       if (input) input.placeholder = "Ask a question (e.g. 'What was discussed about refactoring legacy systems?')...";
       if (submitBtn) submitBtn.textContent = "Ask AI";
     }
+  }
+
+  var TIMELINE_PALETTE = ['#0f766e', '#2563eb', '#7c3aed', '#b45309', '#dc2626', '#0284c7', '#16a34a', '#475569'];
+
+  function renderTimelineSvg(data) {
+    var buckets = data.buckets || [];
+    var topics = data.topics || [];
+    if (buckets.length === 0 || topics.length === 0) return '';
+
+    var labelWidth = 175;
+    var colWidth = Math.max(46, Math.min(82, Math.floor(680 / Math.max(buckets.length, 1))));
+    var width = labelWidth + (buckets.length * colWidth) + 24;
+    var rowHeight = 38;
+    var topPad = 32;
+    var height = topPad + (topics.length * rowHeight) + 20;
+
+    var maxCount = 1;
+    for (var b = 0; b < buckets.length; b++) {
+      for (var t = 0; t < topics.length; t++) {
+        var c = (buckets[b].topics && buckets[b].topics[topics[t]]) || 0;
+        if (c > maxCount) maxCount = c;
+      }
+    }
+
+    var svg = '<div style="overflow-x:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem;margin-bottom:1rem;">';
+    svg += '<div style="font-size:0.78rem;font-weight:700;color:#334155;margin-bottom:0.5rem;">Topic Evolution Swimlane (' + escapeHtml((data.date_range && data.date_range.earliest) || '') + ' to ' + escapeHtml((data.date_range && data.date_range.latest) || '') + ')</div>';
+    svg += '<svg width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Topic Evolution Swimlane Chart" style="display:block;">';
+
+    for (var bi = 0; bi < buckets.length; bi++) {
+      var cx = labelWidth + (bi * colWidth) + (colWidth / 2);
+      svg += '<line x1="' + cx + '" y1="' + topPad + '" x2="' + cx + '" y2="' + (height - 10) + '" stroke="#e2e8f0" stroke-dasharray="3,3"/>';
+      svg += '<text x="' + cx + '" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">' + escapeHtml(buckets[bi].year) + '</text>';
+    }
+
+    for (var ti = 0; ti < topics.length; ti++) {
+      var topic = topics[ti];
+      var color = TIMELINE_PALETTE[ti % TIMELINE_PALETTE.length];
+      var cy = topPad + (ti * rowHeight) + (rowHeight / 2);
+      svg += '<line x1="' + labelWidth + '" y1="' + cy + '" x2="' + (width - 12) + '" y2="' + cy + '" stroke="#e2e8f0" stroke-width="1"/>';
+      svg += '<text x="' + (labelWidth - 10) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="11" font-weight="700" fill="' + color + '">' + escapeHtml(topic.slice(0, 22)) + '</text>';
+
+      for (var bj = 0; bj < buckets.length; bj++) {
+        var count = (buckets[bj].topics && buckets[bj].topics[topic]) || 0;
+        if (count > 0) {
+          var bx = labelWidth + (bj * colWidth) + (colWidth / 2);
+          var r = Math.round(7 + (11 * Math.sqrt(count / maxCount)));
+          svg += '<circle cx="' + bx + '" cy="' + cy + '" r="' + r + '" fill="' + color + '" fill-opacity="0.88"><title>' + escapeHtml(topic) + ' (' + escapeHtml(buckets[bj].year) + '): ' + count + ' match(es)</title></circle>';
+          svg += '<text x="' + bx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">' + count + '</text>';
+        }
+      }
+    }
+
+    svg += '</svg></div>';
+    return svg;
+  }
+
+  function executeTimelineQuery(query, targetId, area) {
+    area.innerHTML = '<div style="padding:1.5rem;text-align:center;color:#0f766e;font-weight:600;"><span style="display:inline-block;animation:spin 1s linear infinite;margin-right:0.5rem;">📈</span> Building chronological topic timeline across pgvector chunks and recording timestamps...</div>';
+
+    var fromVal = (document.getElementById('timeline-from-input') || {}).value || '';
+    var toVal = (document.getElementById('timeline-to-input') || {}).value || '';
+    var overlapsEl = document.getElementById('timeline-overlaps-check');
+    var includeOverlaps = overlapsEl && overlapsEl.checked;
+
+    var url = '/api/timeline?topics=' + encodeURIComponent(query);
+    if (targetId) url += '&target_id=' + encodeURIComponent(targetId);
+    if (fromVal.trim()) url += '&from=' + encodeURIComponent(fromVal.trim());
+    if (toVal.trim()) url += '&to=' + encodeURIComponent(toVal.trim());
+    if (includeOverlaps) url += '&include_overlaps=true';
+
+    fetch(url)
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var events = data.events || [];
+        if (events.length === 0) {
+          area.innerHTML = '<div style="background:#fef2f2;border:1px solid #fee2e2;border-radius:6px;padding:1rem;color:#991b1b;">No chronological matches found for "' + escapeHtml(query) + '".</div>';
+          return;
+        }
+
+        var html = '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;font-size:0.8rem;color:#475569;font-weight:600;">';
+        html += '<span>Timeline: ' + events.length + ' chronological match(es) across ' + (data.years ? data.years.length : 0) + ' year(s)</span>';
+        if (data.overlaps) {
+          html += '<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:0.2rem 0.55rem;border-radius:9999px;font-size:0.74rem;">Overlap audit: ' + data.overlaps.overlap_count + ' / ' + data.overlaps.checked_assets + ' timed raw recordings</span>';
+        }
+        html += '</div>';
+
+        html += renderTimelineSvg(data);
+        html += '<div style="border-left:3px solid #0f766e;padding-left:1rem;display:flex;flex-direction:column;gap:0.75rem;">';
+
+        var topics = data.topics || [];
+        for (var i = 0; i < events.length; i++) {
+          var ev = events[i];
+          var topicIdx = topics.indexOf(ev.topic);
+          var badgeColor = TIMELINE_PALETTE[(topicIdx >= 0 ? topicIdx : 0) % TIMELINE_PALETTE.length];
+          var confBg = ev.temporal_confidence === 'high' ? '#dcfce7' : (ev.temporal_confidence === 'date_only' ? '#fef3c7' : '#e0f2fe');
+          var confFg = ev.temporal_confidence === 'high' ? '#166534' : (ev.temporal_confidence === 'date_only' ? '#92400e' : '#075985');
+
+          var confLabel = (ev.confidence_score ? ev.confidence_score + '% ' : '') + ev.temporal_confidence;
+          var supersededBadge = ev.superseded_exif ?
+            '<span style="font-size:0.68rem;font-weight:700;color:#9a3412;background:#ffedd5;border:1px solid #fed7aa;padding:0.15rem 0.4rem;border-radius:4px;">EXIF Superseded</span>' : '';
+          var milestoneHtml = '';
+          if (ev.lineage_milestones && ev.lineage_milestones.length > 0) {
+            milestoneHtml = '<div style="margin-top:0.45rem;display:flex;flex-wrap:wrap;gap:0.35rem;">';
+            for (var mi = 0; mi < ev.lineage_milestones.length; mi++) {
+              var ms = ev.lineage_milestones[mi];
+              var msDate = (ms.at || '').slice(0, 10);
+              milestoneHtml += '<span style="font-size:0.7rem;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;padding:0.12rem 0.45rem;border-radius:4px;">📌 ' + escapeHtml(ms.label || ms.kind) + (msDate ? ' (' + escapeHtml(msDate) + ')' : '') + '</span>';
+            }
+            milestoneHtml += '</div>';
+          }
+
+          var ytLink = ev.youtube_url ?
+            '<a href="' + ev.youtube_url + '" target="_blank" rel="noopener" style="font-size:0.75rem;font-weight:700;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;padding:0.15rem 0.5rem;border-radius:4px;text-decoration:none;">▶️ @' + escapeHtml(ev.timestamp_label) + ' ↗</a>' :
+            '<span style="font-size:0.75rem;font-weight:600;color:#64748b;background:#f1f5f9;padding:0.15rem 0.5rem;border-radius:4px;">@' + escapeHtml(ev.timestamp_label) + '</span>';
+
+          html += '<div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:0.85rem 1rem;box-shadow:0 1px 2px rgba(0,0,0,0.03);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">' +
+            '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
+            '<span style="font-size:0.75rem;font-weight:800;color:#0f172a;background:#f1f5f9;padding:0.15rem 0.45rem;border-radius:4px;">' + escapeHtml(ev.recorded_date) + '</span>' +
+            '<span style="font-size:0.7rem;font-weight:700;color:#ffffff;background:' + badgeColor + ';padding:0.15rem 0.5rem;border-radius:9999px;">' + escapeHtml(ev.topic) + '</span>' +
+            '<a href="/media_assets/' + ev.asset_id + '" style="font-weight:700;font-size:0.9rem;color:#2563eb;text-decoration:none;">' + escapeHtml(ev.title) + '</a>' +
+            '<span style="font-size:0.72rem;color:#64748b;">' + escapeHtml(ev.series_name || '') + '</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">' +
+            supersededBadge +
+            '<span style="font-size:0.68rem;font-weight:700;color:' + confFg + ';background:' + confBg + ';padding:0.15rem 0.4rem;border-radius:4px;">' + escapeHtml(confLabel) + '</span>' +
+            ytLink +
+            '</div>' +
+            '</div>' +
+            '<div style="font-size:0.83rem;line-height:1.45;color:#334155;">' + escapeHtml(ev.excerpt) + '</div>' +
+            milestoneHtml +
+            '</div>';
+        }
+
+        html += '</div>';
+        area.innerHTML = html;
+      })
+      .catch(function(err) {
+        area.innerHTML = '<div style="color:#dc2626;padding:1rem;">Timeline query failed: ' + escapeHtml(err.message) + '</div>';
+      });
   }
 
   function executeCorpusQuery() {
@@ -1111,6 +1263,11 @@
     var targetId = targetSelect ? targetSelect.value : '';
     var area = document.getElementById('transcript-results-area');
     if (!area) return;
+
+    if (currentSearchMode === 'timeline') {
+      executeTimelineQuery(query, targetId, area);
+      return;
+    }
 
     if (currentSearchMode === 'hybrid') {
       area.innerHTML = '<div style="padding:1.5rem;text-align:center;color:#0f766e;font-weight:600;"><span style="display:inline-block;animation:spin 1s linear infinite;margin-right:0.5rem;">⚙️</span> Computing 768-dim vector embeddings and scanning PostgreSQL full-text index...</div>';

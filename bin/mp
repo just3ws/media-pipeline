@@ -20,6 +20,7 @@ Commands:
   datalake     Sync, seed, and query the sovereign YouTube datalake (status, drift, publish plan)
   inquire      Unified read-only inquiry CLI for YouTube pipeline, videos, transcripts, context, and capabilities
   ask          Alias for inquire (read-only pipeline and video inquiries)
+  timeline     Trace topics chronologically across video transcripts (pgvector + FTS + recording timestamps)
   status       Display real-time queue metrics, worker status, and quota
   query        Query queues, inspect failed assets, and explain hold reasons
   queue        Alias for query (inspect queue breakdown and worker health)
@@ -48,6 +49,7 @@ Commands:
   classify     Alias for sentiment (classify affective tone and pinnable takeaways)
   report       Inspect daily activity reports, overnight production, and rate limit timeline
   youtube      Inspect, analyze, and optimize outbound YouTube API requests and quota
+  live         List, create, and bind YouTube Live broadcasts to your channel stream
   playlists    Preview or synchronize configured YouTube playlist descriptions
   languages    Audit or backfill configured spoken-language metadata
   quota        Calculate quota cost and remaining publication capacity
