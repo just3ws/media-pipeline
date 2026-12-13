@@ -570,6 +570,27 @@ class YoutubeClient
     end
   end
 
+  def delete_video(video_id)
+    fetch_access_token! if @access_token.nil?
+
+    uri = URI("#{API_BASE}/videos?id=#{URI.encode_www_form_component(video_id)}")
+    res = make_request(
+      uri,
+      method: :delete,
+      operation: "delete_video",
+      quota_cost: 50,
+      request_summary: { video_id: video_id }
+    )
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(50, operation: "delete_video")
+      delete_shared_cache(video_cache_key(video_id))
+      @video_cache.delete(video_id)
+      true
+    else
+      raise "YouTube API Error deleting video #{video_id} (#{res.code}): #{res.body}"
+    end
+  end
+
   def upload_video(file_path, payload, content_type: nil, session_url: nil)
     fetch_access_token! if @access_token.nil?
 
