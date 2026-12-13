@@ -70,6 +70,7 @@ Rails.application.routes.draw do
       post :refresh_stats
       post :reveal_source
       get :thumbnail
+      get :screencap
     end
   end
   resources :episode_sources, only: [:index, :show] do

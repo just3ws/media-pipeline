@@ -4,7 +4,7 @@ require "fileutils"
 require "open3"
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :mike_said_so_override, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :mike_said_so_override, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail, :screencap]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -364,28 +364,47 @@ class MediaAssetsController < ApplicationController
   end
 
   def thumbnail
+    asset_id = Integer(@media_asset.id)
+    render_cached_frame("thumb_#{asset_id}.jpg", 1.0)
+  end
+
+  def screencap
+    slot = params[:slot].to_i
+    return head(:bad_request) unless (1..6).cover?(slot)
+
+    asset_id = Integer(@media_asset.id)
+    duration = @media_asset.duration_seconds.to_f
+    timestamp = if duration > 1.0
+      raw = ((slot - 0.5) / 6.0) * duration
+      raw.clamp(0.5, [duration - 0.5, 0.5].max)
+    else
+      0.5
+    end
+    render_cached_frame("screencap_#{asset_id}_slot_#{slot}.jpg", timestamp)
+  end
+
+  private
+
+  def render_cached_frame(filename, timestamp_seconds)
     cache_dir = Rails.root.join("tmp", "thumbnails")
     FileUtils.mkdir_p(cache_dir)
-    asset_id = Integer(@media_asset.id)
-    thumb_path = cache_dir.join("#{asset_id}.jpg")
+    frame_path = cache_dir.join(filename)
 
-    if !File.file?(thumb_path) && @media_asset.file_path.present? && File.file?(@media_asset.file_path) && File.size(@media_asset.file_path).positive?
+    if !File.file?(frame_path) && @media_asset.file_path.present? && File.file?(@media_asset.file_path) && File.size(@media_asset.file_path).positive?
       ffmpeg = PipelineConfigService.ffmpeg_bin
       Open3.capture3(
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-        "-ss", "1", "-i", @media_asset.file_path,
-        "-frames:v", "1", "-update", "1", "-vf", "scale=480:-2", "-q:v", "3", thumb_path.to_s
+        "-ss", format("%.2f", timestamp_seconds), "-i", @media_asset.file_path,
+        "-frames:v", "1", "-update", "1", "-vf", "scale=480:-2", "-q:v", "3", frame_path.to_s
       )
     end
 
-    if File.file?(thumb_path) && File.size(thumb_path).positive?
-      send_data File.binread(thumb_path), type: "image/jpeg", disposition: "inline"
+    if File.file?(frame_path) && File.size(frame_path).positive?
+      send_data File.binread(frame_path), type: "image/jpeg", disposition: "inline"
     else
       head :not_found
     end
   end
-
-  private
 
   def source_location_roots
     (PipelineConfigService.intake_roots + [PipelineConfigService.staging_dir]).map do |root|
