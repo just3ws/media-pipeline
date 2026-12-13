@@ -211,5 +211,22 @@ handling, and on-demand profiles.
 
 Work across `media-pipeline`, `ztranscribe`, `just3ws.github.io`, and `phalanxduel.github.io` is tracked in `backlog/` (`MrLesk/Backlog.md`) via `backlog task list` (`MP-001` through `MP-013`).
 
+### Platform Dependency Direction
+
+```text
+zdots (local platform root: LLM, keychain, OTel, PVL)
+  └─> ztranscribe (independent Apple Silicon STT + diarization CLI)
+        ^
+        │ invoked via ztranscribe.v1 / ZTRANSCRIBE_BIN
+media-pipeline (Rails 8 intake, review cockpit, YouTube publisher)
+  ├─> just3ws/just3ws.github.io (transcripts, video_assets.yml, site sync)
+  └─> phalanxduel/phalanxduel (game tutorials, walkthroughs, playlists)
+```
+
 - **Live Broadcast & Hygiene CLI:** `mp live list|create`, `YoutubeGhostPruneService`, and nightly `YoutubeEmbeddableBackfillJob` (`04:05 America/Chicago`, prioritized by *The Sound Above* sequence).
 - **Operator Cockpit Triage:** 6-frame `screencap` strips, `Refresh screencaps`, and `Prev`/`Next`/`Jump` asset navigation on `/media_assets/:id`.
+
+## Sponsorship & Profiles
+
+- **Support & Sponsorship:** [just3ws.com/support](https://www.just3ws.com/support/) · [GitHub Sponsors](https://github.com/sponsors/just3ws) · [Patreon](https://www.patreon.com/c/just3ws) · [Buy Me a Coffee](https://buymeacoffee.com/just3ws)
+- **Profiles & Repositories:** [Website](https://www.just3ws.com/) · [YouTube (@just3ws-mike)](https://www.youtube.com/@just3ws-mike) · [ztranscribe](https://github.com/just3ws/ztranscribe) · [just3ws.github.io](https://github.com/just3ws/just3ws.github.io) · [Phalanx Duel](https://github.com/phalanxduel/phalanxduel) · [LinkedIn](https://www.linkedin.com/in/just3ws/)
