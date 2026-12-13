@@ -81,12 +81,30 @@
 
 <div class="asset-detail-page">
   <!-- Breadcrumb Navigation -->
-  <nav class="asset-breadcrumbs" aria-label="Breadcrumb">
-    <%= link_to "Operations Cockpit", root_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
-    <span>&rarr;</span>
-    <%= link_to "Media Assets", media_assets_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
-    <span>&rarr;</span>
-    <span style="color: #0f172a; font-weight: 700; font-family: ui-monospace, monospace; font-size: 0.8rem;"><%= @media_asset.filename %></span>
+  <nav class="asset-breadcrumbs" aria-label="Breadcrumb" style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+    <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+      <%= link_to "Operations Cockpit", root_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+      <span>&rarr;</span>
+      <%= link_to "Media Assets", media_assets_path, style: "color: #2563eb; text-decoration: underline; font-weight: 600;" %>
+      <span>&rarr;</span>
+      <span style="color: #0f172a; font-weight: 700; font-family: ui-monospace, monospace; font-size: 0.8rem;"><%= @media_asset.filename %></span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+      <% if @prev_asset_id %>
+        <%= link_to "← Prev (##{@prev_asset_id})", media_asset_path(@prev_asset_id), style: "padding: 0.25rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 5px; background: #ffffff; color: #1e293b; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+      <% else %>
+        <span style="padding: 0.25rem 0.55rem; border: 1px solid #e2e8f0; border-radius: 5px; background: #f8fafc; color: #94a3b8; font-size: 0.8rem;">← Prev</span>
+      <% end %>
+      <% if @next_asset_id %>
+        <%= link_to "Next (##{@next_asset_id}) →", media_asset_path(@next_asset_id), style: "padding: 0.25rem 0.55rem; border: 1px solid #cbd5e1; border-radius: 5px; background: #ffffff; color: #1e293b; text-decoration: none; font-size: 0.8rem; font-weight: 600;" %>
+      <% else %>
+        <span style="padding: 0.25rem 0.55rem; border: 1px solid #e2e8f0; border-radius: 5px; background: #f8fafc; color: #94a3b8; font-size: 0.8rem;">Next →</span>
+      <% end %>
+      <%= form_with url: jump_media_assets_path, method: :get, local: true, style: "display: inline-flex; align-items: center; gap: 0.25rem; margin: 0;" do %>
+        <input type="number" name="id" min="1" placeholder="ID #" aria-label="Jump to media asset ID" autocomplete="off" value="<%= @media_asset.id %>" style="width: 5.5rem; padding: 0.22rem 0.45rem; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.8rem; font-family: ui-monospace, monospace;">
+        <button type="submit" style="padding: 0.25rem 0.55rem; border: 1px solid #2563eb; border-radius: 5px; background: #2563eb; color: #ffffff; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Go</button>
+      <% end %>
+    </div>
   </nav>
 
   <div class="asset-heading">

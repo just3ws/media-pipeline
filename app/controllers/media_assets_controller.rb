@@ -89,6 +89,8 @@ class MediaAssetsController < ApplicationController
   end
 
   def show
+    @prev_asset_id = MediaAsset.where("id < ?", @media_asset.id).order(id: :desc).limit(1).pick(:id)
+    @next_asset_id = MediaAsset.where("id > ?", @media_asset.id).order(id: :asc).limit(1).pick(:id)
     @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
     @publication_guard_report = MediaPublicationGuardService.new.call(@media_asset)
     @transcription_event = @media_asset.media_asset_events
@@ -361,6 +363,15 @@ class MediaAssetsController < ApplicationController
     redirect_to @media_asset, notice: notice
   rescue SystemCallError => error
     redirect_to @media_asset, alert: "Could not open Finder for the recorded source location: #{error.class.name}."
+  end
+
+  def jump
+    target_id = params[:id].to_i
+    if target_id.positive? && MediaAsset.exists?(target_id)
+      redirect_to media_asset_path(target_id)
+    else
+      redirect_back fallback_location: media_assets_path, alert: "Media asset ##{params[:id]} not found."
+    end
   end
 
   def thumbnail

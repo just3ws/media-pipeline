@@ -72,6 +72,9 @@ Rails.application.routes.draw do
       get :thumbnail
       get :screencap
     end
+    collection do
+      get :jump
+    end
   end
   resources :episode_sources, only: [:index, :show] do
     post :review, on: :member
