@@ -15,12 +15,17 @@ class YoutubeTitleSyncService
     remote_snippet = remote_video.fetch("snippet", {})
     remote_title = remote_snippet["title"]
     desired_audio_language = asset.media_target&.default_audio_language.presence
+    sync_metadata = asset.sidecar_data.to_h["sync_metadata"] == true
     title_changed = remote_title != asset.title
+    description_changed = sync_metadata && asset.description.present? && remote_snippet["description"] != asset.description
+    tags_changed = sync_metadata && asset.tags.present? && Array(remote_snippet["tags"]) != Array(asset.tags).map(&:to_s)
     language_changed = desired_audio_language.present? && remote_snippet["defaultAudioLanguage"] != desired_audio_language
-    return :already_in_sync unless title_changed || language_changed
+    return :already_in_sync unless title_changed || description_changed || tags_changed || language_changed
 
     snippet = remote_snippet.slice(*SNIPPET_FIELDS)
     snippet["title"] = asset.title
+    snippet["description"] = asset.description if description_changed
+    snippet["tags"] = Array(asset.tags).map(&:to_s) if tags_changed
     snippet["defaultAudioLanguage"] = desired_audio_language if desired_audio_language.present?
     client.update_video(asset.video_id, { "snippet" => snippet })
     asset.reload

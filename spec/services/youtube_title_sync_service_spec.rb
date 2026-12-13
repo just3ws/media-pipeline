@@ -35,4 +35,23 @@ RSpec.describe YoutubeTitleSyncService do
     expect(described_class.new.sync!(asset, client: client,
       remote_video: { "snippet" => { "title" => asset.title } }, source: "spec")).to eq(:already_in_sync)
   end
+
+  it "syncs description and tags when sidecar sync_metadata is enabled" do
+    asset.update!(
+      description: "Updated Studio Workbench description",
+      tags: %w[studio workbench],
+      sidecar_data: { "sync_metadata" => true }
+    )
+    remote = { "id" => asset.video_id, "snippet" => { "title" => asset.title, "description" => "Old", "tags" => ["old"], "categoryId" => "28" } }
+    expect(client).to receive(:update_video).with(asset.video_id, {
+      "snippet" => {
+        "title" => asset.title,
+        "description" => "Updated Studio Workbench description",
+        "tags" => %w[studio workbench],
+        "categoryId" => "28"
+      }
+    })
+
+    expect(described_class.new.sync!(asset, client: client, remote_video: remote, source: "spec")).to eq(:updated)
+  end
 end

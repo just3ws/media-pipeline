@@ -91,7 +91,14 @@ class EnrichMediaAssetJob < ApplicationJob
       # 1. Inspect companion sidecars
       sidecar_data = load_sidecar(working_file)
       sidecar_data = load_sidecar(asset.file_path) if sidecar_data.blank?
-      asset.update!(sidecar_data: sidecar_data) if sidecar_data.present?
+      if sidecar_data.present?
+        asset.update!(sidecar_data: sidecar_data)
+        existing_vid = sidecar_data["video_id"].presence || sidecar_data["existing_video_id"].presence
+        if asset.video_id.blank? && existing_vid.present?
+          asset.update!(video_id: existing_vid)
+          asset.record_event!("existing_video_bound", details: { "video_id" => existing_vid, "source" => "sidecar" })
+        end
+      end
 
       # 2. Extract EXIF, Geolocation, and duration
       exif = VideoMetadataExtractor.extract(working_file)
