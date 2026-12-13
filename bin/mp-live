@@ -1,0 +1,196 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "json"
+require "optparse"
+require "time"
+
+def show_help
+  puts <<~HELP
+    Usage: mp live <subcommand> [options]
+
+    Manage YouTube Live Broadcasts and channel stream bindings.
+
+    Subcommands:
+      list      List upcoming/active YouTube live broadcasts and channel liveStreams
+      create    Create and bind a new YouTube Live broadcast (dry-run by default)
+
+    Run 'mp live <subcommand> --help' for subcommand options.
+  HELP
+end
+
+if ARGV.empty? || %w[-h --help help].include?(ARGV.first)
+  show_help
+  exit 0
+end
+
+subcommand = ARGV.shift
+
+case subcommand
+when "list"
+  opts_h = { status: "upcoming", json: false }
+  OptionParser.new do |opts|
+    opts.banner = "Usage: mp live list [--status upcoming|active|completed|all] [--json]"
+    opts.on("--status STATUS", "Broadcast status filter (default: upcoming)") { |v| opts_h[:status] = v }
+    opts.on("--json", "Emit JSON output") { opts_h[:json] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end.parse!
+
+  require_relative "../config/environment"
+  client = YoutubeClient.new
+  broadcasts = client.list_live_broadcasts(status: opts_h[:status])
+  streams = client.list_live_streams
+
+  if opts_h[:json]
+    sanitized_streams = streams.map do |s|
+      {
+        "id" => s["id"],
+        "title" => s.dig("snippet", "title"),
+        "stream_status" => s.dig("status", "streamStatus"),
+        "ingestion_address" => s.dig("cdn", "ingestionInfo", "ingestionAddress")
+      }
+    end
+    puts JSON.pretty_generate({ broadcasts: broadcasts, streams: sanitized_streams })
+  else
+    puts "LIVE STREAMS (#{streams.size})"
+    streams.each do |s|
+      puts "  [#{s['id']}] #{s.dig('snippet', 'title')} (status=#{s.dig('status', 'streamStatus')})"
+    end
+    puts "\nLIVE BROADCASTS (status=#{opts_h[:status]}, count=#{broadcasts.size})"
+    broadcasts.each do |b|
+      puts "  [#{b['id']}] #{b.dig('snippet', 'title')} | privacy=#{b.dig('status', 'privacyStatus')} | start=#{b.dig('snippet', 'scheduledStartTime')} | bound=#{b.dig('contentDetails', 'boundStreamId') || 'none'}"
+    end
+  end
+when "create"
+  opts_h = {
+    title: nil,
+    description: "",
+    privacy: "unlisted",
+    playlist: nil,
+    stream_id: nil,
+    latency: "low",
+    start_in_minutes: 2,
+    auto_start: true,
+    auto_stop: true,
+    dvr: true,
+    apply: false,
+    json: false
+  }
+
+  OptionParser.new do |opts|
+    opts.banner = "Usage: mp live create --title TITLE [options]"
+    opts.on("--title TITLE", "Broadcast title (required)") { |v| opts_h[:title] = v }
+    opts.on("--description DESC", "Broadcast description") { |v| opts_h[:description] = v }
+    opts.on("--privacy PRIVACY", %w[public unlisted private], "Privacy status: public, unlisted, private (default: unlisted)") { |v| opts_h[:privacy] = v }
+    opts.on("--playlist ID", "Optional YouTube playlist ID to add the broadcast to") { |v| opts_h[:playlist] = v }
+    opts.on("--stream-id ID", "Optional liveStream ID to bind (defaults to first channel stream)") { |v| opts_h[:stream_id] = v }
+    opts.on("--latency MODE", %w[normal low ultraLow], "Latency preference: normal, low, ultraLow (default: low)") { |v| opts_h[:latency] = v }
+    opts.on("--start-in-minutes N", Integer, "Scheduled start offset in minutes from now (default: 2)") { |v| opts_h[:start_in_minutes] = v }
+    opts.on("--[no-]auto-start", "Enable or disable YouTube auto-start when OBS connects (default: true)") { |v| opts_h[:auto_start] = v }
+    opts.on("--[no-]auto-stop", "Enable or disable YouTube auto-stop when OBS disconnects (default: true)") { |v| opts_h[:auto_stop] = v }
+    opts.on("--apply", "Execute YouTube API writes (dry-run by default)") { opts_h[:apply] = true }
+    opts.on("--json", "Emit JSON output") { opts_h[:json] = true }
+    opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
+  end.parse!
+
+  if opts_h[:title].nil? || opts_h[:title].strip.empty?
+    warn "Error: --title is required."
+    exit 1
+  end
+
+  scheduled_start = (Time.now.utc + (opts_h[:start_in_minutes] * 60)).iso8601
+  estimated_units = 100 + (opts_h[:playlist] ? 50 : 0) + (opts_h[:stream_id] ? 0 : 1)
+
+  unless opts_h[:apply]
+    plan = {
+      dry_run: true,
+      estimated_quota_units: estimated_units,
+      broadcast: {
+        title: opts_h[:title],
+        description: opts_h[:description],
+        privacy_status: opts_h[:privacy],
+        scheduled_start_time: scheduled_start,
+        latency_preference: opts_h[:latency],
+        enable_auto_start: opts_h[:auto_start],
+        enable_auto_stop: opts_h[:auto_stop],
+        enable_dvr: opts_h[:dvr],
+        stream_id: opts_h[:stream_id] || "auto (first channel liveStream)",
+        playlist_id: opts_h[:playlist]
+      }
+    }
+    if opts_h[:json]
+      puts JSON.pretty_generate(plan)
+    else
+      puts "LIVE BROADCAST PLAN (DRY RUN)"
+      puts "  Title:          #{opts_h[:title]}"
+      puts "  Privacy:        #{opts_h[:privacy]}"
+      puts "  Start Time:     #{scheduled_start}"
+      puts "  Latency:        #{opts_h[:latency]}"
+      puts "  Auto-start:     #{opts_h[:auto_start]}"
+      puts "  Stream ID:      #{opts_h[:stream_id] || 'auto (first channel liveStream)'}"
+      puts "  Playlist ID:    #{opts_h[:playlist] || 'none'}"
+      puts "  Estimated Cost: #{estimated_units} YouTube quota units"
+      puts "Re-run with --apply to create and bind the broadcast."
+    end
+    exit 0
+  end
+
+  require_relative "../config/environment"
+  client = YoutubeClient.new
+
+  stream_id = opts_h[:stream_id]
+  if stream_id.nil? || stream_id.empty?
+    streams = client.list_live_streams
+    raise "No liveStream found on YouTube channel. Open YouTube Studio Live Control Room once to initialize a stream key." if streams.empty?
+
+    preferred = streams.find { |s| s.dig("snippet", "title").to_s.casecmp?("Default stream key") }
+    stream_id = (preferred || streams.first)["id"]
+  end
+
+  created = client.create_live_broadcast(
+    title: opts_h[:title],
+    description: opts_h[:description],
+    scheduled_start_time: scheduled_start,
+    privacy_status: opts_h[:privacy],
+    enable_auto_start: opts_h[:auto_start],
+    enable_auto_stop: opts_h[:auto_stop],
+    latency_preference: opts_h[:latency],
+    enable_dvr: opts_h[:dvr]
+  )
+  broadcast_id = created.fetch("id")
+  bound = client.bind_live_broadcast(broadcast_id: broadcast_id, stream_id: stream_id)
+
+  playlist_added = false
+  if opts_h[:playlist] && !opts_h[:playlist].empty?
+    client.add_playlist_item(opts_h[:playlist], broadcast_id)
+    playlist_added = true
+  end
+
+  result = {
+    broadcast_id: broadcast_id,
+    stream_id: stream_id,
+    title: bound.dig("snippet", "title"),
+    privacy_status: bound.dig("status", "privacyStatus"),
+    watch_url: "https://www.youtube.com/watch?v=#{broadcast_id}",
+    studio_url: "https://studio.youtube.com/video/#{broadcast_id}/livestreaming",
+    playlist_id: opts_h[:playlist],
+    playlist_added: playlist_added
+  }
+
+  if opts_h[:json]
+    puts JSON.pretty_generate(result)
+  else
+    puts "CREATED & BOUND LIVE BROADCAST"
+    puts "  Broadcast ID: #{result[:broadcast_id]}"
+    puts "  Bound Stream: #{result[:stream_id]}"
+    puts "  Title:        #{result[:title]}"
+    puts "  Privacy:      #{result[:privacy_status]}"
+    puts "  Watch URL:    #{result[:watch_url]}"
+    puts "  Studio URL:   #{result[:studio_url]}"
+    puts "  Playlist:     #{result[:playlist_id]} (added=#{result[:playlist_added]})" if opts_h[:playlist]
+  end
+else
+  warn "Unknown live subcommand: #{subcommand}"
+  show_help
+  exit 1
+end

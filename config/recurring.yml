@@ -38,6 +38,9 @@ development:
   site_video_metadata_sync:
     class: SiteVideoMetadataSyncJob
     schedule: every day at 3:45am America/Chicago
+  youtube_embeddable_backfill:
+    class: YoutubeEmbeddableBackfillJob
+    schedule: every day at 4:05am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]
@@ -95,6 +98,9 @@ production:
   site_video_metadata_sync:
     class: SiteVideoMetadataSyncJob
     schedule: every day at 3:45am America/Chicago
+  youtube_embeddable_backfill:
+    class: YoutubeEmbeddableBackfillJob
+    schedule: every day at 4:05am America/Chicago
   weekly_activity_rollup:
     class: DailyActivityReportJob
     args: [null, { mode: "weekly" }]

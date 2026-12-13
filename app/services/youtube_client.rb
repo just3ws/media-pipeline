@@ -449,6 +449,108 @@ class YoutubeClient
     end
   end
 
+  def list_live_streams
+    fetch_access_token! if @access_token.nil?
+
+    uri = URI("#{API_BASE}/liveStreams?part=snippet,cdn,status&mine=true")
+    res = make_request(uri, operation: "list_live_streams", quota_cost: 1, request_summary: { mine: true })
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(1, operation: "list_live_streams")
+      JSON.parse(res.body).fetch("items", [])
+    else
+      raise "YouTube API Error listing live streams (#{res.code}): #{res.body}"
+    end
+  end
+
+  def list_live_broadcasts(status: "upcoming")
+    fetch_access_token! if @access_token.nil?
+
+    query = URI.encode_www_form(
+      part: "snippet,status,contentDetails",
+      broadcastStatus: status
+    )
+    uri = URI("#{API_BASE}/liveBroadcasts?#{query}")
+    res = make_request(uri, operation: "list_live_broadcasts", quota_cost: 1, request_summary: { status: status })
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(1, operation: "list_live_broadcasts")
+      JSON.parse(res.body).fetch("items", [])
+    else
+      raise "YouTube API Error listing live broadcasts (#{res.code}): #{res.body}"
+    end
+  end
+
+  def create_live_broadcast(
+    title:,
+    description: "",
+    scheduled_start_time:,
+    privacy_status: "unlisted",
+    enable_auto_start: true,
+    enable_auto_stop: true,
+    latency_preference: "low",
+    enable_dvr: true,
+    made_for_kids: false
+  )
+    fetch_access_token! if @access_token.nil?
+
+    uri = URI("#{API_BASE}/liveBroadcasts?part=snippet,status,contentDetails")
+    body = {
+      "snippet" => {
+        "title" => title,
+        "description" => description,
+        "scheduledStartTime" => scheduled_start_time
+      },
+      "status" => {
+        "privacyStatus" => privacy_status,
+        "selfDeclaredMadeForKids" => made_for_kids
+      },
+      "contentDetails" => {
+        "enableAutoStart" => enable_auto_start,
+        "enableAutoStop" => enable_auto_stop,
+        "enableDvr" => enable_dvr,
+        "latencyPreference" => latency_preference
+      }
+    }
+
+    res = make_request(
+      uri,
+      method: :post,
+      body: body,
+      operation: "create_live_broadcast",
+      quota_cost: 50,
+      request_summary: { title: title, privacy_status: privacy_status }
+    )
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(50, operation: "create_live_broadcast")
+      JSON.parse(res.body)
+    else
+      raise "YouTube API Error creating live broadcast (#{res.code}): #{res.body}"
+    end
+  end
+
+  def bind_live_broadcast(broadcast_id:, stream_id:)
+    fetch_access_token! if @access_token.nil?
+
+    query = URI.encode_www_form(
+      id: broadcast_id,
+      part: "id,snippet,contentDetails,status",
+      streamId: stream_id
+    )
+    uri = URI("#{API_BASE}/liveBroadcasts/bind?#{query}")
+    res = make_request(
+      uri,
+      method: :post,
+      operation: "bind_live_broadcast",
+      quota_cost: 50,
+      request_summary: { broadcast_id: broadcast_id, stream_id: stream_id }
+    )
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(50, operation: "bind_live_broadcast")
+      JSON.parse(res.body)
+    else
+      raise "YouTube API Error binding live broadcast #{broadcast_id} (#{res.code}): #{res.body}"
+    end
+  end
+
   def upload_video(file_path, payload, content_type: nil, session_url: nil)
     fetch_access_token! if @access_token.nil?
 
@@ -466,7 +568,12 @@ class YoutubeClient
       req["Content-Type"] = "application/json; charset=UTF-8"
       req["X-Upload-Content-Length"] = file_size.to_s
       req["X-Upload-Content-Type"] = mime_type
-      req.body = JSON.generate(payload)
+      upload_payload = payload.dup
+      status = (upload_payload["status"] || upload_payload[:status] || {}).dup
+      status["embeddable"] = true unless status.key?("embeddable") || status.key?(:embeddable)
+      upload_payload["status"] = status
+      upload_payload.delete(:status)
+      req.body = JSON.generate(upload_payload)
 
       init_start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       init_error = nil
