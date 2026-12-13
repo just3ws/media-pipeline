@@ -1,0 +1,90 @@
+<% content_for :title, "Backlog | Media Pipeline" %>
+
+<div style="max-width: 1360px; margin: 0 auto; padding: 1.5rem 1.25rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="margin: 0; font-size: 1.5rem; color: #0f172a;">Pipeline Backlog (Backlog.md)</h1>
+      <p style="margin: 0.35rem 0 0; color: #475569; font-size: 0.9rem;">
+        Live view of <code>backlog/tasks/</code> (<%= @board[:total] %> tasks). Coordinated with
+        <a href="https://www.just3ws.localhost/" style="color: #2563eb;">just3ws.github.io</a>,
+        <a href="/ztranscribe" style="color: #2563eb;">ztranscribe</a>, and Phalanx Duel.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+      <span style="padding: 0.3rem 0.65rem; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-size: 0.8rem; font-weight: 700;">
+        In Progress: <%= @board[:counts]["In Progress"] %>
+      </span>
+      <span style="padding: 0.3rem 0.65rem; border-radius: 999px; background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; font-size: 0.8rem; font-weight: 700;">
+        To Do: <%= @board[:counts]["To Do"] %>
+      </span>
+      <span style="padding: 0.3rem 0.65rem; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 0.8rem; font-weight: 700;">
+        Done: <%= @board[:counts]["Done"] %>
+      </span>
+    </div>
+  </div>
+
+  <% if @board[:labels].any? %>
+    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.25rem; align-items: center;">
+      <span style="font-size: 0.78rem; font-weight: 700; color: #64748b; margin-right: 0.25rem;">Filter label:</span>
+      <%= link_to "All", backlog_path,
+        style: "padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.78rem; text-decoration: none; font-weight: 600; background: #{@label_filter.nil? ? "#0f172a; color: #ffffff;" : "#f1f5f9; color: #334155;"}" %>
+      <% @board[:labels].each do |lbl| %>
+        <%= link_to lbl, backlog_path(label: lbl),
+          style: "padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.78rem; text-decoration: none; font-weight: 600; background: #{@label_filter == lbl ? "#0f172a; color: #ffffff;" : "#f1f5f9; color: #334155;"}" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; align-items: start;">
+    <% BacklogBoardService::STATUS_ORDER.each do |status| %>
+      <% tasks = @board[:columns][status] %>
+      <section aria-label="<%= status %> tasks" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.9rem;">
+        <h2 style="margin: 0 0 0.75rem; font-size: 0.95rem; color: #0f172a; display: flex; justify-content: space-between;">
+          <span><%= status %></span>
+          <span style="color: #64748b; font-weight: 600;"><%= tasks.size %></span>
+        </h2>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <% tasks.each do |task| %>
+            <article style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+              <div style="display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; margin-bottom: 0.35rem;">
+                <span style="font-family: ui-monospace, monospace; font-size: 0.76rem; font-weight: 700; color: #1d4ed8;"><%= task[:id] %></span>
+                <span style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; padding: 0.12rem 0.4rem; border-radius: 4px; background: <%= task[:priority] == "high" ? "#fee2e2; color: #991b1b;" : (task[:priority] == "medium" ? "#fef3c7; color: #92400e;" : "#f1f5f9; color: #475569;") %>">
+                  <%= task[:priority] %>
+                </span>
+              </div>
+              <h3 style="margin: 0 0 0.45rem; font-size: 0.9rem; color: #0f172a; line-height: 1.35;"><%= task[:title] %></h3>
+              <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.4rem;">
+                <% if task[:ac_total].positive? %>
+                  <span style="font-family: ui-monospace, monospace; font-size: 0.72rem; color: #475569; background: #f1f5f9; padding: 0.1rem 0.35rem; border-radius: 3px;">
+                    AC <%= task[:ac_done] %>/<%= task[:ac_total] %>
+                  </span>
+                <% end %>
+                <% if task[:due_date].present? %>
+                  <span style="font-size: 0.72rem; color: #64748b;">due <%= task[:due_date] %></span>
+                <% end %>
+                <% task[:labels].each do |lbl| %>
+                  <span style="font-size: 0.7rem; color: #334155; background: #e2e8f0; padding: 0.1rem 0.35rem; border-radius: 3px;"><%= lbl %></span>
+                <% end %>
+              </div>
+              <% if task[:description].present? || task[:ac_items].any? %>
+                <details style="margin-top: 0.35rem; font-size: 0.8rem; color: #334155;">
+                  <summary style="cursor: pointer; color: #2563eb; font-weight: 600;">Details</summary>
+                  <% if task[:description].present? %>
+                    <p style="margin: 0.45rem 0; line-height: 1.45;"><%= task[:description] %></p>
+                  <% end %>
+                  <% if task[:ac_items].any? %>
+                    <ul style="margin: 0.35rem 0 0; padding-left: 1.15rem;">
+                      <% task[:ac_items].each do |ac| %>
+                        <li style="margin-bottom: 0.2rem;"><%= ac[:done] ? "✓" : "○" %> <%= ac[:text] %></li>
+                      <% end %>
+                    </ul>
+                  <% end %>
+                </details>
+              <% end %>
+            </article>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+</div>

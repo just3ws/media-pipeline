@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   end
   get "/ahoy" => "ahoy_dashboard#index", as: :ahoy_dashboard
   get "/analytics" => redirect("/ahoy")
+  get "/backlog" => "backlog#index", as: :backlog
 
   # Process Supervision & Operations Admin Deck
   namespace :admin do
