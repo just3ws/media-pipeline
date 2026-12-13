@@ -345,7 +345,7 @@ class PipelineStatusService
   end
 
   def self.blocked_card_payloads
-    assets = MediaAsset.includes(:media_target).where(status: :blocked).order(updated_at: :desc)
+    assets = MediaAsset.includes(:media_target, :media_asset_events).where(status: :blocked).order(updated_at: :desc)
     assets.map do |a|
       {
         id: a.id,
