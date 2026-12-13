@@ -71,6 +71,7 @@ Rails.application.routes.draw do
       post :reveal_source
       get :thumbnail
       get :screencap
+      post :refresh_screencaps
     end
     collection do
       get :jump

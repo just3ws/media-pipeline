@@ -186,17 +186,22 @@
 
   <% if @media_asset.file_path.present? && File.file?(@media_asset.file_path) && File.size(@media_asset.file_path).positive? %>
     <% total_duration = @media_asset.duration_seconds.to_f %>
+    <% cache_v = params[:v].presence || @media_asset.updated_at.to_i %>
     <section aria-labelledby="screencaps-heading" style="margin: 0 0 1.25rem; padding: 0.9rem 1rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;">
-      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.65rem;">
-        <h2 id="screencaps-heading" style="margin: 0; color: #0f172a; font-size: 0.95rem;">Video Screencaps</h2>
-        <span style="color: #64748b; font-size: 0.78rem;">6 sampled frames across the recording</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.65rem;">
+        <div>
+          <h2 id="screencaps-heading" style="margin: 0; color: #0f172a; font-size: 0.95rem;">Video Screencaps</h2>
+          <span style="color: #64748b; font-size: 0.78rem;">6 sampled frames across the recording</span>
+        </div>
+        <%= button_to "Refresh screencaps", refresh_screencaps_media_asset_path(@media_asset), method: :post,
+          style: "padding: 0.3rem 0.65rem; border: 1px solid #cbd5e1; border-radius: 5px; background: #f8fafc; color: #1e293b; font-size: 0.78rem; font-weight: 600; cursor: pointer;" %>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem;">
         <% (1..6).each do |slot| %>
           <% cap_sec = total_duration > 1.0 ? (((slot - 0.5) / 6.0) * total_duration).clamp(0.5, [total_duration - 0.5, 0.5].max) : 0.5 %>
           <% mins = (cap_sec.to_i / 60) %>
           <% secs = (cap_sec.to_i % 60) %>
-          <% cap_url = screencap_media_asset_path(@media_asset, slot: slot) %>
+          <% cap_url = screencap_media_asset_path(@media_asset, slot: slot, v: cache_v) %>
           <a href="<%= cap_url %>" target="_blank" rel="noopener" style="display: block; text-decoration: none; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; background: #f8fafc;">
             <img src="<%= cap_url %>" alt="Screencap <%= slot %> at <%= format("%d:%02d", mins, secs) %>" style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block;" loading="lazy" onerror="this.parentElement.style.display='none'">
             <div style="padding: 0.25rem 0.45rem; font-family: ui-monospace, monospace; font-size: 0.72rem; color: #475569; text-align: right;"><%= format("%d:%02d", mins, secs) %></div>

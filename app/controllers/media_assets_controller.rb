@@ -4,7 +4,7 @@ require "fileutils"
 require "open3"
 
 class MediaAssetsController < ApplicationController
-  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :mike_said_so_override, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail, :screencap]
+  before_action :set_media_asset, only: [:recover_interruption, :reprocess, :cancel, :complete_cancel_after_upload, :restore, :show, :edit, :update, :propagate, :verify_sync, :set_privacy, :mark_duplicate, :toggle_evergreen, :complete_editorial_review, :mike_said_so_override, :bypass_publication_guard, :sync_captions, :sync_playlist, :refresh_stats, :reveal_source, :thumbnail, :screencap, :refresh_screencaps]
 
   def recover_interruption
     MediaInterruptionRecoveryService.call(@media_asset)
@@ -394,20 +394,39 @@ class MediaAssetsController < ApplicationController
     render_cached_frame("screencap_#{asset_id}_slot_#{slot}.jpg", timestamp)
   end
 
+  def refresh_screencaps
+    asset_id = Integer(@media_asset.id)
+    cache_dir = Rails.root.join("tmp", "thumbnails")
+    if File.directory?(cache_dir)
+      prefixes = ["thumb_#{asset_id}.jpg", "screencap_#{asset_id}_slot_"]
+      Dir.children(cache_dir).each do |entry|
+        next unless prefixes.any? { |p| entry.start_with?(p) }
+
+        File.delete(File.join(cache_dir, entry))
+      end
+    end
+    redirect_to media_asset_path(@media_asset, v: Time.current.to_i), notice: "Screencap cache cleared; regenerating frames."
+  end
+
   private
 
   def render_cached_frame(filename, timestamp_seconds)
     cache_dir = Rails.root.join("tmp", "thumbnails")
     FileUtils.mkdir_p(cache_dir)
     frame_path = cache_dir.join(filename)
+    FileUtils.rm_f(frame_path) if params[:refresh].present? || (File.file?(frame_path) && File.size(frame_path).zero?)
 
     if !File.file?(frame_path) && @media_asset.file_path.present? && File.file?(@media_asset.file_path) && File.size(@media_asset.file_path).positive?
       ffmpeg = PipelineConfigService.ffmpeg_bin
-      Open3.capture3(
+      _out, err, status = Open3.capture3(
         ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
         "-ss", format("%.2f", timestamp_seconds), "-i", @media_asset.file_path,
         "-frames:v", "1", "-update", "1", "-vf", "scale=480:-2", "-q:v", "3", frame_path.to_s
       )
+      unless status.success?
+        Rails.logger.warn("MediaAssetsController#render_cached_frame failed (asset=#{@media_asset.id}, exit=#{status.exitstatus}): #{err.strip}")
+        FileUtils.rm_f(frame_path)
+      end
     end
 
     if File.file?(frame_path) && File.size(frame_path).positive?

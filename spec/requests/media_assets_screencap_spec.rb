@@ -31,4 +31,16 @@ RSpec.describe "MediaAssets screencap endpoint", type: :request do
   ensure
     FileUtils.rm_f(frame_path) if frame_path
   end
+
+  it "clears cached screencap frames on refresh_screencaps" do
+    asset = MediaAsset.create!(media_target: target, filename: "refresh.mp4", status: "blocked", duration_seconds: 12.0)
+    cache_dir = Rails.root.join("tmp", "thumbnails")
+    FileUtils.mkdir_p(cache_dir)
+    frame_path = cache_dir.join("screencap_#{asset.id}_slot_1.jpg")
+    File.binwrite(frame_path, "\xFF\xD8\xFF\xE0OLD")
+
+    post refresh_screencaps_media_asset_path(asset)
+    expect(response).to have_http_status(:redirect)
+    expect(File.exist?(frame_path)).to be(false)
+  end
 end
