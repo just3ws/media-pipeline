@@ -12,7 +12,7 @@ require "yaml"
 # against the real VTT corpus, persists validated YAML manifests, and logs a
 # content-free audit record to discovery_ledger.jsonl.
 class ClipMontageDiscoveryService
-  PROMPT_VERSION = "clip-montage-discovery-v1"
+  PROMPT_VERSION = "clip-montage-discovery-v2"
   MIN_SHORT_SECONDS = 18.0
   MAX_SHORT_SECONDS = 95.0
   DEFAULT_SAMPLE_SIZE = 8
@@ -84,6 +84,18 @@ class ClipMontageDiscoveryService
     Favor vivid, funny, surprising, ironic, or deeply human moments over generic
     summaries. You may cut dead air inside one gem video OR chain 2-4 moments
     across different dates that tell a tight story arc.
+
+    THEMATIC CONNASCENCE & NARRATIVE COHERENCY:
+    - Never stitch clips together merely for surface keyword overlap; every
+      multi-clip cut must exhibit thematic connascence where each clip deepens,
+      contrasts, or pays off the previous one.
+    - State the synthesizing `throughline` explicitly (e.g., "Panoramic View +
+      OpenTelemetry: Tracing One Idea") so an outside viewer immediately grasps
+      the correlation without needing insider context.
+    - Provide a short `seam` on each clip (Setup -> Tension/Contrast -> Payoff)
+      so transitions orient the viewer along a coherent storyline.
+    - Prefer complete spoken thoughts over mid-clause cuts so breathing
+      transitions land naturally.
 
     STRICT GROUNDING RULES:
     - Use ONLY asset_id values present in the INPUT PAYLOAD.
