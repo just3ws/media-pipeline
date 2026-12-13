@@ -93,4 +93,26 @@ RSpec.describe EvergreenCandidateScoringService do
       expect(triage["negative_count"]).to eq(1)
     end
   end
+
+  describe "content and transcript depth scoring" do
+    it "flags substantive long-form craft and architecture talks even with low initial views" do
+      talk = create_asset(
+        slug_target: target,
+        video_id: "OWN_TALK",
+        title: "Stoicism and Systems Architecture",
+        views: 4,
+        duration: 900
+      )
+      talk.update!(
+        duration_seconds: 900.0,
+        transcript_text: ("Software craftsmanship and systems architecture reflection. " * 90)
+      )
+
+      result = described_class.evaluate!(apply: true)
+      entry = result[:top_candidates].find { |c| c[:asset_id] == talk.id }
+      expect(entry).to be_present
+      expect(entry[:reasons]).to include("substantive_long_form")
+      expect(talk.reload.evergreen_candidate?).to be(true)
+    end
+  end
 end

@@ -34,7 +34,7 @@ RSpec.describe EphemeralityService do
       },
       {
         "id" => "item_3",
-        "contentDetails" => { "videoId" => "yt_3", "videoPublishedAt" => (now - 5.days).iso8601 }
+        "contentDetails" => { "videoId" => "yt_3", "videoPublishedAt" => (now - 16.days).iso8601 }
       }
     ]
 
@@ -80,7 +80,7 @@ RSpec.describe EphemeralityService do
       },
       {
         "id" => "item_old",
-        "contentDetails" => { "videoId" => "yt_old", "videoPublishedAt" => (now - 6.days).iso8601 }
+        "contentDetails" => { "videoId" => "yt_old", "videoPublishedAt" => (now - 20.days).iso8601 }
       },
       {
         "id" => "item_evergreen",
@@ -174,7 +174,7 @@ RSpec.describe EphemeralityService do
     )
 
     playlist_items = [
-      { "id" => "item_hit", "contentDetails" => { "videoId" => "yt_hit", "videoPublishedAt" => (now - 10.days).iso8601 } }
+      { "id" => "item_hit", "contentDetails" => { "videoId" => "yt_hit", "videoPublishedAt" => (now - 16.days).iso8601 } }
     ]
 
     allow(client).to receive(:get_playlist_items).with("PLseries").and_return(playlist_items)

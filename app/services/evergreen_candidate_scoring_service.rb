@@ -6,6 +6,9 @@ class EvergreenCandidateScoringService
   BREAKOUT_MULTIPLIER = 5.0
   MIN_BREAKOUT_VIEWS = 25
   MIN_VELOCITY_7D = 15
+  SUBSTANTIVE_MIN_DURATION_SECONDS = 600
+  SUBSTANTIVE_MIN_WORDS = 400
+  SUBSTANTIVE_TOPIC_PATTERN = /\b(software craftsmanship|architecture|systems?|legacy|refactor(?:ing)?|testing|tdd|ai|llm|panoramic|observability|neurodivergen\w+|stoic\w*|craftsmanship|code complete|process cinema)\b/i
 
   POSITIVE_COMMENT_PATTERN = /\b(love|loved|great|awesome|amazing|nice|cool|helpful|thanks|thank you|haha|lol|fantastic|incredible|sick|rad|dope|killer|brilliant|gold|classic|subbed|subscribed)\b|👍|❤️|🔥|👏|🙌|😂|😍/i
   NEGATIVE_COMMENT_PATTERN = /\b(spam|scam|trash|terrible|worst|garbage|boring|unsubscribe|clickbait|fake)\b/i
@@ -170,9 +173,11 @@ class EvergreenCandidateScoringService
       reasons << "views_breakout" if views >= breakout_floor
       reasons << "velocity_7d" if velocity_7d >= MIN_VELOCITY_7D
       reasons << "studio_public_drift" if video.privacy_status == "public" && asset.privacy == "private"
+      reasons << "substantive_long_form" if substantive_long_form?(asset, video, fmt)
 
       comment_score = (positive_comments || comments) * 30.0
-      score = (comment_score + (likes * 10.0) + (views_multiple * 4.0) + velocity_7d).round(2)
+      depth_score = reasons.include?("substantive_long_form") ? 25.0 : 0.0
+      score = (comment_score + (likes * 10.0) + (views_multiple * 4.0) + velocity_7d + depth_score).round(2)
 
       {
         asset: asset,
@@ -192,6 +197,18 @@ class EvergreenCandidateScoringService
         reasons: reasons,
         qualifies: reasons.any?
       }
+    end
+
+    def substantive_long_form?(asset, video, fmt)
+      return false unless fmt == :long_form
+
+      duration = [asset.duration_seconds.to_f, video&.duration_seconds.to_f].max
+      return false if duration < SUBSTANTIVE_MIN_DURATION_SECONDS
+
+      transcript = asset.transcript_text.to_s
+      return false if transcript.split.size < SUBSTANTIVE_MIN_WORDS
+
+      "#{asset.title}\n#{transcript}".match?(SUBSTANTIVE_TOPIC_PATTERN)
     end
 
     def sync_comment_triage!(assets, videos_by_id, client:, min_reserve:)

@@ -12,8 +12,8 @@
 #    permanently exempt from rolling retirement: it remains `public` in the active
 #    series playlist without consuming a `carry_tail_count` slot, and if missing
 #    from the active playlist it is restored automatically.
-# 4. For non-evergreen assets, it keeps the newest `carry_tail_count` (default: 2)
-#    videos within `window_days` (default: 3 days) as `public`.
+# 4. For non-evergreen assets, it keeps the newest `carry_tail_count` (default: 5)
+#    videos within `window_days` (default: 14 days) as `public`.
 # 5. Any non-evergreen videos rolling out of the active horizon (> `window_days`
 #    or beyond the carry tail) are:
 #    - Added to the series vault_playlist_id (PLYCKmHMYvC7s)
@@ -21,8 +21,8 @@
 #    - Updated to retired_privacy ("private") on YouTube
 #    - Updated to privacy: "private" in the local database
 class EphemeralityService
-  WINDOW_DAYS = 3
-  CARRY_TAIL_COUNT = 2
+  WINDOW_DAYS = 14
+  CARRY_TAIL_COUNT = 5
 
   class << self
     def reconcile!(target, client: YoutubeClient.new, now: Time.now)
