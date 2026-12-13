@@ -251,6 +251,11 @@ class PublishMediaAssetJob < ApplicationJob
           return
         end
         raise "Cannot reconcile YouTube title (#{title_sync}) for asset ##{asset.id}" if %i[missing_title remote_missing].include?(title_sync)
+
+        if !upload_required && asset.sidecar_data&.dig("sync_metadata") == true && asset.privacy.present?
+          client ||= YoutubeClient.new
+          client.set_video_privacy(video_id, asset.privacy)
+        end
       end
 
       # 2. Captions Upload
