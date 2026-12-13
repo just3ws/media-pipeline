@@ -58,7 +58,7 @@ The application emits OpenTelemetry spans to the local `otelcol-contrib` daemon 
    Files reside in Google Cloud as `compressed,dataless` stubs consuming 0 bytes of local SSD storage until actively opened.
 2. **Google Drive Cloud Archive (`My Drive/ai/media-pipeline`)**:
    Long-term sovereign archive for video masters organized by series and lifecycle stage (`staged/`, `pending/`, `processed/YYYY-MM/`).
-   Important Invariant: `/Users/mike/ai` must never be registered in Google Drive "Folders from your computer" (`My Mac`), as that subsystem forces full local downloads instead of on-demand streaming.
+   Important Invariant: `$HOME/ai` must never be registered in Google Drive "Folders from your computer" (`My Mac`), as that subsystem forces full local downloads instead of on-demand streaming.
 3. **Local Scratch Working Buffer (`tmp/staging/`)**:
    An `NSFileCoordinator` read triggers on-demand materialization for active cloud sources, then the completed master is atomically copied into fast local NVMe scratch storage. Audio extraction (16kHz WAV mono) and Whisper Metal STT run from this local buffer.
 4. **Automatic Master Release**:

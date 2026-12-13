@@ -1391,7 +1391,7 @@ bin/mp service logs
 - **Local Ingress Symlink**: `~/ai/media-pipeline` is a symbolic link pointing directly to `~/Library/CloudStorage/GoogleDrive-mike@just3ws.com/My Drive/ai/media-pipeline`.
 - **Cloud Base Pattern**: `~/Library/CloudStorage/GoogleDrive-*/My Drive/ai/media-pipeline/just3ws-mike/<series_slug>/<lifecycle_dir>/`.
 - **Google Drive Sync Invariant**:
-  `/Users/mike/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
+  `$HOME/ai` MUST NOT be registered under "Folders from your computer" (`My Mac`) in Google Drive Preferences. Google Drive's "My Mac" engine does not support on-demand dataless files and forces complete local SSD downloads of all files in the tree. On-demand streaming operates exclusively through Google Drive's "Folders from Drive" (`My Drive` / Apple FileProvider).
 - **Target Series Slugs**:
   1. `the-sound-above` (The Sound Above)
   2. `errata` (The Sound Above: Errata)
