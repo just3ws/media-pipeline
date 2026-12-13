@@ -551,6 +551,25 @@ class YoutubeClient
     end
   end
 
+  def delete_live_broadcast(broadcast_id)
+    fetch_access_token! if @access_token.nil?
+
+    uri = URI("#{API_BASE}/liveBroadcasts?id=#{URI.encode_www_form_component(broadcast_id)}")
+    res = make_request(
+      uri,
+      method: :delete,
+      operation: "delete_live_broadcast",
+      quota_cost: 50,
+      request_summary: { broadcast_id: broadcast_id }
+    )
+    if res.is_a?(Net::HTTPSuccess)
+      YoutubeQuotaService.record_spend!(50, operation: "delete_live_broadcast")
+      true
+    else
+      raise "YouTube API Error deleting live broadcast #{broadcast_id} (#{res.code}): #{res.body}"
+    end
+  end
+
   def upload_video(file_path, payload, content_type: nil, session_url: nil)
     fetch_access_token! if @access_token.nil?
 
