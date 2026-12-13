@@ -35,6 +35,7 @@ class ClipMontageDiscoveryService
           "required" => %w[title output_slug rationale clips],
           "properties" => {
             "title" => { "type" => "string", "minLength" => 4, "maxLength" => 90 },
+            "throughline" => { "type" => "string", "minLength" => 6, "maxLength" => 120 },
             "output_slug" => { "type" => "string", "minLength" => 4, "maxLength" => 80 },
             "rationale" => { "type" => "string", "minLength" => 10, "maxLength" => 260 },
             "clips" => {
@@ -49,7 +50,8 @@ class ClipMontageDiscoveryService
                   "asset_id" => { "type" => "integer" },
                   "start" => { "type" => "string" },
                   "end" => { "type" => "string" },
-                  "label" => { "type" => "string", "maxLength" => 48 }
+                  "label" => { "type" => "string", "maxLength" => 48 },
+                  "seam" => { "type" => "string", "maxLength" => 72 }
                 }
               }
             },
@@ -264,11 +266,13 @@ class ClipMontageDiscoveryService
   def build_manifest_hash(proposal, target_slug, seed)
     manifest = {
       "title" => proposal["title"].to_s.strip,
+      "throughline" => proposal["throughline"].presence&.to_s&.strip,
       "output_slug" => sanitize_slug(proposal["output_slug"].presence || proposal["title"]),
       "target_slug" => target_slug,
       "audio_preset" => FieldAudioConditioningService::DEFAULT_PRESET,
       "framing" => ClipMontageBuilderService::DEFAULT_FRAMING,
       "crf" => ClipMontageBuilderService::DEFAULT_CRF,
+      "transition_seconds" => ClipMontageBuilderService::DEFAULT_TRANSITION_SECONDS,
       "auto_captions" => true,
       "discovery" => {
         "prompt_version" => PROMPT_VERSION,
@@ -280,10 +284,11 @@ class ClipMontageDiscoveryService
           "asset_id" => clip["asset_id"].to_i,
           "start" => clip["start"].to_s,
           "end" => clip["end"].to_s,
-          "label" => clip["label"].presence
+          "label" => clip["label"].presence,
+          "seam" => clip["seam"].presence
         }.compact
       end
-    }
+    }.compact
     if proposal["overlays"].is_a?(Array) && proposal["overlays"].any?
       manifest["overlays"] = proposal["overlays"].map do |ov|
         {

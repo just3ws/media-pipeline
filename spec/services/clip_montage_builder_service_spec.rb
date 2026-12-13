@@ -105,6 +105,7 @@ RSpec.describe ClipMontageBuilderService do
         "output_slug" => "synthetic-montage-test",
         "audio_preset" => "broadcast_level",
         "crf" => 26,
+        "transition_seconds" => 0,
         "clips" => [
           { "source_path" => src, "vtt_path" => vtt, "start" => "00:00.0", "end" => "00:01.5", "label" => "Clip 1" },
           { "source_path" => src, "vtt_path" => vtt, "start" => "00:02.5", "end" => "00:04.0", "label" => "Clip 2" }
@@ -129,6 +130,41 @@ RSpec.describe ClipMontageBuilderService do
       manifest_out = JSON.parse(File.read(result.manifest_path))
       expect(manifest_out["framing"]).to eq("auto")
       expect(manifest_out["guest_review_required"]).to be(false)
+    end
+
+    it "adds default breathing transitions and narrative throughline/seam overlays for multi-clip supercuts" do
+      skip "ffmpeg-full not installed" unless File.executable?(ffmpeg)
+
+      src = File.join(tmpdir, "seam_src.mp4")
+      vtt = File.join(tmpdir, "seam_src.vtt")
+      out_dir = File.join(tmpdir, "seam_out")
+      ok = system(
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=navy:s=640x360:d=4",
+        "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", src
+      )
+      expect(ok).to be(true)
+
+      File.write(vtt, "WEBVTT\n\n00:00:00.200 --> 00:00:01.200\nFirst beat\n\n00:00:02.600 --> 00:00:03.600\nSecond beat\n")
+
+      manifest = {
+        "title" => "Panoramic View Supercut",
+        "throughline" => "Panoramic View + OpenTelemetry: Tracing One Idea",
+        "output_slug" => "panoramic-seam-test",
+        "crf" => 26,
+        "clips" => [
+          { "source_path" => src, "vtt_path" => vtt, "start" => "00:00.0", "end" => "00:01.5", "label" => "Setup", "seam" => "Why traces need context" },
+          { "source_path" => src, "vtt_path" => vtt, "start" => "00:02.5", "end" => "00:04.0", "label" => "Payoff", "seam" => "Closing the OTel loop" }
+        ]
+      }
+
+      result = described_class.build(manifest, output_dir: out_dir, ffmpeg_bin: ffmpeg)
+      expect(result.duration_seconds).to eq(3.45)
+      ass = File.read(result.ass_path)
+      expect(ass).to include("PANORAMIC VIEW", "OPENTELEMETRY")
+      expect(ass).to include("1/2 | Setup | Why traces need context")
+      expect(ass).to include("2/2 | Payoff | Closing the OTel loop")
     end
 
     it "records guest_review_required and speaker attribution badges for interview clips" do

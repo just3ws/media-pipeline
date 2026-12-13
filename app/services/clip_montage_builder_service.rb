@@ -27,7 +27,7 @@ class ClipMontageBuilderService
     :keyframes, :duration_seconds, :sha256, :loudness, :staged_path
   )
 
-  ClipSpec = Data.define(:source_path, :start_sec, :end_sec, :asset_id, :label, :vtt, :speaker, :archive_source, :framing)
+  ClipSpec = Data.define(:source_path, :start_sec, :end_sec, :asset_id, :label, :vtt, :speaker, :archive_source, :framing, :seam)
 
   OVERLAY_STYLES = {
     "header" => "Header",
@@ -38,6 +38,7 @@ class ClipMontageBuilderService
   FRAMING_MODES = %w[auto crop pillarbox].freeze
   DEFAULT_CRF = 22
   DEFAULT_FRAMING = "auto"
+  DEFAULT_TRANSITION_SECONDS = 0.45
   DEFAULT_AUDIO_PRESET = FieldAudioConditioningService::DEFAULT_PRESET
 
   def self.build(manifest, output_dir: nil, stage: false, ffmpeg_bin: nil)
@@ -217,7 +218,8 @@ class ClipMontageBuilderService
       render_montage!(clips, local_inputs, ass_path, output_path, spec)
     end
 
-    duration = clips.sum { |clip| clip.end_sec - clip.start_sec }.round(2)
+    transition = spec["transition_seconds"].to_f
+    duration = (clips.sum { |clip| clip.end_sec - clip.start_sec } + ([clips.length - 1, 0].max * transition)).round(2)
     keyframes = extract_keyframes(output_path, dest_dir, duration)
     loudness = measure_loudness(output_path)
     sha256 = Digest::SHA256.file(output_path).hexdigest
@@ -279,6 +281,7 @@ class ClipMontageBuilderService
     spec["framing"] = normalize_framing(spec["framing"])
     spec["crf"] = (spec["crf"] || DEFAULT_CRF).to_i
     spec["auto_captions"] = true unless spec.key?("auto_captions")
+    spec["transition_seconds"] = (spec.key?("transition_seconds") ? spec["transition_seconds"].to_f : (clips.length > 1 ? DEFAULT_TRANSITION_SECONDS : 0.0)).clamp(0.0, 2.0)
     spec
   end
 
@@ -310,7 +313,8 @@ class ClipMontageBuilderService
           vtt: asset.transcript_vtt,
           speaker: item["speaker"],
           archive_source: item["archive_source"],
-          framing: clip_framing
+          framing: clip_framing,
+          seam: item["seam"]
         )
       elsif item["source_path"].present?
         expanded = File.expand_path(item["source_path"])
@@ -325,7 +329,8 @@ class ClipMontageBuilderService
           vtt: item["vtt_path"].present? ? File.read(File.expand_path(item["vtt_path"])) : nil,
           speaker: item["speaker"],
           archive_source: item["archive_source"],
-          framing: clip_framing
+          framing: clip_framing,
+          seam: item["seam"]
         )
       else
         raise ArgumentError, "Clip ##{idx} must specify asset_id or source_path"
@@ -427,27 +432,31 @@ class ClipMontageBuilderService
           text: wrap_caption(cleaned)
         }
       end
-      offset += duration
+      offset += duration + (clip.equal?(clips.last) ? 0.0 : spec["transition_seconds"].to_f)
     end
     timeline
   end
 
   def build_overlays(clips, spec)
     overlays = []
-    if spec["title"].present? && spec.fetch("show_title_banner", true)
-      total_dur = clips.sum { |c| c.end_sec - c.start_sec }
+    transition = spec["transition_seconds"].to_f
+    header_text = spec["throughline"].presence || spec["title"].presence
+    if header_text.present? && spec.fetch("show_title_banner", true)
+      total_dur = clips.sum { |c| c.end_sec - c.start_sec } + ([clips.length - 1, 0].max * transition)
       overlays << {
         style: "Header",
         start_sec: 0.2,
         end_sec: [6.0, total_dur].min,
-        text: wrap_header(spec["title"].to_s.upcase)
+        text: wrap_header(header_text.to_s.upcase)
       }
     end
 
     offset = 0.0
-    clips.each do |clip|
+    clips.each_with_index do |clip, idx|
       duration = clip.end_sec - clip.start_sec
-      badge_text = [clip.label.presence, clip.speaker.presence].compact.join(" | ")
+      part_prefix = clips.length > 1 ? "#{idx + 1}/#{clips.length}" : nil
+      badge_parts = [part_prefix, clip.label.presence, clip.seam.presence, clip.speaker.presence].compact
+      badge_text = badge_parts.join(" | ")
       if badge_text.present?
         overlays << {
           style: "Badge",
@@ -456,7 +465,7 @@ class ClipMontageBuilderService
           text: badge_text
         }
       end
-      offset += duration
+      offset += duration + (idx < clips.length - 1 ? transition : 0.0)
     end
 
     Array(spec["overlays"]).each do |raw|
@@ -482,23 +491,42 @@ class ClipMontageBuilderService
 
     filter_parts = []
     concat_inputs = []
+    transition = spec["transition_seconds"].to_f
     clips.each_with_index do |clip, idx|
       local_path = local_inputs[idx]
       in_idx = path_to_idx.fetch(local_path)
       use_pillarbox = clip_uses_pillarbox?(clip.framing, local_path)
+      clip_dur = clip.end_sec - clip.start_sec
+      pad_breath = (transition.positive? && idx < clips.length - 1) ? transition : 0.0
+
+      v_fade = if transition.positive? && clips.length > 1
+        fade_out_at = [clip_dur - 0.18, 0.0].max.round(3)
+        ",fade=t=in:st=0:d=0.18,fade=t=out:st=#{fade_out_at}:d=0.18"
+      else
+        ""
+      end
+      v_pad = pad_breath.positive? ? ",tpad=stop_duration=#{pad_breath.round(3)}:color=#0f172a" : ""
 
       if use_pillarbox
         filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS,fps=30,split=2[vbg#{idx}][vfg#{idx}]"
         filter_parts << "[vbg#{idx}]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4[vbgb#{idx}]"
         filter_parts << "[vfg#{idx}]scale=1080:1920:force_original_aspect_ratio=decrease[vfgs#{idx}]"
-        filter_parts << "[vbgb#{idx}][vfgs#{idx}]overlay=(W-w)/2:(H-h)/2,setsar=1[v#{idx}]"
+        filter_parts << "[vbgb#{idx}][vfgs#{idx}]overlay=(W-w)/2:(H-h)/2,setsar=1#{v_fade}#{v_pad}[v#{idx}]"
       else
         filter_parts << "[#{in_idx}:v]trim=start=#{clip.start_sec}:end=#{clip.end_sec},setpts=PTS-STARTPTS," \
-                        "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1[v#{idx}]"
+                        "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,setsar=1#{v_fade}#{v_pad}[v#{idx}]"
       end
 
+      a_fade = if transition.positive? && clips.length > 1
+        afade_out_at = [clip_dur - 0.12, 0.0].max.round(3)
+        ",afade=t=in:st=0:d=0.12,afade=t=out:st=#{afade_out_at}:d=0.12"
+      else
+        ""
+      end
+      a_pad = pad_breath.positive? ? ",apad=pad_dur=#{pad_breath.round(3)}" : ""
+
       filter_parts << "[#{in_idx}:a]atrim=start=#{clip.start_sec}:end=#{clip.end_sec},asetpts=PTS-STARTPTS," \
-                      "aformat=sample_rates=48000:channel_layouts=stereo[a#{idx}]"
+                      "aformat=sample_rates=48000:channel_layouts=stereo#{a_fade}#{a_pad}[a#{idx}]"
       concat_inputs << "[v#{idx}][a#{idx}]"
     end
 
