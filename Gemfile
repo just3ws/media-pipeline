@@ -70,7 +70,7 @@ end
 
 gem "mission_control-jobs", "~> 1.3"
 gem "opentelemetry-sdk", "~> 1.13"
-gem "opentelemetry-instrumentation-all", "~> 0.99.0"
+gem "opentelemetry-instrumentation-all", "~> 0.103.0"
 gem "opentelemetry-exporter-otlp", "~> 0.37.0"
 gem "opentelemetry-metrics-sdk", "~> 0.22.0"
 gem "opentelemetry-exporter-otlp-metrics", "~> 0.15.0"
