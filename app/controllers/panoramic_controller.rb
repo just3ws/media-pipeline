@@ -71,7 +71,7 @@ class PanoramicController < ApplicationController
   end
 
   def graph
-    render json: PanoramicOrbitTopologyService.build
+    render json: PanoramicOrbitTopologyService.build(window: params[:window].presence || "all")
   end
 
   def flow_bpmn

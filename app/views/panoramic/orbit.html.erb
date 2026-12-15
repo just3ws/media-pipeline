@@ -2,80 +2,81 @@
 
 <style>
   .pv3d-shell {
-    position: relative;
-    width: 100%;
-    height: calc(100vh - 58px);
-    min-height: 700px;
+    position: relative; width: 100%; height: calc(100vh - 58px); min-height: 700px;
     background: radial-gradient(circle at 50% 38%, #0f1d36 0%, #070d1a 58%, #03060d 100%);
-    overflow: hidden;
-    color: #e2e8f0;
+    overflow: hidden; color: #e2e8f0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   .pv3d-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
   .pv3d-canvas:active { cursor: grabbing; }
   .pv3d-hud-top {
-    position: absolute; top: 12px; left: 14px; right: 14px;
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;
+    position: absolute; top: 10px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 0.65rem;
     pointer-events: none; flex-wrap: wrap;
   }
   .pv3d-glass {
-    pointer-events: auto;
-    background: rgba(10, 18, 34, 0.84);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 12px;
-    padding: 0.68rem 0.92rem;
+    pointer-events: auto; background: rgba(10, 18, 34, 0.85); backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 0.62rem 0.85rem;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
   }
-  .pv3d-title { margin: 0; font-size: 0.98rem; font-weight: 800; letter-spacing: 0.05em; color: #f8fafc; display: flex; align-items: center; gap: 0.5rem; }
+  .pv3d-title { margin: 0; font-size: 0.94rem; font-weight: 800; letter-spacing: 0.05em; color: #f8fafc; display: flex; align-items: center; gap: 0.45rem; }
   .pv3d-live-dot { width: 8px; height: 8px; border-radius: 999px; background: #22c55e; display: inline-block; box-shadow: 0 0 8px #22c55e; }
-  .pv3d-sub { margin: 0.2rem 0 0; font-size: 0.73rem; color: #94a3b8; }
-  .pv3d-controls { display: flex; gap: 0.32rem; flex-wrap: wrap; align-items: center; }
+  .pv3d-sub { margin: 0.18rem 0 0; font-size: 0.72rem; color: #94a3b8; }
+  .pv3d-controls { display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center; }
   .pv3d-btn {
     background: rgba(15, 23, 42, 0.92); color: #cbd5e1;
     border: 1px solid rgba(148, 163, 184, 0.32); border-radius: 7px;
-    padding: 0.32rem 0.58rem; font-size: 0.73rem; font-weight: 600;
+    padding: 0.3rem 0.54rem; font-size: 0.71rem; font-weight: 600;
     cursor: pointer; text-decoration: none; transition: all 0.15s ease;
   }
   .pv3d-btn:hover, .pv3d-btn.is-active { background: rgba(14, 165, 233, 0.25); border-color: #38bdf8; color: #f8fafc; }
   .pv3d-btn.heat-active { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fef3c7; }
   .pv3d-dock-left {
-    position: absolute; top: 132px; left: 14px; width: 318px; max-width: calc(100vw - 28px);
-    max-height: calc(100vh - 285px); overflow-y: auto;
+    position: absolute; top: 130px; left: 14px; width: 316px; max-width: calc(100vw - 28px);
+    max-height: calc(100vh - 210px); overflow-y: auto;
   }
   .pv3d-select {
     width: 100%; background: #0b1220; color: #f1f5f9;
     border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 7px;
-    padding: 0.36rem 0.48rem; font-size: 0.75rem; margin-top: 0.22rem;
+    padding: 0.34rem 0.46rem; font-size: 0.74rem; margin-top: 0.2rem;
   }
-  .pv3d-label { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; margin-top: 0.5rem; }
-  .pv3d-seq-bar { display: flex; gap: 0.3rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap; }
+  .pv3d-label { display: block; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; margin-top: 0.48rem; }
+  .pv3d-seq-bar { display: flex; gap: 0.28rem; align-items: center; margin-top: 0.42rem; flex-wrap: wrap; }
   .pv3d-compare-box {
-    margin-top: 0.55rem; padding: 0.52rem; border-radius: 8px;
+    margin-top: 0.5rem; padding: 0.5rem; border-radius: 8px;
     background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(244, 114, 182, 0.38);
-    font-size: 0.74rem; line-height: 1.45;
+    font-size: 0.73rem; line-height: 1.45;
   }
   .pv3d-inspector {
-    position: absolute; right: 14px; bottom: 72px; width: 355px; max-width: calc(100vw - 28px);
-    max-height: 55vh; overflow-y: auto;
+    position: absolute; right: 14px; bottom: 68px; width: 350px; max-width: calc(100vw - 28px);
+    max-height: 52vh; overflow-y: auto;
   }
+  .pv3d-guide {
+    position: absolute; right: 14px; top: 130px; width: 350px; max-width: calc(100vw - 28px);
+    max-height: 58vh; overflow-y: auto; font-size: 0.74rem; line-height: 1.5; z-index: 20;
+  }
+  .pv3d-guide h3 { margin: 0.55rem 0 0.25rem; font-size: 0.76rem; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em; }
+  .pv3d-guide ul { margin: 0.2rem 0 0; padding-left: 1.05rem; color: #cbd5e1; }
+  .pv3d-guide li { margin-bottom: 0.25rem; }
+  .pv3d-dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 5px; vertical-align: middle; }
+  .pv3d-dot.hollow { background: #1e293b; border: 1.5px dashed #94a3b8; }
   .pv3d-scrubber {
-    position: absolute; left: 14px; right: 14px; bottom: 12px;
-    display: flex; gap: 0.35rem; align-items: center; overflow-x: auto; padding: 0.5rem 0.75rem;
+    position: absolute; left: 14px; right: 14px; bottom: 10px;
+    display: flex; gap: 0.32rem; align-items: center; overflow-x: auto; padding: 0.46rem 0.72rem;
   }
   .pv3d-step-chip {
-    flex-shrink: 0; font-size: 0.71rem; font-weight: 600; padding: 0.25rem 0.55rem;
+    flex-shrink: 0; font-size: 0.7rem; font-weight: 600; padding: 0.22rem 0.52rem;
     border-radius: 999px; background: rgba(15, 23, 42, 0.92); color: #cbd5e1;
     border: 1px solid rgba(148, 163, 184, 0.3); cursor: pointer;
   }
   .pv3d-step-chip.is-current { background: rgba(34, 211, 238, 0.28); border-color: #22d3ee; color: #ffffff; }
-  .pv3d-kv { display: grid; grid-template-columns: 94px 1fr; gap: 0.26rem 0.45rem; font-size: 0.75rem; margin-top: 0.5rem; }
+  .pv3d-kv { display: grid; grid-template-columns: 92px 1fr; gap: 0.24rem 0.42rem; font-size: 0.74rem; margin-top: 0.45rem; }
   .pv3d-k { color: #94a3b8; font-weight: 600; }
   .pv3d-v { color: #f1f5f9; word-break: break-word; }
-  .pv3d-v code { color: #7dd3fc; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.71rem; }
-  .pv3d-pills { display: flex; gap: 0.32rem; flex-wrap: wrap; margin-top: 0.42rem; }
-  .pv3d-pill { font-size: 0.69rem; padding: 0.14rem 0.44rem; border-radius: 999px; background: #0b1220; border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0; }
-  .pv3d-links { display: flex; gap: 0.5rem; margin-top: 0.45rem; font-size: 0.73rem; }
+  .pv3d-v code { color: #7dd3fc; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.7rem; }
+  .pv3d-pills { display: flex; gap: 0.3rem; flex-wrap: wrap; margin-top: 0.38rem; }
+  .pv3d-pill { font-size: 0.68rem; padding: 0.14rem 0.42rem; border-radius: 999px; background: #0b1220; border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0; }
+  .pv3d-links { display: flex; gap: 0.5rem; margin-top: 0.4rem; font-size: 0.72rem; }
   .pv3d-links a { color: #38bdf8; text-decoration: none; font-weight: 600; }
 </style>
 
@@ -95,22 +96,38 @@
       <button type="button" class="pv3d-btn is-active" data-preset="iso">Iso 4D</button>
       <button type="button" class="pv3d-btn" data-preset="front">Front</button>
       <button type="button" class="pv3d-btn" data-preset="top">Top</button>
-      <button type="button" class="pv3d-btn" data-preset="side">Stack Depth</button>
+      <button type="button" class="pv3d-btn" data-preset="side">Stack</button>
       <button type="button" class="pv3d-btn" data-preset="ztranscribe">ztranscribe</button>
       <button type="button" class="pv3d-btn" id="pv3dZoomOutBtn">Zoom Out</button>
       <button type="button" class="pv3d-btn" id="pv3dHeatmapBtn" title="Shortcut: H">Heatmap: Off</button>
       <button type="button" class="pv3d-btn is-active" id="pv3dCalloutsBtn">Gates &amp; p95</button>
       <button type="button" class="pv3d-btn is-active" id="pv3dAutoBtn">Auto-Orbit</button>
-      <button type="button" class="pv3d-btn" id="pv3dRefreshBtn" title="Refresh live graph.json">↻ Live</button>
+      <button type="button" class="pv3d-btn" id="pv3dExportBtn" title="Download PNG snapshot">Export PNG</button>
+      <button type="button" class="pv3d-btn is-active" id="pv3dGuideBtn" title="Shortcut: G">? Legend &amp; Guide</button>
       <%= link_to "2D", panoramic_path, class: "pv3d-btn" %>
       <a href="/_docs" class="pv3d-btn">/_docs</a>
     </div>
   </div>
 
   <aside class="pv3d-glass pv3d-dock-left">
-    <strong style="font-size: 0.78rem; color: #38bdf8;">JOURNEY &amp; PATH COMPARISON</strong>
+    <strong style="font-size: 0.76rem; color: #38bdf8;">TIME WINDOW &amp; LAYERS</strong>
+    <div class="pv3d-seq-bar">
+      <button type="button" class="pv3d-btn" data-window="24h">24h</button>
+      <button type="button" class="pv3d-btn" data-window="7d">7d</button>
+      <button type="button" class="pv3d-btn" data-window="30d">30d</button>
+      <button type="button" class="pv3d-btn is-active" data-window="all">All Time</button>
+    </div>
 
-    <div class="pv3d-seq-bar" style="margin-top: 0.35rem;">
+    <div class="pv3d-seq-bar">
+      <button type="button" class="pv3d-btn is-active" data-layer="L1">L1</button>
+      <button type="button" class="pv3d-btn is-active" data-layer="L2">L2</button>
+      <button type="button" class="pv3d-btn is-active" data-layer="L3">L3</button>
+      <button type="button" class="pv3d-btn is-active" data-layer="L4">L4</button>
+      <button type="button" class="pv3d-btn is-active" id="pv3dToggleZtBtn">ztranscribe</button>
+    </div>
+
+    <label class="pv3d-label" style="margin-top: 0.6rem;">Filter Journeys by Status</label>
+    <div class="pv3d-seq-bar">
       <button type="button" class="pv3d-btn is-active" data-status-filter="all">All</button>
       <button type="button" class="pv3d-btn" data-status-filter="completed">Completed</button>
       <button type="button" class="pv3d-btn" data-status-filter="failed">Failed</button>
@@ -134,25 +151,59 @@
       <button type="button" class="pv3d-btn" id="pv3dNextStep">Next ▶</button>
       <button type="button" class="pv3d-btn is-active" id="pv3dFollowBtn">Follow Cam</button>
     </div>
-    <div id="pv3dStepStatus" style="margin-top: 0.38rem; font-size: 0.72rem; color: #94a3b8;">
-      Keys: ←/→ Step · Space Play · H Heatmap · R Reset · Esc Zoom Out
+    <div id="pv3dStepStatus" style="margin-top: 0.36rem; font-size: 0.71rem; color: #94a3b8;">
+      Select a journey to step through its sequence or compare two paths.
     </div>
     <div id="pv3dJourneyLinks" class="pv3d-links"></div>
     <div id="pv3dCompareBox" class="pv3d-compare-box" style="display: none;"></div>
   </aside>
 
+  <aside class="pv3d-glass pv3d-guide" id="pv3dGuide">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <strong style="font-size: 0.8rem; color: #f8fafc;">LEGEND &amp; 4D FIELD GUIDE</strong>
+      <button type="button" class="pv3d-btn" id="pv3dCloseGuide">Hide</button>
+    </div>
+    <h3>4D Spatial Axes</h3>
+    <ul>
+      <li><strong>X-Axis (Longitudinal):</strong> Actor progression left-to-right across pipeline stages (<code>INTAKE</code> -&gt; <code>CLOSEOUT</code>).</li>
+      <li><strong>Y-Axis (Latitudinal Stack):</strong> Architectural depth planes <code>L1</code> (Nginx Ingress) -&gt; <code>L2</code> (Puma/Rails/Solid Queue) -&gt; <code>L3</code> (Metal GPU/Whisper/LLM) -&gt; <code>L4</code> (PostgreSQL/YouTube/Drive).</li>
+      <li><strong>Z-Axis (Context Planes):</strong> <code>Z0</code> Primary <code>media-publication.v3</code>, <code>Z-</code> Error/Hold Offramps, <code>Z+</code> <code>ztranscribe.v1</code> linked via cyan <code>TRACEPARENT</code> bridges.</li>
+    </ul>
+    <h3>Node Shapes &amp; BPMN Semantics</h3>
+    <ul>
+      <li><strong style="color: #22d3ee;">▶ Double-Ring Circle:</strong> <strong>Starting Point</strong> (<code>startEvent</code>: ingress trigger for Path A/B).</li>
+      <li><strong style="color: #38bdf8;">● Solid Circle:</strong> <strong>Task / Service</strong> (<code>task</code>: active processing step).</li>
+      <li><strong style="color: #f59e0b;">◆ Amber Diamond (?):</strong> <strong>Decision Gate</strong> (<code>gateway</code>: branches happy path vs. offramp; click to highlight green pass / red offramp split).</li>
+      <li><strong style="color: #22c55e;">◎ Double-Ring Bullseye (✓):</strong> <strong>Terminal Success</strong> (<code>endEvent</code>: completed outcome).</li>
+      <li><strong style="color: #ef4444;">✕ Crimson Stop Node:</strong> <strong>Error / Hold Offramp</strong> (<code>endEvent</code>: failure, duplicate, or editorial hold).</li>
+      <li><strong style="color: #22d3ee;">╌╌ Dashed Cyan Arc:</strong> <strong>TRACEPARENT Bridge</strong> linking <code>media-publication.v3</code> (<code>Z0</code>) to <code>ztranscribe.v1</code> (<code>Z+</code>).</li>
+    </ul>
+    <h3>Visual Tells (Zero False Green)</h3>
+    <ul>
+      <li><i class="pv3d-dot hollow"></i><strong>Hollow Dashed Slate (<code>NO DATA</code>):</strong> Zero PostgreSQL observations in current time window (unobserved, not assumed healthy).</li>
+      <li><i class="pv3d-dot" style="background: #ef4444;"></i><strong>Crimson + <code>!N err</code>:</strong> Real error/failed outcomes recorded in PostgreSQL.</li>
+      <li><i class="pv3d-dot" style="background: #f59e0b;"></i><strong>Amber Diamond / Halo:</strong> Decision Gateway or live degraded subsystem (e.g. Context Engine <code>:7010</code> unreachable).</li>
+      <li><i class="pv3d-dot" style="background: #22d3ee;"></i><strong>Cyan Ribbon:</strong> Path A &middot; <i class="pv3d-dot" style="background: #f472b6;"></i><strong>Magenta Ribbon:</strong> Path B &middot; <i class="pv3d-dot" style="background: #34d399;"></i><strong>Emerald:</strong> Shared A+B node.</li>
+    </ul>
+    <h3>Pilot Controls</h3>
+    <ul>
+      <li><strong>Mouse:</strong> Drag = Orbit &middot; Shift/Right-Drag = Pan &middot; Scroll = Zoom &middot; Click Node/Gate = Inspect funnel &amp; percentiles.</li>
+      <li><strong>Keyboard:</strong> <code>←</code>/<code>→</code> Step sequence &middot; <code>Space</code> Play/Pause &middot; <code>H</code> Latency Heatmap &middot; <code>G</code> Guide &middot; <code>R</code>/<code>Esc</code> Zoom Out Whole.</li>
+    </ul>
+  </aside>
+
   <aside class="pv3d-glass pv3d-inspector" id="pv3dInspector">
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <strong style="font-size: 0.8rem; color: #38bdf8;">NODE &amp; GATE TELEMETRY</strong>
-      <span id="pv3dNodeFlow" style="font-size: 0.69rem; color: #94a3b8;">click any node</span>
+      <strong style="font-size: 0.78rem; color: #38bdf8;">NODE &amp; GATE TELEMETRY</strong>
+      <span id="pv3dNodeFlow" style="font-size: 0.68rem; color: #94a3b8;">click any node</span>
     </div>
-    <div id="pv3dInspectorBody" style="margin-top: 0.4rem; font-size: 0.75rem; color: #cbd5e1;">
-      Click any 3D node or gateway to inspect p50/p90/p95/p99 latency percentiles, gate pass-through rates, and runbook details.
+    <div id="pv3dInspectorBody" style="margin-top: 0.38rem; font-size: 0.74rem; color: #cbd5e1;">
+      Click any 3D node or gateway to inspect p50/p90/p95/p99 percentiles, gate pass-through splits, and offramp reasons.
     </div>
   </aside>
 
   <div class="pv3d-glass pv3d-scrubber" id="pv3dScrubber">
-    <span style="font-size: 0.72rem; color: #94a3b8;">Whole System Mode · Select a Primary Journey (Path A) to scrub its sequence step-by-step in 3D.</span>
+    <span style="font-size: 0.71rem; color: #94a3b8;">Whole System Mode · Select a Primary Journey (Path A) to scrub its sequence step-by-step in 3D.</span>
   </div>
 </div>
 
@@ -167,6 +218,8 @@
     var heatmapBtn = document.getElementById("pv3dHeatmapBtn");
     var followBtn = document.getElementById("pv3dFollowBtn");
     var playBtn = document.getElementById("pv3dPlayBtn");
+    var guideBtn = document.getElementById("pv3dGuideBtn");
+    var guideEl = document.getElementById("pv3dGuide");
     var stepStatusEl = document.getElementById("pv3dStepStatus");
     var journeyLinksEl = document.getElementById("pv3dJourneyLinks");
     var compareBox = document.getElementById("pv3dCompareBox");
@@ -178,27 +231,29 @@
     var ctx = canvas.getContext("2d");
 
     var state = {
-      nodes: [], edges: [], journeys: [], nodeMap: {}, statusFilter: "all",
+      nodes: [], edges: [], journeys: [], stageHeaders: [], zPlanes: [], nodeMap: {},
+      window: "all", statusFilter: "all", showZtranscribe: true,
+      visibleLayers: { L1: true, L2: true, L3: true, L4: true },
       strata: [
-        { y: -130, label: "LAYER 1: INGRESS & NGINX :443 TLS", color: "rgba(56, 189, 248, 0.12)" },
-        { y: -20, label: "LAYER 2: PUMA / RAILS 8.1 / SOLID QUEUE", color: "rgba(34, 197, 94, 0.10)" },
-        { y: 95, label: "LAYER 3: APPLE METAL GPU / WHISPER / LLM", color: "rgba(168, 85, 247, 0.12)" },
-        { y: 205, label: "LAYER 4: POSTGRESQL 18.7 / YOUTUBE / DRIVE", color: "rgba(245, 158, 11, 0.10)" }
+        { id: "L1", y: -130, label: "L1 · INGRESS & NGINX :443 TLS", fill: "rgba(56, 189, 248, 0.11)", stroke: "rgba(56, 189, 248, 0.38)", accent: "#38bdf8" },
+        { id: "L2", y: -20, label: "L2 · PUMA / RAILS 8.1 / SOLID QUEUE", fill: "rgba(34, 197, 94, 0.09)", stroke: "rgba(34, 197, 94, 0.34)", accent: "#4ade80" },
+        { id: "L3", y: 95, label: "L3 · METAL GPU / WHISPER / LLM", fill: "rgba(168, 85, 247, 0.11)", stroke: "rgba(168, 85, 247, 0.38)", accent: "#c084fc" },
+        { id: "L4", y: 205, label: "L4 · POSTGRESQL 18.7 / YOUTUBE / DRIVE", fill: "rgba(245, 158, 11, 0.09)", stroke: "rgba(245, 158, 11, 0.34)", accent: "#fbbf24" }
       ],
       yaw: -0.42, pitch: 0.28, targetYaw: -0.42, targetPitch: 0.28,
-      zoom: 0.95, targetZoom: 0.95, panX: 0, panY: 0, targetPanX: 0, targetPanY: 0,
+      zoom: 0.9, targetZoom: 0.9, panX: 0, panY: 0, targetPanX: 0, targetPanY: 0,
       autoOrbit: true, showCallouts: true, heatmapMode: false, followCamera: true,
       playing: false, playTimer: null, journeyA: null, journeyB: null, seqIndex: 0,
-      dragging: false, panning: false, lastX: 0, lastY: 0,
+      liveActiveStage: null, dragging: false, panning: false, lastX: 0, lastY: 0,
       hoveredId: null, selectedId: null, projected: []
     };
 
     var PRESETS = {
-      iso: { yaw: -0.42, pitch: 0.28, zoom: 0.95, panX: 0, panY: 0 },
-      front: { yaw: 0.0, pitch: 0.04, zoom: 1.0, panX: 0, panY: 0 },
-      top: { yaw: 0.0, pitch: 1.25, zoom: 0.9, panX: 0, panY: 0 },
-      side: { yaw: -1.42, pitch: 0.12, zoom: 1.0, panX: 0, panY: 0 },
-      ztranscribe: { yaw: 0.36, pitch: 0.22, zoom: 1.32, panX: -40, panY: -20 }
+      iso: { yaw: -0.42, pitch: 0.28, zoom: 0.9, panX: 0, panY: 0 },
+      front: { yaw: 0.0, pitch: 0.04, zoom: 0.96, panX: 0, panY: 0 },
+      top: { yaw: 0.0, pitch: 1.25, zoom: 0.86, panX: 0, panY: 0 },
+      side: { yaw: -1.42, pitch: 0.12, zoom: 0.96, panX: 0, panY: 0 },
+      ztranscribe: { yaw: 0.36, pitch: 0.22, zoom: 1.25, panX: -40, panY: -20 }
     };
 
     function resize() {
@@ -218,9 +273,89 @@
       var rz = x * sy + z * cy;
       var ry = y * cp - rz * sp;
       var rz2 = y * sp + rz * cp;
-      var depth = Math.max(80, 1120 + rz2);
+      var depth = Math.max(80, 1140 + rz2);
       var scale = (920 * state.zoom) / depth;
       return { x: canvas.clientWidth * 0.5 + state.panX + rx * scale, y: canvas.clientHeight * 0.5 + state.panY + ry * scale, scale: scale, depth: depth };
+    }
+
+    function drawPill(x, y, text, borderCol, textCol) {
+      ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      var tw = ctx.measureText(text).width;
+      var pw = tw + 12, ph = 17;
+      ctx.fillStyle = "rgba(7, 13, 26, 0.84)";
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x, y - 12, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = textCol;
+      ctx.fillText(text, x + 6, y);
+    }
+
+    function drawStrataAndAxes() {
+      state.strata.forEach(function (plane) {
+        if (!state.visibleLayers[plane.id]) return;
+        var c = [project(-600, plane.y, -280), project(600, plane.y, -280), project(600, plane.y, 290), project(-600, plane.y, 290)];
+        ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
+        for (var i = 1; i < 4; i++) ctx.lineTo(c[i].x, c[i].y);
+        ctx.closePath(); ctx.fillStyle = plane.fill; ctx.fill();
+        ctx.strokeStyle = plane.stroke; ctx.lineWidth = 1; ctx.stroke();
+
+        // Subtle coordinate grid lines on each stratum
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+        for (var gx = -400; gx <= 400; gx += 200) {
+          var g1 = project(gx, plane.y, -280), g2 = project(gx, plane.y, 290);
+          ctx.beginPath(); ctx.moveTo(g1.x, g1.y); ctx.lineTo(g2.x, g2.y); ctx.stroke();
+        }
+        // Anchor pill badge to the left-most projected corner so it stays legible at any yaw
+        var anchor = c.reduce(function (best, pt) { return pt.x < best.x ? pt : best; }, c[0]);
+        drawPill(Math.max(12, anchor.x + 4), anchor.y, plane.label, plane.stroke, plane.accent);
+      });
+
+      // X-axis Longitudinal stage headers along top plane
+      state.stageHeaders.forEach(function (sh) {
+        var pt = project(sh.x, -172, -75);
+        if (pt.scale > 0.45) drawPill(pt.x - 36, pt.y, sh.label, "rgba(148,163,184,0.35)", "#cbd5e1");
+      });
+
+      // Z-axis bounded context plane markers
+      state.zPlanes.forEach(function (zp) {
+        if (zp.z > 100 && !state.showZtranscribe) return;
+        var pt = project(590, -130, zp.z);
+        drawPill(pt.x - 20, pt.y, zp.label, zp.color, zp.color);
+      });
+    }
+
+    function drawCompassGizmo() {
+      var cx = canvas.clientWidth - 70, cy = 112, len = 28;
+      var axes = [
+        { v: [1, 0, 0], label: "X:Journey", col: "#38bdf8" },
+        { v: [0, 1, 0], label: "Y:Stack", col: "#4ade80" },
+        { v: [0, 0, 1], label: "Z:Context", col: "#c084fc" }
+      ];
+      var cyaw = Math.cos(state.yaw), syaw = Math.sin(state.yaw);
+      var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 18, 34, 0.72)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      axes.forEach(function (a) {
+        var rx = a.v[0] * cyaw - a.v[2] * syaw;
+        var rz = a.v[0] * syaw + a.v[2] * cyaw;
+        var ry = a.v[1] * cp - rz * sp;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rx * len, cy + ry * len);
+        ctx.strokeStyle = a.col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = a.col; ctx.font = "700 8.5px ui-monospace, monospace";
+        ctx.fillText(a.label, cx + rx * (len + 6) - 12, cy + ry * (len + 6) + 3);
+      });
+      ctx.restore();
+    }
+
+    function nodeVisible(n) {
+      if (!state.visibleLayers[n.layer]) return false;
+      if (n.flow_id === "ztranscribe.v1" && !state.showZtranscribe) return false;
+      return true;
     }
 
     function flyToNode(node) {
@@ -233,22 +368,19 @@
       var rz = node.x * sy + node.z * cy;
       var ry = node.y * cp - rz * sp;
       var rz2 = node.y * sp + rz * cp;
-      var scale = (920 * state.targetZoom) / Math.max(80, 1120 + rz2);
-      state.targetPanX = -rx * scale;
-      state.targetPanY = -ry * scale;
+      var scale = (920 * state.targetZoom) / Math.max(80, 1140 + rz2);
+      state.targetPanX = -rx * scale; state.targetPanY = -ry * scale;
     }
 
     function activeSetFor(journey) {
       var map = {};
       if (!journey) return map;
-      (journey.steps || []).forEach(function (st, idx) {
-        if (!map[st.uid]) map[st.uid] = { step: idx + 1, obs: st };
-      });
+      (journey.steps || []).forEach(function (st, idx) { if (!map[st.uid]) map[st.uid] = { step: idx + 1, obs: st }; });
       return map;
     }
 
     function heatColor(p95) {
-      if (p95 == null) return "#475569";
+      if (p95 == null) return "#334155";
       if (p95 < 50) return "#38bdf8";
       if (p95 < 500) return "#2dd4bf";
       if (p95 < 5000) return "#f59e0b";
@@ -260,6 +392,7 @@
       if (inA && inB) return "#34d399";
       if (inA) return "#22d3ee";
       if (inB) return "#f472b6";
+      if (n.health === "no_data") return "#1e293b";
       if (n.health === "error" || (n.kind === "endEvent" && n.is_error)) return "#ef4444";
       if (n.health === "degraded" || n.kind === "gateway") return "#f59e0b";
       if (n.flow_id === "ztranscribe.v1") return "#a855f7";
@@ -267,59 +400,54 @@
       return "#38bdf8";
     }
 
-    function drawStrata() {
-      state.strata.forEach(function (plane) {
-        var c = [project(-560, plane.y, -240), project(560, plane.y, -240), project(560, plane.y, 260), project(-560, plane.y, 260)];
-        ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
-        for (var i = 1; i < 4; i++) ctx.lineTo(c[i].x, c[i].y);
-        ctx.closePath(); ctx.fillStyle = plane.color; ctx.fill();
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)"; ctx.lineWidth = 1; ctx.stroke();
-        ctx.fillStyle = "rgba(148, 163, 184, 0.48)"; ctx.font = "700 9px ui-monospace, Menlo, monospace";
-        ctx.fillText(plane.label, c[0].x + 8, c[0].y - 4);
-      });
-    }
-
     function drawJourneyRibbon(journey, color, offsetY, nowSec) {
       if (!journey || !journey.steps || journey.steps.length < 2) return;
       for (var i = 0; i < journey.steps.length - 1; i++) {
         var a = state.nodeMap[journey.steps[i].uid], b = state.nodeMap[journey.steps[i + 1].uid];
-        if (!a || !b) continue;
+        if (!a || !b || !nodeVisible(a) || !nodeVisible(b)) continue;
         var pa = project(a.x, a.y + offsetY, a.z), pb = project(b.x, b.y + offsetY, b.z);
         var mx = (pa.x + pb.x) * 0.5, my = (pa.y + pb.y) * 0.5 - 22;
         ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = (journey === state.journeyA && i === state.seqIndex - 1) ? 4.4 : 2.8;
-        ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = (journey === state.journeyA && i === state.seqIndex - 1) ? 4.4 : 2.8; ctx.stroke();
         var t = (nowSec * 0.55 + i * 0.19) % 1, inv = 1 - t;
-        ctx.beginPath();
-        ctx.arc(inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x, inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y, 3.8, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x, inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y, 3.8, 0, Math.PI * 2);
         ctx.fillStyle = "#ffffff"; ctx.fill();
       }
     }
 
     function drawBaseEdges(nowSec, dimmed) {
+      var selNode = state.selectedId ? state.nodeMap[state.selectedId] : null;
+      var selGate = selNode && selNode.kind === "gateway" ? selNode.uid : null;
       state.edges.forEach(function (edge) {
         var a = state.nodeMap[edge.from], b = state.nodeMap[edge.to];
-        if (!a || !b) return;
+        if (!a || !b || !nodeVisible(a) || !nodeVisible(b)) return;
         var pa = project(a.x, a.y, a.z), pb = project(b.x, b.y, b.z);
         var mx = (pa.x + pb.x) * 0.5, my = (pa.y + pb.y) * 0.5 - (edge.bridge ? 34 : 10);
+        var isGateSplit = selGate && edge.from === selGate;
+
         ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
-        ctx.lineWidth = edge.bridge ? 1.6 : 1.1;
-        if (edge.bridge) { ctx.setLineDash([5, 4]); ctx.strokeStyle = dimmed ? "rgba(34,211,238,0.18)" : "rgba(34,211,238,0.62)"; }
-        else if (edge.is_error) { ctx.setLineDash([3, 3]); ctx.strokeStyle = dimmed ? "rgba(239,68,68,0.12)" : "rgba(239,68,68,0.42)"; }
-        else { ctx.setLineDash([]); ctx.strokeStyle = dimmed ? "rgba(148,163,184,0.14)" : (edge.flow_id === "ztranscribe.v1" ? "rgba(168,85,247,0.46)" : "rgba(56,189,248,0.42)"); }
+        ctx.lineWidth = isGateSplit ? 3.2 : (edge.bridge ? 1.6 : 1.1);
+        if (isGateSplit) {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = edge.is_error ? "#ef4444" : "#22c55e";
+        } else if (edge.bridge) {
+          ctx.setLineDash([5, 4]); ctx.strokeStyle = dimmed ? "rgba(34,211,238,0.18)" : "rgba(34,211,238,0.62)";
+        } else if (edge.is_error) {
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = dimmed ? "rgba(239,68,68,0.12)" : "rgba(239,68,68,0.42)";
+        } else {
+          ctx.setLineDash([]); ctx.strokeStyle = dimmed ? "rgba(148,163,184,0.14)" : (edge.flow_id === "ztranscribe.v1" ? "rgba(168,85,247,0.46)" : "rgba(56,189,248,0.42)");
+        }
         ctx.stroke(); ctx.setLineDash([]);
-        if (!dimmed) {
+        if (!dimmed || isGateSplit) {
           var t = (nowSec * 0.3 + edge.phase) % 1, inv = 1 - t;
-          ctx.beginPath();
-          ctx.arc(inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x, inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y, 2.3, 0, Math.PI * 2);
-          ctx.fillStyle = edge.is_error ? "#f87171" : "#7dd3fc"; ctx.fill();
+          ctx.beginPath(); ctx.arc(inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x, inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y, isGateSplit ? 3.4 : 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = edge.is_error ? "#f87171" : (isGateSplit ? "#4ade80" : "#7dd3fc"); ctx.fill();
         }
       });
     }
 
     function drawNodes(nowSec, mapA, mapB, dimmed) {
-      var list = state.nodes.map(function (n) { return { node: n, p: project(n.x, n.y, n.z) }; });
+      var list = state.nodes.filter(nodeVisible).map(function (n) { return { node: n, p: project(n.x, n.y, n.z) }; });
       list.sort(function (a, b) { return b.p.depth - a.p.depth; });
       state.projected = list;
       var activeSeqUid = (state.journeyA && state.journeyA.steps[state.seqIndex]) ? state.journeyA.steps[state.seqIndex].uid : null;
@@ -332,38 +460,65 @@
         var r = Math.max(5, baseR * p.scale);
         var col = nodeColor(n, inA, inB);
         var isSeqHead = activeSeqUid === n.uid, selected = state.selectedId === n.uid;
+        var isLiveBeacon = state.liveActiveStage && n.stage === state.liveActiveStage;
 
         ctx.save(); ctx.globalAlpha = active ? 1.0 : 0.22;
-        if (isSeqHead || selected || n.health === "degraded" || (state.heatmapMode && n.p95_ms >= 5000)) {
-          var pulse = 1 + Math.sin(nowSec * 4.5) * 0.24;
-          ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.75 * pulse, 0, Math.PI * 2);
-          ctx.fillStyle = isSeqHead ? "rgba(34,211,238,0.34)" : (state.heatmapMode && n.p95_ms >= 5000 ? "rgba(239,68,68,0.28)" : "rgba(245,158,11,0.24)");
+        if (isSeqHead || selected || n.health === "degraded" || isLiveBeacon || (state.heatmapMode && n.p95_ms >= 5000)) {
+          var pulse = 1 + Math.sin(nowSec * 4.5) * 0.25;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.8 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = isLiveBeacon ? "rgba(34,197,94,0.34)" : (isSeqHead ? "rgba(34,211,238,0.34)" : (state.heatmapMode && n.p95_ms >= 5000 ? "rgba(239,68,68,0.28)" : "rgba(245,158,11,0.24)"));
           ctx.fill();
         }
         ctx.beginPath();
-        if (n.kind === "gateway") { ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath(); }
-        else { ctx.arc(p.x, p.y, r, 0, Math.PI * 2); }
+        if (n.kind === "gateway") {
+          ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x + r, p.y); ctx.lineTo(p.x, p.y + r); ctx.lineTo(p.x - r, p.y); ctx.closePath();
+        } else {
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        }
         ctx.fillStyle = col; ctx.fill();
-        ctx.strokeStyle = (isSeqHead || selected) ? "#ffffff" : "rgba(15,23,42,0.9)";
-        ctx.lineWidth = (isSeqHead || selected) ? 2.5 : 1.3; ctx.stroke();
+        if (n.health === "no_data" && !inA && !inB) {
+          ctx.setLineDash([3, 3]); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6;
+        } else {
+          ctx.strokeStyle = (isSeqHead || selected) ? "#ffffff" : "rgba(15,23,42,0.9)"; ctx.lineWidth = (isSeqHead || selected) ? 2.5 : 1.3;
+        }
+        ctx.stroke(); ctx.setLineDash([]);
 
+        // Outer ring distinguishes Start Events (cyan) and Terminal Success (emerald)
+        if (n.kind === "startEvent" || (n.kind === "endEvent" && !n.is_error)) {
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + 3.5, 0, Math.PI * 2);
+          ctx.strokeStyle = n.kind === "startEvent" ? "#22d3ee" : "#22c55e";
+          ctx.lineWidth = 1.6; ctx.stroke();
+        }
+
+        // Inside-node glyph: step number when Path A active, otherwise BPMN symbol
+        ctx.textAlign = "center";
         if (inA) {
           ctx.fillStyle = "#082f49"; ctx.font = "800 " + Math.max(8, Math.round(9 * p.scale)) + "px ui-monospace, monospace";
-          ctx.textAlign = "center"; ctx.fillText(String(mapA[n.uid].step), p.x, p.y + 3); ctx.textAlign = "left";
+          ctx.fillText(String(mapA[n.uid].step), p.x, p.y + 3);
+        } else if (r >= 7) {
+          var glyph = n.kind === "startEvent" ? "▶" : (n.kind === "gateway" ? "?" : (n.kind === "endEvent" ? (n.is_error ? "✕" : "✓") : ""));
+          if (glyph) {
+            ctx.fillStyle = n.health === "no_data" ? "#e2e8f0" : "#082f49";
+            ctx.font = "800 " + Math.max(8, Math.round(9.5 * p.scale)) + "px ui-monospace, monospace";
+            ctx.fillText(glyph, p.x, p.y + 3.2);
+          }
         }
+        ctx.textAlign = "left";
         var isSmartLabel = selected || isSeqHead || state.hoveredId === n.uid || inA || inB || n.kind === "gateway" || n.kind === "startEvent" || n.kind === "endEvent" || state.zoom > 1.25;
         if (active && isSmartLabel && (p.scale > 0.5 || selected || isSeqHead)) {
           ctx.font = (selected || isSeqHead ? "700 " : "600 ") + Math.max(9, Math.round(11 * Math.min(p.scale, 1.25))) + "px -apple-system, sans-serif";
           ctx.fillStyle = selected || isSeqHead ? "#ffffff" : "rgba(226,232,240,0.92)";
           ctx.fillText(n.short_label, p.x + r + 5, p.y + 3);
-          if (state.showCallouts && (n.p95_ms != null || n.pass_through_pct != null || n.samples > 0)) {
+          if (state.showCallouts) {
             var parts = [];
+            if (n.health === "no_data") parts.push("NO DATA");
+            if (n.error_count > 0) parts.push("!" + n.error_count + " err");
             if (n.pass_through_pct != null) parts.push("pass " + n.pass_through_pct + "%");
             if (n.p95_ms != null) parts.push("p95 " + fmtMs(n.p95_ms));
             else if (n.samples > 0) parts.push("n=" + n.samples);
             if (parts.length > 0) {
               ctx.font = "700 9px ui-monospace, Menlo, monospace";
-              ctx.fillStyle = n.kind === "gateway" ? "#fcd34d" : "#7dd3fc";
+              ctx.fillStyle = n.error_count > 0 ? "#f87171" : (n.health === "no_data" ? "#94a3b8" : (n.kind === "gateway" ? "#fcd34d" : "#7dd3fc"));
               ctx.fillText(parts.join(" · "), p.x + r + 5, p.y + 15);
             }
           }
@@ -386,13 +541,16 @@
     function showInspector(n) {
       if (!n) return;
       state.selectedId = n.uid;
-      nodeFlowEl.textContent = n.flow_id + " · " + n.kind;
+      nodeFlowEl.textContent = n.flow_id + " · " + n.layer + " · " + n.kind;
       var routeHtml = (n.routes || []).map(function (r) {
         return '<span class="pv3d-pill">' + esc(r.route_id) + ': ' + r.continued + '/' + r.eligible + ' (' + (r.pass_through_pct != null ? r.pass_through_pct + '%' : 'n/a') + ')</span>';
       }).join("");
+      var reasonHtml = (n.offramp_reasons || []).map(function (r) {
+        return '<span class="pv3d-pill" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">' + esc(r.reason_code) + ': ' + r.count + '</span>';
+      }).join("");
       inspectorBody.innerHTML =
-        '<div style="font-weight:700;font-size:0.88rem;color:#f8fafc;">' + esc(n.name) + '</div>' +
-        '<p style="margin:0.28rem 0 0;color:#94a3b8;">' + esc(n.description) + '</p>' +
+        '<div style="font-weight:700;font-size:0.86rem;color:#f8fafc;">' + esc(n.name) + '</div>' +
+        '<p style="margin:0.25rem 0 0;color:#94a3b8;">' + esc(n.description) + '</p>' +
         '<div class="pv3d-pills">' +
           '<span class="pv3d-pill">n=' + (n.samples || 0) + '</span>' +
           '<span class="pv3d-pill">p50: ' + fmtMs(n.p50_ms) + '</span>' +
@@ -401,18 +559,19 @@
           '<span class="pv3d-pill">p99: ' + fmtMs(n.p99_ms) + '</span>' +
         '</div>' +
         (routeHtml ? '<div class="pv3d-pills">' + routeHtml + '</div>' : '') +
+        (reasonHtml ? '<div class="pv3d-pills">' + reasonHtml + '</div>' : '') +
         '<div class="pv3d-kv">' +
-          '<span class="pv3d-k">Stage</span><span class="pv3d-v"><code>' + esc(n.stage) + '</code></span>' +
+          '<span class="pv3d-k">Layer / Stage</span><span class="pv3d-v"><code>' + esc(n.layer + ' / ' + n.stage) + '</code></span>' +
           '<span class="pv3d-k">Service</span><span class="pv3d-v"><code>' + esc(n.service_task || 'n/a') + '</code></span>' +
           '<span class="pv3d-k">SLI</span><span class="pv3d-v">' + esc(n.sli || 'n/a') + '</span>' +
           '<span class="pv3d-k">Runbook</span><span class="pv3d-v">' + esc(n.runbook || 'n/a') + '</span>' +
-          '<span class="pv3d-k">Health</span><span class="pv3d-v">' + esc(n.health || 'ok') + '</span>' +
+          '<span class="pv3d-k">Health</span><span class="pv3d-v">' + esc(n.health === "no_data" ? "NO TELEMETRY (0 samples)" : (n.health || 'ok')) + (n.error_count > 0 ? ' (' + n.error_count + ' errors)' : '') + '</span>' +
         '</div>';
     }
 
     function renderScrubber() {
       if (!state.journeyA || !state.journeyA.steps.length) {
-        scrubberEl.innerHTML = '<span style="font-size:0.72rem;color:#94a3b8;">Whole System Mode · Select a Primary Journey (Path A) to scrub its sequence step-by-step in 3D.</span>';
+        scrubberEl.innerHTML = '<span style="font-size:0.71rem;color:#94a3b8;">Whole System Mode · Select a Primary Journey (Path A) to scrub its sequence step-by-step in 3D.</span>';
         return;
       }
       scrubberEl.innerHTML = "";
@@ -421,7 +580,7 @@
         btn.type = "button";
         btn.className = "pv3d-step-chip" + (idx === state.seqIndex ? " is-current" : "");
         var n = state.nodeMap[st.uid];
-        btn.textContent = "#" + (idx + 1) + " " + (n ? n.id : st.checkpoint_id) + (st.duration_ms != null ? " (" + st.duration_ms + "ms)" : "");
+        btn.textContent = "#" + (idx + 1) + " " + (n ? n.id : st.checkpoint_id) + (st.duration_ms != null ? " (" + fmtMs(st.duration_ms) + ")" : "");
         btn.addEventListener("click", function () { setPlaying(false); focusSequenceStep(idx); });
         scrubberEl.appendChild(btn);
       });
@@ -447,7 +606,7 @@
         var ua = a.steps[i] ? a.steps[i].uid : null, ub = b.steps[i] ? b.steps[i].uid : null;
         if (ua !== ub) { divergeAt = "Step " + (i + 1) + ": " + (ua || "end").split(":").pop() + " vs " + (ub || "end").split(":").pop(); break; }
       }
-      var durDelta = (a.path_duration_ms != null && b.path_duration_ms != null) ? ((a.path_duration_ms - b.path_duration_ms).toFixed(1) + " ms") : "n/a";
+      var durDelta = (a.path_duration_ms != null && b.path_duration_ms != null) ? fmtMs(Math.abs(a.path_duration_ms - b.path_duration_ms)) : "n/a";
       compareBox.style.display = "block";
       compareBox.innerHTML =
         '<strong style="color:#f472b6;">PATH COMPARISON (A vs B)</strong><br>' +
@@ -462,20 +621,15 @@
       var len = state.journeyA.steps.length;
       state.seqIndex = ((idx % len) + len) % len;
       var step = state.journeyA.steps[state.seqIndex], node = state.nodeMap[step.uid];
-      stepStatusEl.textContent = "Step " + (state.seqIndex + 1) + "/" + len + ": " + (node ? node.short_label : step.uid) + " [" + step.outcome + (step.duration_ms != null ? ", " + step.duration_ms + "ms" : "") + "]";
+      stepStatusEl.textContent = "Step " + (state.seqIndex + 1) + "/" + len + ": " + (node ? node.short_label : step.uid) + " [" + step.outcome + (step.duration_ms != null ? ", " + fmtMs(step.duration_ms) : "") + "]";
       renderScrubber();
       if (node) { showInspector(node); if (state.followCamera) flyToNode(node); }
     }
 
     function setPlaying(on) {
-      state.playing = on;
-      playBtn.textContent = on ? "⏸ Pause" : "▶ Play";
-      playBtn.classList.toggle("is-active", on);
+      state.playing = on; playBtn.textContent = on ? "⏸ Pause" : "▶ Play"; playBtn.classList.toggle("is-active", on);
       if (state.playTimer) { clearInterval(state.playTimer); state.playTimer = null; }
-      if (on && state.journeyA) {
-        focusSequenceStep(state.seqIndex);
-        state.playTimer = setInterval(function () { focusSequenceStep(state.seqIndex + 1); }, 2000);
-      }
+      if (on && state.journeyA) { focusSequenceStep(state.seqIndex); state.playTimer = setInterval(function () { focusSequenceStep(state.seqIndex + 1); }, 2000); }
     }
 
     function populateJourneySelects() {
@@ -489,6 +643,29 @@
       });
       selectA.value = prevA; selectB.value = prevB;
     }
+
+    document.querySelectorAll("[data-window]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.window = btn.getAttribute("data-window");
+        document.querySelectorAll("[data-window]").forEach(function (b) { b.classList.remove("is-active"); });
+        btn.classList.add("is-active");
+        loadGraph();
+      });
+    });
+
+    document.querySelectorAll("[data-layer]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var lid = btn.getAttribute("data-layer");
+        state.visibleLayers[lid] = !state.visibleLayers[lid];
+        btn.classList.toggle("is-active", state.visibleLayers[lid]);
+      });
+    });
+
+    var toggleZtBtn = document.getElementById("pv3dToggleZtBtn");
+    toggleZtBtn.addEventListener("click", function () {
+      state.showZtranscribe = !state.showZtranscribe;
+      toggleZtBtn.classList.toggle("is-active", state.showZtranscribe);
+    });
 
     document.querySelectorAll("[data-status-filter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -519,13 +696,26 @@
     followBtn.addEventListener("click", function () { state.followCamera = !state.followCamera; followBtn.classList.toggle("is-active", state.followCamera); });
     calloutsBtn.addEventListener("click", function () { state.showCallouts = !state.showCallouts; calloutsBtn.classList.toggle("is-active", state.showCallouts); });
     heatmapBtn.addEventListener("click", function () {
-      state.heatmapMode = !state.heatmapMode;
-      heatmapBtn.textContent = state.heatmapMode ? "Heatmap: ON" : "Heatmap: Off";
-      heatmapBtn.classList.toggle("heat-active", state.heatmapMode);
+      state.heatmapMode = !state.heatmapMode; heatmapBtn.textContent = state.heatmapMode ? "Heatmap: ON" : "Heatmap: Off"; heatmapBtn.classList.toggle("heat-active", state.heatmapMode);
     });
+    function toggleGuide() {
+      var open = guideEl.style.display !== "none";
+      guideEl.style.display = open ? "none" : "block";
+      guideBtn.classList.toggle("is-active", !open);
+    }
+    guideBtn.addEventListener("click", toggleGuide);
+    document.getElementById("pv3dCloseGuide").addEventListener("click", toggleGuide);
+
+    document.getElementById("pv3dExportBtn").addEventListener("click", function () {
+      var a = document.createElement("a");
+      a.download = "panoramic-4d-orbit-" + state.window + ".png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
     function zoomOutWhole() {
       setPlaying(false);
-      state.targetYaw = -0.42; state.targetPitch = 0.28; state.targetZoom = 0.85; state.targetPanX = 0; state.targetPanY = 0;
+      state.targetYaw = -0.42; state.targetPitch = 0.28; state.targetZoom = 0.84; state.targetPanX = 0; state.targetPanY = 0;
     }
     document.getElementById("pv3dZoomOutBtn").addEventListener("click", zoomOutWhole);
 
@@ -535,6 +725,7 @@
       else if (e.key === "ArrowLeft") { setPlaying(false); focusSequenceStep(state.seqIndex - 1); }
       else if (e.key === " ") { e.preventDefault(); playBtn.click(); }
       else if (e.key === "h" || e.key === "H") { heatmapBtn.click(); }
+      else if (e.key === "g" || e.key === "G") { toggleGuide(); }
       else if (e.key === "r" || e.key === "R" || e.key === "Escape") { zoomOutWhole(); }
     });
 
@@ -571,28 +762,35 @@
     autoBtn.addEventListener("click", function () { state.autoOrbit = !state.autoOrbit; autoBtn.classList.toggle("is-active", state.autoOrbit); });
 
     function loadGraph() {
-      fetch("/panoramic/graph.json")
-        .then(function (r) { return r.json(); })
+      fetch("/panoramic/graph.json?window=" + encodeURIComponent(state.window))
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function (data) {
           state.nodes = data.nodes || [];
           state.edges = (data.edges || []).map(function (e, idx) { e.phase = (idx * 0.17) % 1; return e; });
           state.journeys = data.journeys || [];
+          state.stageHeaders = data.stage_headers || [];
+          state.zPlanes = data.z_planes || [];
           state.nodeMap = {}; state.nodes.forEach(function (n) { state.nodeMap[n.uid] = n; });
           populateJourneySelects();
+          var ztText = data.summary.ztranscribe_error ? ("ERROR: " + data.summary.ztranscribe_error) : ((data.summary.ztranscribe_runs != null ? data.summary.ztranscribe_runs : "no data") + " runs (" + data.summary.ztranscribe_status + ")");
           statusEl.textContent =
-            state.nodes.length + " nodes · " + state.edges.length + " edges · " + state.journeys.length + " journeys · " +
-            "v3 p50=" + fmtMs(data.summary.mp_p50_ms) + " p95=" + fmtMs(data.summary.mp_p95_ms) + " · " +
-            "ztranscribe=" + (data.summary.ztranscribe_runs || 0) + " runs (" + data.summary.ztranscribe_status + ")";
+            "[" + data.summary.window + "] " + state.nodes.length + " nodes · " + state.journeys.length + " journeys · " +
+            "v3 runs=" + data.summary.mp_runs + " p50=" + fmtMs(data.summary.mp_p50_ms) + " p95=" + fmtMs(data.summary.mp_p95_ms) + " · ztranscribe=" + ztText;
           if (!state.selectedId && state.nodes.length > 0) showInspector(state.nodes[0]);
         })
-        .catch(function (err) { statusEl.textContent = "Failed to load /panoramic/graph.json: " + err; });
+        .catch(function (err) { statusEl.textContent = "DATA FETCH ERROR (/panoramic/graph.json): " + err; });
     }
-    document.getElementById("pv3dRefreshBtn").addEventListener("click", loadGraph);
 
     if (window.EventSource) {
       try {
         var es = new EventSource("/live/stream");
-        es.onmessage = function () { if (sseDot) { sseDot.style.background = "#22d3ee"; setTimeout(function () { sseDot.style.background = "#22c55e"; }, 300); } };
+        es.onmessage = function (ev) {
+          if (sseDot) { sseDot.style.background = "#22d3ee"; setTimeout(function () { sseDot.style.background = "#22c55e"; }, 300); }
+          try {
+            var q = JSON.parse(ev.data).queues || {};
+            state.liveActiveStage = q.publishing > 0 ? "publish" : (q.enriching > 0 ? "enrich" : (q.hydrating > 0 ? "hydrate" : null));
+          } catch (_e) {}
+        };
         es.onerror = function () { if (sseDot) sseDot.style.background = "#f59e0b"; };
       } catch (_e) {}
     }
@@ -605,10 +803,11 @@
       state.panX += (state.targetPanX - state.panX) * 0.12; state.panY += (state.targetPanY - state.panY) * 0.12;
       var dimmed = !!(state.journeyA || state.journeyB);
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-      drawStrata(); drawBaseEdges(nowSec, dimmed);
+      drawStrataAndAxes(); drawBaseEdges(nowSec, dimmed);
       drawJourneyRibbon(state.journeyA, "#22d3ee", -3, nowSec);
       drawJourneyRibbon(state.journeyB, "#f472b6", 3, nowSec);
       drawNodes(nowSec, activeSetFor(state.journeyA), activeSetFor(state.journeyB), dimmed);
+      drawCompassGizmo();
       requestAnimationFrame(frame);
     }
 

@@ -1,8 +1,15 @@
 # frozen_string_literal: true
 
 class PanoramicOrbitTopologyService
-  def self.build
-    new.build
+  WINDOWS = { "24h" => 24.hours, "7d" => 7.days, "30d" => 30.days, "all" => nil }.freeze
+
+  def self.build(window: "all")
+    new(window: window).build
+  end
+
+  def initialize(window: "all")
+    @window = WINDOWS.key?(window.to_s) ? window.to_s : "all"
+    @since = WINDOWS[@window] ? Time.current - WINDOWS[@window] : nil
   end
 
   def build
@@ -11,7 +18,8 @@ class PanoramicOrbitTopologyService
     mp_cal = PanoramicCalibrationService.report(
       workflow_id: mp_def.workflow_id,
       flow_id: mp_def.flow_id,
-      run_class: "operational"
+      run_class: "operational",
+      since: @since
     )
     health = ZtranscribeSubsystemHealthService.check
     zt_stats = load_ztranscribe_engine_stats
@@ -21,14 +29,22 @@ class PanoramicOrbitTopologyService
 
     {
       summary: {
+        window: @window,
         mp_runs: mp_cal[:run_count],
         mp_outcomes: mp_cal[:run_outcomes],
         mp_p50_ms: mp_cal.dig(:path_duration, :percentiles, :p50),
         mp_p95_ms: mp_cal.dig(:path_duration, :percentiles, :p95),
-        ztranscribe_runs: zt_stats[:pipeline_runs] || 0,
+        ztranscribe_runs: zt_stats[:pipeline_runs],
+        ztranscribe_error: zt_stats[:error],
         ztranscribe_status: health[:status].to_s,
         journey_count: journeys.size
       },
+      stage_headers: build_stage_headers(mp_def),
+      z_planes: [
+        { z: -250, label: "Z- · ERROR & HOLD OFFRAMPS", color: "#ef4444" },
+        { z: -75, label: "Z0 · media-publication.v3 (PRIMARY)", color: "#38bdf8" },
+        { z: 235, label: "Z+ · ztranscribe.v1 (TRACEPARENT BRIDGE)", color: "#a855f7" }
+      ],
       nodes: nodes,
       edges: edges,
       journeys: journeys
@@ -90,11 +106,13 @@ class PanoramicOrbitTopologyService
 
     {
       uid: uid, id: node["id"], flow_id: defn.flow_id, kind: node["kind"], stage: sid,
+      layer: orbit_layer_for_stage(sid),
       name: node["name"].to_s, short_label: node["name"].to_s.truncate(26),
       description: node["description"].to_s, service_task: node["service_task"],
       sli: node["sli"], runbook: node["runbook"], is_error: is_error,
-      health: orbit_node_health(defn.flow_id, node["id"].to_s, is_error, health),
+      health: orbit_node_health(defn.flow_id, node["id"].to_s, is_error, health, cp_stat),
       samples: cp_stat ? cp_stat[:observation_count] : 0,
+      error_count: cp_stat ? (cp_stat[:outcomes]["error"].to_i + cp_stat[:outcomes]["failed"].to_i) : 0,
       p50_ms: pct[:p50], p90_ms: pct[:p90], p95_ms: pct[:p95], p99_ms: pct[:p99], mean_ms: dur[:mean],
       outcomes: cp_stat ? cp_stat[:outcomes] : {},
       routes: routes, pass_through_pct: pass_pct,
@@ -129,9 +147,8 @@ class PanoramicOrbitTopologyService
     canonical = canonical_journeys(nodes)
     runs = PanoramicRun.includes(:media_asset)
       .where(flow_id: "media-publication.v3", run_class: "operational")
-      .order(started_at: :desc)
-      .limit(20)
-      .to_a
+    runs = runs.where("started_at >= ?", @since) if @since
+    runs = runs.order(started_at: :desc).limit(20).to_a
     return canonical if runs.empty?
 
     obs_by_run = PanoramicObservation.where(panoramic_run_id: runs.map(&:id))
@@ -199,6 +216,23 @@ class PanoramicOrbitTopologyService
     ]
   end
 
+  def build_stage_headers(mp_def)
+    stages = mp_def.stages.is_a?(Hash) ? mp_def.stages.to_a : mp_def.stages.map { |s| s.is_a?(Hash) ? [s["id"], s["label"]] : [s[0], s[1]] }
+    count = [stages.size - 1, 1].max
+    stages.each_with_index.map do |(sid, label), idx|
+      { id: sid, label: label.to_s.upcase, x: -520 + (idx * (1040.0 / count)) }
+    end
+  end
+
+  def orbit_layer_for_stage(stage_id)
+    case stage_id
+    when /ingress|intake/ then "L1"
+    when /hydrat|enrich|lexical/ then "L2"
+    when /infer|transcrib|distill/ then "L3"
+    else "L4"
+    end
+  end
+
   def orbit_y_for_stage(flow_id, stage_id, row_idx)
     base = case stage_id
     when /ingress|intake/ then -115
@@ -209,9 +243,15 @@ class PanoramicOrbitTopologyService
     base + (flow_id == "ztranscribe.v1" ? 18 : 0) + ((row_idx % 3) * 18)
   end
 
-  def orbit_node_health(flow_id, node_id, is_error, health)
-    return "error" if is_error
+  def orbit_node_health(flow_id, node_id, is_error, health, cp_stat)
     return "degraded" if flow_id == "ztranscribe.v1" && node_id.match?(/primed|canonical|distill|vector/) && health.dig(:layers, :context_engine, :status) != :ok
+
+    samples = cp_stat ? cp_stat[:observation_count].to_i : 0
+    return "no_data" if samples.zero?
+
+    outcomes = cp_stat ? cp_stat[:outcomes].to_h : {}
+    return "error" if is_error || outcomes["error"].to_i.positive? || outcomes["failed"].to_i.positive?
+    return "degraded" if outcomes["held"].to_i.positive?
 
     "ok"
   end
@@ -222,9 +262,10 @@ class PanoramicOrbitTopologyService
       pipeline_runs: Ztranscribe::PipelineRun.count,
       jobs: Ztranscribe::Job.count,
       known_terms: Ztranscribe::KnownTerm.count,
-      lessons: Ztranscribe::Lesson.count
+      lessons: Ztranscribe::Lesson.count,
+      error: nil
     }
-  rescue StandardError
-    {}
+  rescue StandardError => e
+    { pipeline_runs: nil, error: "#{e.class}: #{e.message}" }
   end
 end
