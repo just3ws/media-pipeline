@@ -27,6 +27,10 @@
          GraphQL::Dataloader + cross-context queries (docs/schema.graphql), OpenAPI 3.1
          json_schemer contract specs, Tombstone dead-code gate (lib/tombstone.rb), SimpleCov
          branch coverage, actionlint in bin/mp-lint, and .agents/skills/panoramic-system-audit/SKILL.md.
+         Built the 3D Panoramic Orbit & Journey Sequencer (/panoramic/orbit, /panoramic/graph.json,
+         PanoramicOrbitTopologyService) with Path A vs B divergence comparison, sequence playback,
+         Follow Camera, 3D Latency Heatmap, live gate pass-through stats, SSE pulse, Cmd+Shift+K
+         docs/diagram/3D navigation, and 180-to-1 batched PanoramicCalibrationService SQL.
 
        - PUBLISH-LANE RECOVERY, PECHAKUCHA PULL, SCMC CURATION & SYNTHESIS BUNDLE (2026-12-02):
          Fixed orphaned `publishing`/`uploaded` deadlock in `PublishDispatchJob`

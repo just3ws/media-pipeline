@@ -50,4 +50,10 @@ bundle exec rspec spec/requests/internal/docs_spec.rb
 bin/mp-lint
 ```
 
-Verify the live development portal at `https://media-pipeline.localhost/_docs` (tabs: `overview`, `panoramic`, `otel`, `proofs`, `telemetry`, `cascades`, `security`), `/docs/system-audit.html`, and `/docs/yard/index.html`.
+Verify the live development portal at `https://media-pipeline.localhost/_docs` (tabs: `overview`, `panoramic`, `otel`, `proofs`, `telemetry`, `cascades`, `security`, `ponytail`, `graphql`, `nist`), `/docs/system-audit.html`, and `/docs/yard/index.html`.
+
+### 6. 3D Panoramic Orbit & Journey Sequencer (`/panoramic/orbit`)
+
+- **Topology Service:** `app/services/panoramic_orbit_topology_service.rb` aggregates `media-publication.v3` + `ztranscribe.v1`, attaches per-node latency percentiles (`p50`/`p90`/`p95`/`p99`) and gate pass-through percentages from `PanoramicCalibrationService`, and projects the 20 most recent operational `PanoramicRun` journeys + 2 canonical golden paths into `GET /panoramic/graph.json`.
+- **Interactive 3D Canvas (`app/views/panoramic/orbit.html.erb`):** Zero-dependency, offline-first 3D orbit/pan/zoom canvas across Longitudinal X, Latitudinal Stack Y, and Bounded Context/Offramp Z planes with Path A vs. Path B divergence comparison, sequence playback (`Space`, `<-`/`->`) with Follow Camera, 3D Latency Heatmap (`H`), live SSE pulse (`GET /live/stream`), and clickable node/gate Telemetry Inspector.
+- **Command Palette (`Cmd+Shift+K`):** `app/views/shared/_command_palette.html.erb` and `IntelligenceController#palette` expose `/panoramic/orbit`, `/_docs` tabs, Pandoc HTML, YARD docs, and live search over `docs/audit/*.md` and `docs/diagrams/rendered/*.svg`.

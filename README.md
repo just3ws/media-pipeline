@@ -15,6 +15,7 @@ service_endpoints:
   capabilities_endpoint: "https://media-pipeline.localhost/api/capabilities"
   well_known_capabilities: "https://media-pipeline.localhost/.well-known/media-pipeline-capabilities.json"
   docs_portal: "https://media-pipeline.localhost/_docs"
+  panoramic_orbit: "https://media-pipeline.localhost/panoramic/orbit"
   graphiql_ide: "https://media-pipeline.localhost/graphiql"
   mission_control_jobs: "https://media-pipeline.localhost/jobs"
   opentelemetry: "http://127.0.0.1:4318"
@@ -87,7 +88,7 @@ The active channel storage root is `just3ws-mike` (renamed from the legacy `whoi
 6. **Centralized Configuration (`PipelineConfigService`)**: All working directories, storage roots, companion repository paths, service ports, host URLs, and launchd daemon identifiers live in `config/pipeline_stages.yml` and resolve through `PipelineConfigService` with environment variable overrides.
 7. **Local Gemstash Mirroring**: Bundler queries `https://gemstash.localhost` for fast local caching and offline resilience.
 8. **GraphQL and GraphiQL**: Strongly-typed GraphQL schema at `/graphql` with interactive GraphiQL explorer mounted at `/graphiql`.
-9. **Panoramic Architecture & Proof Portal (`/_docs`)**: Development/test documentation portal at `/_docs` with 9 modular audit chapters (`docs/audit/`), 18 compiled SVG diagrams (`docs/diagrams/rendered/`), live `mandoc -Thtml` man pages, YARD API docs (`/docs/yard/index.html`), standalone Pandoc HTML bundle (`/docs/system-audit.html`), Z3 formal proof gates (`docs/proofs/*.smt2`), and drift verification (`bundle exec rake docs:verify`).
+9. **Panoramic Architecture & Proof Portal (`/_docs`) & 3D Orbit Viewer (`/panoramic/orbit`)**: Development/test documentation portal at `/_docs` with 10 modular audit chapters (`docs/audit/`), 21 compiled SVG diagrams (`docs/diagrams/rendered/`), live `mandoc -Thtml` man pages, YARD API docs (`/docs/yard/index.html`), standalone Pandoc HTML bundle (`/docs/system-audit.html`), Z3 formal proof gates (`docs/proofs/*.smt2`), NIST SP 800-53 / CSF 2.0 controls (`config/nist_controls.yml`), drift verification (`bundle exec rake docs:verify`), and an interactive 3D Panoramic Orbit & Journey Sequencer at `/panoramic/orbit` (navigable via `Cmd+Shift+K`).
 
 ## Unified CLI Namespace (`mp-*`)
 

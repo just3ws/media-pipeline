@@ -1,0 +1,230 @@
+# frozen_string_literal: true
+
+class PanoramicOrbitTopologyService
+  def self.build
+    new.build
+  end
+
+  def build
+    mp_def = PanoramicFlowRegistry.fetch("media-publication.v3")
+    zt_def = PanoramicFlowRegistry.fetch("ztranscribe.v1")
+    mp_cal = PanoramicCalibrationService.report(
+      workflow_id: mp_def.workflow_id,
+      flow_id: mp_def.flow_id,
+      run_class: "operational"
+    )
+    health = ZtranscribeSubsystemHealthService.check
+    zt_stats = load_ztranscribe_engine_stats
+
+    nodes, edges, cp_to_uid = build_constellation(mp_def, zt_def, mp_cal, health)
+    journeys = build_journeys(cp_to_uid, nodes)
+
+    {
+      summary: {
+        mp_runs: mp_cal[:run_count],
+        mp_outcomes: mp_cal[:run_outcomes],
+        mp_p50_ms: mp_cal.dig(:path_duration, :percentiles, :p50),
+        mp_p95_ms: mp_cal.dig(:path_duration, :percentiles, :p95),
+        ztranscribe_runs: zt_stats[:pipeline_runs] || 0,
+        ztranscribe_status: health[:status].to_s,
+        journey_count: journeys.size
+      },
+      nodes: nodes,
+      edges: edges,
+      journeys: journeys
+    }
+  end
+
+  private
+
+  def build_constellation(mp_def, zt_def, mp_cal, health)
+    cp_map = Array(mp_cal[:checkpoints]).index_by { |c| c[:checkpoint_id] }
+    nodes, edges = [], []
+    cp_to_uid = {}
+
+    append_flow(mp_def, z_base: -75, cp_map: cp_map, health: health, nodes: nodes, edges: edges, cp_to_uid: cp_to_uid)
+    append_flow(zt_def, z_base: 235, cp_map: {}, health: health, nodes: nodes, edges: edges, cp_to_uid: cp_to_uid)
+    append_bridges(nodes, edges)
+    [nodes, edges, cp_to_uid]
+  end
+
+  def append_bridges(nodes, edges)
+    uids = nodes.map { |n| n[:uid] }
+    if uids.include?("media-publication.v3:transcribe") && uids.include?("ztranscribe.v1:start_fast_wav")
+      edges << { from: "media-publication.v3:transcribe", to: "ztranscribe.v1:start_fast_wav", bridge: true, flow_id: "bridge" }
+    end
+    if uids.include?("media-publication.v3:canonical_transcription") && uids.include?("ztranscribe.v1:start_canonical_url")
+      edges << { from: "media-publication.v3:canonical_transcription", to: "ztranscribe.v1:start_canonical_url", bridge: true, flow_id: "bridge" }
+    end
+  end
+
+  def append_flow(defn, z_base:, cp_map:, health:, nodes:, edges:, cp_to_uid:)
+    stage_ids = defn.stages.is_a?(Hash) ? defn.stages.keys : defn.stages.map { |s| s.is_a?(Hash) ? s["id"] : s.first }
+    stage_buckets = Hash.new(0)
+    prev_main = nil
+
+    defn.nodes.each do |node|
+      sid = node["stage"].to_s
+      s_idx = stage_ids.index(sid) || 0
+      row_idx = stage_buckets[sid]
+      stage_buckets[sid] += 1
+      is_error = node["id"].to_s.match?(/error|fail|hold|duplicate|noop/)
+      uid = "#{defn.flow_id}:#{node["id"]}"
+      Array(node["checkpoint_ids"]).each { |cid| cp_to_uid[cid] = uid }
+
+      cp_stat = Array(node["checkpoint_ids"]).filter_map { |cid| cp_map[cid] }.first
+      nodes << build_node_payload(defn, node, uid, sid, s_idx, stage_ids.size, row_idx, z_base, is_error, health, cp_stat)
+
+      if prev_main
+        edges << { from: prev_main, to: uid, flow_id: defn.flow_id, is_error: is_error }
+      end
+      prev_main = uid unless is_error
+    end
+  end
+
+  def build_node_payload(defn, node, uid, sid, s_idx, stage_count, row_idx, z_base, is_error, health, cp_stat)
+    dur = cp_stat ? cp_stat[:duration] : {}
+    pct = dur[:percentiles] || {}
+    routes = format_routes(cp_stat ? cp_stat[:routes] : {})
+    pass_pct = aggregate_pass_pct(routes)
+
+    {
+      uid: uid, id: node["id"], flow_id: defn.flow_id, kind: node["kind"], stage: sid,
+      name: node["name"].to_s, short_label: node["name"].to_s.truncate(26),
+      description: node["description"].to_s, service_task: node["service_task"],
+      sli: node["sli"], runbook: node["runbook"], is_error: is_error,
+      health: orbit_node_health(defn.flow_id, node["id"].to_s, is_error, health),
+      samples: cp_stat ? cp_stat[:observation_count] : 0,
+      p50_ms: pct[:p50], p90_ms: pct[:p90], p95_ms: pct[:p95], p99_ms: pct[:p99], mean_ms: dur[:mean],
+      outcomes: cp_stat ? cp_stat[:outcomes] : {},
+      routes: routes, pass_through_pct: pass_pct,
+      offramp_reasons: format_reasons(cp_stat ? cp_stat[:offramp_reasons] : {}),
+      x: -520 + (s_idx * (1040.0 / [stage_count - 1, 1].max)) + ((row_idx % 2) * 44),
+      y: orbit_y_for_stage(defn.flow_id, sid, row_idx),
+      z: z_base + (is_error ? -175 : (row_idx * 42))
+    }
+  end
+
+  def format_routes(routes_hash)
+    routes_hash.map do |rid, stats|
+      elig = stats[:eligible].to_i
+      cont = stats[:continued].to_i
+      off = stats[:offramped].to_i
+      pct = elig.positive? ? ((cont.to_f / elig) * 100).round(1) : nil
+      { route_id: rid, eligible: elig, continued: cont, offramped: off, pass_through_pct: pct }
+    end
+  end
+
+  def aggregate_pass_pct(routes)
+    elig = routes.sum { |r| r[:eligible] }
+    cont = routes.sum { |r| r[:continued] }
+    elig.positive? ? ((cont.to_f / elig) * 100).round(1) : nil
+  end
+
+  def format_reasons(reasons_hash)
+    reasons_hash.map { |(rid, code), count| { route_id: rid, reason_code: code, count: count } }
+  end
+
+  def build_journeys(cp_to_uid, nodes)
+    canonical = canonical_journeys(nodes)
+    runs = PanoramicRun.includes(:media_asset)
+      .where(flow_id: "media-publication.v3", run_class: "operational")
+      .order(started_at: :desc)
+      .limit(20)
+      .to_a
+    return canonical if runs.empty?
+
+    obs_by_run = PanoramicObservation.where(panoramic_run_id: runs.map(&:id))
+      .order(:observed_at, :id)
+      .pluck(:panoramic_run_id, :checkpoint_id, :outcome, :duration_ms, :gate_id, :decision, :reason_code)
+      .group_by(&:first)
+
+    live_journeys = runs.filter_map do |run|
+      steps = build_run_steps(obs_by_run[run.id] || [], cp_to_uid)
+      next if steps.empty?
+
+      asset_label = run.media_asset ? "##{run.media_asset.id} #{run.media_asset.title.presence || run.media_asset.filename}" : "Run #{run.id.to_s[0, 8]}"
+      {
+        id: run.id.to_s,
+        kind: "live_run",
+        label: "#{asset_label.truncate(44)} [#{run.status}]",
+        flow_id: run.flow_id,
+        status: run.status,
+        asset_id: run.media_asset_id,
+        path_duration_ms: run.path_duration_ms&.to_f&.round(2),
+        started_at: run.started_at&.iso8601,
+        steps: steps
+      }
+    end
+    canonical + live_journeys
+  end
+
+  def build_run_steps(obs_rows, cp_to_uid)
+    steps = []
+    obs_rows.each do |_rid, cid, outcome, dur, gate_id, decision, reason|
+      uid = cp_to_uid[cid]
+      next unless uid
+      next if steps.last && steps.last[:uid] == uid && outcome == "entry"
+
+      steps << {
+        uid: uid, checkpoint_id: cid, outcome: outcome,
+        duration_ms: dur&.to_f&.round(2), gate_id: gate_id, decision: decision, reason_code: reason
+      }
+    end
+    steps
+  end
+
+  def canonical_journeys(nodes)
+    mp_happy = nodes.select { |n| n[:flow_id] == "media-publication.v3" && !n[:is_error] }
+    zt_happy = nodes.select { |n| n[:flow_id] == "ztranscribe.v1" && !n[:is_error] }
+    [
+      {
+        id: "canonical:mp_happy",
+        kind: "canonical",
+        label: "Golden Path: Media Intake -> YouTube (v3)",
+        flow_id: "media-publication.v3",
+        status: "canonical",
+        path_duration_ms: nil,
+        steps: mp_happy.map { |n| { uid: n[:uid], checkpoint_id: n[:id], outcome: "canonical", duration_ms: n[:p50_ms] } }
+      },
+      {
+        id: "canonical:ztranscribe_full",
+        kind: "canonical",
+        label: "Golden Path: ztranscribe Metal GPU + Distillation (v1)",
+        flow_id: "ztranscribe.v1",
+        status: "canonical",
+        path_duration_ms: nil,
+        steps: zt_happy.map { |n| { uid: n[:uid], checkpoint_id: n[:id], outcome: "canonical", duration_ms: n[:p50_ms] } }
+      }
+    ]
+  end
+
+  def orbit_y_for_stage(flow_id, stage_id, row_idx)
+    base = case stage_id
+    when /ingress|intake/ then -115
+    when /hydrat|enrich|lexical/ then -10
+    when /infer|transcrib|distill/ then 95
+    else 185
+    end
+    base + (flow_id == "ztranscribe.v1" ? 18 : 0) + ((row_idx % 3) * 18)
+  end
+
+  def orbit_node_health(flow_id, node_id, is_error, health)
+    return "error" if is_error
+    return "degraded" if flow_id == "ztranscribe.v1" && node_id.match?(/primed|canonical|distill|vector/) && health.dig(:layers, :context_engine, :status) != :ok
+
+    "ok"
+  end
+
+  def load_ztranscribe_engine_stats
+    {
+      media_sources: Ztranscribe::MediaSource.count,
+      pipeline_runs: Ztranscribe::PipelineRun.count,
+      jobs: Ztranscribe::Job.count,
+      known_terms: Ztranscribe::KnownTerm.count,
+      lessons: Ztranscribe::Lesson.count
+    }
+  rescue StandardError
+    {}
+  end
+end
