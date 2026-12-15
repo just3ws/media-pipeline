@@ -406,8 +406,10 @@ class PublishMediaAssetJob < ApplicationJob
   private
 
   def contains_synthetic_media?(asset, target)
-    target.test_only? || target.youtube_contains_synthetic_media? || asset.sidecar_data.to_h.dig("episode_release", "policy_id") ==
-      EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID
+    target.test_only? || target.youtube_contains_synthetic_media? ||
+      asset.sidecar_data.to_h["contains_synthetic_media"] == true ||
+      asset.sidecar_data.to_h.dig("episode_release", "policy_id") ==
+        EpisodeAutomatedPipelineReleasePolicyService::POLICY_ID
   end
 
   def record_panoramic_outcome(asset, run_id, outcome, error_type = nil)

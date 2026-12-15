@@ -149,6 +149,15 @@ class EnrichMediaAssetJob < ApplicationJob
           asset.update!(transcript_text: attested.fetch(:text), transcript_vtt: attested.fetch(:vtt))
           sidecar_data = { title: attested.fetch(:title) }.with_indifferent_access.merge(sidecar_data.to_h)
           asset.record_event!("editorial_captions_reused")
+          PanoramicTrailService.checkpoint!(
+            asset: asset, run_id: run_id, point_id: "transcription.local.ztranscribe",
+            stage: "local_transcription", component: "editorial-sidecar-contract", outcome: "reused",
+            details: {
+              "characters" => attested.fetch(:text).length,
+              "words" => attested.fetch(:text).split.size,
+              "vtt_present" => true
+            }
+          )
           attested
         elsif (episode_transcript = EpisodeAutomatedPipelineReleasePolicyService.new.transcript_for(asset))
           asset.update!(transcript_text: episode_transcript.fetch(:text), transcript_vtt: episode_transcript.fetch(:vtt))

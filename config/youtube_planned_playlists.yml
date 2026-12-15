@@ -2,6 +2,17 @@
 # aggregation, and multi-channel continuity on @just3ws-mike.
 # Apply after quota reset with: bin/mp playlists create-planned --apply
 planned_playlists:
+  - key: panoramic-view
+    tier: public_front_door
+    title: "Panoramic View"
+    privacy_status: public
+    description: >-
+      Panoramic View: 4D System Cartography, Three-Account Reconciliation, and
+      Empirical Architecture by Mike Hall (just3ws). Maps what stakeholders
+      believe a system does against the implemented domain model and observed
+      production runtime across longitudinal journeys, latitudinal stack waves,
+      OpenTelemetry spans, and Z3 formal proof gates. Method, walkthroughs, and
+      Field Manual: https://www.just3ws.com/panoramic-view/
   - key: talks-and-appearances
     tier: public_front_door
     title: "Mike Hall: Talks, Keynotes & Guest Appearances"
