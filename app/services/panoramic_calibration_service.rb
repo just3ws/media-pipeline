@@ -13,35 +13,7 @@ class PanoramicCalibrationService
     run_ids = runs.pluck(:id)
     path_durations = runs.where(status: "completed").where.not(path_duration_ms: nil).pluck(:path_duration_ms).map(&:to_f)
     observations = PanoramicObservation.where(panoramic_run_id: run_ids)
-    checkpoints = observations.group(:checkpoint_id).count.keys.sort.map do |checkpoint_id|
-      samples = observations.where(checkpoint_id: checkpoint_id)
-      durations = samples.where.not(duration_ms: nil).pluck(:duration_ms).map(&:to_f)
-      queue_waits = samples.where.not(queue_wait_ms: nil).pluck(:queue_wait_ms).map(&:to_f)
-      inter_marker = samples.where.not(time_since_previous_ms: nil).pluck(:time_since_previous_ms).map(&:to_f)
-      handoffs = samples.where.not(handoff_latency_ms: nil).pluck(:handoff_latency_ms).map(&:to_f)
-      outcomes = samples.group(:outcome).count
-      routes = samples.where.not(route_id: nil)
-      route_counts = routes.group(:route_id).pluck(
-        :route_id,
-        Arel.sql("COALESCE(SUM(eligible_count), 0)"),
-        Arel.sql("COALESCE(SUM(continued_count), 0)"),
-        Arel.sql("COALESCE(SUM(offramp_count), 0)")
-      ).to_h do |route_id, eligible, continued, offramped|
-        [route_id, { eligible: eligible.to_i, continued: continued.to_i, offramped: offramped.to_i }]
-      end
-      reasons = routes.where.not(reason_code: nil).group(:route_id, :reason_code).count
-      {
-        checkpoint_id: checkpoint_id,
-        observation_count: samples.count,
-        duration: distribution(durations),
-        queue_wait: distribution(queue_waits),
-        inter_marker_latency: distribution(inter_marker),
-        handoff_latency: distribution(handoffs),
-        outcomes: outcomes,
-        routes: route_counts,
-        offramp_reasons: reasons
-      }
-    end
+    checkpoints = build_checkpoint_summaries(observations)
     canonical = if include_downstream && flow_id.present?
       CanonicalTranscriptionStatusService.calibration(
         workflow_id: workflow_id, flow_id: flow_id, run_class: run_class, since: since
@@ -78,6 +50,46 @@ class PanoramicCalibrationService
       canonical_journey_count: canonical["journey_count"] || 0
     }
   end
+
+  def self.build_checkpoint_summaries(observations)
+    rows = observations.pluck(
+      :checkpoint_id, :duration_ms, :queue_wait_ms, :time_since_previous_ms,
+      :handoff_latency_ms, :outcome, :route_id, :eligible_count, :continued_count,
+      :offramp_count, :reason_code
+    )
+    grouped = rows.group_by(&:first)
+    grouped.keys.sort.map { |cid| summarize_checkpoint(cid, grouped[cid]) }
+  end
+  private_class_method :build_checkpoint_summaries
+
+  def self.summarize_checkpoint(checkpoint_id, rows)
+    outcomes = Hash.new(0)
+    routes = Hash.new { |h, k| h[k] = { eligible: 0, continued: 0, offramped: 0 } }
+    reasons = Hash.new(0)
+    durations, waits, markers, handoffs = [], [], [], []
+
+    rows.each do |_cid, dur, wait, marker, handoff, outcome, rid, elig, cont, off, reason|
+      durations << dur.to_f if dur
+      waits << wait.to_f if wait
+      markers << marker.to_f if marker
+      handoffs << handoff.to_f if handoff
+      outcomes[outcome] += 1
+      next unless rid
+
+      routes[rid][:eligible] += elig.to_i
+      routes[rid][:continued] += cont.to_i
+      routes[rid][:offramped] += off.to_i
+      reasons[[rid, reason]] += 1 if reason
+    end
+
+    {
+      checkpoint_id: checkpoint_id, observation_count: rows.size,
+      duration: distribution(durations), queue_wait: distribution(waits),
+      inter_marker_latency: distribution(markers), handoff_latency: distribution(handoffs),
+      outcomes: outcomes, routes: routes, offramp_reasons: reasons
+    }
+  end
+  private_class_method :summarize_checkpoint
 
   def self.distribution(values)
     sorted = values.sort

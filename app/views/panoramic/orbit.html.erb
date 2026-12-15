@@ -1,0 +1,512 @@
+<% content_for :title, "3D Panoramic Orbit Viewer · Media Pipeline" %>
+
+<style>
+  .pv3d-shell {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 58px);
+    min-height: 620px;
+    background: radial-gradient(circle at 50% 38%, #0f1d36 0%, #070d1a 58%, #03060d 100%);
+    overflow: hidden;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .pv3d-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  .pv3d-canvas:active {
+    cursor: grabbing;
+  }
+  .pv3d-hud-top {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .pv3d-glass {
+    pointer-events: auto;
+    background: rgba(10, 18, 34, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .pv3d-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #f8fafc;
+  }
+  .pv3d-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.76rem;
+    color: #94a3b8;
+  }
+  .pv3d-controls {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pv3d-btn {
+    background: rgba(15, 23, 42, 0.9);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 7px;
+    padding: 0.38rem 0.68rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.15s ease;
+  }
+  .pv3d-btn:hover,
+  .pv3d-btn.is-active {
+    background: rgba(14, 165, 233, 0.22);
+    border-color: #38bdf8;
+    color: #f8fafc;
+  }
+  .pv3d-inspector {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .pv3d-legend {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    font-size: 0.74rem;
+    color: #94a3b8;
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pv3d-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    margin-right: 4px;
+  }
+  .pv3d-kv {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 0.3rem 0.5rem;
+    font-size: 0.78rem;
+    margin-top: 0.6rem;
+  }
+  .pv3d-k {
+    color: #94a3b8;
+    font-weight: 600;
+  }
+  .pv3d-v {
+    color: #f1f5f9;
+    word-break: break-word;
+  }
+  .pv3d-v code {
+    color: #7dd3fc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+  }
+</style>
+
+<div class="pv3d-shell" id="pv3dShell">
+  <canvas id="pv3dCanvas" class="pv3d-canvas"></canvas>
+
+  <div class="pv3d-hud-top">
+    <div class="pv3d-glass">
+      <h1 class="pv3d-title">PANORAMIC 4D ORBIT VIEWER</h1>
+      <p class="pv3d-sub" id="pv3dStatus">Loading live media-publication.v3 + ztranscribe.v1 topology...</p>
+    </div>
+
+    <div class="pv3d-glass pv3d-controls">
+      <button type="button" class="pv3d-btn is-active" data-preset="iso">Iso 4D Wave</button>
+      <button type="button" class="pv3d-btn" data-preset="front">Front (Longitudinal)</button>
+      <button type="button" class="pv3d-btn" data-preset="top">Top (Swimlanes)</button>
+      <button type="button" class="pv3d-btn" data-preset="side">Side (Stack Depth)</button>
+      <button type="button" class="pv3d-btn" data-preset="ztranscribe">ztranscribe Plane</button>
+      <button type="button" class="pv3d-btn is-active" id="pv3dAutoBtn">Auto-Orbit</button>
+      <button type="button" class="pv3d-btn is-active" id="pv3dPulseBtn">Live Pulses</button>
+      <%= link_to "2D Panoramic", panoramic_path, class: "pv3d-btn" %>
+      <%= link_to "ztranscribe 2D", panoramic_ztranscribe_path, class: "pv3d-btn" %>
+      <a href="/_docs" class="pv3d-btn">/_docs</a>
+    </div>
+  </div>
+
+  <div class="pv3d-glass pv3d-legend">
+    <span><i class="pv3d-dot" style="background: #38bdf8;"></i>media-publication.v3</span>
+    <span><i class="pv3d-dot" style="background: #a855f7;"></i>ztranscribe.v1 (Z-plane)</span>
+    <span><i class="pv3d-dot" style="background: #22c55e;"></i>Healthy / Completed</span>
+    <span><i class="pv3d-dot" style="background: #f59e0b;"></i>Gateway / Degraded</span>
+    <span><i class="pv3d-dot" style="background: #ef4444;"></i>Error Offramp</span>
+    <span>Drag: Orbit &middot; Shift+Drag: Pan &middot; Scroll: Zoom &middot; Click Node: Inspect</span>
+  </div>
+
+  <aside class="pv3d-glass pv3d-inspector" id="pv3dInspector">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <strong style="font-size: 0.85rem; color: #38bdf8;">NODE TELEMETRY INSPECTOR</strong>
+      <span id="pv3dNodeFlow" style="font-size: 0.7rem; color: #94a3b8;">click any node</span>
+    </div>
+    <div id="pv3dInspectorBody" style="margin-top: 0.5rem; font-size: 0.78rem; color: #cbd5e1;">
+      Drag to orbit the 4D workflow constellation. X = Longitudinal journey, Y = Latitudinal stack depth, Z = Bounded contexts &amp; offramps, Pulses = Live flow.
+    </div>
+  </aside>
+</div>
+
+<script>
+  (function () {
+    var canvas = document.getElementById("pv3dCanvas");
+    var statusEl = document.getElementById("pv3dStatus");
+    var inspectorBody = document.getElementById("pv3dInspectorBody");
+    var nodeFlowEl = document.getElementById("pv3dNodeFlow");
+    var autoBtn = document.getElementById("pv3dAutoBtn");
+    var pulseBtn = document.getElementById("pv3dPulseBtn");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+
+    var state = {
+      nodes: [],
+      edges: [],
+      strata: [
+        { y: -130, label: "LAYER 1: INGRESS & NGINX :443 TLS", color: "rgba(56, 189, 248, 0.14)" },
+        { y: -20, label: "LAYER 2: PUMA / RAILS 8.1 / SOLID QUEUE", color: "rgba(34, 197, 94, 0.12)" },
+        { y: 95, label: "LAYER 3: APPLE METAL GPU / WHISPER / LOCAL LLM", color: "rgba(168, 85, 247, 0.14)" },
+        { y: 205, label: "LAYER 4: POSTGRESQL 18.7 / YOUTUBE API / DRIVE", color: "rgba(245, 158, 11, 0.12)" }
+      ],
+      pulses: [],
+      yaw: -0.42,
+      pitch: 0.28,
+      targetYaw: -0.42,
+      targetPitch: 0.28,
+      zoom: 1.0,
+      targetZoom: 1.0,
+      panX: 0,
+      panY: 0,
+      targetPanX: 0,
+      targetPanY: 0,
+      autoOrbit: true,
+      showPulses: true,
+      dragging: false,
+      panning: false,
+      lastX: 0,
+      lastY: 0,
+      hoveredId: null,
+      selectedId: null,
+      projected: []
+    };
+
+    var PRESETS = {
+      iso: { yaw: -0.42, pitch: 0.28, zoom: 1.0, panX: 0, panY: 0 },
+      front: { yaw: 0.0, pitch: 0.04, zoom: 1.05, panX: 0, panY: 0 },
+      top: { yaw: 0.0, pitch: 1.25, zoom: 0.95, panX: 0, panY: 0 },
+      side: { yaw: -1.42, pitch: 0.12, zoom: 1.05, panX: 0, panY: 0 },
+      ztranscribe: { yaw: 0.36, pitch: 0.22, zoom: 1.35, panX: -40, panY: -20 }
+    };
+
+    function resize() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function project(x, y, z) {
+      var cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      var cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+      var rx = x * cy - z * sy;
+      var rz = x * sy + z * cy;
+      var ry = y * cp - rz * sp;
+      var rz2 = y * sp + rz * cp;
+      var fov = 920 * state.zoom;
+      var camDist = 1100;
+      var depth = camDist + rz2;
+      if (depth < 80) depth = 80;
+      var scale = fov / depth;
+      var w = canvas.clientWidth;
+      var h = canvas.clientHeight;
+      return {
+        x: w * 0.5 + state.panX + rx * scale,
+        y: h * 0.5 + state.panY + ry * scale,
+        scale: scale,
+        depth: depth
+      };
+    }
+
+    function drawStrata() {
+      state.strata.forEach(function (plane) {
+        var corners = [
+          project(-560, plane.y, -240),
+          project(560, plane.y, -240),
+          project(560, plane.y, 260),
+          project(-560, plane.y, 260)
+        ];
+        ctx.beginPath();
+        ctx.moveTo(corners[0].x, corners[0].y);
+        for (var i = 1; i < corners.length; i++) ctx.lineTo(corners[i].x, corners[i].y);
+        ctx.closePath();
+        ctx.fillStyle = plane.color;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+        ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText(plane.label, corners[0].x + 8, corners[0].y - 5);
+      });
+    }
+
+    function nodeColor(n) {
+      if (n.health === "error" || n.kind === "endEvent" && n.is_error) return "#ef4444";
+      if (n.health === "degraded") return "#f59e0b";
+      if (n.kind === "gateway") return "#f59e0b";
+      if (n.flow_id === "ztranscribe.v1") return "#a855f7";
+      if (n.kind === "endEvent") return "#22c55e";
+      return "#38bdf8";
+    }
+
+    function drawEdges(nodeMap, nowSec) {
+      state.edges.forEach(function (edge) {
+        var a = nodeMap[edge.from];
+        var b = nodeMap[edge.to];
+        if (!a || !b) return;
+        var pa = project(a.x, a.y, a.z);
+        var pb = project(b.x, b.y, b.z);
+
+        ctx.beginPath();
+        var mx = (pa.x + pb.x) * 0.5;
+        var my = (pa.y + pb.y) * 0.5 - (edge.bridge ? 36 : 12);
+        ctx.moveTo(pa.x, pa.y);
+        ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
+        if (edge.bridge) {
+          ctx.strokeStyle = "rgba(34, 211, 238, 0.65)";
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.8;
+        } else if (edge.is_error) {
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.42)";
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.2;
+        } else {
+          ctx.strokeStyle = edge.flow_id === "ztranscribe.v1" ? "rgba(168, 85, 247, 0.48)" : "rgba(56, 189, 248, 0.45)";
+          ctx.setLineDash([]);
+          ctx.lineWidth = 1.5;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (state.showPulses) {
+          var t = (nowSec * (edge.bridge ? 0.45 : 0.32) + edge.phase) % 1;
+          var inv = 1 - t;
+          var px = inv * inv * pa.x + 2 * inv * t * mx + t * t * pb.x;
+          var py = inv * inv * pa.y + 2 * inv * t * my + t * t * pb.y;
+          ctx.beginPath();
+          ctx.arc(px, py, edge.bridge ? 3.5 : 2.6, 0, Math.PI * 2);
+          ctx.fillStyle = edge.is_error ? "#f87171" : (edge.bridge ? "#22d3ee" : "#7dd3fc");
+          ctx.fill();
+        }
+      });
+    }
+
+    function drawNodes(nowSec) {
+      var list = state.nodes.map(function (n) {
+        return { node: n, p: project(n.x, n.y, n.z) };
+      });
+      list.sort(function (a, b) { return b.p.depth - a.p.depth; });
+      state.projected = list;
+
+      list.forEach(function (item) {
+        var n = item.node;
+        var p = item.p;
+        var baseR = n.kind === "gateway" ? 13 : (n.kind === "startEvent" || n.kind === "endEvent" ? 11 : 14);
+        var r = Math.max(5, baseR * p.scale);
+        var col = nodeColor(n);
+        var selected = state.selectedId === n.uid;
+        var hovered = state.hoveredId === n.uid;
+
+        if (n.health === "degraded" || selected || hovered) {
+          var pulse = 1 + Math.sin(nowSec * 4) * 0.22;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r * 1.65 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = selected ? "rgba(56, 189, 248, 0.26)" : (n.health === "degraded" ? "rgba(245, 158, 11, 0.25)" : "rgba(255, 255, 255, 0.16)");
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        if (n.kind === "gateway") {
+          ctx.moveTo(p.x, p.y - r);
+          ctx.lineTo(p.x + r, p.y);
+          ctx.lineTo(p.x, p.y + r);
+          ctx.lineTo(p.x - r, p.y);
+          ctx.closePath();
+        } else {
+          ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = selected ? "#ffffff" : "rgba(15, 23, 42, 0.9)";
+        ctx.lineWidth = selected ? 2.4 : 1.4;
+        ctx.stroke();
+
+        if (p.scale > 0.55 || selected || hovered) {
+          ctx.font = (selected ? "700 " : "600 ") + Math.max(9, Math.round(11 * Math.min(p.scale, 1.25))) + "px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillStyle = selected || hovered ? "#ffffff" : "rgba(226, 232, 240, 0.88)";
+          ctx.fillText(n.short_label, p.x + r + 5, p.y + 3);
+        }
+      });
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function showInspector(n) {
+      if (!n) return;
+      state.selectedId = n.uid;
+      nodeFlowEl.textContent = n.flow_id + " · " + n.kind;
+      inspectorBody.innerHTML =
+        '<div style="font-weight:700;font-size:0.92rem;color:#f8fafc;">' + esc(n.name) + "</div>" +
+        '<p style="margin:0.35rem 0 0;color:#94a3b8;">' + esc(n.description) + "</p>" +
+        '<div class="pv3d-kv">' +
+          '<span class="pv3d-k">Stage</span><span class="pv3d-v"><code>' + esc(n.stage) + "</code></span>" +
+          '<span class="pv3d-k">Service</span><span class="pv3d-v"><code>' + esc(n.service_task || "n/a") + "</code></span>" +
+          '<span class="pv3d-k">SLI</span><span class="pv3d-v">' + esc(n.sli || "n/a") + "</span>" +
+          '<span class="pv3d-k">Runbook</span><span class="pv3d-v">' + esc(n.runbook || "n/a") + "</span>" +
+          '<span class="pv3d-k">Samples</span><span class="pv3d-v">' + esc(String(n.samples || 0)) + (n.p95_ms ? " (p95: " + esc(String(n.p95_ms)) + "ms)" : "") + "</span>" +
+          '<span class="pv3d-k">Health</span><span class="pv3d-v">' + esc(n.health || "ok") + "</span>" +
+        "</div>";
+    }
+
+    function pickNode(clientX, clientY) {
+      var rect = canvas.getBoundingClientRect();
+      var x = clientX - rect.left;
+      var y = clientY - rect.top;
+      for (var i = state.projected.length - 1; i >= 0; i--) {
+        var item = state.projected[i];
+        var dx = x - item.p.x;
+        var dy = y - item.p.y;
+        if (dx * dx + dy * dy <= 22 * 22) return item.node;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousedown", function (e) {
+      state.dragging = true;
+      state.panning = e.shiftKey || e.button === 2;
+      state.lastX = e.clientX;
+      state.lastY = e.clientY;
+      state.autoOrbit = false;
+      autoBtn.classList.remove("is-active");
+    });
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    window.addEventListener("mouseup", function () { state.dragging = false; });
+    window.addEventListener("mousemove", function (e) {
+      if (state.dragging) {
+        var dx = e.clientX - state.lastX;
+        var dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        if (state.panning) {
+          state.targetPanX += dx;
+          state.targetPanY += dy;
+        } else {
+          state.targetYaw += dx * 0.0065;
+          state.targetPitch = Math.max(-1.4, Math.min(1.4, state.targetPitch + dy * 0.0065));
+        }
+      } else {
+        var hit = pickNode(e.clientX, e.clientY);
+        state.hoveredId = hit ? hit.uid : null;
+      }
+    });
+    canvas.addEventListener("click", function (e) {
+      var hit = pickNode(e.clientX, e.clientY);
+      if (hit) showInspector(hit);
+    });
+    canvas.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var factor = e.deltaY > 0 ? 0.92 : 1.09;
+      state.targetZoom = Math.max(0.4, Math.min(2.8, state.targetZoom * factor));
+    }, { passive: false });
+
+    document.querySelectorAll("[data-preset]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var p = PRESETS[btn.getAttribute("data-preset")];
+        if (!p) return;
+        state.targetYaw = p.yaw;
+        state.targetPitch = p.pitch;
+        state.targetZoom = p.zoom;
+        state.targetPanX = p.panX;
+        state.targetPanY = p.panY;
+        state.autoOrbit = false;
+        autoBtn.classList.remove("is-active");
+        document.querySelectorAll("[data-preset]").forEach(function (b) { b.classList.remove("is-active"); });
+        btn.classList.add("is-active");
+      });
+    });
+
+    autoBtn.addEventListener("click", function () {
+      state.autoOrbit = !state.autoOrbit;
+      autoBtn.classList.toggle("is-active", state.autoOrbit);
+    });
+    pulseBtn.addEventListener("click", function () {
+      state.showPulses = !state.showPulses;
+      pulseBtn.classList.toggle("is-active", state.showPulses);
+    });
+
+    var nodeMap = {};
+    function frame(ts) {
+      var nowSec = ts * 0.001;
+      if (state.autoOrbit) state.targetYaw += 0.0022;
+      state.yaw += (state.targetYaw - state.yaw) * 0.1;
+      state.pitch += (state.targetPitch - state.pitch) * 0.1;
+      state.zoom += (state.targetZoom - state.zoom) * 0.12;
+      state.panX += (state.targetPanX - state.panX) * 0.12;
+      state.panY += (state.targetPanY - state.panY) * 0.12;
+
+      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      drawStrata();
+      drawEdges(nodeMap, nowSec);
+      drawNodes(nowSec);
+      requestAnimationFrame(frame);
+    }
+
+    fetch("/panoramic/graph.json")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        state.nodes = data.nodes || [];
+        state.edges = (data.edges || []).map(function (e, idx) {
+          e.phase = (idx * 0.17) % 1;
+          return e;
+        });
+        nodeMap = {};
+        state.nodes.forEach(function (n) { nodeMap[n.uid] = n; });
+        statusEl.textContent =
+          state.nodes.length + " 3D nodes · " + state.edges.length + " edges · " +
+          "media-publication.v3 (" + (data.summary.mp_runs || 0) + " runs) + " +
+          "ztranscribe (" + (data.summary.ztranscribe_runs || 0) + " engine runs, status: " + (data.summary.ztranscribe_status || "unknown") + ")";
+        if (state.nodes.length > 0) showInspector(state.nodes[0]);
+        requestAnimationFrame(frame);
+      })
+      .catch(function (err) {
+        statusEl.textContent = "Failed to load /panoramic/graph.json: " + err;
+      });
+  })();
+</script>

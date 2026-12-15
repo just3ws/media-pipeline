@@ -66,6 +66,29 @@ class PanoramicController < ApplicationController
     )
   end
 
+  def orbit
+    @flow_id = params[:flow_id].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+  end
+
+  def graph
+    mp_def = PanoramicFlowRegistry.fetch("media-publication.v3")
+    zt_def = PanoramicFlowRegistry.fetch("ztranscribe.v1")
+    mp_cal = PanoramicCalibrationService.report(workflow_id: mp_def.workflow_id, flow_id: mp_def.flow_id, run_class: "operational")
+    health = ZtranscribeSubsystemHealthService.check
+    zt_stats = load_ztranscribe_engine_stats || {}
+
+    nodes, edges = build_orbit_topology(mp_def, zt_def, mp_cal, health)
+    render json: {
+      summary: {
+        mp_runs: mp_cal[:run_count],
+        ztranscribe_runs: zt_stats[:pipeline_runs] || 0,
+        ztranscribe_status: health[:status].to_s
+      },
+      nodes: nodes,
+      edges: edges
+    }
+  end
+
   def flow_bpmn
     requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
     flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID
@@ -213,5 +236,74 @@ class PanoramicController < ApplicationController
     }
   rescue StandardError
     nil
+  end
+
+  def build_orbit_topology(mp_def, zt_def, mp_cal, health)
+    cp_map = Array(mp_cal[:checkpoints]).index_by { |c| c[:checkpoint_id] }
+    nodes, edges = [], []
+
+    append_flow_to_orbit(mp_def, z_base: -30, cp_map: cp_map, health: health, nodes: nodes, edges: edges)
+    append_flow_to_orbit(zt_def, z_base: 190, cp_map: {}, health: health, nodes: nodes, edges: edges)
+
+    if nodes.any? { |n| n[:uid] == "media-publication.v3:transcribe" } && nodes.any? { |n| n[:uid] == "ztranscribe.v1:start_fast_wav" }
+      edges << { from: "media-publication.v3:transcribe", to: "ztranscribe.v1:start_fast_wav", bridge: true, flow_id: "bridge" }
+    end
+    if nodes.any? { |n| n[:uid] == "media-publication.v3:canonical_transcription" } && nodes.any? { |n| n[:uid] == "ztranscribe.v1:start_canonical_url" }
+      edges << { from: "media-publication.v3:canonical_transcription", to: "ztranscribe.v1:start_canonical_url", bridge: true, flow_id: "bridge" }
+    end
+    [nodes, edges]
+  end
+
+  def append_flow_to_orbit(defn, z_base:, cp_map:, health:, nodes:, edges:)
+    stage_ids = defn.stages.is_a?(Hash) ? defn.stages.keys : defn.stages.map { |s| s.is_a?(Hash) ? s["id"] : s.first }
+    stage_buckets = Hash.new(0)
+    prev_main = nil
+
+    defn.nodes.each do |node|
+      sid = node["stage"].to_s
+      s_idx = stage_ids.index(sid) || 0
+      row_idx = stage_buckets[sid]
+      stage_buckets[sid] += 1
+      is_error = node["id"].to_s.match?(/error|fail|hold|duplicate|noop/)
+      uid = "#{defn.flow_id}:#{node["id"]}"
+      cp_stat = Array(node["checkpoint_ids"]).filter_map { |cid| cp_map[cid] }.first
+      node_health = orbit_node_health(defn.flow_id, node["id"].to_s, is_error, health)
+
+      nodes << {
+        uid: uid, id: node["id"], flow_id: defn.flow_id, kind: node["kind"], stage: sid,
+        name: node["name"].to_s, short_label: node["name"].to_s.truncate(26),
+        description: node["description"].to_s, service_task: node["service_task"],
+        sli: node["sli"], runbook: node["runbook"], is_error: is_error, health: node_health,
+        samples: cp_stat ? cp_stat[:observation_count] : 0,
+        p95_ms: cp_stat&.dig(:duration, :percentiles, :p95),
+        x: -440 + (s_idx * (880.0 / [stage_ids.size - 1, 1].max)) + ((row_idx % 2) * 34),
+        y: orbit_y_for_stage(defn.flow_id, sid, row_idx),
+        z: z_base + (is_error ? -145 : (row_idx * 26))
+      }
+
+      if prev_main && !is_error
+        edges << { from: prev_main, to: uid, flow_id: defn.flow_id, is_error: false }
+      elsif prev_main && is_error
+        edges << { from: prev_main, to: uid, flow_id: defn.flow_id, is_error: true }
+      end
+      prev_main = uid unless is_error
+    end
+  end
+
+  def orbit_y_for_stage(flow_id, stage_id, row_idx)
+    base = case stage_id
+    when /ingress|intake/ then -115
+    when /hydrat|enrich|lexical/ then -10
+    when /infer|transcrib|distill/ then 95
+    else 185
+    end
+    base + (flow_id == "ztranscribe.v1" ? 18 : 0) + ((row_idx % 3) * 18)
+  end
+
+  def orbit_node_health(flow_id, node_id, is_error, health)
+    return "error" if is_error
+    return "degraded" if flow_id == "ztranscribe.v1" && node_id.match?(/primed|canonical|distill|vector/) && health.dig(:layers, :context_engine, :status) != :ok
+
+    "ok"
   end
 end

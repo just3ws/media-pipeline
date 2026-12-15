@@ -157,7 +157,19 @@
       { section: 'Rails Surfaces', icon: '🎱', title: 'AI 8-Ball Episode Workbench', badge: '/episode_workbench', url: '/episode_workbench', keywords: 'episode workbench ai 8-ball ramblin aimblin' },
       { section: 'Rails Surfaces', icon: '📚', title: 'Episode Sources', badge: '/episode_sources', url: '/episode_sources', keywords: 'sources episodes interviews' },
       { section: 'Rails Surfaces', icon: '🧭', title: 'Panoramic View Cartography', badge: '/panoramic', url: '/panoramic', keywords: 'panoramic view slo traces runs' },
+      { section: 'Rails Surfaces', icon: '🪐', title: '3D Panoramic Orbit Viewer (4D WebGL)', badge: '/panoramic/orbit', url: '/panoramic/orbit', keywords: '3d orbit panoramic webgl wave depth rotate ztranscribe' },
+      { section: 'Rails Surfaces', icon: '🎙️', title: 'ztranscribe Panoramic Pipeline', badge: '/panoramic/ztranscribe', url: '/panoramic/ztranscribe', keywords: 'ztranscribe panoramic whisper diagram' },
       { section: 'Rails Surfaces', icon: '🎙️', title: 'ztranscribe Engine', badge: '/ztranscribe', url: '/ztranscribe', keywords: 'ztranscribe whisper stt' },
+      { section: 'Documentation & Proofs', icon: '📖', title: 'Internal Docs & Proof Portal', badge: '/_docs', url: '/_docs', keywords: 'docs documentation audit portal chapters diagrams man' },
+      { section: 'Documentation & Proofs', icon: '🛡️', title: 'NIST SP 800-53 / CSF 2.0 Controls', badge: '/_docs?tab=nist', url: '/_docs?tab=nist', keywords: 'nist security compliance 800-53 csf controls' },
+      { section: 'Documentation & Proofs', icon: '🧮', title: 'Z3 Formal Proof Explorer (SMT-LIB 2)', badge: '/_docs?tab=proofs', url: '/_docs?tab=proofs', keywords: 'z3 proofs smt formal verification unsat sat conformance' },
+      { section: 'Documentation & Proofs', icon: '💎', title: 'GraphQL Schema SDL Explorer', badge: '/_docs?tab=graphql', url: '/_docs?tab=graphql', keywords: 'graphql sdl schema dataloader types' },
+      { section: 'Documentation & Proofs', icon: '🐘', title: 'Live PostgreSQL Runtime Telemetry', badge: '/_docs?tab=telemetry', url: '/_docs?tab=telemetry', keywords: 'postgres pg_stat telemetry indexes seq scan' },
+      { section: 'Documentation & Proofs', icon: '🎀', title: 'Ponytail Debt & Trade-Off Ledger', badge: '/_docs?tab=ponytail', url: '/_docs?tab=ponytail', keywords: 'ponytail debt shortcuts tradeoffs' },
+      { section: 'Documentation & Proofs', icon: '🗺️', title: 'Journeys & Bounded Contexts', badge: '/_docs?tab=journeys', url: '/_docs?tab=journeys', keywords: 'journeys bounded contexts engines 4d wave' },
+      { section: 'Documentation & Proofs', icon: '🔒', title: 'Security & OpenTelemetry Route Matrix', badge: '/_docs?tab=security', url: '/_docs?tab=security', keywords: 'security otel opentelemetry csrf strong params matrix' },
+      { section: 'Documentation & Proofs', icon: '📄', title: 'Standalone Pandoc System Audit (HTML)', badge: '/docs/system-audit.html', url: '/docs/system-audit.html', keywords: 'pandoc html standalone system audit report' },
+      { section: 'Documentation & Proofs', icon: '📘', title: 'YARD API Code Documentation', badge: '/docs/yard/index.html', url: '/docs/yard/index.html', keywords: 'yard rdoc api code docs' },
       { section: 'Rails Surfaces', icon: '🚨', title: 'Runtime Errors', badge: '/errors', url: '/errors', keywords: 'errors failures diagnostics' },
       { section: 'Rails Surfaces', icon: '⚙️', title: 'Solid Queue Jobs (Mission Control)', badge: '/jobs', url: '/jobs', keywords: 'jobs solid queue background workers' },
       { section: 'Rails Surfaces', icon: '🐘', title: 'PgHero Database Metrics', badge: '/pghero', url: '/pghero', keywords: 'pghero postgres database sql' },
@@ -242,6 +254,16 @@
             badge: m.series_name || 'transcript',
             url: m.youtube_url || m.url,
             external: !!m.youtube_url
+          });
+        });
+
+        (liveData.docs || []).forEach(function(d) {
+          items.push({
+            section: 'Audit Chapters & Diagrams',
+            icon: d.kind === 'diagram' ? '📐' : '📄',
+            title: d.title,
+            badge: d.badge,
+            url: d.url
           });
         });
 

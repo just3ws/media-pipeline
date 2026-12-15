@@ -39,7 +39,8 @@ class IntelligenceController < ApplicationController
       query: q,
       assets: assets,
       targets: targets,
-      moments: moments
+      moments: moments,
+      docs: palette_docs(q)
     }
   end
 
@@ -122,5 +123,25 @@ class IntelligenceController < ApplicationController
     end
   rescue StandardError
     []
+  end
+
+  def palette_docs(query)
+    return [] unless Rails.env.development? || Rails.env.test?
+
+    needle = query.downcase
+    items = []
+    Dir.glob(Rails.root.join("docs/audit/*.md").to_s).sort.each do |path|
+      slug = File.basename(path, ".md")
+      next if needle.present? && !slug.downcase.include?(needle)
+
+      items << { kind: "chapter", title: slug.tr("-", " "), badge: "audit chapter", url: "/_docs/chapters/#{slug}" }
+    end
+    Dir.glob(Rails.root.join("docs/diagrams/rendered/*.svg").to_s).sort.each do |path|
+      slug = File.basename(path, ".svg")
+      next if needle.present? && !slug.downcase.include?(needle)
+
+      items << { kind: "diagram", title: slug.tr("-", " "), badge: "SVG diagram", url: "/_docs/diagrams/#{slug}" }
+    end
+    items.first(8)
   end
 end

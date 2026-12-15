@@ -37,6 +37,7 @@
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
       <%= link_to "Panoramic Trails", panoramic_path, style: "display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;" %>
+      <%= link_to "3D Orbit Viewer", panoramic_orbit_path, style: "display: inline-block; border: 1px solid #0284c7; background: #0f172a; border-radius: 6px; padding: 0.6rem 0.85rem; color: #38bdf8; text-decoration: none; font-weight: 700;" %>
       <% if is_ztranscribe %>
         <%= link_to "Open ztranscribe Pipeline", ztranscribe.root_path, style: "display: inline-block; border: 1px solid var(--accent, #0f766e); background: var(--accent, #0f766e); border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
         <%= link_to "← Parent Workflow", panoramic_diagram_path, style: "display: inline-block; border: 1px solid var(--border, #e3dfd7); background: var(--surface, #ffffff); border-radius: 6px; padding: 0.6rem 0.85rem; color: var(--heading, #0f172a); text-decoration: none; font-weight: 700;" %>

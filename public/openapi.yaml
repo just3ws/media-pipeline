@@ -313,6 +313,204 @@ paths:
                   privacy:
                     type: string
 
+  /api/datalake:
+    get:
+      summary: Sovereign YouTube datalake summary (0 API units)
+      operationId: getDatalake
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: YouTube datalake summary JSON
+
+  /api/drift:
+    get:
+      summary: Local catalog vs YouTube datalake drift audit
+      operationId: getDrift
+      parameters:
+        - name: target
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Metadata and privacy drift report JSON
+
+  /api/plan:
+    get:
+      summary: Multi-day quota-aware YouTube publish plan
+      operationId: getPublishPlan
+      parameters:
+        - name: target
+          in: query
+          schema:
+            type: string
+        - name: include_captions
+          in: query
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Quota-aware publication schedule JSON
+
+  /api/taxonomy:
+    get:
+      summary: Three-tier YouTube playlist taxonomy audit
+      operationId: getTaxonomy
+      responses:
+        '200':
+          description: Playlist taxonomy classification JSON
+
+  /api/youtube_requests:
+    get:
+      summary: Outbound YouTube API request telemetry
+      operationId: getYoutubeRequests
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 25
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 7
+        - name: operation
+          in: query
+          schema:
+            type: string
+        - name: errors
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: YouTube request audit log JSON
+
+  /api/reports:
+    get:
+      summary: List recent daily activity reports
+      operationId: listApiReports
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 14
+      responses:
+        '200':
+          description: Recent daily activity reports JSON
+
+  /api/reports/compare:
+    get:
+      summary: Compare two or more daily activity reports
+      operationId: compareApiReports
+      parameters:
+        - name: ids
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Report comparison JSON
+
+  /api/reports/{date}:
+    get:
+      summary: Retrieve daily activity report for a specific date
+      operationId: getApiReportDetail
+      parameters:
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Daily activity report detail JSON
+
+  /api/timeline:
+    get:
+      summary: Chronological transcript topic timeline
+      operationId: getTranscriptTimeline
+      parameters:
+        - name: topics
+          in: query
+          schema:
+            type: string
+        - name: target
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Chronological transcript timeline JSON
+
+  /api/palette:
+    get:
+      summary: Command palette quick search across assets, targets, and moments
+      operationId: getCommandPalette
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Command palette results JSON
+
+  /ztranscribe/api/v1/transcriptions/source/{source_id}:
+    get:
+      summary: Inspect Ztranscribe engine runs by source identifier
+      operationId: getZtranscribeBySource
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ztranscribe source and pipeline run payload JSON
+
+  /graphql:
+    post:
+      summary: Execute a GraphQL query or mutation against MediaPipelineSchema
+      operationId: executeGraphql
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                operationName:
+                  type: string
+                variables:
+                  type: object
+      responses:
+        '200':
+          description: GraphQL execution result JSON (data and optional errors)
+
 components:
   schemas:
     PipelineStatus:
