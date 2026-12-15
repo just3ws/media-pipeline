@@ -38,7 +38,7 @@ jobs:
       TEST_QUEUE_DB_NAME: media_pipeline_test_queue
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
