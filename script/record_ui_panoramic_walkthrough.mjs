@@ -28,6 +28,50 @@ const FFMPEG = fs.existsSync("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
   : "ffmpeg";
 
 const STORYBOARDS = {
+  ztranscribe: [
+    {
+      type: "ui",
+      url: `${BASE_URL}/ztranscribe`,
+      durationSec: 4.5,
+      badge: "SUBSYSTEM UI (L3)  <->  ztranscribe.v1 (Z+)",
+      title: "01 · ztranscribe: the transcription subsystem",
+      sub: "Its own pipeline runs, stage state, and known terms, linked to the parent flow by trace identity"
+    },
+    {
+      type: "orbit",
+      url: `${BASE_URL}/panoramic/orbit?mode=tron&cinema=1`,
+      tStart: 15.5,
+      tEnd: 20.0
+    },
+    {
+      type: "ui",
+      url: `${BASE_URL}/ztranscribe/transcriptions/source/9W3-VwL-XpA`,
+      durationSec: 5.0,
+      badge: "REAL RUN  ->  7 OF 7 STAGES DONE",
+      title: "02 · Asset #423 transcription: raw to published",
+      sub: "raw, cleaned, distilled, timeline, diarized, embedded, published (298s field video)"
+    },
+    {
+      type: "orbit",
+      url: `${BASE_URL}/panoramic/orbit?mode=tron&cinema=1`,
+      tStart: 11.5,
+      tEnd: 15.5
+    },
+    {
+      type: "ui",
+      url: `${BASE_URL}/panoramic/ztranscribe`,
+      durationSec: 5.0,
+      badge: "BPMN SUBPROCESS  <->  4D MAP",
+      title: "03 · The ztranscribe.v1 subprocess map",
+      sub: "Standard BPMN 2.0 you can open in any modeler, with live gate evidence and honest NO DATA states"
+    },
+    {
+      type: "orbit",
+      url: `${BASE_URL}/panoramic/orbit?mode=tron&cinema=1`,
+      tStart: 20.0,
+      tEnd: 24.0
+    }
+  ],
   "media-pipeline": [
     {
       type: "ui",
@@ -103,11 +147,12 @@ const STORYBOARDS = {
   "phalanx-duel": [
     {
       type: "ui",
-      url: `${BASE_URL}/technical-details/`,
+      url: "http://localhost:3001/?screen=lobby",
+      waitMs: 1200,
       durationSec: 4.5,
-      badge: "RULES HORIZON (v3.0)  <->  4D ENGINE ORBIT",
-      title: "01 · Phalanx Duel Technical Details & 8-Phase Turn Lifecycle",
-      sub: "Deterministic StartTurn -> AttackResolution (Shield -> Weapon -> Clamp) -> EndTurn mapped into 4D space"
+      badge: "LIVE CLIENT (L1/L2)  <->  FASTIFY :3001 WEBSOCKET",
+      title: "01 · Live Preact Duel Lobby & Fastify :3001 WebSocket",
+      sub: "Real-time matchmaking across PvP and Bot ladders with OpenTelemetry W3C traceparent active"
     },
     {
       type: "orbit",
@@ -117,12 +162,12 @@ const STORYBOARDS = {
     },
     {
       type: "ui",
-      url: `${BASE_URL}/technical-details/`,
-      scrollY: 720,
-      durationSec: 4.5,
-      badge: "SUIT BOUNDARY MATH  ->  L3 ENGINE & Z3 PROOF 6",
-      title: "02 · Suit Ability Timing & Classic Ace Invulnerability",
-      sub: "Diamonds/Clubs Card->Card & Hearts/Spades Card->Player proved over unbounded integers Z + 2,355,388 cases"
+      url: "http://localhost:3001/?screen=rewatch&matchId=bd58b4e5-938f-4e59-9294-ad7a24a50571&step=8",
+      waitMs: 1500,
+      durationSec: 5.0,
+      badge: "REAL MATCH REPLAY (STEP 8)  ->  L3 ENGINE & COMBAT CASCADE",
+      title: "02 · Rewatching Real 12-Turn PvP Duel at Step 8",
+      sub: "2x4 Classic battlefield reconstructed from the append-only action ledger with SHA-256 turnHash verification"
     },
     {
       type: "orbit",
@@ -132,11 +177,12 @@ const STORYBOARDS = {
     },
     {
       type: "ui",
-      url: `${BASE_URL}/articles/living-architecture-and-diagrams/`,
+      url: "http://localhost:3001/?screen=ladder",
+      waitMs: 1100,
       durationSec: 4.5,
-      badge: "LIVING ARCHITECTURE  <->  Z- OFFRAMPS & Z+ REPLAY PLANE",
-      title: "03 · Living Architecture, Groma C4 & 90-Day Freshness Gates",
-      sub: "Keeping 12 curated diagrams, Fog-of-War spectator projection, and SHA-256 turnHash replays synchronized"
+      badge: "GLICKO-2 & FOG OF WAR  <->  Z- / Z+ PLANES",
+      title: "03 · Live Glicko-2 Ranked Ladders & Spectator Projection",
+      sub: "Server-side Fog-of-War masks opponent hands while completed duels settle ratings into PostgreSQL"
     },
     {
       type: "orbit",
@@ -234,6 +280,7 @@ async function renderUiScene(cdp, scene, outMp4, posterOut) {
   process.stderr.write(`  [UI] ${scene.title} -> ${scene.url}\n`);
   await cdp.send("Page.navigate", { url: scene.url });
   await waitForDocReady(cdp);
+  if (scene.waitMs) await sleep(Number(scene.waitMs));
 
   if (scene.scrollY) {
     await cdp.evalValue(`window.scrollTo(0, ${Number(scene.scrollY)})`);
@@ -358,8 +405,10 @@ async function main() {
     for (let i = 0; i < scenes.length; i++) {
       const sc = scenes[i];
       const clipOut = path.join(workDir, `scene_${String(i).padStart(2, "0")}.mp4`);
+      // Capture poster on scene 2 (e.g. real match replay / real asset) if present, else scene 0
+      const wantPoster = POSTER && (scenes.length >= 3 ? i === 2 : i === 0);
       if (sc.type === "ui") {
-        await renderUiScene(cdp, sc, clipOut, i === 0 && POSTER ? path.resolve(POSTER) : "");
+        await renderUiScene(cdp, sc, clipOut, wantPoster ? path.resolve(POSTER) : "");
         clipDurs.push(sc.durationSec);
       } else {
         await renderOrbitScene(cdp, sc, clipOut);
