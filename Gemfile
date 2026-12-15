@@ -92,7 +92,7 @@ gem "signet", "~> 0.22.1"
 
 gem "ruby_llm", "~> 2.1"
 gem "aasm", "~> 6.0"
-gem "lograge", "~> 0.15.1"
+gem "lograge", "~> 0.16.0"
 gem "oj", "~> 3.17"
 gem "marginalia", "~> 1.11"
 
