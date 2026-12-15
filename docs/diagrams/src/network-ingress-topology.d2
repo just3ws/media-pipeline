@@ -1,0 +1,64 @@
+direction: right
+
+title: {
+  label: "Network & Ingress Topology (/etc/hosts -> Nginx -> TLS -> Puma)"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+dns_layer: "Name Resolution" {
+  style.fill: "#eef4ff"
+  etc_hosts: "/etc/hosts\n127.0.0.1 localhost\n::1 localhost\n10.36.1.1 gateway\n10.36.1.53 bastion\n10.36.1.149 lan.wwworkremote.com"
+  rfc6761: "macOS RFC 6761 Resolver\n*.localhost -> 127.0.0.1 / ::1\nmedia-pipeline.localhost\npipeline.localhost"
+}
+
+nginx_layer: "Nginx 1.31.11 (/opt/homebrew/etc/nginx/nginx.conf)" {
+  style.fill: "#f4fbf4"
+
+  port80: "HTTP Listener (:80)\nservers/media-pipeline.conf:10-14\n308 -> https://$host$request_uri"
+
+  tls: "TLS Termination (:443 ssl)\nssl_params.conf:1-7\nCert: certs/zdots-local.pem\nKey: certs/zdots-local-key.pem\nTLSv1.2 + TLSv1.3 | 10m shared cache"
+
+  loc_root: "location /\nproxy_http_version 1.1\nproxy_read_timeout 1800s\nclient_max_body_size 500m\nX-Forwarded-Proto $scheme"
+
+  loc_sse: "location /live/\nSSE Proxy (proxy_buffering off)\nproxy_cache off\nchunked_transfer_encoding off\nread/send timeout 86400s"
+
+  loc_ws: "location /cable\nWebSocket Proxy\nUpgrade $http_upgrade\nConnection upgrade\nread/send timeout 86400s"
+
+  sibling_vhosts: "Co-hosted Nginx Server Blocks\njust3ws.localhost | phalanxduel.localhost\nllama.localhost (:11500) | jaeger.localhost\ngemstash.localhost (:9292) | hister/nogon"
+}
+
+upstream_layer: "Upstream Pool & Process Supervision" {
+  style.fill: "#fff8eb"
+  upstream: "upstream media_pipeline_backend\nserver 127.0.0.1:32000\nkeepalive 16"
+  launchd: "launchd Agent\ncom.just3ws.media-pipeline.plist\nKeepAlive=true | RAILS_ENV=development\nSOLID_QUEUE_IN_PUMA=true"
+  puma: "Puma TCP Listener\n127.0.0.1:32000 & [::1]:32000\n16 threads (config/puma.rb:28-32)\nSolid Queue Plugin Embedded"
+}
+
+backing_ports: "Localhost Backing Services" {
+  style.fill: "#fdf2f8"
+  pg: "PostgreSQL 18.7\n127.0.0.1:5432"
+  otel: "OTLP Collector\n127.0.0.1:4318"
+  llama: "llama-server\n127.0.0.1:11500"
+}
+
+dns_layer.rfc6761 -> nginx_layer.port80: "HTTP :80"
+dns_layer.rfc6761 -> nginx_layer.tls: "HTTPS :443"
+dns_layer.etc_hosts -> nginx_layer.tls: "LAN / localhost"
+nginx_layer.port80 -> nginx_layer.tls: "308 Redirect"
+
+nginx_layer.tls -> nginx_layer.loc_root: "/, /_docs, /api/*, /jobs, /pghero"
+nginx_layer.tls -> nginx_layer.loc_sse: "/live/stream"
+nginx_layer.tls -> nginx_layer.loc_ws: "/cable"
+
+nginx_layer.loc_root -> upstream_layer.upstream: "HTTP/1.1"
+nginx_layer.loc_sse -> upstream_layer.upstream: "Unbuffered SSE"
+nginx_layer.loc_ws -> upstream_layer.upstream: "HTTP Upgrade WS"
+
+upstream_layer.launchd -> upstream_layer.puma: "Supervises PID + Keychain token"
+upstream_layer.upstream -> upstream_layer.puma: "TCP 127.0.0.1:32000"
+upstream_layer.puma -> backing_ports.pg: "TCP 5432 (pool=16 x2)"
+upstream_layer.puma -> backing_ports.otel: "HTTP OTLP 4318"
+upstream_layer.puma -> backing_ports.llama: "HTTP 11500"

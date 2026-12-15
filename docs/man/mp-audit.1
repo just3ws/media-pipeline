@@ -1,0 +1,67 @@
+.Dd December 14, 2026
+.Dt MP-AUDIT 1
+.Os
+.Sh NAME
+.Nm mp-audit
+.Nd system architecture, toolchain, schema, and contract audit reference
+.Sh SYNOPSIS
+.Nm mp
+.Ar command
+.Op Ar options
+.Sh DESCRIPTION
+The
+.Nm media-pipeline
+repository includes a unified system architecture and contract audit mounted
+inside the Rails development application at
+.Pa /_docs .
+The portal links the standalone Pandoc audit report, modular Markdown chapters,
+interactive SVG diagram atlas, YARD code documentation, and live HTML man pages
+rendered via
+.Xr mandoc 1 .
+.Sh PORTAL ENDPOINTS
+.Bl -tag -width "/_docs/diagrams/:name"
+.It Pa /_docs
+Interactive documentation index dashboard.
+.It Pa /_docs/chapters/:name
+Rendered Markdown audit chapter viewer.
+.It Pa /_docs/diagrams/:name
+Interactive SVG diagram viewer with pan, zoom, and raw source toggle.
+.It Pa /_docs/man/:page
+Live HTML rendering of
+.Pa docs/man/*.1
+manual pages via
+.Nm mandoc Fl Thtml .
+.It Pa /docs/system-audit.html
+Standalone Pandoc HTML audit bundle with table of contents.
+.It Pa /docs/yard/index.html
+YARD API documentation generated across application and engine Ruby sources.
+.El
+.Sh FILES
+.Bl -tag -width "docs/diagrams/rendered/"
+.It Pa docs/audit/
+Modular Markdown audit chapters (01 through 07).
+.It Pa docs/diagrams/src/
+Versioned D2, Mermaid, and Graphviz DOT diagram sources.
+.It Pa docs/diagrams/rendered/
+Compiled SVG diagrams verified against their source definitions.
+.It Pa public/docs/yard/
+Generated YARD HTML documentation tree.
+.It Pa public/docs/system-audit.html
+Standalone Pandoc HTML audit compilation.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width "64"
+.It 0
+Command succeeded or printed help/version output.
+.It 1
+Runtime error, failed verification gate, unknown subcommand, or SIGINT trap.
+.It 2
+CLI argument validation failure, mutex violation, or STDIN cap exceeded.
+.It 64
+Invalid profile passed to
+.Nm mp-analyze .
+.It 78
+Missing macOS Keychain bearer token during launchd process startup.
+.El
+.Sh SEE ALSO
+.Xr mandoc 1

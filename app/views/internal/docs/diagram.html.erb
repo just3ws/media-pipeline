@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= @name %> | Diagram Viewer</title>
+  <style>
+    :root { --bg: #0f172a; --panel: #1e293b; --fg: #e2e8f0; --accent: #38bdf8; --border: #334155; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+    .bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 0.75rem 1.25rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .bar a { color: var(--accent); text-decoration: none; }
+    .controls button { background: #0b1220; color: var(--fg); border: 1px solid var(--border); border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer; margin-left: 0.35rem; }
+    .controls button:hover { border-color: var(--accent); }
+    .stage { width: 100%; height: calc(100vh - 64px); overflow: hidden; background: #ffffff; cursor: grab; position: relative; }
+    .stage:active { cursor: grabbing; }
+    .stage img { transform-origin: 0 0; user-select: none; -webkit-user-drag: none; max-width: none; }
+    .source-pane { display: none; max-width: 1120px; margin: 1.5rem auto; padding: 0 1.25rem 3rem; }
+    .source-pane pre { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div>
+      <%= link_to "<- Docs Index", internal_docs_root_path %>
+      &nbsp;|&nbsp;
+      <strong><%= @name %></strong>
+      <% if @source_ext %>
+        <span>(.<%= @source_ext %>)</span>
+      <% end %>
+    </div>
+    <div class="controls">
+      <button type="button" id="zoom-in">Zoom +</button>
+      <button type="button" id="zoom-out">Zoom -</button>
+      <button type="button" id="zoom-reset">Reset</button>
+      <a href="<%= internal_docs_diagram_svg_path(name: @name) %>" target="_blank" rel="noopener">Raw SVG</a>
+      <% if @source_text %>
+        <button type="button" id="toggle-source">Toggle Source</button>
+      <% end %>
+    </div>
+  </header>
+
+  <div id="stage" class="stage">
+    <img id="diagram-img" src="<%= internal_docs_diagram_svg_path(name: @name) %>" alt="<%= @name %> diagram">
+  </div>
+
+  <% if @source_text %>
+    <section id="source-pane" class="source-pane">
+      <h2>Raw Source: docs/diagrams/src/<%= @name %>.<%= @source_ext %></h2>
+      <pre><code><%= @source_text %></code></pre>
+    </section>
+  <% end %>
+
+  <script>
+    (function () {
+      var img = document.getElementById("diagram-img");
+      var stage = document.getElementById("stage");
+      var sourcePane = document.getElementById("source-pane");
+      var scale = 1.0, tx = 20, ty = 20, dragging = false, sx = 0, sy = 0;
+
+      function apply() {
+        img.style.transform = "translate(" + tx + "px, " + ty + "px) scale(" + scale + ")";
+      }
+
+      document.getElementById("zoom-in").addEventListener("click", function () { scale = Math.min(4, scale * 1.2); apply(); });
+      document.getElementById("zoom-out").addEventListener("click", function () { scale = Math.max(0.2, scale / 1.2); apply(); });
+      document.getElementById("zoom-reset").addEventListener("click", function () { scale = 1.0; tx = 20; ty = 20; apply(); });
+
+      stage.addEventListener("mousedown", function (e) { dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; });
+      window.addEventListener("mouseup", function () { dragging = false; });
+      window.addEventListener("mousemove", function (e) {
+        if (!dragging) return;
+        tx = e.clientX - sx;
+        ty = e.clientY - sy;
+        apply();
+      });
+
+      var toggle = document.getElementById("toggle-source");
+      if (toggle && sourcePane) {
+        toggle.addEventListener("click", function () {
+          var showing = sourcePane.style.display === "block";
+          sourcePane.style.display = showing ? "none" : "block";
+          stage.style.display = showing ? "block" : "none";
+        });
+      }
+      apply();
+    })();
+  </script>
+</body>
+</html>

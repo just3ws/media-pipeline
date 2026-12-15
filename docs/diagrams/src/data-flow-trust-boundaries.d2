@@ -1,0 +1,59 @@
+direction: right
+
+title: {
+  label: "Data Flow Diagram (DFD): Trust Boundaries, Sanitization & Audit"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+untrusted_zone: "External / Untrusted Input Boundary" {
+  style.fill: "#fff0f0"
+  browser: "Operator Browser / HTTP Client\nForm POST, Query Params, GraphQL"
+  cloud_intake: "Google Drive Staged Media\nMP4/MOV + YAML/VTT Sidecars"
+  youtube_remote: "YouTube API Responses\nVideo Metadata & Stats"
+}
+
+sanitization_boundary: "Rails Sanitization & Policy Boundary" {
+  style.fill: "#eef4ff"
+  csrf_csp: "ActionDispatch Security\nCSRF verify_authenticity_token\nHostAuthorization + CSP Middleware"
+  strong_params: "Strong Parameters & Input Guards\nmedia_asset_params (L468)\neditorial_review_params (L490)\nEpisodeSources/Workbench permit()\nGraphQL typed Input/Mutation args"
+  filter_logs: "Parameter Filtering\nconfig/initializers/filter_parameter_logging.rb\nRedacts passw, secret, token, _key, crypt, ssn"
+  public_scanner: "Public Surface Scanner\njust3ws.github.io/bin/audit_public_surface.rb\nScreens Episode drafts & captions for PII/secrets"
+  pub_guard: "PublicationGuardService\nEditorialReview + Title Review\nQuota & Hash-Bound Release Check"
+}
+
+secret_boundary: "Local Credential & Secret Boundary (Never Logged)" {
+  style.fill: "#fff8eb"
+  keychain: "macOS Keychain (zdots-keychain)\nCONTEXT_ENGINE_BEARER_TOKEN"
+  oauth_files: "~/.config/just3ws/\nYouTube & Google Drive OAuth JSON\n(0600 local-only, gitignored)"
+}
+
+trusted_storage: "Trusted Persistence & Audit Boundary" {
+  style.fill: "#f4fbf4"
+  pg_db: "PostgreSQL 18.7\nmedia_assets, editorial_reviews\nyoutube_videos, panoramic_runs" {
+    shape: cylinder
+  }
+  audit_trails: "Immutable Audit & Telemetry Trails\nmedia_asset_events (transitions)\nmedia_asset_versions (content snapshots)\npanoramic_observations (gate decisions)\npipeline_errors (fingerprinted traces)\nahoy_events + log/youtube_requests.jsonl" {
+    shape: cylinder
+  }
+  private_json: "PrivateJsonStore\nstorage/episode-* (0700/0600)\nAtomic temp-file + rename" {
+    shape: cylinder
+  }
+}
+
+untrusted_zone.browser -> sanitization_boundary.csrf_csp: "HTTPS via Nginx"
+sanitization_boundary.csrf_csp -> sanitization_boundary.strong_params: "Verified request"
+sanitization_boundary.strong_params -> sanitization_boundary.filter_logs: "Filtered params logged"
+sanitization_boundary.strong_params -> trusted_storage.pg_db: "Validated ActiveRecord writes"
+
+untrusted_zone.cloud_intake -> sanitization_boundary.pub_guard: "Hydrate + Enrich + AutoGrade"
+sanitization_boundary.public_scanner -> sanitization_boundary.pub_guard: "Zero-leak screen result"
+sanitization_boundary.pub_guard -> trusted_storage.audit_trails: "Records gate checkpoint & event"
+
+secret_boundary.keychain -> sanitization_boundary.pub_guard: "In-memory ENV at launchd boot"
+secret_boundary.oauth_files -> untrusted_zone.youtube_remote: "Signet OAuth2 Bearer Token"
+untrusted_zone.youtube_remote -> trusted_storage.pg_db: "YoutubeDatalakeSyncService"
+trusted_storage.pg_db -> trusted_storage.audit_trails: "after_update snapshot + event"
+sanitization_boundary.public_scanner -> trusted_storage.private_json: "Hashed review artifact"

@@ -1,0 +1,585 @@
+erDiagram
+	direction TB
+	"Ahoy::Event" {
+		integer id PK
+		string name
+		text properties
+		string span_id
+		datetime time
+		string trace_id
+		integer user_id
+		integer visit_id FK
+	}
+	"Ahoy::Visit" {
+		string app_version
+		string browser
+		string city
+		string country
+		string device_type
+		integer id PK
+		string ip
+		text landing_page
+		float latitude
+		float longitude
+		string os
+		string os_version
+		string platform
+		text referrer
+		string referring_domain
+		string region
+		string span_id
+		datetime started_at
+		string trace_id
+		text user_agent
+		integer user_id
+		string utm_campaign
+		string utm_content
+		string utm_medium
+		string utm_source
+		string utm_term
+		string visit_token
+		string visitor_token
+	}
+	ApplicationRecord {
+	}
+	DailyActivityReport {
+		integer blocked_count
+		jsonb details
+		integer failed_count
+		integer id PK
+		integer published_count
+		integer quota_spent_units
+		datetime rate_limit_hit_at
+		string rate_limit_reason
+		date report_date
+		string report_kind
+		string status
+		text summary_markdown
+		string title
+		string trigger
+		datetime window_ended_at
+		datetime window_started_at
+	}
+	EditorialReview {
+		string consent_status
+		string decision
+		integer id PK
+		integer media_asset_id FK
+		boolean metadata_approved
+		text rationale
+		string recording_quality
+		datetime reviewed_at
+		string reviewer
+		string rights_status
+		string sensitive_content_status
+	}
+	MediaAsset {
+		float altitude
+		string cancel_reason
+		datetime cancel_requested_at
+		string cancel_requested_by
+		string canonical_slot
+		string content_sha256
+		text description
+		integer duplicate_of_id FK
+		float duration_seconds
+		boolean editorial_review_required
+		vector embedding
+		text error_context
+		text error_message
+		boolean evergreen
+		boolean evergreen_candidate
+		boolean evergreen_requested
+		json exif_metadata
+		string file_path
+		integer file_size_bytes
+		string filename
+		integer id PK
+		decimal latitude
+		text lessons_learned
+		decimal longitude
+		integer media_target_id FK
+		integer origin_confidence
+		string original_filename
+		uuid panoramic_journey_id
+		string privacy
+		text publication_notes
+		datetime published_at
+		datetime recorded_at
+		json sidecar_data
+		text social_copy
+		string status
+		integer superseded_by_id FK
+		string superseded_reason
+		json sync_details
+		string sync_state
+		json tags
+		jsonb temporal_provenance
+		string title
+		text transcript_text
+		text transcript_vtt
+		string video_id
+		string youtube_playlist_id
+		text youtube_upload_session_url
+	}
+	MediaAssetChunk {
+		integer chunk_index
+		text content
+		vector embedding
+		float end_seconds
+		integer id PK
+		integer media_asset_id FK
+		tsvector search_vector
+		float start_seconds
+	}
+	MediaAssetEvent {
+		json details
+		integer duration_ms
+		string event_type
+		string from_status
+		integer id PK
+		integer media_asset_id FK
+		string to_status
+	}
+	MediaAssetVersion {
+		text description
+		integer id PK
+		text lessons_learned
+		integer media_asset_id FK
+		string privacy
+		text social_copy
+		string source
+		json tags
+		string title
+	}
+	MediaTarget {
+		string archetype
+		string category_id
+		string channel_handle
+		string default_audio_language
+		string default_privacy
+		text description_template
+		boolean editorial_review_required
+		boolean ephemerality_enabled
+		integer id PK
+		text intro_structure
+		integer media_assets_count
+		text outro_structure
+		string panoramic_flow_id
+		string playlist_id
+		text publication_context
+		string series_name
+		string slug
+		json tags
+		boolean test_only
+		text transcription_prompt
+		string vault_playlist_id
+		boolean youtube_contains_synthetic_media
+	}
+	"MissionControl::Jobs::ApplicationRecord" {
+	}
+	PanoramicObservation {
+		integer attempt
+		string checkpoint_id
+		jsonb code_location
+		string component
+		integer continued_count
+		uuid correlation_id
+		string decision
+		string disposition
+		decimal duration_ms
+		integer eligible_count
+		string gate_id
+		decimal handoff_latency_ms
+		integer id PK
+		uuid journey_id
+		integer media_asset_event_id FK
+		datetime observed_at
+		integer offramp_count
+		string outcome
+		uuid panoramic_run_id FK
+		decimal queue_wait_ms
+		string reason_code
+		string route_id
+		string stage
+		decimal time_since_previous_ms
+		jsonb workflow_context
+	}
+	PanoramicRun {
+		string actor_kind
+		uuid baseline_run_id FK
+		string code_revision
+		datetime completed_at
+		integer contract_version
+		uuid correlation_id
+		string fixture_key
+		string flow_id
+		uuid id PK
+		string intent_id
+		uuid journey_id
+		integer media_asset_id FK
+		string parent_checkpoint_id
+		uuid parent_run_id FK
+		decimal path_duration_ms
+		string run_class
+		datetime started_at
+		string status
+		integer transcription_job_id FK
+		string trigger
+		string workflow_id
+	}
+	PanoramicSloEvaluation {
+		datetime alerted_at
+		string checkpoint_id
+		json details
+		string flow_id
+		integer id PK
+		decimal observed_value
+		string policy_id
+		integer policy_version
+		integer sample_count
+		string state
+		decimal target_value
+		datetime window_ended_at
+		datetime window_started_at
+		string workflow_id
+	}
+	PipelineError {
+		jsonb app_backtrace
+		string exception_class
+		string fingerprint
+		datetime first_seen_at
+		boolean handled
+		integer id PK
+		jsonb last_context
+		datetime last_seen_at
+		string last_span_id
+		string last_trace_id
+		integer media_asset_id FK
+		text message
+		integer occurrences_count
+		string panoramic_correlation_id
+		string panoramic_flow_id
+		string panoramic_journey_id
+		string panoramic_last_gate_decision
+		string panoramic_last_gate_id
+		string panoramic_point_id
+		string panoramic_run_id
+		string panoramic_stage
+		datetime resolved_at
+		string severity
+		string source
+	}
+	"RubyLLM::ActiveRecord::Record" {
+	}
+	"SolidCache::Record" {
+	}
+	"SolidQueue::Batch" {
+		string active_job_batch_id
+		integer completed_jobs
+		string description
+		datetime enqueued_at
+		datetime failed_at
+		integer failed_jobs
+		datetime finished_at
+		integer id PK
+		text metadata
+		text on_failure
+		text on_finish
+		text on_success
+		integer total_jobs
+	}
+	"SolidQueue::BatchExecution" {
+		integer batch_id FK
+		integer id PK
+		integer job_id FK
+	}
+	"SolidQueue::BlockedExecution" {
+		string concurrency_key
+		datetime expires_at
+		integer id PK
+		integer job_id FK
+		integer priority
+		string queue_name
+	}
+	"SolidQueue::ClaimedExecution" {
+		integer id PK
+		integer job_id FK
+		integer process_id FK
+	}
+	"SolidQueue::FailedExecution" {
+		text error
+		integer id PK
+		integer job_id FK
+	}
+	"SolidQueue::Job" {
+		string active_job_id
+		text arguments
+		integer batch_id FK
+		string class_name
+		string concurrency_key
+		datetime finished_at
+		integer id PK
+		integer priority
+		string queue_name
+		datetime scheduled_at
+	}
+	"SolidQueue::Pause" {
+		integer id PK
+		string queue_name
+	}
+	"SolidQueue::Process" {
+		string hostname
+		integer id PK
+		string kind
+		datetime last_heartbeat_at
+		text metadata
+		string name
+		integer pid
+		integer supervisor_id FK
+	}
+	"SolidQueue::ReadyExecution" {
+		integer id PK
+		integer job_id FK
+		integer priority
+		string queue_name
+	}
+	"SolidQueue::Record" {
+	}
+	"SolidQueue::RecurringExecution" {
+		integer id PK
+		integer job_id FK
+		datetime run_at
+		string task_key FK
+	}
+	"SolidQueue::RecurringTask" {
+		text arguments
+		string class_name
+		string command
+		text description
+		integer id PK
+		string key
+		integer priority
+		string queue_name
+		string schedule
+		boolean static
+	}
+	"SolidQueue::ScheduledExecution" {
+		integer id PK
+		integer job_id FK
+		integer priority
+		string queue_name
+		datetime scheduled_at
+	}
+	"SolidQueue::Semaphore" {
+		datetime expires_at
+		integer id PK
+		string key FK
+		integer value
+	}
+	TranscriptionJob {
+		string archive_mode
+		datetime completed_at
+		boolean diarize
+		string drive_audio_file_id
+		string drive_audio_url
+		string drive_video_file_id
+		string drive_video_url
+		text error_message
+		text fetched_description
+		integer id PK
+		string local_scratch_path
+		uuid panoramic_run_id
+		string source_filename
+		string source_kind
+		string source_url
+		datetime started_at
+		string status
+		boolean summarize
+		text summary_md
+		jsonb tags
+		string title
+		text training_guidance
+		text transcript_text
+		text transcript_vtt
+		string whisper_profile
+	}
+	YoutubePlaylist {
+		text description
+		string etag
+		integer id PK
+		integer item_count
+		integer media_target_id FK
+		string playlist_id
+		string privacy_status
+		datetime synced_at
+		string title
+		jsonb video_ids
+	}
+	YoutubeVideo {
+		string category_id
+		string channel_id
+		integer comment_count
+		string default_audio_language
+		string default_language
+		text description
+		integer duration_seconds
+		string etag
+		integer id PK
+		integer like_count
+		integer media_asset_id FK
+		datetime missing_on_youtube_at
+		jsonb playlist_ids
+		string privacy_status
+		datetime published_at
+		jsonb raw_payload
+		datetime synced_at
+		jsonb tags
+		string title
+		string upload_status
+		string video_id
+		integer view_count
+	}
+	YoutubeVideoSnapshot {
+		date captured_on
+		integer comment_count
+		string description_sha256
+		integer id PK
+		integer like_count
+		jsonb playlist_ids
+		string privacy_status
+		string title_sha256
+		integer view_count
+		integer youtube_video_id FK
+	}
+	"Ztranscribe::Job" {
+		integer attempts
+		text error_message
+		text fingerprint
+		uuid id PK
+		jsonb metadata
+		timestamptz next_run_at
+		jsonb payload
+		integer priority
+		enum status
+		text trace_id
+		text type
+	}
+	"Ztranscribe::KnownTerm" {
+		jsonb aliases
+		string canonical
+		string category
+		uuid id PK
+		boolean local_only
+		string source
+		text tags
+	}
+	"Ztranscribe::Lesson" {
+		binary content_enc
+		binary context_enc
+		vector embedding
+		uuid id PK
+		text source_trace_id
+		text source_type
+		text tags
+	}
+	"Ztranscribe::MediaSource" {
+		timestamptz captured_at
+		integer duration_sec
+		uuid id PK
+		string ingest_status
+		text primer_text
+		string source_id
+		jsonb source_snapshot
+		string source_type
+		string source_uri
+		jsonb speaker_map
+		text tags
+		string title
+	}
+	"Ztranscribe::PanoramicCorrelation" {
+		uuid correlation_id
+		string flow_id
+		uuid id PK
+		uuid journey_id
+		uuid media_source_id FK
+		timestamptz panoramic_started_at
+		uuid run_id
+		string workflow_id
+	}
+	"Ztranscribe::PipelineRun" {
+		string artifact_path
+		integer chunk_index
+		string content_hash
+		text error_message
+		timestamptz finished_at
+		uuid id PK
+		uuid media_source_id FK
+		uuid panoramic_run_id
+		jsonb run_params
+		string stage
+		timestamptz started_at
+		string status
+	}
+	"Ztranscribe::Record" {
+	}
+	ApplicationRecord ||--o{ "Ahoy::Event" : "specializes"
+	ApplicationRecord ||--o{ "Ahoy::Visit" : "specializes"
+	ApplicationRecord ||--o{ DailyActivityReport : "specializes"
+	ApplicationRecord ||--o{ EditorialReview : "specializes"
+	ApplicationRecord ||--o{ MediaAsset : "specializes"
+	ApplicationRecord ||--o{ MediaAssetChunk : "specializes"
+	ApplicationRecord ||--o{ MediaAssetEvent : "specializes"
+	ApplicationRecord ||--o{ MediaAssetVersion : "specializes"
+	ApplicationRecord ||--o{ MediaTarget : "specializes"
+	ApplicationRecord ||--o{ PanoramicObservation : "specializes"
+	ApplicationRecord ||--o{ PanoramicRun : "specializes"
+	ApplicationRecord ||--o{ PanoramicSloEvaluation : "specializes"
+	ApplicationRecord ||--o{ PipelineError : "specializes"
+	ApplicationRecord ||--o{ TranscriptionJob : "specializes"
+	ApplicationRecord ||--o{ YoutubePlaylist : "specializes"
+	ApplicationRecord ||--o{ YoutubeVideo : "specializes"
+	ApplicationRecord ||--o{ YoutubeVideoSnapshot : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::Batch" : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::Job" : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::Pause" : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::Process" : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::RecurringTask" : "specializes"
+	"SolidQueue::Record" ||--o{ "SolidQueue::Semaphore" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::Job" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::KnownTerm" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::Lesson" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::MediaSource" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::PanoramicCorrelation" : "specializes"
+	"Ztranscribe::Record" ||--o{ "Ztranscribe::PipelineRun" : "specializes"
+	"Ahoy::Visit" ||--}o "Ahoy::Event" : ""
+	MediaAsset ||--|o EditorialReview : ""
+	MediaAsset o|--}o MediaAsset : ""
+	MediaTarget ||--}o MediaAsset : ""
+	MediaAsset ||--}o MediaAssetEvent : ""
+	MediaAsset ||--}o MediaAssetVersion : ""
+	MediaAsset ||--}o MediaAssetChunk : ""
+	PanoramicRun ||--}o PanoramicObservation : ""
+	MediaAssetEvent o|--}o PanoramicObservation : ""
+	MediaAsset o|--}o PanoramicRun : ""
+	TranscriptionJob o|--|o PanoramicRun : ""
+	PanoramicRun o|--}o PanoramicRun : ""
+	MediaAsset o|--}o PipelineError : ""
+	"SolidQueue::Batch" o|--}o "SolidQueue::Job" : ""
+	"SolidQueue::Batch" ||--}o "SolidQueue::BatchExecution" : ""
+	"SolidQueue::BlockedExecution" o|--|o "SolidQueue::Semaphore" : ""
+	"SolidQueue::Process" ||--}o "SolidQueue::ClaimedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::BatchExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::RecurringExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::FailedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ScheduledExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::BlockedExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ReadyExecution" : ""
+	"SolidQueue::Job" o|--|o "SolidQueue::ClaimedExecution" : ""
+	"SolidQueue::Process" o|--}o "SolidQueue::Process" : ""
+	"SolidQueue::RecurringTask" o|--}o "SolidQueue::RecurringExecution" : ""
+	MediaTarget o|--}o YoutubePlaylist : ""
+	MediaAsset o|--}o YoutubeVideo : ""
+	YoutubeVideo ||--}o YoutubeVideoSnapshot : ""
+	"Ztranscribe::MediaSource" ||--}o "Ztranscribe::PipelineRun" : ""
+	"Ztranscribe::MediaSource" ||--}o "Ztranscribe::PanoramicCorrelation" : ""

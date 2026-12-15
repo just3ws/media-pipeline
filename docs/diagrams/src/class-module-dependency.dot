@@ -1,0 +1,131 @@
+digraph MediaPipelineClassDependencies {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#f8fafc", color="#475569"];
+  edge [fontname="Helvetica", fontsize=9, color="#64748b"];
+
+  subgraph cluster_models {
+    label="ActiveRecord Models (app/models)";
+    style=filled; color="#dbeafe"; fillcolor="#eff6ff";
+    ARBase [label="ActiveRecord::Base", fillcolor="#dbeafe"];
+    AppRecord [label="ApplicationRecord", fillcolor="#bfdbfe"];
+    MediaAsset [label="MediaAsset\n(includes AASM, Neighbor)"];
+    MediaTarget [label="MediaTarget"];
+    EditorialReview [label="EditorialReview"];
+    MediaAssetChunk [label="MediaAssetChunk\n(Neighbor pgvector)"];
+    MediaAssetEvent [label="MediaAssetEvent"];
+    MediaAssetVersion [label="MediaAssetVersion"];
+    PanoramicRun [label="PanoramicRun\n(enum :status)"];
+    PanoramicObservation [label="PanoramicObservation"];
+    PanoramicSloEvaluation [label="PanoramicSloEvaluation"];
+    YoutubeVideo [label="YoutubeVideo"];
+    YoutubeVideoSnapshot [label="YoutubeVideoSnapshot"];
+    YoutubePlaylist [label="YoutubePlaylist"];
+    DailyActivityReport [label="DailyActivityReport"];
+    PipelineError [label="PipelineError"];
+    TranscriptionJob [label="TranscriptionJob"];
+    AhoyVisit [label="Ahoy::Visit"];
+    AhoyEvent [label="Ahoy::Event"];
+
+    ARBase -> AppRecord;
+    AppRecord -> MediaAsset;
+    AppRecord -> MediaTarget;
+    AppRecord -> EditorialReview;
+    AppRecord -> MediaAssetChunk;
+    AppRecord -> MediaAssetEvent;
+    AppRecord -> MediaAssetVersion;
+    AppRecord -> PanoramicRun;
+    AppRecord -> PanoramicObservation;
+    AppRecord -> PanoramicSloEvaluation;
+    AppRecord -> YoutubeVideo;
+    AppRecord -> YoutubeVideoSnapshot;
+    AppRecord -> YoutubePlaylist;
+    AppRecord -> DailyActivityReport;
+    AppRecord -> PipelineError;
+    AppRecord -> TranscriptionJob;
+    AppRecord -> AhoyVisit;
+    AppRecord -> AhoyEvent;
+  }
+
+  subgraph cluster_jobs {
+    label="Background Jobs & Concerns (app/jobs)";
+    style=filled; color="#dcfce7"; fillcolor="#f0fdf4";
+    AJBase [label="ActiveJob::Base", fillcolor="#dcfce7"];
+    AppJob [label="ApplicationJob", fillcolor="#bbf7d0"];
+    ConcernStaging [label="MediaStaging\n(Concern)", shape=note, fillcolor="#fef9c3"];
+    ConcernEnrich [label="MediaEnrichmentSteps\n(Concern)", shape=note, fillcolor="#fef9c3"];
+    ConcernFail [label="MediaLaneFailure\n(Concern)", shape=note, fillcolor="#fef9c3"];
+
+    HydrateJob [label="HydrateMediaAssetJob\n(media_hydrate)"];
+    EnrichJob [label="EnrichMediaAssetJob\n(media_processing)"];
+    PublishJob [label="PublishMediaAssetJob\n(media_publish)"];
+    DispatchJob [label="PublishDispatchJob\n(default)"];
+    ScanJob [label="ScanIntakeQueuesJob\n(default)"];
+    DriveJob [label="GoogleDriveWorkspaceSyncJob\n(default)"];
+    EpisodeJob [label="EpisodeDailyCycleJob\n(default)"];
+    DatalakeJob [label="YoutubeDatalakeSyncJob\n(default)"];
+
+    AJBase -> AppJob;
+    AppJob -> HydrateJob;
+    AppJob -> EnrichJob;
+    AppJob -> PublishJob;
+    AppJob -> DispatchJob;
+    AppJob -> ScanJob;
+    AppJob -> DriveJob;
+    AppJob -> EpisodeJob;
+    AppJob -> DatalakeJob;
+
+    ConcernStaging -> HydrateJob [style=dashed, label="include"];
+    ConcernStaging -> EnrichJob [style=dashed, label="include"];
+    ConcernEnrich -> EnrichJob [style=dashed, label="include"];
+    ConcernFail -> EnrichJob [style=dashed, label="include"];
+    ConcernFail -> PublishJob [style=dashed, label="include"];
+  }
+
+  subgraph cluster_controllers {
+    label="Controllers & Engines";
+    style=filled; color="#fae8ff"; fillcolor="#fdf4ff";
+    ACBase [label="ActionController::Base", fillcolor="#f5d0fe"];
+    AppCtrl [label="ApplicationController", fillcolor="#e9d5ff"];
+    DashCtrl [label="DashboardController"];
+    AssetCtrl [label="MediaAssetsController"];
+    ApiCtrl [label="ApiController"];
+    OpsCtrl [label="OperationsController"];
+    AdminOpsCtrl [label="Admin::OperationsController"];
+    PanoramicCtrl [label="PanoramicController"];
+    GraphqlCtrl [label="GraphqlController"];
+    DocsCtrl [label="Internal::DocsController\n(/_docs)"];
+    ZtransEngine [label="Ztranscribe::Engine\n(/ztranscribe)", fillcolor="#fde68a"];
+
+    ACBase -> AppCtrl;
+    AppCtrl -> DashCtrl;
+    AppCtrl -> AssetCtrl;
+    AppCtrl -> ApiCtrl;
+    AppCtrl -> OpsCtrl;
+    AppCtrl -> AdminOpsCtrl;
+    AppCtrl -> PanoramicCtrl;
+    AppCtrl -> GraphqlCtrl;
+    AppCtrl -> DocsCtrl;
+    AppCtrl -> ZtransEngine [style=dashed, label="engine base"];
+  }
+
+  subgraph cluster_services {
+    label="Core Service Clusters (146 Services)";
+    style=filled; color="#ffedd5"; fillcolor="#fff7ed";
+    ConfigSvc [label="PipelineConfigService"];
+    JsonStore [label="PrivateJsonStore\n(AOP Mixin)", shape=note, fillcolor="#fef9c3"];
+    InquirySvc [label="PipelineInquiryService"];
+    YoutubeClient [label="YoutubeClient +\nYoutubeQuotaService"];
+    DriveSvc [label="GoogleDriveWorkspaceService"];
+    PanoramicSvc [label="PanoramicTrailService +\nPanoramicD2Renderer"];
+    EpisodeSvcs [label="EpisodeWorkbench / Render /\nNarration / Review Services"];
+
+    JsonStore -> EpisodeSvcs [style=dashed, label="include"];
+  }
+
+  ApiCtrl -> InquirySvc [style=dotted];
+  PublishJob -> YoutubeClient [style=dotted];
+  DriveJob -> DriveSvc [style=dotted];
+  EpisodeJob -> EpisodeSvcs [style=dotted];
+  PanoramicCtrl -> PanoramicSvc [style=dotted];
+  InquirySvc -> ConfigSvc [style=dotted];
+}

@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  actor Operator as Operator / Browser
+  participant Nginx as Nginx :443 (TLS 1.3)
+  participant Puma as Puma :32000 (Rails 8.1)
+  participant PG as PostgreSQL 18.7 (Primary & Queue)
+  participant SQ as Solid Queue Workers
+  participant YT as YouTube Data API v3
+  participant SSE as LiveStreamController (/live/stream)
+
+  Operator->>Nginx: POST /operations/enqueue_staged (HTTPS)
+  Nginx->>Puma: HTTP/1.1 proxy_pass 127.0.0.1:32000
+  Puma->>PG: Move staged -> pending & insert MediaAsset
+  Puma->>PG: Enqueue HydrateMediaAssetJob (solid_queue_jobs)
+  Puma-->>Nginx: 302 Redirect / 200 JSON
+  Nginx-->>Operator: HTTPS Response
+
+  SQ->>PG: Poll media_hydrate queue (5s interval)
+  SQ->>SQ: HydrateMediaAssetJob (FileProvider coordinated copy)
+  SQ->>PG: status: pending -> enriching, enqueue EnrichMediaAssetJob
+
+  SQ->>SQ: EnrichMediaAssetJob (ffprobe, ztranscribe, VideoAutoGrade, pgvector)
+  SQ->>PG: status: enriching -> enriched (or blocked on editorial hold)
+  SQ->>PG: Enqueue PublishDispatchJob
+
+  SQ->>PG: PublishDispatchJob selects next candidate (RoundRobinPublishSelector)
+  SQ->>YT: Resumable Upload + Metadata + Captions + Playlist Insert
+  YT-->>SQ: 200 OK (video_id + etag)
+  SQ->>PG: status: publishing -> uploaded -> processed + MediaAssetEvent
+  SQ->>PG: Evict local Drive FileProvider blocks (post-publish)
+
+  Operator->>Nginx: GET /live/stream (Accept: text/event-stream)
+  Nginx->>SSE: Unbuffered proxy_pass (proxy_buffering off)
+  SSE->>PG: Poll PipelineStatusService snapshot
+  SSE-->>Nginx: SSE event: status_update
+  Nginx-->>Operator: Live Cockpit telemetry update

@@ -6,8 +6,24 @@ description: Inspect, compare, and calibrate durable Panoramic workflow evidence
 # Panoramic View
 
 Panoramic View is permanent process instrumentation. The synthetic tracer is
-its control test, not a separate measurement path. Ordinary eligible runs must
-emit the same versioned evidence envelope.
+its control test, not a separate measurement path. Ordinary eligible runs emit
+the same versioned evidence envelope.
+
+This skill is the one source for Panoramic View. AGENTS.md only points here.
+
+## Check It Can Run Here
+
+Panoramic evidence lives in media-pipeline and Context Engine. Before anything
+else, check the machine has them:
+
+```zsh
+command -v mp
+```
+
+When `mp` isn't found, say so in one line and stop. Don't install
+media-pipeline, start Context Engine, or reach for another data source to stand
+in for it. A machine without them (a work profile, a fresh install) has no
+Panoramic evidence to read.
 
 ## Read workflow evidence
 
@@ -15,12 +31,12 @@ emit the same versioned evidence envelope.
 - `mp panoramic journey <journey-uuid>` walks a journey's executions and ordered checkpoint evidence.
 - `mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>` compares aligned checkpoint IDs.
 - `mp panoramic calibrate <workflow-id> [--flow <flow-id>] [--class operational|control] [--since ISO8601]` reports sample counts, distributions, and route reasons. Operational is the default cohort.
-- `mp panoramic evaluate-slos` stores the configured policy-window evaluation. The default policy file has no objectives and sends no Alerts.
+- `mp panoramic evaluate-slos` stores the configured policy-window evaluation. The default policy file has no objectives and raises no Alerts.
 - `/panoramic` and `/panoramic/compare` render the same run and comparison services.
 
 These inspection commands do not enqueue or start work. Do not invoke a worker
-status command unless its implementation is confirmed read-only; in particular,
-`zdots-ctx worker status` starts a worker in the current environment.
+status command unless its implementation is confirmed read-only. In this
+environment, `zdots-ctx worker status` starts a worker.
 
 ## Interpret identifiers and outcomes
 
@@ -32,6 +48,13 @@ status command unless its implementation is confirmed read-only; in particular,
   comparable versions.
 - A gate's eligible/continued/offramp counts are recorded on its decision
   result, never its entry marker. Holds and deferred work are explicit outcomes.
+- Each marker carries safe run-entry context, its preceding checkpoint, and the
+  ordered prior gate decisions. Gateway markers use the stable flow-node
+  `gate_id`; entry, exit, and error markers record the repository-relative code
+  location that emitted them. This durable workflow context is separate from
+  OTel trace parenting and survives asynchronous handoffs by run identity.
+- Historical run context may be reconstructed from stored observations. Never
+  infer a historical code location when the original marker did not record one.
 - Checkpoint execution, queue wait, time since prior marker, and handoff
   latency describe different intervals. Do not add them as if disjoint.
 - Context Engine remains authoritative for canonical transcription stage
@@ -44,7 +67,44 @@ Use operational runs to derive operating ranges. Inspect control runs
 separately. Keep sample counts and workload/version segments visible, use
 percentiles rather than normal-distribution assumptions, and do not set target
 numbers from sparse or mixed cohorts. A target and Alert activation require an
-explicit, versioned policy and an agreed sample/window rule.
+explicit, versioned policy and an agreed sample/window rule. External Alert
+delivery is not configured; active Alert state is visible in the dashboard.
 
 Never place journey/run/source identifiers, titles, paths, or transcript data
 in OTel metric labels or Alert labels.
+
+## The Same Model for Work: Gates and Waits
+
+Panoramic View measures workflows the machine runs. The same identities measure
+work that people and agents do together:
+[Gates and Waits](../../../docs/principles/gates-and-waits.md). A work item (a
+pull request, a ticket) is the journey and the join key. Each gate is an owned
+act stamped from a tool result, never an estimate. Wait is the time between
+gates, and runs nest under the gate that made them.
+
+- Read a work item's gates and runs as you'd read a journey: in order, on one
+  time axis, with the wait between them visible.
+- Rank spans by cost, then name whose they are to make cheaper.
+- Keep the cohort rules: no targets from one run, percentiles, sample counts
+  shown.
+- The concept is shared. Each machine's gate files and run records stay on that
+  machine.
+
+## Lessons From Activation (Z-357)
+
+- **Check the operational run count first.** `mp panoramic calibrate` reports
+  it. While it is 0, there is no baseline: one control run is not a normal
+  range. Don't derive or propose thresholds from control data.
+- **The aggregate endpoint must fail closed.** It loads its bearer token at
+  process start and refuses to start without it. Verify with three requests: no
+  token and a wrong token get 401, the real token gets 200. An endpoint that
+  accepts a wrong token is a finding, not a pass.
+- **Never retry old failed jobs from the dashboard.** A failed job record can
+  be stale: its asset may already be processed. Check the asset's current state
+  first. Don't click Retry or Discard, and don't change job records; report
+  what you found.
+- **Context must survive every async handoff.** If a stage shows no
+  journey/run IDs, look for a handoff that drops them before suspecting the
+  stage itself.
+- **Restart only through the authorized lifecycle** (the launchd jobs), and
+  confirm the route responds afterward.

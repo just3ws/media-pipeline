@@ -1,0 +1,79 @@
+direction: right
+
+title: {
+  label: "C4 Context & Container: Media Publication Pipeline (media-pipeline)"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+operator: "Operator (Mike Hall)\nBrowser / CLI / SwiftBar / MCP" {
+  shape: person
+}
+
+local_ingress: "Local Ingress (Nginx 1.31.11)" {
+  style.fill: "#eef4ff"
+  nginx_https: "TLS 1.2/1.3 Reverse Proxy\nmedia-pipeline.localhost:443\npipeline.localhost:443\nmedia-pipeline.lan.just3ws.com:443"
+  nginx_http: "HTTP 308 Redirect\nPort 80 -> HTTPS 443"
+}
+
+rails_platform: "Media Pipeline Platform (Ruby 4.0.10 / Rails 8.1.4)" {
+  style.fill: "#f4fbf4"
+
+  puma: "Puma Web Server\n127.0.0.1:32000 (16 threads)\nPropshaft + Hotwire + GraphQL + /_docs"
+  solid_queue: "Solid Queue Supervisor (in-Puma)\nWorker 1: media_hydrate, media_processing, media_publish (2t)\nWorker 2: default, mailers, solid_queue_recurring (2t)"
+  ztranscribe_engine: "Ztranscribe::Engine\nMounted at /ztranscribe\nSQLite/Local Artifact Inspector"
+  mcp_server: "MediaPipelineMcpServer\nbin/mcp_server.rb (stdio JSON-RPC)\n18 Tools / 11 Resources / 3 Prompts"
+  cli_suite: "mp CLI Suite (bin/mp*)\n60+ Operational Subcommands"
+}
+
+data_stores: "Data & Storage Tier" {
+  style.fill: "#fff8eb"
+  pg_primary: "PostgreSQL 18.7 (Primary)\nmedia_pipeline_development\n16 tables + pgvector 0.8.7 + pg_stat_statements" {
+    shape: cylinder
+  }
+  pg_queue: "PostgreSQL 18.7 (Queue)\nmedia_pipeline_development_queue\n11 Solid Queue tables" {
+    shape: cylinder
+  }
+  drive_fs: "Google Drive FileProvider\n~/ai/media-pipeline/just3ws-mike/\nMaildir Queues (staged..processed)" {
+    shape: cylinder
+  }
+  json_stores: "Private Atomic JSON Stores\nstorage/episode-* & log/youtube_requests.jsonl" {
+    shape: cylinder
+  }
+}
+
+external_systems: "External & Local Companion Systems" {
+  style.fill: "#fdf2f8"
+  youtube_api: "YouTube Data API v3\n10,000 units/day quota\nResumable uploads + captions + playlists"
+  gdrive_api: "Google Drive / Docs / Sheets API\nOAuth2 Workspace Control Plane"
+  local_llm: "Local LLM & Media DSP\nllama-server (:11500) / agy CLI\nffmpeg-full / whisper / dehum"
+  otel_sink: "zdots Telemetry Stack\nOTLP Collector (:4318)\nJaeger (:16686)"
+  site_repo: "just3ws.github.io\n_data/media_intake_targets.yml\nPublic Surface Scanner"
+}
+
+operator -> local_ingress.nginx_http: "HTTP :80"
+local_ingress.nginx_http -> local_ingress.nginx_https: "308 Permanent Redirect"
+operator -> local_ingress.nginx_https: "HTTPS :443 (Cockpit, SSE /live/, WS /cable)"
+operator -> rails_platform.cli_suite: "Shell / Launchd"
+operator -> rails_platform.mcp_server: "Stdio JSON-RPC"
+
+local_ingress.nginx_https -> rails_platform.puma: "HTTP/1.1 proxy_pass 127.0.0.1:32000"
+rails_platform.puma -> rails_platform.ztranscribe_engine: "Mounted Rails Engine"
+rails_platform.puma -> rails_platform.solid_queue: "Enqueues ActiveJobs"
+rails_platform.cli_suite -> rails_platform.puma: "HTTP API (/api/*, /operations/*)"
+rails_platform.cli_suite -> data_stores.pg_primary: "Rails Runner / Direct AR"
+rails_platform.mcp_server -> data_stores.pg_primary: "PipelineInquiryService"
+
+rails_platform.puma -> data_stores.pg_primary: "ActiveRecord pool=16"
+rails_platform.solid_queue -> data_stores.pg_primary: "ActiveRecord pool=16"
+rails_platform.solid_queue -> data_stores.pg_queue: "SolidQueue pool=16"
+rails_platform.solid_queue -> data_stores.drive_fs: "Maildir transitions & hydration"
+rails_platform.solid_queue -> data_stores.json_stores: "PrivateJsonStore atomic writes"
+
+rails_platform.solid_queue -> external_systems.youtube_api: "PublishMediaAssetJob / DatalakeSync"
+rails_platform.solid_queue -> external_systems.gdrive_api: "GoogleDriveWorkspaceSyncJob"
+rails_platform.solid_queue -> external_systems.local_llm: "Transcription, Metadata, Episode Cycle"
+rails_platform.puma -> external_systems.otel_sink: "OTLP Traces/Metrics/Logs"
+rails_platform.solid_queue -> external_systems.site_repo: "TargetSync & Public Surface Scan"

@@ -56,6 +56,17 @@ class EpisodeWorkbenchService
     end
     if automation_policy_id
       model_sources = model_sources.compact
+      if model_sources.length < limit
+        max_alternate_attempts = [limit * 4, draw.alternates.length].min
+        draw.alternates.first(max_alternate_attempts).each do |alt|
+          break if model_sources.length >= limit
+
+          candidate = @content_service.autonomous_model_input_record(
+            source_id: alt.fetch("source_id"), catalog: catalog, scanner_path: scanner_path
+          )
+          model_sources << candidate if candidate
+        end
+      end
       if model_sources.empty?
         return held(draw, "source_content_review_required", draw.selected_sources.map { |source| source.fetch("source_id") })
       end

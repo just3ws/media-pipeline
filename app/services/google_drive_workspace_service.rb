@@ -991,6 +991,9 @@ class GoogleDriveWorkspaceService
     attempts = 0
     begin
       attempts += 1
+      # Dataless FileProvider placeholders (0 allocated blocks) can deadlock
+      # rb_sysopen(O_TRUNC) with Errno::EDEADLK; unlink before writing fresh bytes.
+      File.unlink(path) if File.exist?(path) && allocated_bytes(path).zero?
       File.write(path, content)
     rescue Errno::EDEADLK, Errno::ETIMEDOUT
       raise if attempts >= max_attempts

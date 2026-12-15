@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Pipeline Panoramic Docs Portal</title>
+  <style>
+    :root { --bg: #0f172a; --panel: #1e293b; --fg: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --border: #334155; --ok: #22c55e; --warn: #f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.55; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    h1 { margin: 0 0 0.4rem; font-size: 1.65rem; }
+    h2 { font-size: 1.15rem; margin-top: 0; color: #f8fafc; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .badges { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.35rem; }
+    .badge { display: inline-block; padding: 0.22rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0b1220; border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { border-color: var(--ok); color: #86efac; }
+    .badge.warn { border-color: var(--warn); color: #fde68a; }
+    .tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+    .tab { padding: 0.45rem 0.85rem; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); color: var(--fg); font-size: 0.9rem; }
+    .tab.active { background: #0ea5e9; color: #082f49; border-color: #0ea5e9; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+    ul { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    li { padding: 0.35rem 0; border-bottom: 1px solid rgba(51, 65, 85, 0.55); }
+    li:last-child { border-bottom: none; }
+    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .btn { display: inline-block; background: #0ea5e9; color: #082f49; font-weight: 600; padding: 0.55rem 0.95rem; border-radius: 8px; }
+    .btn.secondary { background: var(--panel); color: var(--fg); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--border); padding: 0.45rem 0.65rem; text-align: left; }
+    th { background: #0b1220; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Media Pipeline Architecture &amp; Panoramic Proof Portal</h1>
+        <div class="badges">
+          <% if @certificate %>
+            <span class="badge <%= @certificate["status"] == "PROVED" ? "ok" : "warn" %>">
+              Z3 Proof Gates: <%= @certificate["proved_count"] %>/<%= @certificate["total_count"] %> <%= @certificate["status"] %> (<%= @certificate["total_elapsed_ms"] %>ms)
+            </span>
+          <% end %>
+          <% if @nist %>
+            <span class="badge <%= @nist["all_passed"] ? "ok" : "warn" %>">
+              NIST 800-53: <%= @nist["passed_count"] %>/<%= @nist["total_count"] %> (<%= @nist["score_pct"] %>%)
+            </span>
+          <% end %>
+          <% if @ledger %>
+            <span class="badge <%= @ledger["delta_count"].to_i.zero? ? "ok" : "warn" %>">
+              Conformance: delta = <%= @ledger["delta_count"] %>
+            </span>
+            <span class="badge">HEAD: <%= @ledger["git_head_sha"] %></span>
+            <span class="badge <%= @schema_in_sync ? "ok" : "warn" %>">
+              schema.rb: <%= @live_schema_sha[0, 12] %> (<%= @schema_in_sync ? "in sync" : "drifted" %>)
+            </span>
+          <% else %>
+            <span class="badge warn">Conformance ledger not built (run rake docs:build)</span>
+          <% end %>
+        </div>
+      </div>
+      <div>
+        <a href="<%= root_path %>">Back to Cockpit</a>
+      </div>
+    </header>
+
+    <div class="actions">
+      <% if @has_pandoc_bundle %>
+        <a class="btn" href="/docs/system-audit.html">Standalone Pandoc Audit Report (HTML)</a>
+      <% end %>
+      <% if @has_yard_portal %>
+        <a class="btn secondary" href="/docs/yard/index.html">YARD API Documentation</a>
+      <% end %>
+      <a class="btn secondary" href="<%= panoramic_atlas_path %>">Panoramic Flow Atlas</a>
+    </div>
+
+    <nav class="tabs">
+      <%= link_to "Overview", internal_docs_root_path(tab: "overview"), class: "tab #{"active" if @active_tab == "overview"}" %>
+      <%= link_to "Journeys & Contexts", internal_docs_root_path(tab: "journeys"), class: "tab #{"active" if @active_tab == "journeys"}" %>
+      <%= link_to "Panoramic 4D & Deltas", internal_docs_root_path(tab: "panoramic"), class: "tab #{"active" if @active_tab == "panoramic"}" %>
+      <%= link_to "OpenTelemetry Traces", internal_docs_root_path(tab: "otel"), class: "tab #{"active" if @active_tab == "otel"}" %>
+      <%= link_to "Z3 Proof Explorer", internal_docs_root_path(tab: "proofs"), class: "tab #{"active" if @active_tab == "proofs"}" %>
+      <%= link_to "DB Telemetry", internal_docs_root_path(tab: "telemetry"), class: "tab #{"active" if @active_tab == "telemetry"}" %>
+      <%= link_to "Callback Cascades", internal_docs_root_path(tab: "cascades"), class: "tab #{"active" if @active_tab == "cascades"}" %>
+      <%= link_to "Security Matrix", internal_docs_root_path(tab: "security"), class: "tab #{"active" if @active_tab == "security"}" %>
+      <%= link_to "Ponytail Debt", internal_docs_root_path(tab: "ponytail"), class: "tab #{"active" if @active_tab == "ponytail"}" %>
+      <%= link_to "GraphQL SDL", internal_docs_root_path(tab: "graphql"), class: "tab #{"active" if @active_tab == "graphql"}" %>
+      <%= link_to "NIST Controls", internal_docs_root_path(tab: "nist"), class: "tab #{"active" if @active_tab == "nist"}" %>
+    </nav>
+
+    <% if @active_tab == "overview" %>
+      <div class="grid">
+        <section class="card">
+          <h2>Audit Chapters (<%= @chapters.size %>)</h2>
+          <ul>
+            <% @chapters.each do |name| %>
+              <li><%= link_to name, internal_docs_chapter_path(name: name) %></li>
+            <% end %>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Interactive Diagram Atlas (<%= @diagrams.size %>)</h2>
+          <ul>
+            <% @diagrams.each do |name| %>
+              <li><%= link_to name, internal_docs_diagram_path(name: name) %></li>
+            <% end %>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Man Pages via mandoc (<%= @man_pages.size %>)</h2>
+          <ul>
+            <% @man_pages.each do |page| %>
+              <li><%= link_to "#{page}(1)", internal_docs_man_page_path(page: page) %></li>
+            <% end %>
+          </ul>
+        </section>
+      </div>
+    <% elsif @active_tab == "journeys" %>
+      <section class="card">
+        <h2>Discovered User Journeys &amp; Bounded Contexts</h2>
+        <p>Longitudinal actor progressions and Latitudinal full-stack waves across all 8 bounded contexts and mounted Rails engines.</p>
+        <p><%= link_to "Read Chapter 09 (Journeys & Bounded Contexts)", internal_docs_chapter_path(name: "09-journeys-and-bounded-contexts") %></p>
+        <ul>
+          <li><%= link_to "Journey 1: Media Intake to YouTube Publication (4D Wave SVG)", internal_docs_diagram_path(name: "journey-media-intake-to-youtube-4d-wave") %></li>
+          <li><%= link_to "Journey 2: Editorial Review & Release (4D Wave SVG)", internal_docs_diagram_path(name: "journey-editorial-review-and-release-4d-wave") %></li>
+          <li><%= link_to "Journey 3: Ztranscribe & Episode Daily Cycle (4D Wave SVG)", internal_docs_diagram_path(name: "journey-ztranscribe-and-episode-cycle-4d-wave") %></li>
+        </ul>
+      </section>
+    <% elsif @active_tab == "panoramic" %>
+      <section class="card">
+        <h2>Panoramic View 4D Cartography &amp; Three-Account Reconciliation</h2>
+        <p>Inspect the Longitudinal actor journeys, Latitudinal request-response waves, Three-Account Delta Inventory, and complete MCP / CLI / OpenAPI surface map.</p>
+        <p>
+          <%= link_to "Read Chapter 08 (Panoramic 4D Cartography)", internal_docs_chapter_path(name: "08-panoramic-view-cartography") %>
+          &nbsp;|&nbsp;
+          <%= link_to "Open Panoramic 4D Wave Diagram", internal_docs_diagram_path(name: "panoramic-4d-wave") %>
+        </p>
+      </section>
+    <% elsif @active_tab == "otel" %>
+      <section class="card">
+        <h2>OpenTelemetry Instrumentation &amp; W3C Trace Propagation</h2>
+        <p>Full audit of <code>config/initializers/opentelemetry.rb</code>, <code>solid_queue_otel.rb</code>, browser <code>traceparent</code> propagation, subprocess <code>TRACEPARENT</code> links, and custom span cardinality.</p>
+        <p>
+          <%= link_to "Read Chapter 10 (OTel & Security Matrix)", internal_docs_chapter_path(name: "10-security-and-otel-matrix") %>
+          &nbsp;|&nbsp;
+          <%= link_to "Open Panoramic 4D Wave Diagram", internal_docs_diagram_path(name: "panoramic-4d-wave") %>
+        </p>
+      </section>
+    <% elsif @active_tab == "proofs" %>
+      <section class="card">
+        <h2>Z3 Proof Certificate &amp; SMT-LIB 2 Explorer</h2>
+        <% if @certificate && @certificate["theorems"].is_a?(Array) %>
+          <p>Solver: <code><%= @certificate["z3_version"] %></code> | Status: <strong><%= @certificate["status"] %></strong> (<%= @certificate["proved_count"] %>/<%= @certificate["total_count"] %> in <%= @certificate["total_elapsed_ms"] %>ms)</p>
+          <table>
+            <thead>
+              <tr>
+                <th>SMT-LIB 2 Theorem</th>
+                <th>Expected</th>
+                <th>Verdict</th>
+                <th>Time (ms)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% @certificate["theorems"].each do |t| %>
+                <tr>
+                  <td><code><%= t["path"] %></code></td>
+                  <td><code><%= t["expected"] %></code></td>
+                  <td><code><%= Array(t["verdicts"]).join(", ") %></code></td>
+                  <td><%= t["elapsed_ms"] %></td>
+                  <td><%= t["passed"] ? "PROVED" : "FAILED" %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <% @certificate["theorems"].each do |t| %>
+            <details style="margin-top: 0.85rem; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem;">
+              <summary style="cursor: pointer; font-weight: 600;"><%= t["file"] %> (<%= t["passed"] ? "PROVED" : "FAILED" %>, <%= t["elapsed_ms"] %>ms)</summary>
+              <p style="margin: 0.5rem 0 0.25rem; color: var(--muted);">Z3 Output / Witness:</p>
+              <pre style="white-space: pre-wrap; margin: 0.25rem 0 0.75rem;"><%= t["output_preview"] %></pre>
+              <% if @smt_sources && @smt_sources[t["file"]] %>
+                <p style="margin: 0.5rem 0 0.25rem; color: var(--muted);">Raw SMT-LIB 2 Source (<code><%= t["path"] %></code>):</p>
+                <pre style="white-space: pre-wrap; margin: 0.25rem 0 0;"><%= @smt_sources[t["file"]] %></pre>
+              <% end %>
+            </details>
+          <% end %>
+        <% else %>
+          <p>Run <code>bundle exec rake docs:prove</code> to generate <code>docs/proofs/proof_certificate.json</code>.</p>
+        <% end %>
+      </section>
+    <% elsif @active_tab == "telemetry" %>
+      <section class="card">
+        <h2>Live PostgreSQL Runtime Telemetry (Read-Only)</h2>
+        <p>
+          <%= link_to "Read Chapter 03 (PostgreSQL Schema & Runtime Telemetry)", internal_docs_chapter_path(name: "03-postgres-schema-and-erd") %>
+          &nbsp;|&nbsp;
+          <%= link_to "Open Annotated PostgreSQL ERD", internal_docs_diagram_path(name: "postgres-erd") %>
+        </p>
+        <% if @pg_telemetry && @pg_telemetry[:tables].any? %>
+          <h3>Top Tables by Sequential Scans (<code>pg_stat_user_tables</code>)</h3>
+          <table>
+            <thead>
+              <tr><th>Table</th><th>seq_scan</th><th>idx_scan</th><th>Live</th><th>Dead</th></tr>
+            </thead>
+            <tbody>
+              <% @pg_telemetry[:tables].each do |row| %>
+                <tr>
+                  <td><code><%= row["relname"] %></code></td>
+                  <td><%= row["seq_scan"] %></td>
+                  <td><%= row["idx_scan"] %></td>
+                  <td><%= row["n_live_tup"] %></td>
+                  <td><%= row["n_dead_tup"] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <h3>Largest Unused Indexes (<code>idx_scan = 0</code>)</h3>
+          <table>
+            <thead>
+              <tr><th>Table</th><th>Index</th><th>Size</th></tr>
+            </thead>
+            <tbody>
+              <% @pg_telemetry[:unused_indexes].each do |row| %>
+                <tr>
+                  <td><code><%= row["relname"] %></code></td>
+                  <td><code><%= row["indexrelname"] %></code></td>
+                  <td><%= row["sz"] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </section>
+    <% elsif @active_tab == "cascades" %>
+      <section class="card">
+        <h2>ActiveRecord Callback Cascades</h2>
+        <ul>
+          <li><%= link_to "MediaAsset Callback Cascade (SVG)", internal_docs_diagram_path(name: "cascade-media-asset") %></li>
+          <li><%= link_to "PanoramicRun & Datalake Callback Cascade (SVG)", internal_docs_diagram_path(name: "cascade-panoramic-datalake") %></li>
+        </ul>
+      </section>
+    <% elsif @active_tab == "security" %>
+      <section class="card">
+        <h2>Security Trust Boundaries &amp; Route-by-Route Matrix</h2>
+        <p>Complete route-by-route matrix across Auth/Env gates, CSRF status, Strong Parameters risk, and OTel span coverage.</p>
+        <p>
+          <%= link_to "Read Chapter 10 (Security & OTel Matrix)", internal_docs_chapter_path(name: "10-security-and-otel-matrix") %>
+          &nbsp;|&nbsp;
+          <%= link_to "Open Security Trust Boundaries Diagram", internal_docs_diagram_path(name: "security-boundaries") %>
+        </p>
+      </section>
+    <% elsif @active_tab == "ponytail" %>
+      <section class="card">
+        <h2>Ponytail Principle: Deliberate Shortcuts &amp; Trade-Off Ledger (<%= Array(@ponytail_items).size %>)</h2>
+        <p>Live inventory from <code>git grep -n "ponytail:"</code> across <code>app/</code>, <code>lib/</code>, <code>bin/</code>, and <code>config/</code>.</p>
+        <% if Array(@ponytail_items).any? %>
+          <table>
+            <thead>
+              <tr><th>Location</th><th>Rationale / Upgrade Trigger</th></tr>
+            </thead>
+            <tbody>
+              <% @ponytail_items.each do |item| %>
+                <tr>
+                  <td><code><%= item[:file] %>:<%= item[:line] %></code></td>
+                  <td><%= item[:text] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p>Zero active <code># ponytail:</code> markers found.</p>
+        <% end %>
+      </section>
+    <% elsif @active_tab == "graphql" %>
+      <section class="card">
+        <h2>GraphQL Schema SDL (<code>docs/schema.graphql</code>)</h2>
+        <p>
+          Endpoint: <code>POST /graphql</code> | Depth cap: <code>15</code> | Complexity cap: <code>250</code> |
+          <a href="/graphiql" target="_blank" rel="noopener">Open GraphiQL Explorer</a>
+        </p>
+        <pre style="white-space: pre-wrap; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-x: auto;"><code><%= @graphql_sdl %></code></pre>
+      </section>
+    <% elsif @active_tab == "nist" %>
+      <section class="card">
+        <h2><%= @nist["framework"] %> Control Posture (<%= @nist["passed_count"] %>/<%= @nist["total_count"] %> &middot; <%= @nist["score_pct"] %>%)</h2>
+        <p>Driven declaratively from <code>config/nist_controls.yml</code> and verified automatically by <code>bundle exec rake docs:verify</code>.</p>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>CSF</th><th>Family</th><th>Control</th><th>Status</th><th>Evidence / Detail</th></tr>
+          </thead>
+          <tbody>
+            <% Array(@nist["controls"]).each do |c| %>
+              <tr>
+                <td><code><%= c["id"] %></code></td>
+                <td><code><%= c["csf"] %></code></td>
+                <td><%= c["family"] %></td>
+                <td><strong><%= c["title"] %></strong></td>
+                <td><%= c["status"] %></td>
+                <td><code><%= c["evidence_ref"] %></code><br><small><%= c["detail"] %></small></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </section>
+    <% end %>
+  </div>
+</body>
+</html>

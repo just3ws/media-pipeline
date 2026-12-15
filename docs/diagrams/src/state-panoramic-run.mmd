@@ -1,0 +1,29 @@
+stateDiagram-v2
+  state "PanoramicRun (app/models/panoramic_run.rb:36)" as PR {
+    [*] --> running : PanoramicTrailService.start!
+    running --> held : editorial / quota / title gate hold
+    running --> completed : terminal checkpoint reached
+    running --> failed : unhandled lane error
+    running --> canceled : operator_cancel
+    running --> interrupted : worker restart / timeout
+    running --> duplicate : duplicate content_sha256 detected
+    held --> running : hold cleared & resumed
+    held --> canceled : operator_cancel
+    held --> completed : reconciled completion
+    completed --> [*]
+    failed --> [*]
+    canceled --> [*]
+    interrupted --> [*]
+    duplicate --> [*]
+  }
+
+  state "PanoramicSloEvaluation (app/models/panoramic_slo_evaluation.rb:23)" as SLO {
+    [*] --> calibration : baseline window collecting
+    calibration --> insufficient_data : sample_count < min_samples
+    calibration --> met : observed_value within target
+    calibration --> breached : observed_value violates target
+    insufficient_data --> met : next window meets target
+    insufficient_data --> breached : next window breaches target
+    met --> breached : degradation detected
+    breached --> met : recovery confirmed
+  }

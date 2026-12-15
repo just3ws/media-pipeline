@@ -1,0 +1,71 @@
+direction: down
+
+title: {
+  label: "CLI Decision & Mutex Matrix (Strong Params, Constraints & Exit Codes)"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+entry: "bin/mp <command> [args] (bin/mp:100-139)" {
+  shape: hexagon
+  style.fill: "#eef4ff"
+}
+
+dispatch: "Dispatcher Validation" {
+  style.fill: "#f4fbf4"
+  no_args: "argc == 0 | -h | --help -> show_help, exit 0"
+  version: "-v | --version -> mp version + VERSION, exit 0"
+  unknown: "Unknown subcommand -> STDERR error, exit 1"
+}
+
+mutex_rules: "Critical Subcommand Strong-Param & Mutex Contracts" {
+  style.fill: "#fff8eb"
+
+  reconcile: "mp-reconcile (bin/mp-reconcile:12-51)" {
+    rule: "XOR: --video-id ID vs --confirm-no-video\n(Cannot supply both; requires at least one for upload resolution)\nInvalid args -> STDERR, exit 2 | Failed reconciliation -> exit 1"
+  }
+
+  duplicates: "mp-duplicates (bin/mp-duplicates:13-49)" {
+    rule: "AND/Conditional: --level hash REQUIRES --max-bytes N\n--ids must be positive integers (1 ID for candidates, 2 for pair)\n--force-hash still refuses non-local cloud placeholders\nInvalid args -> exit 2"
+  }
+
+  review: "mp-review (bin/mp-review)" {
+    rule: "AND: clear --mike-said-so REQUIRES --rationale + --channel\nBatch defaults to dry-run preview unless --apply passed\nInvalid/blocked clearance -> nonzero exit"
+  }
+
+  episode_gates: "mp-episode-* Hash-Bound Gates" {
+    rule: "AND: --bundle-id ID + --bundle-sha256 /^[a-f0-9]{64}$/\nmp-episode-render-review also REQUIRES --confirm\nmp-episode-handoff also REQUIRES --article-slug SLUG\nmp-episode-narrate/pair-check enforce MAX_*_BYTES on STDIN\nViolation -> exit 2"
+  }
+
+  status_lint: "mp-status & mp-analyze" {
+    rule: "mp-status: --stale-after SECONDS must be > 0\n--check exits nonzero on unhealthy web/stale work\nmp-analyze: unknown profile -> exit 64 (EX_USAGE)"
+  }
+
+  youtube_log: "mp-youtube (bin/mp-youtube:21-85)" {
+    rule: "Conditional: --clear prompts unless --force is set\n--recent N / --stats DAYS / --tail / --json"
+  }
+}
+
+exit_codes: "Standardized Exit Code Contract" {
+  style.fill: "#fdf2f8"
+  e0: "0 (EX_OK): Success, --help, --version, clean check"
+  e1: "1 (General Error): Runtime failure, lint fail, unknown command, SIGINT trap"
+  e2: "2 (CLI Usage/Validation): OptionParser::ParseError, invalid SHA256/ID, payload too large"
+  e64: "64 (EX_USAGE): bin/mp-analyze invalid profile argument"
+  e78: "78 (EX_CONFIG): launchd boot missing CONTEXT_ENGINE_BEARER_TOKEN from Keychain"
+}
+
+entry -> dispatch
+entry -> mutex_rules.reconcile
+entry -> mutex_rules.duplicates
+entry -> mutex_rules.review
+entry -> mutex_rules.episode_gates
+entry -> mutex_rules.status_lint
+entry -> mutex_rules.youtube_log
+
+mutex_rules.reconcile -> exit_codes
+mutex_rules.duplicates -> exit_codes
+mutex_rules.episode_gates -> exit_codes
+mutex_rules.status_lint -> exit_codes

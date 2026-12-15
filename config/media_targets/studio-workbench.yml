@@ -1,5 +1,5 @@
 target_slug: studio-workbench
 default_audio_language: en-US
-default_privacy: unlisted
+default_privacy: public
 editorial_review_required: false
 youtube_contains_synthetic_media: false

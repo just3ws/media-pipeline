@@ -54,6 +54,7 @@ class PanoramicController < ApplicationController
       run_class: "operational",
       include_downstream: true
     )
+    @ztranscribe_engine_stats = load_ztranscribe_engine_stats
     render :diagram
   end
 
@@ -200,5 +201,17 @@ class PanoramicController < ApplicationController
         point["duration_ms"] = ((point["created_at"] - entry["created_at"]) * 1000).round(2)
       end
     end
+  end
+
+  def load_ztranscribe_engine_stats
+    {
+      media_sources: Ztranscribe::MediaSource.count,
+      pipeline_runs: Ztranscribe::PipelineRun.count,
+      jobs: Ztranscribe::Job.count,
+      known_terms: Ztranscribe::KnownTerm.count,
+      lessons: Ztranscribe::Lesson.count
+    }
+  rescue StandardError
+    nil
   end
 end

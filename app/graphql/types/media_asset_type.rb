@@ -29,5 +29,24 @@ module Types
     field :updated_at, GraphQL::Types::ISO8601DateTime, null: false
 
     field :media_target, Types::MediaTargetType, null: true
+    field :editorial_review, Types::EditorialReviewType, null: true
+    field :youtube_video, Types::YoutubeVideoType, null: true
+    field :latest_panoramic_run, Types::PanoramicRunType, null: true
+
+    def media_target
+      dataloader.with(Sources::RecordByColumn, MediaTarget, :id).load(object.media_target_id)
+    end
+
+    def editorial_review
+      dataloader.with(Sources::RecordByColumn, EditorialReview, :media_asset_id).load(object.id)
+    end
+
+    def youtube_video
+      dataloader.with(Sources::RecordByColumn, YoutubeVideo, :media_asset_id).load(object.id)
+    end
+
+    def latest_panoramic_run
+      dataloader.with(Sources::RecordByColumn, PanoramicRun, :media_asset_id, order: { started_at: :desc }).load(object.id)
+    end
   end
 end

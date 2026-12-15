@@ -16,7 +16,6 @@ jobs:
     services:
       postgres:
         image: pgvector/pgvector:pg18
-        command: postgres -c shared_preload_libraries=pg_stat_statements
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -78,6 +77,9 @@ jobs:
 
       - name: Machine-check Panoramic View formal proofs (Z3 SMT)
         run: ./bin/mp verify-proof
+
+      - name: Verify Panoramic audit proofs, diagrams, and schema/CLI parity
+        run: bundle exec rake docs:verify
 
       - name: Smoke-test Rails boot
         run: bundle exec rails runner 'puts "Rails boot OK (#{Rails.version})"'

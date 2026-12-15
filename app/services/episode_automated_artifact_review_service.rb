@@ -69,7 +69,8 @@ class EpisodeAutomatedArtifactReviewService
     response = RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
       .with_instructions(INSTRUCTIONS)
       .ask(JSON.generate(artifact_kind: artifact_kind, reason_codes: REASON_CODES, artifact: content))
-    parsed = JSON.parse(response.content.to_s)
+    raw_json = response.content.to_s.strip.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "")
+    parsed = JSON.parse(raw_json)
     return { status: "held", reason_code: "context_unclear" } unless parsed.is_a?(Hash) &&
       parsed.keys.sort == %w[decision reason_code] && REASON_CODES.include?(parsed["reason_code"])
     return { status: "clear", reason_code: "no_material_risk" } if

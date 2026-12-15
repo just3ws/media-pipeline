@@ -1,0 +1,52 @@
+stateDiagram-v2
+  [*] --> staged : Drive staged/ drop
+  [*] --> pending : Direct pending/ drop (initial)
+
+  staged --> pending : queue_for_ingest
+  staged --> hydrating : begin_hydration
+
+  pending --> hydrating : begin_hydration
+  hydrating --> pending : finish_hydration
+
+  pending --> enriching : begin_enrich
+  pending --> processing : begin_processing (legacy)
+
+  enriching --> enriched : finish_enrich
+  processing --> enriched : finish_enrich
+
+  enriched --> publishing : begin_publish
+  publishing --> enriched : defer_publish (quota wait)
+  publishing --> uploaded : mark_uploaded
+  processing --> uploaded : mark_uploaded
+
+  uploaded --> processed : complete
+  publishing --> processed : complete
+  processing --> processed : complete
+
+  publishing --> blocked : block_quota / editorial hold
+  processing --> blocked : block_quota
+  blocked --> pending : queue_for_ingest
+  blocked --> hydrating : begin_hydration
+  blocked --> enriching : begin_enrich
+  blocked --> publishing : begin_publish (after review clear)
+
+  pending --> failed : fail_processing
+  enriching --> failed : fail_processing
+  processing --> failed : fail_processing
+  publishing --> failed : fail_processing
+  uploaded --> failed : fail_processing
+  failed --> pending : queue_for_ingest
+  failed --> hydrating : begin_hydration
+  failed --> enriching : begin_enrich
+  failed --> publishing : begin_publish
+
+  staged --> canceled : cancel_by_operator!
+  pending --> canceled : cancel_by_operator!
+  enriched --> canceled : cancel_by_operator!
+  blocked --> canceled : complete_cancel_after_remote_upload!
+  canceled --> staged : restore_by_operator!
+  canceled --> pending : restore_by_operator!
+  canceled --> enriched : restore_by_operator!
+
+  pending --> duplicate : mark_duplicate
+  processed --> hydrating : reprocess_by_operator!

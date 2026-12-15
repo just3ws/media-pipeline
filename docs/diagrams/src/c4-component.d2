@@ -1,0 +1,77 @@
+direction: down
+
+title: {
+  label: "C4 Component: Rails Application Bounded Contexts & Services"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+web_surface: "Web, API & Internal Surfaces (app/controllers + app/graphql)" {
+  style.fill: "#eef4ff"
+  cockpit: "Cockpit UI Controllers\nDashboardController, MediaAssetsController\nReportsController, BacklogController, ErrorsController"
+  ops_api: "Operations & Inquiry API\nApiController, OperationsController\nAdmin::OperationsController, IntelligenceController"
+  realtime: "Realtime & GraphQL\nLiveStreamController (SSE)\nGraphqlController (MediaPipelineSchema)"
+  panoramic_web: "Panoramic & Docs Surfaces\nPanoramicController (/panoramic)\nInternal::DocsController (/_docs)"
+  episode_web: "Episode Workbench UI\nEpisodeSourcesController\nEpisodeWorkbenchController"
+}
+
+bounded_contexts: "Core Domain & Service Bounded Contexts (146 Services)" {
+  style.fill: "#f4fbf4"
+
+  intake_lane: "Intake & Hydration Context" {
+    scan: "ScanIntakeQueuesJob\nStagingPromotionService\nCloudStagingService"
+    hydrate: "HydrateMediaAssetJob\nMediaStaging (concern)\nMediaRecoveryService"
+  }
+
+  enrich_lane: "Enrichment & Intelligence Context" {
+    enrich: "EnrichMediaAssetJob\nMediaEnrichmentSteps (concern)\nVideoAutoGradeService"
+    ai_meta: "VideoTitleGenerator\nEmbeddingService (pgvector 768d)\nMediaSearchService / TranscriptTimelineService"
+  }
+
+  publish_lane: "Publication & Governance Context" {
+    dispatch: "PublishDispatchJob\nRoundRobinPublishSelectorService\nPublicationGuardService"
+    publish: "PublishMediaAssetJob\nYoutubeClient / YoutubeQuotaService\nFieldAudioConditioningService"
+    review: "EditorialReview / ReleaseService\nYoutubeUploadReconciliationService"
+  }
+
+  datalake_ctx: "YouTube Datalake & Drive Control Plane" {
+    datalake: "YoutubeDatalakeSyncService\nYoutubePublishPlannerService\nYoutubePlaylistTaxonomyService"
+    drive: "GoogleDriveWorkspaceService\nGoogleDriveClient\nEphemeralityService"
+  }
+
+  episode_ctx: "Ramblin' & AImblin' Episode Engine" {
+    cycle: "EpisodeDailyCycleJob\nEpisodeWorkbenchService\nEpisodePackageDraftService"
+    render: "EpisodeNarrationBundleService\nEpisodeRenderBundleService\nEpisodeAutomated*ReviewServices"
+  }
+
+  panoramic_ctx: "Panoramic View & Observability Context" {
+    trail: "PanoramicTrailService\nPanoramicFlowRegistry\nPanoramicD2Renderer"
+    slo: "PanoramicSloEvaluationJob\nOtelMetricsService\nPipelineInquiryService"
+  }
+}
+
+models_layer: "ActiveRecord Persistence & Cross-Cutting Config" {
+  style.fill: "#fff8eb"
+  config: "PipelineConfigService (Single Source of Truth)\nPrivateJsonStore (Atomic JSON AOP Mixin)"
+  ar_models: "16 Primary Models\nMediaAsset (AASM) | MediaTarget | EditorialReview\nPanoramicRun (Enum) | PanoramicObservation | PipelineError\nYoutubeVideo | YoutubePlaylist | DailyActivityReport"
+}
+
+web_surface.cockpit -> bounded_contexts.publish_lane: "Review, override, propagate"
+web_surface.ops_api -> bounded_contexts.panoramic_ctx.slo: "PipelineInquiryService"
+web_surface.ops_api -> bounded_contexts.datalake_ctx: "Datalake, drift, plan, taxonomy"
+web_surface.episode_web -> bounded_contexts.episode_ctx: "Source & package reviews"
+web_surface.panoramic_web -> bounded_contexts.panoramic_ctx.trail: "SVG/BPMN/Run inspection"
+
+bounded_contexts.intake_lane -> bounded_contexts.enrich_lane: "Enqueues EnrichMediaAssetJob"
+bounded_contexts.enrich_lane -> bounded_contexts.publish_lane: "Status :enriched -> PublishDispatchJob"
+bounded_contexts.publish_lane -> bounded_contexts.datalake_ctx: "Post-publish Drive eviction & sync"
+bounded_contexts.episode_ctx -> bounded_contexts.intake_lane: "Handoff into Drive staged/"
+
+bounded_contexts.intake_lane -> models_layer.ar_models
+bounded_contexts.enrich_lane -> models_layer.ar_models
+bounded_contexts.publish_lane -> models_layer.ar_models
+bounded_contexts.datalake_ctx -> models_layer.ar_models
+bounded_contexts.panoramic_ctx -> models_layer.ar_models
+bounded_contexts.episode_ctx -> models_layer.config

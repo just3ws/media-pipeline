@@ -1,0 +1,12 @@
+flowchart TD
+  Start([MediaAsset Save / Update]) --> V1[before_validation: assign_panoramic_journey_id on create\napp/models/media_asset.rb:73]
+  V1 --> V2[before_validation: aasm_validate_states\nAASM 13-state check]
+  V2 --> V3[before_validation: Neighbor embedding dimension check\nvector 768]
+  V3 --> V4[Validations: filename presence, title <= 100, desc <= 5000, superseded_reason]
+  V4 --> S1[around_save: around_save_collection_association\nsuperseded_assets, events, versions, chunks]
+  S1 --> DB[(PostgreSQL INSERT / UPDATE media_assets)]
+  DB --> A1{saved_change_to_content?}
+  A1 -- Yes --> A2[after_update: record_version_snapshot\napp/models/media_asset.rb:75 -> INSERT media_asset_versions]
+  A1 -- No --> Done
+  A2 --> Done([Transaction Commit])
+  Done -. Operator Action .-> Jobs[Async Jobs Enqueued Outside Callback:\nHydrateMediaAssetJob / PublishMediaAssetJob\n+ PanoramicTrailService OTel Span]

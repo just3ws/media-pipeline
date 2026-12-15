@@ -1,0 +1,209 @@
+# frozen_string_literal: true
+
+require "digest"
+require "json"
+require "open3"
+
+module DocsAuditHelper
+  module_function
+
+  ROOT = Rails.root
+  AUDIT_DIR = ROOT.join("docs/audit")
+  SRC_DIR = ROOT.join("docs/diagrams/src")
+  SVG_DIR = ROOT.join("docs/diagrams/rendered")
+  MAN_DIR = ROOT.join("docs/man")
+  PROOFS_DIR = ROOT.join("docs/proofs")
+  LEDGER_PATH = PROOFS_DIR.join("conformance_ledger.json")
+
+  def schema_sha256
+    Digest::SHA256.file(ROOT.join("db/schema.rb")).hexdigest
+  end
+
+  def bin_manifest_sha256
+    entries = Dir.glob(ROOT.join("bin/mp*").to_s).sort.map { |p| File.basename(p) }
+    Digest::SHA256.hexdigest(entries.join("\n"))
+  end
+
+  def git_head_sha
+    out, _, status = Open3.capture3("git", "-C", ROOT.to_s, "rev-parse", "--short", "HEAD")
+    status.success? ? out.strip : "unknown"
+  end
+
+  def expected_svg_name(src_path)
+    rel = Pathname.new(src_path).relative_path_from(SRC_DIR).to_s
+    base = File.basename(src_path, File.extname(src_path))
+    if rel.start_with?("cascades/")
+      "cascade-#{base.sub(/-callbacks\z/, "")}.svg"
+    elsif rel.start_with?("journeys/")
+      "journey-#{base.tr("_", "-")}.svg"
+    else
+      "#{base}.svg"
+    end
+  end
+
+  def write_conformance_ledger!(certificate)
+    documented_states = %w[staged hydrating pending enriching enriched publishing processing uploaded processed failed blocked duplicate canceled]
+    live_states = MediaAsset.aasm.states.map { |s| s.name.to_s }
+    state_delta = (documented_states - live_states) | (live_states - documented_states)
+
+    ledger = {
+      "generated_at" => Time.now.utc.iso8601,
+      "git_head_sha" => git_head_sha,
+      "schema_sha256" => schema_sha256,
+      "bin_manifest_sha256" => bin_manifest_sha256,
+      "delta_count" => state_delta.size,
+      "state_machine_conformance" => {
+        "model" => "MediaAsset",
+        "documented_states" => documented_states,
+        "live_states" => live_states,
+        "symmetric_difference" => state_delta
+      },
+      "proof_status" => certificate["status"],
+      "z3_proved_count" => certificate["proved_count"],
+      "z3_total_count" => certificate["total_count"],
+      "z3_all_passed" => certificate["status"] == "PROVED",
+      "artifacts" => {
+        "audit_chapters" => Dir.glob(AUDIT_DIR.join("*.md").to_s).size,
+        "rendered_svgs" => Dir.glob(SVG_DIR.join("*.svg").to_s).size,
+        "man_pages" => Dir.glob(MAN_DIR.join("*.1").to_s).size
+      }
+    }
+    File.write(LEDGER_PATH, "#{JSON.pretty_generate(ledger)}\n")
+    ledger
+  end
+end
+
+namespace :docs do
+  desc "Evaluate declarative NIST SP 800-53 / CSF 2.0 controls from config/nist_controls.yml"
+  task nist: :environment do
+    report = NistComplianceService.evaluate
+    puts "==> #{report["framework"]} (#{report["passed_count"]}/#{report["total_count"]}, #{report["score_pct"]}%)"
+    report["controls"].each do |c|
+      puts "  [#{c["status"]}] #{c["id"]} (#{c["csf"]}) #{c["title"]} - #{c["detail"]}"
+    end
+    exit 1 unless report["all_passed"]
+  end
+
+  desc "Regenerate SMT-LIB2 proofs, execute Z3 harness + RSpec formal proofs, and write proof_certificate.json"
+  task prove: :environment do
+    puts "==> Generating SMT-LIB2 proofs from live schema and state machines..."
+    PanoramicView::SmtGenerator.new.generate_all
+
+    puts "==> Running Z3 proof harness across docs/proofs/*.smt2..."
+    cert = PanoramicView::ProofHarness.new.run_all
+    DocsAuditHelper.write_conformance_ledger!(cert)
+    unless cert["status"] == "PROVED"
+      warn "[FAIL] Z3 proof harness status: #{cert["status"]} (#{cert["reason"]})"
+      exit 1
+    end
+
+    puts "==> Running RSpec formal proof suite..."
+    system("bundle", "exec", "rspec", "spec/panoramic_view/formal_proofs_spec.rb", exception: true)
+    puts "[OK] docs:prove passed (#{cert["proved_count"]}/#{cert["total_count"]} PROVED in #{cert["total_elapsed_ms"]}ms)."
+  end
+
+  desc "Rebuild diagrams, YARD docs, Z3 proof certificate, and Pandoc HTML audit bundle"
+  task build: :environment do
+    puts "==> Compiling D2, Graphviz DOT, and Mermaid diagrams..."
+    Dir.glob(DocsAuditHelper::SRC_DIR.join("**/*.{d2,dot,mmd}").to_s).sort.each do |src|
+      out = DocsAuditHelper::SVG_DIR.join(DocsAuditHelper.expected_svg_name(src)).to_s
+      ext = File.extname(src)
+      if ext == ".d2"
+        system("d2", src, out, exception: true)
+      elsif ext == ".dot"
+        system("dot", "-Tsvg", src, "-o", out, exception: true)
+      elsif ext == ".mmd"
+        cfg = "/tmp/puppeteer-config.json"
+        if File.file?(cfg)
+          system("mmdc", "-p", cfg, "-i", src, "-o", out, exception: true)
+        else
+          system("mmdc", "-i", src, "-o", out, exception: true)
+        end
+      end
+    end
+
+    puts "==> Linting docs/man/*.1 with mandoc -Tlint..."
+    Dir.glob(DocsAuditHelper::MAN_DIR.join("*.1").to_s).sort.each do |man_file|
+      out, err, status = Open3.capture3("/usr/bin/mandoc", "-Tlint", man_file)
+      problems = (out + err).lines.reject { |l| l.include?("outdated mandoc.db") }
+      raise "mandoc lint failed for #{man_file}: #{problems.join}" unless status.success? && problems.empty?
+    end
+
+    puts "==> Running Z3 proof harness and writing conformance ledger..."
+    PanoramicView::SmtGenerator.new.generate_all
+    cert = PanoramicView::ProofHarness.new.run_all
+    ledger = DocsAuditHelper.write_conformance_ledger!(cert)
+    raise "Z3 proof gate failed!" unless cert["status"] == "PROVED" && ledger["delta_count"].zero?
+
+    puts "==> Generating YARD docs into public/docs/yard..."
+    system("yard", "doc", "--output-dir", "public/docs/yard", "--protected", "--private", "--embed-mixins",
+      "app/", "lib/", "engines/ztranscribe/app/", exception: true)
+
+    puts "==> Exporting canonical GraphQL SDL to docs/schema.graphql..."
+    Rails.root.join("docs/schema.graphql").write(MediaPipelineSchema.to_definition)
+
+    puts "==> Compiling standalone Pandoc HTML bundle..."
+    chapters = Dir.glob(DocsAuditHelper::AUDIT_DIR.join("*.md").to_s).sort
+    pandoc_args = [
+      "pandoc", "--standalone", "--embed-resources", "--toc", "--toc-depth=2",
+      "--metadata", "title=Media Pipeline System Architecture, Toolchain, and Contract Audit",
+      "--resource-path=docs/audit:docs/diagrams/rendered:.",
+      "-o", "public/docs/system-audit.html"
+    ]
+    pandoc_args.push("--css=/tmp/system-audit.css") if File.file?("/tmp/system-audit.css")
+    system(*pandoc_args, *chapters, exception: true)
+    puts "[OK] docs:build completed cleanly."
+  end
+
+  desc "Verify diagrams, mandoc, Z3 proof gates, conformance ledger, and schema/CLI drift"
+  task verify: :environment do
+    failures = []
+
+    Dir.glob(DocsAuditHelper::SRC_DIR.join("**/*.{d2,dot,mmd}").to_s).sort.each do |src|
+      svg = DocsAuditHelper::SVG_DIR.join(DocsAuditHelper.expected_svg_name(src))
+      failures << "Missing or empty SVG for #{src}: #{svg}" unless svg.file? && svg.size.positive?
+    end
+
+    Dir.glob(DocsAuditHelper::MAN_DIR.join("*.1").to_s).sort.each do |man_file|
+      out, err, status = Open3.capture3("/usr/bin/mandoc", "-Tlint", man_file)
+      problems = (out + err).lines.reject { |l| l.include?("outdated mandoc.db") }
+      failures << "mandoc -Tlint issues in #{man_file}: #{problems.join.strip}" unless status.success? && problems.empty?
+    end
+
+    cert = PanoramicView::ProofHarness.new.run_all
+    failures << "Z3 proof harness failed (#{cert["status"]}: #{cert["reason"]})" unless cert["status"] == "PROVED"
+
+    if DocsAuditHelper::LEDGER_PATH.file?
+      ledger = JSON.parse(DocsAuditHelper::LEDGER_PATH.read)
+      failures << "Conformance ledger delta_count != 0 (#{ledger["delta_count"]})" unless ledger["delta_count"].to_i.zero?
+      failures << "db/schema.rb drifted from conformance_ledger.json" unless ledger["schema_sha256"] == DocsAuditHelper.schema_sha256
+      failures << "bin/mp* CLI manifest drifted from conformance_ledger.json" unless ledger["bin_manifest_sha256"] == DocsAuditHelper.bin_manifest_sha256
+    else
+      failures << "Missing #{DocsAuditHelper::LEDGER_PATH}"
+    end
+
+    unless ENV["CI"].present?
+      failures << "Missing public/docs/system-audit.html" unless Rails.root.join("public/docs/system-audit.html").file?
+      failures << "Missing public/docs/yard/index.html" unless Rails.root.join("public/docs/yard/index.html").file?
+    end
+    gql_path = Rails.root.join("docs/schema.graphql")
+    if gql_path.file?
+      failures << "docs/schema.graphql drifted from MediaPipelineSchema.to_definition" unless gql_path.read == MediaPipelineSchema.to_definition
+    else
+      failures << "Missing docs/schema.graphql"
+    end
+
+    nist_report = NistComplianceService.evaluate
+    unless nist_report["all_passed"]
+      failing = nist_report["controls"].reject { |c| c["passed"] }.map { |c| "#{c["id"]}: #{c["detail"]}" }
+      failures << "NIST compliance failed: #{failing.join("; ")}"
+    end
+
+    if failures.any?
+      failures.each { |f| warn "[FAIL] #{f}" }
+      exit 1
+    end
+
+    puts "[OK] docs:verify passed (#{cert["proved_count"]}/#{cert["total_count"]} Z3 PROVED in #{cert["total_elapsed_ms"]}ms, delta=0, schema/CLI in sync)."
+  end
+end

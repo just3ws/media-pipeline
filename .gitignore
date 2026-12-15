@@ -37,6 +37,7 @@
 /coverage/
 /.yardoc/
 /doc/yard/
+/public/docs/
 
 # Graphify transient cache and run archives
 graphify-out/cache/

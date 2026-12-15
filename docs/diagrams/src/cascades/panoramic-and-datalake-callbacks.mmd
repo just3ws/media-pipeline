@@ -1,0 +1,15 @@
+flowchart TD
+  subgraph PanoramicRunCascade [PanoramicRun & Observation Cascade]
+    PR1([PanoramicRun Save]) --> PR2[before_validation: enum status check\napp/models/panoramic_run.rb:36]
+    PR2 --> PR3[around_save: child_runs, baseline_dependents, panoramic_observations]
+    PR3 --> PRDB[(PostgreSQL panoramic_runs)]
+    PRDB --> PROTel[PanoramicTrailService.checkpoint!\nOTel span + pv.run_id / pv.outcome]
+  end
+
+  subgraph DatalakeCascade [YoutubeVideo & TranscriptionJob Cascade]
+    YV1([YoutubeVideo Save]) --> YV2[around_save: snapshots collection]
+    YV2 --> YVDB[(PostgreSQL youtube_videos\non_delete cascade -> youtube_video_snapshots)]
+    TJ1([TranscriptionJob Save]) --> TJ2[before_validation: source_present\napp/models/transcription_job.rb]
+    TJ2 --> TJDB[(PostgreSQL transcription_jobs)]
+    TJDB -. Controller enqueue .-> TJJob[TranscribeMediaJob -> media_processing]
+  end

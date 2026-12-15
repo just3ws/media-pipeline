@@ -1,0 +1,27 @@
+direction: right
+
+title: {
+  label: "Journey 2 (4D Wave): Editorial Review, Guard Verification & Release"
+  near: top-center
+  shape: text
+  style.font-size: 18
+  style.bold: true
+}
+
+hold: "Step 1: Editorial Hold\nVideoAutoGradeService / Policy Gate\nDB: media_assets.status = blocked\nPanoramicRun.status = held" {
+  style.fill: "#fff0f0"
+}
+
+review: "Step 2: Operator Review\nPOST /media_assets/:id/complete_editorial_review\nStrong Params: editorial_review_params (L490)\nCSRF Verified | OTel ActionController Span" {
+  style.fill: "#eef4ff"
+}
+
+constraints: "Step 3: PG CHECK Constraints\nINSERT/UPDATE editorial_reviews\n5 CHECK constraints (decision, quality,\nconsent, rights, sensitive_content)" {
+  style.fill: "#f0fdf4"
+}
+
+dispatch: "Step 4: Release & Dispatch\nPublicationGuardService -> PublishDispatchJob\nDB: blocked -> enriched -> publishing\nAudit: media_asset_events + versions" {
+  style.fill: "#fff8eb"
+}
+
+hold -> review -> constraints -> dispatch

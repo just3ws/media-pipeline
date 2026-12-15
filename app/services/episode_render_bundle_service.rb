@@ -598,8 +598,8 @@ class EpisodeRenderBundleService
     return { ok: false, errors: ["caption_privacy_screen_required"] } unless screened.status == "no_patterns_detected"
     write_private(File.join(bundle_dir, "captions.vtt"), captions)
 
-    title = script_title(package)
-    description = [package.dig("release", "ai_disclosure"), *package.fetch("sources").map { |source| source.fetch("canonical_url") }].uniq.join("\n\n")
+    title = normalize_youtube_title(script_title(package))
+    description = [package.dig("release", "ai_disclosure"), *package.fetch("sources").map { |source| source.fetch("canonical_url") }].uniq.join("\n\n").tr("<>", "")
     return { ok: false, errors: ["metadata_constraints_failed"] } if title.length > 100 || title.match?(/[<>]/) || description.bytesize > 5_000 || description.match?(/[<>]/)
     screened = @artifact_screen.call([title, description].join("\n"), scanner_path: scanner_path)
     return { ok: false, errors: ["metadata_privacy_screen_required"] } unless screened.status == "no_patterns_detected"
@@ -1077,6 +1077,17 @@ class EpisodeRenderBundleService
   def script_title(package)
     content = package.fetch("artifacts").find { |artifact| artifact.fetch("kind") == "episode_script" }.fetch("content")
     content[/\A#\s+(.+)$/, 1].to_s.strip.presence || "Ramblin' & AImblin'"
+  end
+
+  def normalize_youtube_title(raw_title, max_length: 100)
+    cleaned = raw_title.to_s.tr("<>", "").squish
+    cleaned = "Ramblin' & AImblin'" if cleaned.empty?
+    return cleaned if cleaned.length <= max_length
+
+    truncated = cleaned[0, max_length]
+    last_space = truncated.rindex(" ")
+    candidate = last_space && last_space >= 40 ? truncated[0, last_space] : truncated
+    candidate.sub(/[[:punct:]\s]+\z/, "").presence || truncated
   end
 
   def plan_dimensions(format = "anchor")

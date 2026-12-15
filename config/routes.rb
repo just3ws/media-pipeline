@@ -5,6 +5,14 @@ Rails.application.routes.draw do
 
   if Rails.env.development? || Rails.env.test?
     mount PgHero::Engine, at: "/pghero"
+
+    scope "/_docs", module: :internal, as: :internal_docs do
+      get "/" => "docs#index", as: :root
+      get "chapters/:name" => "docs#chapter", as: :chapter, constraints: { name: /[a-zA-Z0-9._-]+/ }
+      get "diagrams/:name" => "docs#diagram", as: :diagram, constraints: { name: /[a-zA-Z0-9._-]+/ }
+      get "diagrams/:name/svg" => "docs#diagram_svg", as: :diagram_svg, constraints: { name: /[a-zA-Z0-9._-]+/ }
+      get "man/:page" => "docs#man_page", as: :man_page, constraints: { page: /[a-zA-Z0-9._-]+/ }
+    end
   end
   get "/ahoy" => "ahoy_dashboard#index", as: :ahoy_dashboard
   get "/analytics" => redirect("/ahoy")

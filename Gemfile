@@ -51,10 +51,21 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+  gem "rubocop-rails", "~> 2.38", require: false
+  gem "rubocop-performance", "~> 1.27", require: false
 
   # Markdown style checks used by bin/mp-lint
   gem "mdl", "~> 0.18", require: false
   gem "rbs", "~> 4.2", require: false
+
+  # Schema/ERD/Docs & Testing tooling
+  gem "annotaterb", "~> 4.25", require: false
+  gem "rails-erd", "~> 2.2", require: false
+  gem "yard", "~> 0.9.45", require: false
+  gem "rspec-rails", "~> 8.0"
+  gem "factory_bot_rails", "~> 6.5"
+  gem "simplecov", "~> 1.3"
+  gem "webmock", "~> 3.34"
 end
 
 group :development do
@@ -83,17 +94,7 @@ gem "ruby_llm", "~> 2.1"
 gem "aasm", "~> 6.0"
 gem "lograge", "~> 0.15.1"
 gem "oj", "~> 3.17"
-gem "rubocop-rails", "~> 2.38"
-gem "rubocop-performance", "~> 1.27"
-
-gem "annotaterb", "~> 4.25"
 gem "marginalia", "~> 1.11"
-gem "rails-erd", "~> 2.2"
-gem "yard", "~> 0.9.45"
-gem "rspec-rails", "~> 8.0"
-gem "factory_bot_rails", "~> 6.5"
-gem "simplecov", "~> 1.3"
-gem "webmock", "~> 3.34"
 
 gem "graphql", "~> 2.6"
 gem "graphiql-rails", group: :development

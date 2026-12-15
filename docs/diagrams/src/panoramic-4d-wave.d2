@@ -1,0 +1,47 @@
+direction: right
+
+title: {
+  label: "Panoramic View 4D Wave: Longitudinal Journey x Latitudinal Waves x OTel Spans"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+longitudinal: "Longitudinal Actor Journey (Stage Left -> Stage Right)" {
+  style.fill: "#eef4ff"
+
+  s1: "1. Ingress\nDrive staged/ or Cockpit POST\n[MediaAsset: staged -> pending]"
+  s2: "2. Hydration\nNSFileCoordinator copy\n[MediaAsset: hydrating -> pending]"
+  s3: "3. Enrichment\nffprobe + ztranscribe + AutoGrade\n[MediaAsset: enriching -> enriched]"
+  s4: "4. Governance Gate\nEditorialReview + Title + Quota\n[blocked OR enriched]"
+  s5: "5. Publication\nAudio DSP + YouTube Resumable\n[publishing -> uploaded -> processed]"
+  s6: "6. Closeout\nDrive Evict + Datalake + SSE\n[PanoramicRun: completed]"
+
+  s1 -> s2 -> s3 -> s4 -> s5 -> s6
+}
+
+latitudinal_waves: "Latitudinal Request-Response Waves & OTel Spans (Down & Back)" {
+  style.fill: "#f4fbf4"
+
+  w1: "Wave 1 (HTTP Ingress)\nNginx :443 -> Puma :32000\nSpan: ActionDispatch + otel_browser.js\nSLO: p95 < 250ms"
+  w2: "Wave 2 (Queue Scan & Hydrate)\nScanIntakeQueuesJob -> HydrateMediaAssetJob\nSpan: queues.scan + ActiveJob (queue_wait_ms)\nSLO: hydration < 15m"
+  w3: "Wave 3 (Enrich & Vectorize)\nEnrichMediaAssetJob -> ztranscribe + PG\nSpan: pv.checkpoint + TRACEPARENT subprocess\nSLO: enrich < 10m"
+  w4: "Wave 4 (Publish & Reconcile)\nPublishDispatchJob -> PublishMediaAssetJob\nSpan: youtube.video_id + ErrorTelemetrySubscriber\nSLO: publish < 20m (quota-gated)"
+}
+
+telemetry_plane: "Observability & Proof Plane" {
+  style.fill: "#fff8eb"
+  otel: "OTLP Collector (:4318) -> Jaeger (:16686)\nTraces + Metrics + OTLP Logs\nLograge LTSV (trace_id, span_id)"
+  panoramic: "PanoramicRun & PanoramicObservation\nZ3 Proof Gates (unsat)\nConformance Ledger (delta = 0)"
+}
+
+longitudinal.s1 -> latitudinal_waves.w1: "traceparent"
+longitudinal.s2 -> latitudinal_waves.w2: "ActiveJob context"
+longitudinal.s3 -> latitudinal_waves.w3: "TRACEPARENT env"
+longitudinal.s5 -> latitudinal_waves.w4: "YouTube API v3"
+
+latitudinal_waves.w1 -> telemetry_plane.otel
+latitudinal_waves.w2 -> telemetry_plane.otel
+latitudinal_waves.w3 -> telemetry_plane.panoramic
+latitudinal_waves.w4 -> telemetry_plane.panoramic

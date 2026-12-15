@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_003131) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -132,6 +132,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_003131) do
     t.integer "duration_ms"
     t.json "details"
     t.datetime "created_at", null: false
+    t.index ["event_type"], name: "index_media_asset_events_on_event_type"
     t.index ["media_asset_id", "created_at"], name: "index_media_asset_events_on_media_asset_id_and_created_at"
   end
 
@@ -209,6 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_003131) do
     t.index ["media_target_id"], name: "index_media_assets_on_media_target_id"
     t.index ["origin_confidence"], name: "index_media_assets_on_origin_confidence"
     t.index ["panoramic_journey_id"], name: "index_media_assets_on_panoramic_journey_id", unique: true
+    t.index ["status", "updated_at"], name: "index_media_assets_on_status_and_updated_at"
     t.index ["superseded_by_id"], name: "index_media_assets_on_superseded_by_id"
     t.index ["sync_state"], name: "index_media_assets_on_sync_state"
   end

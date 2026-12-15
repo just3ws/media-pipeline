@@ -1,0 +1,29 @@
+flowchart TD
+  Start([Media dropped in Drive staged/ or pending/]) --> Scan[ScanIntakeQueuesJob scans unique_intake_roots]
+  Scan --> IsLocal{FileProvider blocks > 0?}
+  IsLocal -- No --> Hydrate[HydrateMediaAssetJob: coordinated copy]
+  Hydrate --> HydrateOK{Hydrated?}
+  HydrateOK -- Deferred --> WaitHydrate[Stay hydrating, retry later]
+  HydrateOK -- Yes --> Enrich
+  IsLocal -- Yes --> Enrich[EnrichMediaAssetJob: ffprobe + whisper + loudnorm + pgvector]
+
+  Enrich --> AutoGrade{VideoAutoGrade & Content Hash}
+  AutoGrade -- Corrupt / Silent --> FailAsset[status: failed + PipelineError]
+  AutoGrade -- Duplicate SHA256 --> DupAsset[status: duplicate -> duplicates/]
+  AutoGrade -- Valid --> EditorialGate{editorial_review_required?}
+
+  EditorialGate -- Yes, no approval --> HoldEditorial[status: blocked -> blocked/ Editorial Hold]
+  HoldEditorial --> OperatorClear{Operator clears via UI or bin/mp review clear?}
+  OperatorClear -- Yes --> ReadyEnriched
+  EditorialGate -- No or signed waiver --> ReadyEnriched[status: enriched -> enriched/]
+
+  ReadyEnriched --> Dispatch[PublishDispatchJob: RoundRobinPublishSelector]
+  Dispatch --> QuotaCheck{YouTube Quota >= 501 units?}
+  QuotaCheck -- No --> QuotaWait[Defer publish until 02:00 CT reset]
+  QuotaCheck -- Yes --> GuardCheck{PublicationGuardService passes?}
+  GuardCheck -- No --> HoldEditorial
+  GuardCheck -- Yes --> Publish[PublishMediaAssetJob: audio conditioning + resumable upload]
+  Publish --> UploadOK{Upload & Playlist OK?}
+  UploadOK -- 403 Quota --> QuotaWait
+  UploadOK -- 400 Stale Session --> ClearSession[Clear stale youtube_upload_session_url & retry]
+  UploadOK -- Yes --> Done([status: processed + Drive Eviction])

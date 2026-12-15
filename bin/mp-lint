@@ -111,6 +111,12 @@ else
   echo "[OK] Configuration & binary drift guardrails verified."
 fi
 
+if command -v actionlint >/dev/null 2>&1; then
+  echo "==> 13. Linting GitHub Actions Workflows (actionlint)..."
+  actionlint .github/workflows/*.yml
+  echo "[OK] GitHub Actions workflows clean."
+fi
+
 echo "========================================="
 echo "All media-pipeline linters passed cleanly!"
 echo "========================================="

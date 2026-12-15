@@ -1,0 +1,22 @@
+stateDiagram-v2
+  state "TranscriptionJob (app/models/transcription_job.rb:7)" as TJ {
+    [*] --> queued : POST /transcriptions
+    queued --> running : TranscribeMediaJob starts
+    running --> completed : ztranscribe finishes + artifacts saved
+    running --> failed : InputValidationError / ExecutionError
+    completed --> [*]
+    failed --> [*]
+  }
+
+  state "EpisodeDailyCycleStore (app/services/episode_daily_cycle_store.rb)" as EDC {
+    [*] --> running : EpisodeDailyCycleJob begins
+    running --> candidate_ready : research passed + sources approved
+    running --> held : source_content_review_required / context_unclear
+    candidate_ready --> package_ready : package drafted + screened
+    candidate_ready --> held : package_review_held / writing_output_screen_required
+    package_ready --> media_ready : narration + render + auto-review passed
+    package_ready --> held : render_review_held / metadata_constraints_failed
+    media_ready --> completed : staged handoff into Drive
+    completed --> [*]
+    held --> [*]
+  }

@@ -61,6 +61,16 @@
         </div>
         <%= link_to "Compare runs", panoramic_compare_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
       </div>
+      <% if is_ztranscribe && @ztranscribe_engine_stats.present? %>
+        <p style="margin: 0.5rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--border, #e3dfd7); color: var(--meta, #64748b); font-size: 0.85rem;">
+          <strong>Ztranscribe::Engine Store:</strong>
+          <%= @ztranscribe_engine_stats[:media_sources] %> media sources ·
+          <%= @ztranscribe_engine_stats[:pipeline_runs] %> pipeline runs ·
+          <%= @ztranscribe_engine_stats[:jobs] %> jobs ·
+          <%= @ztranscribe_engine_stats[:known_terms] %> known terms ·
+          <%= @ztranscribe_engine_stats[:lessons] %> lessons
+        </p>
+      <% end %>
     </section>
   <% end %>
 </main>

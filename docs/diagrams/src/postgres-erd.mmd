@@ -1,0 +1,208 @@
+erDiagram
+  media_targets {
+    bigint id PK
+    varchar slug UK "unique btree"
+    varchar playlist_id
+    varchar series_name
+    varchar archetype
+    varchar default_privacy
+    boolean ephemerality_enabled
+    varchar channel_handle
+    integer media_assets_count
+    boolean test_only
+    varchar panoramic_flow_id
+    boolean editorial_review_required
+    boolean youtube_contains_synthetic_media
+  }
+
+  media_assets {
+    bigint id PK
+    integer media_target_id FK "fk_rails_050143a6f3"
+    bigint duplicate_of_id FK "self-ref fk_rails_b673e1ef22"
+    bigint superseded_by_id FK "self-ref fk_rails_66debdcd42"
+    uuid panoramic_journey_id UK "unique btree"
+    varchar content_sha256 UK "unique btree"
+    varchar filename
+    varchar status "AASM 13 states"
+    varchar title "max 100 chars"
+    text description "max 5000 chars"
+    varchar privacy
+    varchar video_id
+    vector_768 embedding "HNSW pgvector index"
+    boolean editorial_review_required
+    boolean evergreen
+    varchar sync_state
+    jsonb temporal_provenance
+  }
+
+  editorial_reviews {
+    bigint id PK
+    bigint media_asset_id FK "unique FK fk_rails_233e80adc3"
+    varchar decision "CHK 5 values"
+    varchar recording_quality "CHK 3 values"
+    varchar consent_status "CHK 3 values"
+    varchar rights_status "CHK 3 values"
+    varchar sensitive_content_status "CHK 3 values"
+    boolean metadata_approved
+    varchar reviewer
+    timestamp reviewed_at
+  }
+
+  media_asset_chunks {
+    bigint id PK
+    bigint media_asset_id FK "fk_rails_2bb570c1df"
+    integer chunk_index "unique(asset,idx)"
+    double start_seconds
+    double end_seconds
+    text content
+    vector_768 embedding "HNSW index"
+    tsvector search_vector "GIN FTS index"
+  }
+
+  media_asset_events {
+    bigint id PK
+    integer media_asset_id FK "fk_rails_147d4d8015"
+    varchar event_type
+    varchar from_status
+    varchar to_status
+    integer duration_ms
+    json details
+  }
+
+  media_asset_versions {
+    bigint id PK
+    integer media_asset_id FK "fk_rails_a9c028816b"
+    varchar title
+    text description
+    varchar privacy
+    varchar source
+  }
+
+  youtube_videos {
+    bigint id PK
+    varchar video_id UK "unique btree"
+    bigint media_asset_id FK "on_delete nullify"
+    varchar privacy_status
+    varchar upload_status
+    bigint view_count
+    bigint like_count
+    bigint comment_count
+    jsonb playlist_ids
+    timestamp synced_at
+  }
+
+  youtube_video_snapshots {
+    bigint id PK
+    bigint youtube_video_id FK "on_delete cascade"
+    date captured_on "unique(video,date)"
+    varchar privacy_status
+    bigint view_count
+    varchar title_sha256
+    varchar description_sha256
+  }
+
+  youtube_playlists {
+    bigint id PK
+    varchar playlist_id UK "unique btree"
+    bigint media_target_id FK "on_delete nullify"
+    varchar title
+    varchar privacy_status
+    integer item_count
+    jsonb video_ids
+  }
+
+  panoramic_runs {
+    uuid id PK
+    bigint media_asset_id FK "fk_rails_42d85af0c2"
+    bigint transcription_job_id FK "fk_rails_89401b92e0"
+    uuid baseline_run_id FK "self-ref"
+    uuid parent_run_id FK "self-ref"
+    uuid journey_id
+    uuid correlation_id
+    varchar flow_id
+    varchar status "Enum 7 states"
+    numeric path_duration_ms
+  }
+
+  panoramic_observations {
+    bigint id PK
+    uuid panoramic_run_id FK "fk_rails_dd4bbd8639"
+    bigint media_asset_event_id FK "unique FK"
+    varchar checkpoint_id
+    varchar stage
+    varchar gate_id
+    varchar decision
+    varchar outcome
+    numeric duration_ms
+  }
+
+  panoramic_slo_evaluations {
+    bigint id PK
+    varchar policy_id "unique(policy,ver,win)"
+    integer policy_version
+    varchar workflow_id
+    varchar state "4 states"
+    integer sample_count
+    numeric observed_value
+    numeric target_value
+  }
+
+  transcription_jobs {
+    bigint id PK
+    varchar source_kind
+    varchar source_url
+    varchar status "4 states"
+    varchar whisper_profile
+    boolean diarize
+    uuid panoramic_run_id
+  }
+
+  pipeline_errors {
+    bigint id PK
+    varchar fingerprint UK "unique btree"
+    varchar exception_class
+    integer occurrences_count
+    varchar last_trace_id
+    bigint media_asset_id
+    timestamp resolved_at
+  }
+
+  daily_activity_reports {
+    bigint id PK
+    date report_date "partial UK where daily"
+    varchar report_kind
+    varchar status "3 states"
+    integer published_count
+    integer quota_spent_units
+  }
+
+  ahoy_visits {
+    bigint id PK
+    varchar visit_token UK
+    varchar trace_id
+    timestamp started_at
+  }
+
+  ahoy_events {
+    bigint id PK
+    integer visit_id
+    varchar name
+    varchar trace_id
+    timestamp time
+  }
+
+  media_targets ||--o{ media_assets : "has_many"
+  media_targets ||--o{ youtube_playlists : "has_many (nullify)"
+  media_assets ||--o| editorial_reviews : "has_one"
+  media_assets ||--o{ media_asset_chunks : "has_many"
+  media_assets ||--o{ media_asset_events : "has_many"
+  media_assets ||--o{ media_asset_versions : "has_many"
+  media_assets ||--o{ youtube_videos : "links (nullify)"
+  media_assets ||--o{ panoramic_runs : "tracks"
+  media_assets ||--o{ media_assets : "duplicate_of / superseded_by"
+  youtube_videos ||--o{ youtube_video_snapshots : "has_many (cascade)"
+  panoramic_runs ||--o{ panoramic_observations : "records"
+  panoramic_runs ||--o{ panoramic_runs : "baseline / parent"
+  media_asset_events ||--o| panoramic_observations : "correlates"
+  transcription_jobs ||--o{ panoramic_runs : "tracks"
+  ahoy_visits ||--o{ ahoy_events : "tracks"

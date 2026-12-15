@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-12-02
+     CURRENT FOCUS - last updated 2026-12-14
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,24 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - PANORAMIC SYSTEM AUDIT, /_DOCS PORTAL, Z3 PROOFS, GRAPHQL DATALOADER & NIST CONTROLS (2026-12-14):
+         Fixed GoogleDriveWorkspaceService#write_cloud_file Errno::EDEADLK on dataless
+         FileProvider placeholders, EpisodeWorkbenchService alternate-source fallback,
+         EpisodeRenderBundleService title truncation/angle-bracket sanitization,
+         EpisodeNarrationBundleService macOS say fallback, and EpisodeAutomatedArtifactReviewService
+         Markdown fence stripping. Cleared #620/#629/#630, published #631 (CXGlsdHLaAU) and #632
+         (KaFbK_QtGMI), reconciled Drive/YouTube drift, and set studio-workbench default_privacy
+         to public. Built the development/test /_docs portal (Internal::DocsController) with 10
+         audit chapters (docs/audit/), 21 compiled SVGs (docs/diagrams/rendered/), live mandoc
+         man pages (docs/man/mp-audit.1), YARD portal, Pandoc HTML bundle, live PG telemetry,
+         Ponytail Debt Ledger, GraphQL SDL Explorer, and NIST SP 800-53 / CSF 2.0 control plane
+         (config/nist_controls.yml, NistComplianceService, 10/10 PASS). Added Z3 SMT-LIB 2
+         generator and proof harness (lib/panoramic_view/, 7/7 PROVED, delta=0), rake
+         docs:build|prove|verify|nist, additive PG query indexes (AddAuditQueryIndexes),
+         GraphQL::Dataloader + cross-context queries (docs/schema.graphql), OpenAPI 3.1
+         json_schemer contract specs, Tombstone dead-code gate (lib/tombstone.rb), SimpleCov
+         branch coverage, actionlint in bin/mp-lint, and .agents/skills/panoramic-system-audit/SKILL.md.
 
        - PUBLISH-LANE RECOVERY, PECHAKUCHA PULL, SCMC CURATION & SYNTHESIS BUNDLE (2026-12-02):
          Fixed orphaned `publishing`/`uploaded` deadlock in `PublishDispatchJob`

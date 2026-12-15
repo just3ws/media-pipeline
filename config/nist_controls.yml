@@ -1,0 +1,111 @@
+# frozen_string_literal: true
+# Declarative NIST SP 800-53 Rev. 5 & NIST CSF 2.0 Control Catalog for media-pipeline.
+# Evaluated deterministically (read-only) by NistComplianceService and `rake docs:verify`.
+
+framework: "NIST SP 800-53 Rev. 5 / CSF 2.0"
+version: "1.0.0"
+
+controls:
+  - id: "AC-3"
+    family: "Access Control"
+    csf: "PR.AA"
+    title: "Development/Internal Surfaces Environment-Gated"
+    description: "Internal documentation, PgHero, and GraphiQL surfaces are restricted to non-production environments."
+    check:
+      type: "file_contains"
+      path: "config/routes.rb"
+      pattern: "Rails\\.env\\.development\\?"
+    evidence_ref: "config/routes.rb:2-16"
+
+  - id: "AU-3"
+    family: "Audit and Accountability"
+    csf: "DE.CM"
+    title: "Structured Audit Logging with OpenTelemetry Correlation"
+    description: "HTTP requests emit structured LTSV logs correlated with OpenTelemetry trace_id and span_id."
+    check:
+      type: "file_contains"
+      path: "config/application.rb"
+      pattern: "Lograge::Formatters::LTSV"
+    evidence_ref: "config/application.rb:58-77"
+
+  - id: "AU-12"
+    family: "Audit and Accountability"
+    csf: "DE.CM"
+    title: "OpenTelemetry SDK and Parameter Scrubbing Active"
+    description: "Sensitive request parameters are filtered from logs and OTel collector redacts PHI."
+    check:
+      type: "file_exists"
+      path: "config/initializers/filter_parameter_logging.rb"
+    evidence_ref: "config/initializers/filter_parameter_logging.rb"
+
+  - id: "CM-2"
+    family: "Configuration Management"
+    csf: "ID.AM"
+    title: "Single-Source Configuration & Drift Guardrails"
+    description: "All paths, ports, and binaries resolve through PipelineConfigService with static drift enforcement."
+    check:
+      type: "file_contains"
+      path: "bin/mp-lint"
+      pattern: "Configuration & binary drift guardrails"
+    evidence_ref: "app/services/pipeline_config_service.rb, bin/mp-lint:97-112"
+
+  - id: "CM-3"
+    family: "Configuration Management"
+    csf: "GV.OC"
+    title: "Automated Schema, CLI, and GraphQL SDL Drift Verification"
+    description: "rake docs:verify enforces checksum parity across db/schema.rb, bin/mp*, and docs/schema.graphql."
+    check:
+      type: "file_exists"
+      path: "docs/schema.graphql"
+    evidence_ref: "lib/tasks/docs_audit.rake"
+
+  - id: "SC-12"
+    family: "System and Communications Protection"
+    csf: "PR.DS"
+    title: "Zero Plaintext Credential Columns in PostgreSQL"
+    description: "OAuth tokens and bearer secrets live outside PostgreSQL in macOS Keychain and 0600 local files."
+    check:
+      type: "no_secret_db_columns"
+    evidence_ref: "db/schema.rb"
+
+  - id: "SI-7"
+    family: "System and Information Integrity"
+    csf: "PR.IR"
+    title: "Machine-Checked Z3 Formal Proofs & Conformance Ledger"
+    description: "All SMT-LIB 2 theorems (FK DAG, FSM invariants, CLI mutex, trace conformance) pass with delta = 0."
+    check:
+      type: "z3_certificate_proved"
+    evidence_ref: "docs/proofs/proof_certificate.json"
+
+  - id: "SI-10-DB"
+    family: "System and Information Integrity"
+    csf: "PR.DS"
+    title: "PostgreSQL CHECK Constraints on Editorial Governance"
+    description: "Database-level CHECK constraints enforce valid editorial review decisions and clearance states."
+    check:
+      type: "pg_check_constraints"
+      table: "editorial_reviews"
+      min_count: 5
+    evidence_ref: "db/schema.rb (editorial_reviews)"
+
+  - id: "SI-10-GQL"
+    family: "System and Information Integrity"
+    csf: "PR.DS"
+    title: "GraphQL Query Depth, Complexity, and Token Bounds"
+    description: "MediaPipelineSchema enforces max_depth, max_complexity, and max_query_string_tokens."
+    check:
+      type: "graphql_bounds"
+      max_depth: 15
+      max_complexity: 250
+    evidence_ref: "app/graphql/media_pipeline_schema.rb:31-33"
+
+  - id: "CA-7"
+    family: "Assessment, Authorization, and Monitoring"
+    csf: "DE.CM"
+    title: "Continuous Static Analysis, Security, and Workflow Linting"
+    description: "bin/mp-lint enforces RuboCop, ERB Lint, Brakeman (0 warnings), Mandoc, and actionlint."
+    check:
+      type: "file_contains"
+      path: "bin/mp-lint"
+      pattern: "actionlint"
+    evidence_ref: "bin/mp-lint, .github/workflows/ci.yml"

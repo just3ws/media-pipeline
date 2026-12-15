@@ -211,32 +211,11 @@ class EpisodeNarrationBundleService
 
   def synthesize_line(plan, voice, text_path, wav_path, work_dir, index, line_index)
     if voice == MIKE_VOICE_ID
-      ref_wav = stage_mike_ref_wav(work_dir, index, line_index)
-      return false unless ref_wav
+      return true if synthesize_mike_line(text_path, wav_path, work_dir, index, line_index)
+      return false unless File.executable?(@macos_say)
 
-      prefix = format("line-%03d-%03d-mike", index, line_index)
-      text = File.read(text_path, encoding: "UTF-8").strip
-      _stdout, stderr, tts_status = @command_runner.call(
-        @uvx_bin, "--from", "mlx-audio", "mlx_audio.tts.generate",
-        "--model", MIKE_VOICE_MODEL,
-        "--ref_audio", ref_wav,
-        "--text", text,
-        "--output_path", work_dir,
-        "--file_prefix", prefix
-      )
-      generated = Dir.glob(File.join(work_dir, "#{prefix}*.wav")).sort.first
-      unless tts_status.success? && generated && File.file?(generated) && File.size(generated).positive?
-        log_tts_failure(voice, index, line_index, "mlx-audio failed (exit=#{tts_status.respond_to?(:exitstatus) ? tts_status.exitstatus : 'unknown'}): #{stderr_tail(stderr)}")
-        return false
-      end
-
-      _stdout, ffmpeg_stderr, ffmpeg_status = @command_runner.call(
-        @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", generated,
-        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
-      )
-      ok = ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
-      log_tts_failure(voice, index, line_index, "ffmpeg transcode failed: #{stderr_tail(ffmpeg_stderr)}") unless ok
-      return ok
+      log_tts_failure(voice, index, line_index, "falling back to macos:Daniel (English (UK))")
+      voice = "macos:Daniel (English (UK))"
     end
 
     if voice.start_with?("macos:")
@@ -266,6 +245,35 @@ class EpisodeNarrationBundleService
     _stdout, espeak_stderr, status = @command_runner.call(*command)
     ok = status.success? && File.file?(wav_path) && File.size(wav_path).positive?
     log_tts_failure(voice, index, line_index, "espeak-ng failed: #{stderr_tail(espeak_stderr)}") unless ok
+    ok
+  end
+
+  def synthesize_mike_line(text_path, wav_path, work_dir, index, line_index)
+    ref_wav = stage_mike_ref_wav(work_dir, index, line_index)
+    return false unless ref_wav
+
+    prefix = format("line-%03d-%03d-mike", index, line_index)
+    text = File.read(text_path, encoding: "UTF-8").strip
+    _stdout, stderr, tts_status = @command_runner.call(
+      @uvx_bin, "--from", "mlx-audio", "mlx_audio.tts.generate",
+      "--model", MIKE_VOICE_MODEL,
+      "--ref_audio", ref_wav,
+      "--text", text,
+      "--output_path", work_dir,
+      "--file_prefix", prefix
+    )
+    generated = Dir.glob(File.join(work_dir, "#{prefix}*.wav")).sort.first
+    unless tts_status.success? && generated && File.file?(generated) && File.size(generated).positive?
+      log_tts_failure(MIKE_VOICE_ID, index, line_index, "mlx-audio failed (exit=#{tts_status.respond_to?(:exitstatus) ? tts_status.exitstatus : 'unknown'}): #{stderr_tail(stderr)}")
+      return false
+    end
+
+    _stdout, ffmpeg_stderr, ffmpeg_status = @command_runner.call(
+      @ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", generated,
+      "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2", wav_path
+    )
+    ok = ffmpeg_status.success? && File.file?(wav_path) && File.size(wav_path).positive?
+    log_tts_failure(MIKE_VOICE_ID, index, line_index, "ffmpeg transcode failed: #{stderr_tail(ffmpeg_stderr)}") unless ok
     ok
   end
 

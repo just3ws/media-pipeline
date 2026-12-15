@@ -1,7 +1,28 @@
 """
+Human editorial clearance record bound to a MediaAsset
+"""
+type EditorialReview {
+  consentStatus: String!
+  decision: String!
+  id: ID!
+  metadataApproved: Boolean!
+  rationale: String!
+  recordingQuality: String!
+  reviewedAt: ISO8601DateTime!
+  reviewer: String!
+  rightsStatus: String!
+  sensitiveContentStatus: String!
+}
+
+"""
 An ISO 8601-encoded datetime
 """
 scalar ISO8601DateTime @specifiedBy(url: "https://tools.ietf.org/html/rfc3339")
+
+"""
+Represents untyped JSON
+"""
+scalar JSON
 
 """
 A video or audio media asset managed by the publication pipeline
@@ -9,6 +30,7 @@ A video or audio media asset managed by the publication pipeline
 type MediaAsset {
   createdAt: ISO8601DateTime!
   description: String
+  editorialReview: EditorialReview
   errorContext: String
   errorMessage: String
 
@@ -20,6 +42,7 @@ type MediaAsset {
   fileSizeBytes: Int
   filename: String!
   id: ID!
+  latestPanoramicRun: PanoramicRun
 
   """
   Technical and operational lessons learned for the knowledge base
@@ -51,6 +74,7 @@ type MediaAsset {
   updatedAt: ISO8601DateTime!
   videoId: String
   youtubePlaylistId: String
+  youtubeVideo: YoutubeVideo
 }
 
 """
@@ -124,6 +148,23 @@ type Mutation {
 }
 
 """
+Durable Panoramic View execution run for a media workflow
+"""
+type PanoramicRun {
+  actorKind: String!
+  completedAt: ISO8601DateTime
+  flowId: String!
+  id: ID!
+  intentId: String!
+  pathDurationMs: Float
+  runClass: String!
+  startedAt: ISO8601DateTime!
+  status: String!
+  trigger: String!
+  workflowId: String!
+}
+
+"""
 Real-time pipeline health, queue metrics, and telemetry status
 """
 type PipelineStatus {
@@ -161,9 +202,44 @@ type Query {
   mediaTargets: [MediaTarget!]!
 
   """
+  Local catalog vs YouTube datalake drift report
+  """
+  metadataDrift(limit: Int = 50, target: String): JSON!
+
+  """
+  Live NIST SP 800-53 Rev. 5 / CSF 2.0 configuration-driven control evaluation
+  """
+  nistCompliance: JSON!
+
+  """
+  Recent Panoramic View workflow runs
+  """
+  panoramicRuns(flowId: String, limit: Int = 25, status: String): [PanoramicRun!]!
+
+  """
   Returns aggregated queue telemetry and system status
   """
   pipelineStatus: PipelineStatus!
+
+  """
+  Three-tier YouTube playlist taxonomy classification
+  """
+  playlistTaxonomy: JSON!
+
+  """
+  Latest Z3 formal proof certificate from docs/proofs/proof_certificate.json
+  """
+  proofCertificate: JSON
+
+  """
+  Quota-aware multi-day YouTube publication plan
+  """
+  publishPlan(includeCaptions: Boolean = true, target: String): JSON!
+
+  """
+  Sovereign YouTube datalake summary (0 YouTube API units)
+  """
+  youtubeDatalake(limit: Int = 20): JSON!
 }
 
 """
@@ -281,4 +357,22 @@ type UpdateMediaAssetPayload {
   errors: [String!]!
   mediaAsset: MediaAsset
   youtubePropagated: Boolean!
+}
+
+"""
+Sovereign YouTube datalake record for a published video
+"""
+type YoutubeVideo {
+  commentCount: Int!
+  durationSeconds: Int
+  id: ID!
+  likeCount: Int!
+  playlistIds: [String!]!
+  privacyStatus: String
+  publishedAt: ISO8601DateTime
+  syncedAt: ISO8601DateTime
+  title: String
+  uploadStatus: String
+  videoId: String!
+  viewCount: Int!
 }

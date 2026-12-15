@@ -1,0 +1,27 @@
+direction: right
+
+title: {
+  label: "Journey 3 (4D Wave): Ztranscribe & Episode Daily Cycle"
+  near: top-center
+  shape: text
+  style.font-size: 18
+  style.bold: true
+}
+
+research: "Step 1: Source Draw & Review\nEpisodeDailyCycleJob / POST /episode_workbench/research\nEpisodeWorkbenchService (alternate fallback)\nStore: storage/episode-daily-cycles/*.json" {
+  style.fill: "#eef4ff"
+}
+
+package: "Step 2: Package & Public Screen\nEpisodePackageDraftService\nPublic Surface Scanner (audit_public_surface.rb)\nState: candidate_ready -> package_ready (or held)" {
+  style.fill: "#f0fdf4"
+}
+
+narrate: "Step 3: Narration & Render\nEpisodeNarrationBundleService (mlx-audio / say)\nEpisodeRenderBundleService (title <= 100, strip <>)\nState: package_ready -> media_ready" {
+  style.fill: "#fff8eb"
+}
+
+handoff: "Step 4: Staged Handoff\nStage MP4 + VTT + sidecar -> Drive staged/\nTriggers Journey 1 (media_intake_to_youtube)\nZtranscribe::Engine inspects /ztranscribe" {
+  style.fill: "#fdf2f8"
+}
+
+research -> package -> narrate -> handoff

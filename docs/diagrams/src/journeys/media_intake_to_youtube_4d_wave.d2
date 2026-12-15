@@ -1,0 +1,31 @@
+direction: right
+
+title: {
+  label: "Journey 1 (4D Wave): Media Intake to YouTube Publication"
+  near: top-center
+  shape: text
+  style.font-size: 18
+  style.bold: true
+}
+
+step1: "Step 1: Ingress\nPOST /operations/enqueue_staged\nNginx :443 -> Puma :32000\nSpan: queues.scan (SLO < 500ms)\nDB: media_assets (staged -> pending)" {
+  style.fill: "#eef4ff"
+}
+
+step2: "Step 2: Hydration\nSolid Queue (media_hydrate)\nHydrateMediaAssetJob\nSpan: ActiveJob (queue_wait_ms)\nFS: NSFileCoordinator copy\nDB: pending -> hydrating -> pending" {
+  style.fill: "#f0fdf4"
+}
+
+step3: "Step 3: Enrichment\nSolid Queue (media_processing)\nEnrichMediaAssetJob\nSpan: pv.checkpoint + TRACEPARENT\nExt: ffprobe, ztranscribe, pgvector\nDB: pending -> enriching -> enriched" {
+  style.fill: "#fff8eb"
+}
+
+step4: "Step 4: Publish & Evict\nSolid Queue (media_publish)\nPublishMediaAssetJob (concurrency=1)\nSpan: youtube.video_id\nExt: YouTube Data API v3 + Drive Evict\nDB: enriched -> publishing -> processed" {
+  style.fill: "#fdf2f8"
+}
+
+step5: "Step 5: Upward Telemetry\nGET /live/stream (SSE unbuffered)\nNginx proxy_buffering off\nDB: panoramic_observations + events\nActor: Cockpit Live Card Update" {
+  style.fill: "#f1f5f9"
+}
+
+step1 -> step2 -> step3 -> step4 -> step5

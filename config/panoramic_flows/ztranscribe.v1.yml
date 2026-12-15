@@ -76,7 +76,7 @@ nodes:
     stage: inference
     checkpoint_ids: [canonical_transcription.raw]
     description: High-accuracy transcription using whisper.cpp Metal GPU inference producing TXT, VTT, and JSON sidecars
-    service_task: whisper-cli / ggml-large-v3
+    service_task: whisper-cli / ggml-large-v3-turbo
     sli: Real-time factor < 0.15 on Apple Silicon
     runbook: Run ~/.config/zsh/bin/whisper-ctl model-list
 

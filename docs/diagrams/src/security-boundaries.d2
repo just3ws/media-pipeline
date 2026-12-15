@@ -1,0 +1,53 @@
+direction: right
+
+title: {
+  label: "Security Trust Boundaries, Middleware Gates, and OTel Egress"
+  near: top-center
+  shape: text
+  style.font-size: 20
+  style.bold: true
+}
+
+ingress_zone: "Untrusted / Localhost Ingress Boundary" {
+  style.fill: "#fff0f0"
+  client: "Browser / CLI / MCP Client"
+  nginx: "Nginx 1.31.11 (:443 TLS 1.2/1.3)\nzdots-local.pem | 500m body limit\n/live/ unbuffered | /cable WS"
+}
+
+rails_middleware: "Rails Security & Auth Boundary" {
+  style.fill: "#eef4ff"
+  host_auth: "ActionDispatch::HostAuthorization\n+ ActionDispatch::ContentSecurityPolicy"
+  csrf_gate: "CSRF Boundary\nVerified: Cockpit, MediaAssets, Reports, Episode*\nSkipped: /graphql, selected /operations/*"
+  env_gate: "Environment Route Gates\nRails.env.development?: /graphiql\nRails.env.development? || test?: /pghero, /_docs"
+  strong_params: "Strong Parameters & Allowlists\nparams.require().permit() in MediaAssets & Episode*\nDirectory allowlist in Internal::DocsController"
+}
+
+secrets_and_pii: "Secrets, PII Screening & Scrubbing" {
+  style.fill: "#fff8eb"
+  keychain: "macOS Keychain (zdots-keychain)\nCONTEXT_ENGINE_BEARER_TOKEN"
+  oauth: "~/.config/just3ws/*.json (0600)\nYouTube & Drive OAuth2 tokens"
+  filter_log: "filter_parameter_logging.rb\nRedacts passw, secret, token, _key, crypt, ssn"
+  pub_scan: "Public Surface Scanner\njust3ws.github.io/bin/audit_public_surface.rb"
+  ar_enc: "ActiveRecord::Encryption Columns\n0 encrypted DB columns (secrets stay out of PG)"
+}
+
+persistence_egress: "Trusted Storage & Telemetry Egress" {
+  style.fill: "#f4fbf4"
+  pg: "PostgreSQL 18.7 (Primary + Queue)\n5 CHECK constraints on editorial_reviews\nUnique SHA256 + Journey UUID indexes" {
+    shape: cylinder
+  }
+  otel_egress: "OTLP Egress (127.0.0.1:4318)\nzdots OTel Collector (PHI redaction)\n-> Jaeger (:16686)"
+}
+
+ingress_zone.client -> ingress_zone.nginx: "HTTPS"
+ingress_zone.nginx -> rails_middleware.host_auth: "127.0.0.1:32000"
+rails_middleware.host_auth -> rails_middleware.csrf_gate
+rails_middleware.csrf_gate -> rails_middleware.env_gate
+rails_middleware.env_gate -> rails_middleware.strong_params
+
+rails_middleware.strong_params -> secrets_and_pii.filter_log: "Scrubbed logs"
+rails_middleware.strong_params -> persistence_egress.pg: "Validated writes"
+secrets_and_pii.pub_scan -> persistence_egress.pg: "Screened drafts"
+secrets_and_pii.keychain -> rails_middleware.strong_params: "Boot ENV"
+secrets_and_pii.oauth -> persistence_egress.pg: "Remote sync"
+rails_middleware.host_auth -> persistence_egress.otel_egress: "OTLP Traces/Logs"

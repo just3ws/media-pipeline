@@ -17,14 +17,21 @@ class MediaPipelineSchema < GraphQL::Schema
   end
 
   # Union and Interface Resolution
-  def self.resolve_type(abstract_type, obj, ctx)
-    # TODO: Implement this method
-    # to return the correct GraphQL object type for `obj`
-    raise(GraphQL::RequiredImplementationMissingError)
+  def self.resolve_type(_abstract_type, obj, _ctx)
+    case obj
+    when MediaAsset then Types::MediaAssetType
+    when MediaTarget then Types::MediaTargetType
+    when EditorialReview then Types::EditorialReviewType
+    when YoutubeVideo then Types::YoutubeVideoType
+    when PanoramicRun then Types::PanoramicRunType
+    else
+      raise(GraphQL::RequiredImplementationMissingError, "Unexpected object: #{obj.class}")
+    end
   end
 
-  # Limit the depth and size of incoming queries:
+  # Limit the depth, complexity, and size of incoming queries:
   max_depth(15)
+  max_complexity(250)
   max_query_string_tokens(5000)
 
   # Stop validating when it encounters this many errors:
