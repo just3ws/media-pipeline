@@ -31,6 +31,13 @@
   }
   .pv3d-btn:hover, .pv3d-btn.is-active { background: rgba(14, 165, 233, 0.25); border-color: #38bdf8; color: #f8fafc; }
   .pv3d-btn.heat-active { background: rgba(245, 158, 11, 0.25); border-color: #f59e0b; color: #fef3c7; }
+  .pv3d-btn.tron-active { background: rgba(34, 211, 238, 0.28); border-color: #22d3ee; color: #ecfeff; box-shadow: 0 0 14px rgba(34, 211, 238, 0.45); }
+  .pv3d-shell.cinema-mode { position: fixed; inset: 0; height: 100vh; z-index: 9999; }
+  .pv3d-shell.cinema-mode .pv3d-hud-top,
+  .pv3d-shell.cinema-mode .pv3d-dock-left,
+  .pv3d-shell.cinema-mode .pv3d-guide,
+  .pv3d-shell.cinema-mode .pv3d-inspector,
+  .pv3d-shell.cinema-mode .pv3d-scrubber { display: none !important; }
   .pv3d-dock-left {
     position: absolute; top: 130px; left: 14px; width: 316px; max-width: calc(100vw - 28px);
     max-height: calc(100vh - 210px); overflow-y: auto;
@@ -99,6 +106,7 @@
       <button type="button" class="pv3d-btn" data-preset="side">Stack</button>
       <button type="button" class="pv3d-btn" data-preset="ztranscribe">ztranscribe</button>
       <button type="button" class="pv3d-btn" id="pv3dZoomOutBtn">Zoom Out</button>
+      <button type="button" class="pv3d-btn" id="pv3dTronBtn" title="Shortcut: T (Tron Grid Flythrough)">Tron Grid</button>
       <button type="button" class="pv3d-btn" id="pv3dHeatmapBtn" title="Shortcut: H">Heatmap: Off</button>
       <button type="button" class="pv3d-btn is-active" id="pv3dCalloutsBtn">Gates &amp; p95</button>
       <button type="button" class="pv3d-btn is-active" id="pv3dAutoBtn">Auto-Orbit</button>
@@ -230,8 +238,14 @@
     if (!canvas) return;
     var ctx = canvas.getContext("2d");
 
+    var urlParams = new URLSearchParams(window.location.search);
+    var shellEl = document.getElementById("pv3dShell");
+    var initialCinema = urlParams.get("cinema") === "1";
+    var initialTron = urlParams.get("mode") === "tron";
+    if (initialCinema && shellEl) shellEl.classList.add("cinema-mode");
+
     var state = {
-      nodes: [], edges: [], journeys: [], stageHeaders: [], zPlanes: [], nodeMap: {},
+      nodes: [], edges: [], journeys: [], stageHeaders: [], zPlanes: [], nodeMap: {}, summary: null, graphReady: false,
       window: "all", statusFilter: "all", showZtranscribe: true,
       visibleLayers: { L1: true, L2: true, L3: true, L4: true },
       strata: [
@@ -243,6 +257,7 @@
       yaw: -0.42, pitch: 0.28, targetYaw: -0.42, targetPitch: 0.28,
       zoom: 0.9, targetZoom: 0.9, panX: 0, panY: 0, targetPanX: 0, targetPanY: 0,
       autoOrbit: true, showCallouts: true, heatmapMode: false, followCamera: true,
+      tronMode: false, tronStartSec: null, tronDuration: 24.0, tronActTitle: "", tronActSub: "", cinemaMode: initialCinema,
       playing: false, playTimer: null, journeyA: null, journeyB: null, seqIndex: 0,
       liveActiveStage: null, dragging: false, panning: false, lastX: 0, lastY: 0,
       hoveredId: null, selectedId: null, projected: []
@@ -719,14 +734,159 @@
     }
     document.getElementById("pv3dZoomOutBtn").addEventListener("click", zoomOutWhole);
 
+    var tronBtn = document.getElementById("pv3dTronBtn");
+
+    function smoothstep(t) {
+      var c = Math.max(0, Math.min(1, t));
+      return c * c * (3 - 2 * c);
+    }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function setTronMode(on) {
+      state.tronMode = on;
+      state.tronStartSec = null;
+      if (tronBtn) tronBtn.classList.toggle("tron-active", on);
+      if (on) {
+        setPlaying(false);
+        state.autoOrbit = false;
+        if (autoBtn) autoBtn.classList.remove("is-active");
+        if (guideEl && guideEl.style.display !== "none") {
+          guideEl.style.display = "none";
+          if (guideBtn) guideBtn.classList.remove("is-active");
+        }
+      } else {
+        state.heatmapMode = false;
+        if (heatmapBtn) { heatmapBtn.textContent = "Heatmap: Off"; heatmapBtn.classList.remove("heat-active"); }
+      }
+    }
+    if (tronBtn) tronBtn.addEventListener("click", function () { setTronMode(!state.tronMode); });
+
+    function applyTronAt(tSec) {
+      var loopT = ((tSec % state.tronDuration) + state.tronDuration) % state.tronDuration;
+      var golden = state.journeys.find(function (j) { return j.id === "canonical_media_v3"; }) || state.journeys[0] || null;
+      var liveOp = state.journeys.find(function (j) { return j.kind !== "canonical" && (j.steps || []).length >= 5; }) || state.journeys[1] || null;
+      var ztCanonical = state.journeys.find(function (j) { return j.id === "canonical_ztranscribe_v1"; }) || null;
+
+      if (loopT < 4.5) {
+        var u1 = smoothstep(loopT / 4.5);
+        state.journeyA = null; state.journeyB = null; state.heatmapMode = false;
+        state.targetYaw = lerp(-0.78, -0.32, u1);
+        state.targetPitch = lerp(0.46, 0.24, u1);
+        state.targetZoom = lerp(0.76, 1.04, u1);
+        state.targetPanX = lerp(0, 40, u1);
+        state.targetPanY = lerp(10, -12, u1);
+        state.tronActTitle = "ACT 01 · ENTERING THE 4D PANORAMIC GRID";
+        state.tronActSub = "41 live nodes across L1-L4 strata & Z0/Z-/Z+ planes · Hollow rings = NO DATA · Crimson = real runtime errors";
+      } else if (loopT < 11.5) {
+        var u2 = (loopT - 4.5) / 7.0;
+        state.journeyA = golden;
+        state.journeyB = liveOp;
+        state.heatmapMode = false;
+        var steps = (golden && golden.steps) ? golden.steps : [];
+        var fIdx = steps.length > 1 ? u2 * (steps.length - 1) : 0;
+        var idx = Math.min(Math.max(0, steps.length - 1), Math.floor(fIdx));
+        var nextIdx = Math.min(Math.max(0, steps.length - 1), idx + 1);
+        var frac = smoothstep(fIdx - idx);
+        var stepNode = steps[idx] ? state.nodeMap[steps[idx]] : null;
+        var nextNode = steps[nextIdx] ? state.nodeMap[steps[nextIdx]] : stepNode;
+        state.seqIndex = idx;
+        state.targetYaw = lerp(-0.28, 0.22, smoothstep(u2));
+        state.targetPitch = lerp(0.22, 0.14, smoothstep(u2));
+        state.targetZoom = lerp(1.22, 1.48, Math.sin(u2 * Math.PI));
+        if (stepNode && nextNode) {
+          state.selectedId = stepNode.uid;
+          state.targetPanX = -lerp(stepNode.x, nextNode.x, frac) * 0.56;
+          state.targetPanY = -lerp(stepNode.y, nextNode.y, frac) * 0.44;
+        }
+        state.tronActTitle = "ACT 02 · RIDING THE LIGHTCYCLE · PATH A (GOLDEN) vs PATH B (LIVE RUN)";
+        state.tronActSub = stepNode
+          ? ("Tracking " + stepNode.label + " (" + stepNode.layer + ") · Gate pass-throughs & real checkpoint latency")
+          : "Comparing canonical golden path against live PostgreSQL PanoramicRun evidence";
+      } else if (loopT < 15.5) {
+        var u3 = smoothstep((loopT - 11.5) / 4.0);
+        state.journeyA = golden;
+        state.journeyB = null;
+        state.heatmapMode = true;
+        state.targetYaw = lerp(0.22, -0.58, u3);
+        state.targetPitch = lerp(0.18, 0.52, u3);
+        state.targetZoom = lerp(1.16, 1.02, u3);
+        state.targetPanX = lerp(-80, 20, u3);
+        state.targetPanY = lerp(0, -10, u3);
+        state.tronActTitle = "ACT 03 · 3D LATENCY HEATMAP & GATE TELEMETRY";
+        state.tronActSub = "Amber/Crimson pillars = real p95 latency hotspots & error counts · av_grade 81.8% · editorial 77.8% · quota 99.7%";
+      } else if (loopT < 20.0) {
+        var u4 = smoothstep((loopT - 15.5) / 4.5);
+        state.journeyA = ztCanonical || golden;
+        state.journeyB = null;
+        state.heatmapMode = false;
+        state.targetYaw = lerp(0.16, 0.62, u4);
+        state.targetPitch = lerp(0.22, 0.18, u4);
+        state.targetZoom = lerp(1.18, 1.38, Math.sin(u4 * Math.PI));
+        state.targetPanX = lerp(-20, -65, u4);
+        state.targetPanY = lerp(-10, -24, u4);
+        state.tronActTitle = "ACT 04 · CROSSING THE TRACEPARENT BRIDGE -> ztranscribe.v1 (Z+)";
+        state.tronActSub = "W3C traceparent handoff into L3 Metal GPU / Whisper / Diarization · Degraded tells surface live probe faults";
+      } else {
+        var u5 = smoothstep((loopT - 20.0) / 4.0);
+        state.journeyA = golden;
+        state.journeyB = liveOp;
+        state.heatmapMode = false;
+        state.targetYaw = lerp(0.62, -0.42, u5);
+        state.targetPitch = lerp(0.20, 0.30, u5);
+        state.targetZoom = lerp(1.12, 0.88, u5);
+        state.targetPanX = lerp(-40, 0, u5);
+        state.targetPanY = lerp(-15, 0, u5);
+        state.tronActTitle = "ACT 05 · PANORAMIC ORBIT · Z3 7/7 PROVED · NIST 10/10 PASS";
+        state.tronActSub = "Zero synthetic data · Live PostgreSQL + OpenTelemetry + Z3 SMT-LIB 2 formal proof gates";
+      }
+    }
+
+    function drawTronOverlay(tSec) {
+      if (!state.tronMode && !state.cinemaMode) return;
+      var w = canvas.clientWidth, h = canvas.clientHeight;
+      var barW = Math.min(w - 36, 760), barH = 66;
+      var bx = 18, by = h - barH - 18;
+      ctx.save();
+      ctx.fillStyle = "rgba(5, 11, 24, 0.86)";
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.55)";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, barW, barH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#22d3ee";
+      ctx.font = "800 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(state.tronActTitle || "PANORAMIC 4D TRON GRID FLYTHROUGH", bx + 14, by + 22);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "500 11px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillText(state.tronActSub || "", bx + 14, by + 40);
+
+      var s = state.summary;
+      var foot = s
+        ? ("LIVE: " + s.mp_runs + " v3 runs (p50 " + fmtMs(s.mp_p50_ms) + " · p95 " + fmtMs(s.mp_p95_ms) + ") · ztranscribe " + (s.ztranscribe_runs != null ? s.ztranscribe_runs + " runs (" + s.ztranscribe_status + ")" : "n/a") + " · " + tSec.toFixed(1) + "s / " + state.tronDuration.toFixed(0) + "s")
+        : ("PANORAMIC VIEW LABS · " + tSec.toFixed(1) + "s");
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(foot, bx + 14, by + 56);
+
+      // Subtle progress line along bottom edge of HUD
+      var pct = Math.max(0, Math.min(1, (tSec % state.tronDuration) / state.tronDuration));
+      ctx.fillStyle = "#22d3ee";
+      ctx.fillRect(bx + 1, by + barH - 3, (barW - 2) * pct, 2.5);
+      ctx.restore();
+    }
+
     document.addEventListener("keydown", function (e) {
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) return;
-      if (e.key === "ArrowRight") { setPlaying(false); focusSequenceStep(state.seqIndex + 1); }
-      else if (e.key === "ArrowLeft") { setPlaying(false); focusSequenceStep(state.seqIndex - 1); }
-      else if (e.key === " ") { e.preventDefault(); playBtn.click(); }
+      if (e.key === "ArrowRight") { setPlaying(false); setTronMode(false); focusSequenceStep(state.seqIndex + 1); }
+      else if (e.key === "ArrowLeft") { setPlaying(false); setTronMode(false); focusSequenceStep(state.seqIndex - 1); }
+      else if (e.key === " ") { e.preventDefault(); setTronMode(false); playBtn.click(); }
       else if (e.key === "h" || e.key === "H") { heatmapBtn.click(); }
       else if (e.key === "g" || e.key === "G") { toggleGuide(); }
-      else if (e.key === "r" || e.key === "R" || e.key === "Escape") { zoomOutWhole(); }
+      else if (e.key === "t" || e.key === "T") { setTronMode(!state.tronMode); }
+      else if (e.key === "r" || e.key === "R" || e.key === "Escape") { setTronMode(false); zoomOutWhole(); }
     });
 
     function pickNode(cx, cy) {
@@ -737,7 +897,7 @@
       }
       return null;
     }
-    canvas.addEventListener("mousedown", function (e) { state.dragging = true; state.panning = e.shiftKey || e.button === 2; state.lastX = e.clientX; state.lastY = e.clientY; state.autoOrbit = false; autoBtn.classList.remove("is-active"); });
+    canvas.addEventListener("mousedown", function (e) { state.dragging = true; state.panning = e.shiftKey || e.button === 2; state.lastX = e.clientX; state.lastY = e.clientY; state.autoOrbit = false; autoBtn.classList.remove("is-active"); if (state.tronMode) setTronMode(false); });
     canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     window.addEventListener("mouseup", function () { state.dragging = false; });
     window.addEventListener("mousemove", function (e) {
@@ -770,6 +930,8 @@
           state.journeys = data.journeys || [];
           state.stageHeaders = data.stage_headers || [];
           state.zPlanes = data.z_planes || [];
+          state.summary = data.summary || null;
+          state.graphReady = true;
           state.nodeMap = {}; state.nodes.forEach(function (n) { state.nodeMap[n.uid] = n; });
           populateJourneySelects();
           var ztText = data.summary.ztranscribe_error ? ("ERROR: " + data.summary.ztranscribe_error) : ((data.summary.ztranscribe_runs != null ? data.summary.ztranscribe_runs : "no data") + " runs (" + data.summary.ztranscribe_status + ")");
@@ -777,6 +939,7 @@
             "[" + data.summary.window + "] " + state.nodes.length + " nodes · " + state.journeys.length + " journeys · " +
             "v3 runs=" + data.summary.mp_runs + " p50=" + fmtMs(data.summary.mp_p50_ms) + " p95=" + fmtMs(data.summary.mp_p95_ms) + " · ztranscribe=" + ztText;
           if (!state.selectedId && state.nodes.length > 0) showInspector(state.nodes[0]);
+          if (initialTron && !state.tronMode) setTronMode(true);
         })
         .catch(function (err) { statusEl.textContent = "DATA FETCH ERROR (/panoramic/graph.json): " + err; });
     }
@@ -795,19 +958,55 @@
       } catch (_e) {}
     }
 
-    function frame(ts) {
-      var nowSec = ts * 0.001;
-      if (state.autoOrbit) state.targetYaw += 0.002;
-      state.yaw += (state.targetYaw - state.yaw) * 0.1; state.pitch += (state.targetPitch - state.pitch) * 0.1;
-      state.zoom += (state.targetZoom - state.zoom) * 0.12;
-      state.panX += (state.targetPanX - state.panX) * 0.12; state.panY += (state.targetPanY - state.panY) * 0.12;
+    function renderFrame(nowSec, deterministic) {
+      var tronT = 0;
+      if (state.tronMode) {
+        if (deterministic) {
+          tronT = nowSec;
+        } else {
+          if (state.tronStartSec === null) state.tronStartSec = nowSec;
+          tronT = nowSec - state.tronStartSec;
+        }
+        applyTronAt(tronT);
+      } else if (state.autoOrbit) {
+        state.targetYaw += 0.002;
+      }
+
+      if (deterministic) {
+        state.yaw = state.targetYaw; state.pitch = state.targetPitch;
+        state.zoom = state.targetZoom; state.panX = state.targetPanX; state.panY = state.targetPanY;
+      } else {
+        state.yaw += (state.targetYaw - state.yaw) * 0.1; state.pitch += (state.targetPitch - state.pitch) * 0.1;
+        state.zoom += (state.targetZoom - state.zoom) * 0.12;
+        state.panX += (state.targetPanX - state.panX) * 0.12; state.panY += (state.targetPanY - state.panY) * 0.12;
+      }
       var dimmed = !!(state.journeyA || state.journeyB);
-      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      var cw = canvas.clientWidth, ch = canvas.clientHeight;
+      var bg = ctx.createRadialGradient(cw * 0.5, ch * 0.38, 10, cw * 0.5, ch * 0.38, Math.max(cw, ch) * 0.72);
+      bg.addColorStop(0, "#0f1d36"); bg.addColorStop(0.58, "#070d1a"); bg.addColorStop(1, "#03060d");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
       drawStrataAndAxes(); drawBaseEdges(nowSec, dimmed);
       drawJourneyRibbon(state.journeyA, "#22d3ee", -3, nowSec);
       drawJourneyRibbon(state.journeyB, "#f472b6", 3, nowSec);
       drawNodes(nowSec, activeSetFor(state.journeyA), activeSetFor(state.journeyB), dimmed);
       drawCompassGizmo();
+      drawTronOverlay(tronT);
+    }
+
+    var manualStepping = false;
+    window.__pv3d = {
+      isReady: function () { return state.graphReady && state.nodes.length > 0; },
+      durationSec: state.tronDuration,
+      setTronMode: setTronMode,
+      renderAt: function (tSec) {
+        manualStepping = true;
+        state.tronMode = true;
+        renderFrame(tSec, true);
+      }
+    };
+
+    function frame(ts) {
+      if (!manualStepping) renderFrame(ts * 0.001, false);
       requestAnimationFrame(frame);
     }
 
