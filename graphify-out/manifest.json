@@ -1656,9 +1656,9 @@
     "semantic_hash": "81c5114d860ff866c67fcab7ad249b08"
   },
   "app/jobs/enrich_media_asset_job.rb": {
-    "mtime": 1797138904.1428537,
-    "seen": 1797138964.749923,
-    "ast_hash": "fb7042c818aef9abfcce6dfb9cb4715f",
+    "mtime": 1797336206.482899,
+    "seen": 1797341071.4214668,
+    "ast_hash": "e287dc06320b77becaeac66a7c1c7e5c",
     "semantic_hash": ""
   },
   "app/jobs/publish_dispatch_job.rb": {
@@ -1668,9 +1668,9 @@
     "semantic_hash": ""
   },
   "app/jobs/publish_media_asset_job.rb": {
-    "mtime": 1797139256.672438,
-    "seen": 1797139312.784808,
-    "ast_hash": "d7bb095f9141836abced0a601d28a878",
+    "mtime": 1797335369.693247,
+    "seen": 1797341071.421483,
+    "ast_hash": "e5a12dba126cb6e2370e37db9f805e9d",
     "semantic_hash": ""
   },
   "lib/tasks/partition_backfill.rake": {
@@ -4266,9 +4266,9 @@
     "semantic_hash": ""
   },
   "config/youtube_planned_playlists.yml": {
-    "mtime": 1795793265.532931,
-    "seen": 1795793312.92617,
-    "ast_hash": "a393f625e5e9f0dd84623c4c667fbaee",
+    "mtime": 1797335369.6785042,
+    "seen": 1797341071.42183,
+    "ast_hash": "e0efdaafae68df3a30e713b9d604c70f",
     "semantic_hash": ""
   },
   "docs/specs/public-playlist-cleanup-and-reassignment-plan.md": {
@@ -5058,9 +5058,9 @@
     "semantic_hash": ""
   },
   "docs/proofs/proof_certificate.json": {
-    "mtime": 1797303108.8546934,
-    "seen": 1797334113.509194,
-    "ast_hash": "be10c2c17f94315e3070f87a671c8eb8",
+    "mtime": 1797334142.5618443,
+    "seen": 1797341071.42193,
+    "ast_hash": "fbb5f530b451c1b8034c74e944ba29ee",
     "semantic_hash": ""
   },
   "lib/panoramic_view/proof_harness.rb": {
@@ -5349,6 +5349,18 @@
     "mtime": 1797333808.0580118,
     "seen": 1797334113.509217,
     "ast_hash": "092f62286c4e667583450785623c47fe",
+    "semantic_hash": ""
+  },
+  "docs/panoramic-view-foundations.md": {
+    "mtime": 1797340885.5590286,
+    "seen": 1797341071.4223292,
+    "ast_hash": "7bd3dae161e57234801dda8240440b7e",
+    "semantic_hash": ""
+  },
+  "docs/series/panoramic-view-box-of-chisels-5-shorts.md": {
+    "mtime": 1797336260.902816,
+    "seen": 1797341071.422348,
+    "ast_hash": "1ea3e0e4848ce489acb9bdaa2e60da07",
     "semantic_hash": ""
   },
   "package-lock.json": {

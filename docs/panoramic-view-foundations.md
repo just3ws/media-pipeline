@@ -1,111 +1,157 @@
-# Panoramic View: From Signals to a Coherent System Model
+# Panoramic View: Keeping Ground Truth as Systems Change
 
-## Slide 1: The Sound Above
+## Slide 1: When the ground keeps moving
 
-Production has a sound: work moves, decisions happen, queues accumulate, and failures cross boundaries while teams often see only their local code.
+Systems change. Code piles up. Some of it arrives faster than anyone can understand it.
 
-Panoramic View starts by listening to that operational reality and tracing a real event to its cause, consequence, and recovery.
+So what is the system doing now? Where? Why? When did it change?
 
-## Slide 2: Start with an observation
+## Slide 2: Four questions reveal a system
 
-An observation is one recorded fact: a job started, a gateway chose `quota_hold`, a worker emitted an error, or an asset reached `processed`.
+Start with four questions:
 
-Each fact answers a narrow question. A collection of facts becomes useful when each can be placed in context.
+- **Before:** What is true, and what is supposed to happen?
+- **During:** What happens, where, and by whose decision?
+- **After:** What changed, what resulted, and what evidence remains?
+- **What if?** Which alternate path, failure, delay, or unknown could change the result?
 
-## Slide 3: Find seams and pin coordinates
+Keep asking them. They reveal the system around the work.
 
-A seam is a place where behavior can be observed or changed without rewriting the whole system. Characterization tests first record what happens there today. Panoramic View extends this practice across distributed flows: identify the decision seam, give it a stable name, and record the choice.
+## Slide 3: State is the smallest system
 
-These named decision points establish shared coordinates for operators, developers, and business stakeholders.
+If something has state and that state can change, you can describe it as a state machine. The possible states may be unbounded.
 
-## Slide 4: Define the path
+`A.foo`: `{unset → 1 → 2}`. The names are local. The change has a before, a transition, and an after.
 
-A flow contract names stages, nodes, transitions, gateways, and terminal outcomes. A gateway must account for every decision with an exit or error path.
+The system can change without being observed. Mark the gap. Don't fill it with a guess.
 
-The contract makes the intended behavior explicit before we compare it with execution.
+## Slide 4: Learn the ideas on their own
 
-## Slide 5: Make absence legible
+Characterization tests. Seams. Tracing. Domain language. Value streams. Each helps on its own.
 
-Zero is evidence only when the read succeeded. An unavailable query is a different state from a valid count of zero.
+Learn them one at a time. Connect them around real work, and Panoramic View starts to emerge.
 
-Likewise, a scheduler `NOOP` is an explicit outcome. Panoramic View preserves the difference between “nothing happened” and “we could not observe it.”
+## Slide 5: Before means establish the origin
 
-## Slide 6: Place the work in space
+Before work begins, capture its identity, starting state, context, and intent.
 
-The spatial view maps the flow across systems and bounded contexts: ingress, application workers, local compute, durable stores, and external services.
+Tests do this with setup. Production needs the same starting coordinates, especially across async handoffs.
 
-The map shows where ownership changes, which boundary carries the work, and where evidence should be persisted.
+## Slide 6: During means observe decisions
 
-This is a Gemba practice for software: inspect actual execution and support evidence, then map the value stream teams and customers experience.
+During the work, name the seams and record each decision in domain language.
 
-## Slide 7: Add the other axes
+Characterization tests show what a seam does today. Follow it across queues, workers, services, and teams.
 
-- **Longitudinal:** follow an asset from intake through closeout.
-- **Latitudinal:** compare layers and components operating at the same stage.
-- **Context:** reconcile the documented contract, implemented system, and observed evidence.
-- **Temporal:** inspect sequence, latency, retries, and change over time.
+The click, confirmation, database commit, and downstream change are separate moments. Follow them all.
 
-Together these axes turn a component map into a system view.
+## Slide 7: After means account for outcomes
 
-## Slide 8: Reconcile three accounts
+Afterward, record the new state and the evidence. The journey ends in a known outcome or stays visibly active.
 
-The model compares three accounts of the same system:
+Did the write commit? Did it propagate? Did the system settle, or can a stale process still overwrite it? Say what “done” means, then prove it.
+
+Zero is a valid measurement. Unavailable is unknown. A recorded `NOOP` is not missing evidence.
+
+## Slide 8: What if means map alternatives
+
+What if a precondition changes, a dependency fails, a worker stops, quota runs out, or evidence disappears?
+
+Put each branch in the flow contract: exit, error, hold, retry, or terminal outcome.
+
+## Slide 9: From questions to a journey
+
+`customer intent → captured decision → durable commit → propagation → settled effect`
+
+The mallet strikes. The vibration travels. Identity, checkpoints, and correlation show how far the change went.
+
+Now you have a journey, not just timestamps.
+
+## Slide 10: The Ruby craft connection
+
+- **Observer pattern:** a semantic decision event lets Support, Operations, and Analytics observe the same fact independently.
+- **Rails instrumentation:** `ActiveSupport::Notifications`, Rack middleware, and callbacks wrap execution and publish structured events without mixing every listener's concern into domain logic.
+- **TDD setup and teardown:** known preconditions and clean boundaries become pinned origins and control bands for production journeys.
+- **Nested RSpec contexts:** named capabilities and branches under explicit preconditions become readable decision maps and living specifications.
+
+Local craft. System-wide view.
+
+## Slide 11: Where the work happens
+
+Map the work from intake through workers, storage, and outside services. Mark every handoff.
+
+Go where the work happens. Follow real execution and support evidence, not just the architecture slide.
+
+## Slide 12: Expand the view
+
+- **Longitudinal:** follow one journey from before through after.
+- **Latitudinal:** compare the layers and components participating at a point in the journey.
+- **Contextual:** reconcile declared behavior, implementation, and observed evidence.
+- **Temporal:** understand ordering, latency, retries, and change.
+
+Follow one journey. Then look across layers, contexts, and time.
+
+## Slide 13: One map, three accounts
 
 1. **Declared:** docs, schemas, flow contracts, and API descriptions.
 2. **Implemented:** application code, database state, jobs, and configuration.
 3. **Observed:** traces, persisted journeys, metrics, and live probes.
 
-Disagreement is a delta to investigate, not a detail to smooth over.
+Compare the accounts. The gaps are the work. The shared map lets each team see the same journey.
 
-The reconciled map becomes a boundary object: a shared artifact with one stable identity that Support, Engineering, and Business can each use in their own work.
+## Slide 14: Shared coordinates expose organization
 
-## Slide 9: Keep measurement honest
+Named seams show where decisions happen, who owns them, and who depends on them.
 
-Operational runs answer how production work behaves. Synthetic control runs test whether the instrumented path works. Duplicates and intentional cancellations are neither successful work nor processing failures.
+Conway's Law shows how systems mirror communication. Use the observed flow to shape collaboration, not an aspirational org chart.
 
-Separating these cohorts keeps operational completion measures meaningful and prevents test activity from distorting them.
+Use the same business language in code, docs, and operations.
 
-## Slide 10: Turn the map into a model
+## Slide 15: Tune the Sound Above
 
-The integrated model links:
+Queues build. Decisions branch. Failures cross boundaries. Each team hears a different racket.
 
-`flow contract → runtime transition → durable observation → trace and measurement → reconciliation → action`
+Panoramic View tunes those signals into a shared account of what happened, where, and why.
 
-Each link has a defined identity and evidence source. A diagram can then be generated from the contract and checked for drift.
+Compare docs, code, and runtime. Make the gaps visible. Decide what to do next.
 
-Named decisions connect domain language to runtime behavior, supporting a ubiquitous language across bounded contexts. Aspect-oriented instrumentation wraps these seams consistently without scattering observation logic through every business operation.
+## Slide 16: Calibrate what you measure
 
-The map also makes Conway's Law visible: system boundaries and decision ownership often reflect how teams communicate. A Reverse Conway Maneuver can then use observed seams and value flow to guide collaboration and architecture, rather than relying on an aspirational org chart alone.
+Instrument meaningful transitions. Keep real work separate from controls, duplicates, and cancellations.
 
-## Slide 11: Causality beats wall-clock order
+Calibrate the sensors. Check whether the evidence supports the claim. Prove the invariants you depend on.
 
-Distributed timestamps do not by themselves explain which event caused another. Correlation IDs, parent relationships, and persisted checkpoints establish a happened-before path across queues, workers, and services.
+## Slide 17: The synthesized Panoramic View
 
-The longitudinal view makes that causal structure legible to people. It is a practical bridge from Lamport's ordering insight to an operator's question: what led to this decision?
+**Before. During. After. What if?** These questions fit every state change. The state names belong to each system.
 
-## Slide 12: Calibrate the instruments
+Together, these practices connect software, teams, decisions, and evidence across time.
 
-Instrumentation is selective. Place and calibrate evidence collection at meaningful state transitions and decision thresholds; keep operational and synthetic control cohorts distinct.
+Each practice stands on its own. Together, they show the whole system.
 
-Calibration asks whether the sensor can see the path and whether the sample supports a conclusion. An unavailable read remains unknown, not a measured zero.
+Keep the map current: what was true, what changed, and what the evidence says now. People and AI can work from the same ground truth.
 
-## Slide 13: State what must always hold
+Can you find the journey, decision, evidence, and next action?
 
-Formal invariants make the model testable: causal context survives worker handoffs; gateways have complete outcomes; unavailable telemetry is not treated as zero; control runs do not contaminate operational measures; quota gates preserve safety; diagrams match contracts.
+## Slide 18: About Mike Hall
 
-Machine-checked proofs search for counterexamples to these claims. Passing proofs support the model’s consistency; they do not replace operational evidence.
+Mike Hall is a systems architect and software craftsman working with Ruby on Rails, PostgreSQL, distributed observability, legacy modernization, and local-first tools.
 
-## Slide 14: The synthesized Panoramic View
+Panoramic View grew from mapping real production behavior across system boundaries and over time.
 
-Panoramic View synthesizes software seams and causal tracing with systems thinking, domain language, organizational design, sensemaking, and value-stream observation.
+## Slide 19: Keep exploring
 
-It is a coherent, evidence-linked model across **space, sequence, context, and time**. It connects intended behavior to implementation and observed reality, preserves uncertainty and failure paths, and makes divergence actionable.
+- Panoramic View overview: `docs/panoramic-view.md`
+- Formal model and invariants: `docs/panoramic-view-formal-proof.md`
+- Calibration and evidence limits: `docs/panoramic-view-calibration.md`
+- Cartography and reconciliation: `docs/audit/08-panoramic-view-cartography.md`
+- Project and source: `https://github.com/just3ws/media-pipeline`
+- Website and interviews: `https://www.just3ws.com/`
+- Contact and profiles: `https://www.linkedin.com/in/just3ws/`
 
-**The test of the view:** can an operator move from a system-level question to the exact journey, checkpoint, boundary, evidence, and next action?
+## Speaker notes
 
-## Speaker notes: narrative arc
-
-Begin with The Sound Above: operational reality is larger than any team's local view. Move from an observation to a seam, a stable decision coordinate, and a causal journey. Expand to system boundaries and value flow; show how the resulting map supports sensemaking, shared language, and a boundary object across communities. Use empirical seams to discuss Conway's Law and a grounded Reverse Conway Maneuver. Close with calibration, formal invariants, and the operator's question: can we trace the cause and choose the next action?
+Open with the moving-ground problem, then introduce state and transition as the smallest unit of system behavior. Use `A.foo: unset → 1 → 2` to distinguish system-specific meaning from the general before/transition/after structure. Clarify that unobserved change still happens and must remain marked as unknown. Present Before / During / After / What if? as tools for describing the history and alternatives. Make clear each concept is independently useful; synthesis establishes shared, time-aware ground truth. Widen to boundaries, value flow, reconciliation, calibration, and invariants. Close by asking where the system changed and what evidence establishes that.
 
 ## Source basis
 
