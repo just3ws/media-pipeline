@@ -6,7 +6,9 @@
       <p style="margin: 0.5rem 0 0; color: #475569;">Follow observed trails against the ideal flow and MediaAsset lifecycle statechart. The BPMN export is derived from the versioned flow contract and live AASM transitions.</p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-      <%= link_to "BPMN Diagram ↗", panoramic_diagram_path, style: "display: inline-block; border: 1px solid #0f766e; background: #0f766e; border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
+      <%= link_to "3D Orbit ↗", panoramic_orbit_path, style: "display: inline-block; border: 1px solid #0284c7; background: #0284c7; border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
+      <%= link_to "Interactive Atlas ↗", panoramic_atlas_path, style: "display: inline-block; border: 1px solid #0f766e; background: #0f766e; border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
+      <%= link_to "BPMN Diagram ↗", panoramic_diagram_path, style: "display: inline-block; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
       <%= link_to "ztranscribe Pipeline ↗", panoramic_ztranscribe_path, style: "display: inline-block; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
       <%= link_to "Download ideal BPMN", panoramic_flow_bpmn_path, style: "display: inline-block; border: 1px solid #99f6e4; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
       <a href="/media_assets" style="display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f172a; text-decoration: none; font-weight: 700;">Browse media assets</a>
@@ -27,6 +29,40 @@
       <li>Content identity and local residency are reported separately.</li>
     </ul>
   </section>
+
+  <% if @flow_census.present? %>
+    <section aria-labelledby="flow-pillar-heading" style="margin-bottom: 1rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1rem 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <h2 id="flow-pillar-heading" style="margin: 0; color: #0f172a; font-size: 1.05rem;">Cross-Cutting Start / Stop Flow Pillar · <%= @flow_census[:discrete_flow_count] %> Discrete Flows · <%= @flow_census[:intersection_hub_count] %> Intersection Hubs</h2>
+          <p style="margin: 0.3rem 0 0; color: #64748b; font-size: 0.82rem;">
+            Surface mapping: <strong><%= @flow_census.dig(:coverage, :discovered_jobs) %></strong> jobs ·
+            <strong><%= @flow_census.dig(:coverage, :discovered_mutating_routes) %></strong> mutating HTTP routes ·
+            <strong><%= @flow_census.dig(:coverage, :discovered_graphql_mutations) %></strong> GraphQL mutations ·
+            <strong><%= @flow_census.dig(:coverage, :discovered_mcp_write_tools) %></strong> MCP write tools
+            (<span style="color: <%= @flow_census.dig(:coverage, :complete) ? "#0f766e" : "#b91c1c" %>; font-weight: 700;"><%= @flow_census.dig(:coverage, :complete) ? "100% Pillar Coverage" : "Unmapped Start Surfaces Detected" %></span>).
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; font-size: 0.76rem;">
+          <% obs_stats = @flow_census[:observed_boundary_stats].to_h %>
+          <span style="background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; border-radius: 999px; padding: 0.2rem 0.6rem; font-weight: 700;">Paired Egress/Error UUIDs: <%= obs_stats[:paired_egress_or_error_count] || 0 %></span>
+          <span style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; border-radius: 999px; padding: 0.2rem 0.6rem; font-weight: 700;">Causal Handoffs: <%= obs_stats[:causal_handoff_links_count] || 0 %></span>
+          <span style="background: #faf5ff; border: 1px solid #e9d5ff; color: #6d28d9; border-radius: 999px; padding: 0.2rem 0.6rem; font-weight: 700;">Child Subprocess Runs: <%= obs_stats[:subprocess_child_runs_count] || 0 %></span>
+          <span style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 999px; padding: 0.2rem 0.6rem; font-weight: 700;">Error Occurrences: <%= obs_stats[:error_occurrences_count] || 0 %></span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0.65rem; margin-top: 0.85rem;">
+        <% @flow_census[:intersection_hubs].each do |hub| %>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 0.8rem;">
+            <strong style="display: block; color: #0f172a; font-size: 0.8rem;"><%= hub[:name] %></strong>
+            <code style="display: block; margin-top: 0.2rem; color: #0f766e; font-size: 0.7rem;"><%= hub[:uri_pattern] %></code>
+            <span style="display: block; margin-top: 0.25rem; color: #64748b; font-size: 0.72rem;"><%= hub[:participating_flows].size %> intersecting flows</span>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
 
   <section aria-labelledby="calibration-heading" style="margin-bottom: 1rem; background: #fff; border: 1px solid #dbe3ec; border-radius: 10px; padding: 1rem 1.25rem;">
     <div style="display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: baseline;">

@@ -16,9 +16,15 @@ class HydrateMediaAssetJob < ApplicationJob
     return if asset.honor_cancellation!
     return unless asset.hydrating?
 
-    run_id = PanoramicTrailService.ensure_run!(asset: asset, trigger: "hydration_job_received")
+    slug = asset.media_target&.slug || "global"
+    run_id = PanoramicTrailService.ensure_run!(
+      asset: asset,
+      trigger: "hydration_job_received",
+      boundary_uri: "maildir://#{slug}/hydrating"
+    )
     asset.record_event!("hydration_started", from_status: "hydrating", to_status: "hydrating")
     last_progress_bucket = -1
+    hydrated_ready = false
     working_file = PanoramicTrailService.measure(
       asset: asset,
       run_id: run_id,
@@ -26,7 +32,10 @@ class HydrateMediaAssetJob < ApplicationJob
       stage: "hydration",
       component: "media-pipeline",
       details: { "component_status" => "file_provider_materialization" },
-      exception_outcome: "deferred"
+      ingress_boundary_uri: "maildir://#{slug}/hydrating",
+      egress_boundary_uri: "maildir://#{slug}/pending",
+      error_boundary_uri: ->(err) { err.is_a?(StagingDeferred) ? "maildir://#{slug}/hydrating" : "maildir://#{slug}/failed/.error.log" },
+      exception_outcome: ->(err) { err.is_a?(StagingDeferred) ? "deferred" : "error" }
     ) do
       working_file = stage_working_file(
         asset.file_path,
@@ -67,10 +76,12 @@ class HydrateMediaAssetJob < ApplicationJob
         "verified_size_bytes" => expected_size,
         "container" => @verified_container
       })
-
-      EnrichMediaAssetJob.perform_later(asset.id)
+      PanoramicTrailService.record_effector!(boundary_uri: "maildir://#{slug}/pending")
+      hydrated_ready = true
       working_file
     end
+
+    EnrichMediaAssetJob.perform_later(asset.id) if hydrated_ready
   rescue StagingDeferred => e
     asset&.reload
     return unless asset&.hydrating?

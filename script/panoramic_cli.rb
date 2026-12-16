@@ -4,22 +4,32 @@ require "json"
 
 command, *args = ARGV
 output = case command
+when "flows", "census"
+  PanoramicFlowPillar.census
 when "runs"
   PanoramicRunQueryService.recent(limit: Integer(args.fetch(0, 30))).map do |event|
     pv = event.details.to_h.fetch("pv", {})
     { run_id: pv["run_id"], journey_id: pv["journey_id"], workflow_id: pv["workflow_id"],
       flow_id: pv["flow_id"], run_class: pv["run_class"], intent_id: pv["intent_id"],
+      ingress_id: pv["ingress_id"], boundary_uri: pv["boundary_uri"],
       started_at: event.created_at.utc.iso8601 }
   end
 when "journey"
   journey_id = args.fetch(0)
   runs = PanoramicRun.where(journey_id: journey_id).order(:started_at)
   runs.map do |run|
-    { run_id: run.id, journey_id: run.journey_id, correlation_id: run.correlation_id,
+    { run_id: run.id, parent_run_id: run.parent_run_id, parent_checkpoint_id: run.parent_checkpoint_id,
+      journey_id: run.journey_id, correlation_id: run.correlation_id,
+      ingress_id: run.ingress_id, terminal_observation_id: run.terminal_observation_id,
+      causation_id: run.causation_id, ingress_boundary_uri: run.ingress_boundary_uri,
+      terminal_boundary_uri: run.terminal_boundary_uri,
       workflow_id: run.workflow_id, flow_id: run.flow_id, status: run.status,
       started_at: run.started_at.utc.iso8601,
-      observations: run.panoramic_observations.order(:observed_at).map do |observation|
-        { event_id: observation.media_asset_event_id, checkpoint_id: observation.checkpoint_id,
+      observations: run.panoramic_observations.order(:observed_at, :id).map do |observation|
+        { observation_uuid: observation.observation_uuid, boundary_role: observation.boundary_role,
+          paired_ingress_id: observation.paired_ingress_id, causation_id: observation.causation_id,
+          boundary_uri: observation.boundary_uri, trace_id: observation.trace_id, span_id: observation.span_id,
+          event_id: observation.media_asset_event_id, checkpoint_id: observation.checkpoint_id,
           gate_id: observation.gate_id, code_location: observation.code_location,
           component: observation.component, outcome: observation.outcome,
           reason_code: observation.reason_code, disposition: observation.disposition,
@@ -54,7 +64,7 @@ when "prove-subprocess", "verify-subprocess"
   PanoramicSubprocessVerifier.prove!(verbose: false)
 else
   abort <<~USAGE
-    Usage: mp panoramic <runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
+    Usage: mp panoramic <flows | runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
     Read commands never start workers. evaluate-slos records policy-window results; the default policy file is calibration-only and sends no Alerts.
   USAGE
 end

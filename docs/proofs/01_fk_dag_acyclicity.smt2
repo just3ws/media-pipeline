@@ -18,6 +18,10 @@
 (assert (>= rank_panoramic_observations 0))
 (declare-const rank_panoramic_runs Int)
 (assert (>= rank_panoramic_runs 0))
+(declare-const rank_pipeline_error_occurrences Int)
+(assert (>= rank_pipeline_error_occurrences 0))
+(declare-const rank_pipeline_errors Int)
+(assert (>= rank_pipeline_errors 0))
 (declare-const rank_solid_queue_batch_executions Int)
 (assert (>= rank_solid_queue_batch_executions 0))
 (declare-const rank_solid_queue_batches Int)
@@ -53,6 +57,8 @@
 (assert (< rank_panoramic_observations rank_panoramic_runs)) ; panoramic_observations -> panoramic_runs
 (assert (< rank_panoramic_runs rank_media_assets)) ; panoramic_runs -> media_assets
 (assert (< rank_panoramic_runs rank_transcription_jobs)) ; panoramic_runs -> transcription_jobs
+(assert (< rank_pipeline_error_occurrences rank_media_assets)) ; pipeline_error_occurrences -> media_assets
+(assert (< rank_pipeline_error_occurrences rank_pipeline_errors)) ; pipeline_error_occurrences -> pipeline_errors
 (assert (< rank_solid_queue_batch_executions rank_solid_queue_batches)) ; solid_queue_batch_executions -> solid_queue_batches
 (assert (< rank_solid_queue_batch_executions rank_solid_queue_jobs)) ; solid_queue_batch_executions -> solid_queue_jobs
 (assert (< rank_solid_queue_blocked_executions rank_solid_queue_jobs)) ; solid_queue_blocked_executions -> solid_queue_jobs

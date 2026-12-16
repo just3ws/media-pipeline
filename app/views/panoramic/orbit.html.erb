@@ -553,16 +553,32 @@
       return Math.round(v) + "ms";
     }
 
-    function showInspector(n) {
+    function showInspector(n, stepObs) {
       if (!n) return;
       state.selectedId = n.uid;
       nodeFlowEl.textContent = n.flow_id + " · " + n.layer + " · " + n.kind;
+      var activeStep = stepObs || (state.journeyA && activeSetFor(state.journeyA)[n.uid] ? activeSetFor(state.journeyA)[n.uid].obs : null);
       var routeHtml = (n.routes || []).map(function (r) {
         return '<span class="pv3d-pill">' + esc(r.route_id) + ': ' + r.continued + '/' + r.eligible + ' (' + (r.pass_through_pct != null ? r.pass_through_pct + '%' : 'n/a') + ')</span>';
       }).join("");
       var reasonHtml = (n.offramp_reasons || []).map(function (r) {
         return '<span class="pv3d-pill" style="border-color:rgba(239,68,68,0.45);color:#fca5a5;">' + esc(r.reason_code) + ': ' + r.count + '</span>';
       }).join("");
+      var boundaryHtml = "";
+      if (activeStep && (activeStep.observation_uuid || activeStep.boundary_uri || activeStep.trace_id)) {
+        boundaryHtml =
+          '<div style="margin-top:0.5rem;padding-top:0.45rem;border-top:1px solid rgba(56,189,248,0.25);">' +
+            '<strong style="font-size:0.68rem;color:#22d3ee;text-transform:uppercase;">Live Step Boundary &amp; Telemetry UUIDs</strong>' +
+            '<div class="pv3d-kv">' +
+              (activeStep.boundary_role ? '<span class="pv3d-k">Role</span><span class="pv3d-v"><code>' + esc(activeStep.boundary_role) + '</code></span>' : '') +
+              (activeStep.observation_uuid ? '<span class="pv3d-k">Step UUID</span><span class="pv3d-v"><code>' + esc(activeStep.observation_uuid) + '</code></span>' : '') +
+              (activeStep.paired_ingress_id ? '<span class="pv3d-k">Paired In</span><span class="pv3d-v"><code>' + esc(activeStep.paired_ingress_id) + '</code></span>' : '') +
+              (activeStep.causation_id ? '<span class="pv3d-k">Causation</span><span class="pv3d-v"><code>' + esc(activeStep.causation_id) + '</code></span>' : '') +
+              (activeStep.boundary_uri ? '<span class="pv3d-k">Boundary</span><span class="pv3d-v"><code>' + esc(activeStep.boundary_uri) + '</code></span>' : '') +
+              (activeStep.trace_id ? '<span class="pv3d-k">OTel Trace</span><span class="pv3d-v"><code>' + esc(activeStep.trace_id.slice(0, 16)) + ' / ' + esc(activeStep.span_id || '-') + '</code></span>' : '') +
+            '</div>' +
+          '</div>';
+      }
       inspectorBody.innerHTML =
         '<div style="font-weight:700;font-size:0.86rem;color:#f8fafc;">' + esc(n.name) + '</div>' +
         '<p style="margin:0.25rem 0 0;color:#94a3b8;">' + esc(n.description) + '</p>' +
@@ -581,7 +597,8 @@
           '<span class="pv3d-k">SLI</span><span class="pv3d-v">' + esc(n.sli || 'n/a') + '</span>' +
           '<span class="pv3d-k">Runbook</span><span class="pv3d-v">' + esc(n.runbook || 'n/a') + '</span>' +
           '<span class="pv3d-k">Health</span><span class="pv3d-v">' + esc(n.health === "no_data" ? "NO TELEMETRY (0 samples)" : (n.health || 'ok')) + (n.error_count > 0 ? ' (' + n.error_count + ' errors)' : '') + '</span>' +
-        '</div>';
+        '</div>' +
+        boundaryHtml;
     }
 
     function renderScrubber() {
@@ -638,7 +655,7 @@
       var step = state.journeyA.steps[state.seqIndex], node = state.nodeMap[step.uid];
       stepStatusEl.textContent = "Step " + (state.seqIndex + 1) + "/" + len + ": " + (node ? node.short_label : step.uid) + " [" + step.outcome + (step.duration_ms != null ? ", " + fmtMs(step.duration_ms) : "") + "]";
       renderScrubber();
-      if (node) { showInspector(node); if (state.followCamera) flyToNode(node); }
+      if (node) { showInspector(node, step); if (state.followCamera) flyToNode(node); }
     }
 
     function setPlaying(on) {
@@ -935,9 +952,12 @@
           state.nodeMap = {}; state.nodes.forEach(function (n) { state.nodeMap[n.uid] = n; });
           populateJourneySelects();
           var ztText = data.summary.ztranscribe_error ? ("ERROR: " + data.summary.ztranscribe_error) : ((data.summary.ztranscribe_runs != null ? data.summary.ztranscribe_runs : "no data") + " runs (" + data.summary.ztranscribe_status + ")");
+          var pillarBadge = data.summary.discrete_flow_count
+            ? (" · Pillar: " + data.summary.discrete_flow_count + " flows / " + data.summary.intersection_hub_count + " hubs (" + (data.summary.pillar_coverage_complete ? "100% mapped" : "partial") + ")")
+            : "";
           statusEl.textContent =
             "[" + data.summary.window + "] " + state.nodes.length + " nodes · " + state.journeys.length + " journeys · " +
-            "v3 runs=" + data.summary.mp_runs + " p50=" + fmtMs(data.summary.mp_p50_ms) + " p95=" + fmtMs(data.summary.mp_p95_ms) + " · ztranscribe=" + ztText;
+            "v3 runs=" + data.summary.mp_runs + " p50=" + fmtMs(data.summary.mp_p50_ms) + " p95=" + fmtMs(data.summary.mp_p95_ms) + " · ztranscribe=" + ztText + pillarBadge;
           if (!state.selectedId && state.nodes.length > 0) showInspector(state.nodes[0]);
           if (initialTron && !state.tronMode) setTronMode(true);
         })

@@ -44,6 +44,25 @@ class PublishDispatchJob < ApplicationJob
     # Quota verified: commit round-robin pointer advance with ring evaluation trail
     candidate = RoundRobinPublishSelectorService.next_candidate!
 
+    run_id = PanoramicTrailService.ensure_run!(
+      asset: candidate,
+      trigger: "publish_dispatch_selected",
+      boundary_uri: "maildir://#{candidate.media_target&.slug || 'global'}/enriched"
+    )
+    if run_id
+      PanoramicTrailService.checkpoint!(
+        asset: candidate,
+        run_id: run_id,
+        point_id: "publication.round_robin_gate",
+        stage: "publication",
+        component: "round_robin_selector",
+        outcome: "released",
+        boundary_role: "handoff",
+        boundary_uri: "solid_queue://media_publish/PublishMediaAssetJob",
+        details: { "component_status" => "candidate_selected" }
+      )
+    end
+
     Rails.logger.info("PublishDispatchJob: Dispatching Asset #{candidate.id} (#{candidate.filename}) to PublishMediaAssetJob.")
     PublishMediaAssetJob.perform_later(candidate.id)
     1

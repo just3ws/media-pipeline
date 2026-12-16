@@ -6,9 +6,23 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   before_action :attach_ahoy_otel_context
+  around_action :with_panoramic_http_pillar, unless: -> { request.get? || request.head? }
   after_action :track_cockpit_page_view
 
   private
+
+  def with_panoramic_http_pillar(&action)
+    flow_meta = PanoramicFlowPillar.flow_for_route(controller_path, action_name)
+    uri = "http://#{request.request_method}/#{controller_path}/#{action_name}"
+    PanoramicFlowPillar.with_pillar(
+      surface: "http",
+      boundary_uri: uri,
+      flow_id: flow_meta&.dig(:flow_id),
+      actor_kind: "operator",
+      trigger: "#{controller_path}##{action_name}",
+      &action
+    )
+  end
 
   def attach_ahoy_otel_context
     return unless defined?(OpenTelemetry)

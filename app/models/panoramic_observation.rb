@@ -28,10 +28,21 @@
 # | observed_at | datetime | false | Observation time |
 #
 class PanoramicObservation < ApplicationRecord
+  BOUNDARY_ROLES = %w[ingress egress handoff error gate checkpoint].freeze
+
   belongs_to :panoramic_run
   belongs_to :media_asset_event, optional: true
 
-  validates :checkpoint_id, :stage, :component, :outcome, :observed_at, presence: true
+  before_validation :assign_observation_uuid, on: :create
+
+  validates :observation_uuid, :checkpoint_id, :stage, :component, :outcome, :observed_at, presence: true
+  validates :boundary_role, inclusion: { in: BOUNDARY_ROLES }, allow_nil: true
   validates :workflow_context, presence: true
   validates :attempt, numericality: { only_integer: true, greater_than: 0 }
+
+  private
+
+  def assign_observation_uuid
+    self.observation_uuid ||= SecureRandom.uuid
+  end
 end

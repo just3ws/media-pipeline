@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-14T23:34:41Z",
-  "git_head_sha": "461cf94",
-  "schema_sha256": "67ceb2752283f099b8b4118c86fc8a90d16c66f5893c8d2a175e39e2df248901",
+  "generated_at": "2026-12-16T00:31:45Z",
+  "git_head_sha": "00f7ff9",
+  "schema_sha256": "f198b4e56ad9ab09d9bee8143a72377ba18a8d4b753d97e3c53699d02dc5eb45",
   "bin_manifest_sha256": "d417b56b5eb0e59af1da19d9d266fbceb6b6ca665d8c90d71da8726bf4d1e8f9",
   "delta_count": 0,
   "state_machine_conformance": {

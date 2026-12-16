@@ -38,6 +38,18 @@
       <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Started</span>
       <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @start_event.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></strong>
     </div>
+    <% if @panoramic_run %>
+      <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+        <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Ingress UUID &amp; Coordinate</span>
+        <code style="display: block; margin-top: 0.25rem; color: #0f766e; font-size: 0.72rem;"><%= @panoramic_run.ingress_id || started["ingress_id"] || "legacy" %></code>
+        <code style="display: block; margin-top: 0.15rem; color: #475569; font-size: 0.7rem;"><%= @panoramic_run.ingress_boundary_uri || started["boundary_uri"] || "n/a" %></code>
+      </div>
+      <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
+        <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Settled Egress / Error UUID</span>
+        <code style="display: block; margin-top: 0.25rem; color: <%= @panoramic_run.failed? ? "#b91c1c" : "#0f766e" %>; font-size: 0.72rem;"><%= @panoramic_run.terminal_observation_id || "active" %></code>
+        <code style="display: block; margin-top: 0.15rem; color: #475569; font-size: 0.7rem;"><%= @panoramic_run.terminal_boundary_uri || "in_flight" %></code>
+      </div>
+    <% end %>
   </section>
 
   <section aria-labelledby="flow-conformance-heading" style="margin-bottom: 1.25rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #ffffff; padding: 1rem 1.25rem;">
@@ -195,6 +207,12 @@
                         <% if context["origin"].present? || gate_context.any? %>
                           <span class="panoramic-identifiers">Context from <%= context.dig("origin", "trigger").to_s.humanize.presence || "run entry" %><% if gate_context.any? %> · gates <%= gate_context.map { |gate| "#{gate['checkpoint_id']}: #{gate['outcome']} (#{gate['reason_code'] || gate['decision']})" }.join(" → ") %><% end %></span>
                         <% end %>
+                        <% if point["boundary_role"].present? || point["observation_uuid"].present? %>
+                          <span class="panoramic-identifiers"><strong><%= point["boundary_role"].to_s.upcase %></strong> <% if point["observation_uuid"].present? %><code><%= point["observation_uuid"] %></code><% end %></span>
+                        <% end %>
+                        <% if point["paired_ingress_id"].present? %><span class="panoramic-identifiers">paired ingress <code><%= point["paired_ingress_id"] %></code></span><% end %>
+                        <% if point["causation_id"].present? %><span class="panoramic-identifiers">causation <code><%= point["causation_id"] %></code></span><% end %>
+                        <% if point["boundary_uri"].present? %><span class="panoramic-identifiers">boundary <code><%= point["boundary_uri"] %></code></span><% end %>
                         <% if point["gate_id"].present? %><span class="panoramic-identifiers">Gate <code><%= point["gate_id"] %></code></span><% end %>
                         <% if point["code_location"].present? %><span class="panoramic-identifiers">Code <code><%= point.dig("code_location", "path") %>:<%= point.dig("code_location", "line") %></code> · <%= point.dig("code_location", "method") %></span><% end %>
                         <span class="panoramic-identifiers">event <code><%= point["event_id"] %></code></span>
@@ -291,6 +309,31 @@
       <p style="margin: 0.4rem 0 0; font-size: 0.85rem;">Canonical stage status is currently unavailable. Use the source link to inspect Context Engine directly.</p>
     <% end %>
   </section>
+
+  <% if @child_runs.present? || @error_occurrences.present? %>
+    <section aria-labelledby="subprocess-and-errors-heading" style="margin-top: 1rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; padding: 1rem 1.25rem;">
+      <h2 id="subprocess-and-errors-heading" style="margin: 0 0 0.6rem; font-size: 1rem; color: #0f172a;">Isolated Subprocess Runs &amp; Settled Error Occurrences</h2>
+      <% if @child_runs.present? %>
+        <div style="display: grid; gap: 0.5rem; margin-bottom: <%= @error_occurrences.present? ? "0.8rem" : "0" %>;">
+          <% @child_runs.each do |child| %>
+            <div style="border: 1px solid #e2e8f0; border-left: 4px solid <%= child.failed? ? "#dc2626" : "#8b5cf6" %>; border-radius: 6px; padding: 0.6rem 0.8rem; font-size: 0.8rem;">
+              <strong><%= child.flow_id %></strong> (<%= child.intent_id %>) · Status: <strong><%= child.status %></strong> · Parent Checkpoint: <code><%= child.parent_checkpoint_id %></code><br>
+              <span style="color: #64748b; font-size: 0.74rem;">Run <code><%= child.id %></code> · Ingress <code><%= child.ingress_id %></code> (<code><%= child.ingress_boundary_uri %></code>) -&gt; Terminal <code><%= child.terminal_observation_id || "active" %></code> (<code><%= child.terminal_boundary_uri || "in_flight" %></code>)</span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+      <% if @error_occurrences.present? %>
+        <div style="display: grid; gap: 0.45rem;">
+          <% @error_occurrences.each do |occ| %>
+            <div style="border: 1px solid #fecaca; background: #fef2f2; border-radius: 6px; padding: 0.55rem 0.75rem; font-size: 0.78rem; color: #991b1b;">
+              <strong>Error UUID:</strong> <code><%= occ.error_uuid %></code> · <strong>Sink:</strong> <code><%= occ.boundary_uri %></code> · <strong>Stage:</strong> <code><%= occ.stage || "n/a" %></code> · <strong>Trace:</strong> <code><%= occ.trace_id || "n/a" %></code>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
 </main>
 
 <script>

@@ -554,7 +554,11 @@ class PanoramicRunVisualizer
           handoff_latency_ms: entry["handoff_latency_ms"].to_f,
           gate_id: p["gate_id"] || entry["gate_id"],
           details: (entry["details"] || {}).merge(p["details"] || {})
-                                           .merge(p.slice("engine", "profile", "characters", "words", "vtt_present", "error_message")),
+                                           .merge(p.slice("engine", "profile", "characters", "words", "vtt_present", "error_message",
+                                             "boundary_role", "observation_uuid", "paired_ingress_id", "causation_id", "boundary_uri")),
+          ingress_id: entry["observation_uuid"] || entry["ingress_id"],
+          egress_id: p["egress_id"] || p["error_id"] || p["observation_uuid"],
+          boundary_uri: p["boundary_uri"] || entry["boundary_uri"],
           trace_id: p["trace_id"] || entry["trace_id"],
           span_id: p["span_id"] || entry["span_id"],
           _orig_idx: entry["_orig_idx"]

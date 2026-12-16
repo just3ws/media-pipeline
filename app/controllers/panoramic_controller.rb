@@ -13,6 +13,7 @@ class PanoramicController < ApplicationController
       include_downstream: true
     )
     @slo_evaluations = PanoramicSloEvaluation.order(window_ended_at: :desc).limit(20)
+    @flow_census = PanoramicFlowPillar.census
   end
 
   def compare
@@ -143,6 +144,9 @@ class PanoramicController < ApplicationController
     end
     @canonical_point = @points.reverse.find { |point| point["point_id"] == "transcription.canonical_enqueue" }
     @canonical_status = CanonicalTranscriptionStatusService.fetch(@asset.video_id)
+    @panoramic_run = PanoramicRun.find_by(id: @run_id)
+    @child_runs = PanoramicRun.includes(:panoramic_observations).where(parent_run_id: @run_id).order(:started_at).to_a
+    @error_occurrences = PipelineErrorOccurrence.where(panoramic_run_id: [@run_id] + @child_runs.map(&:id)).order(:occurred_at).to_a
     @status = run_status
     @visualizer = PanoramicRunVisualizer.new(
       points: @points,
@@ -194,6 +198,7 @@ class PanoramicController < ApplicationController
     return "Held for review" if @asset.blocked?
     return "Dry run" if @asset.processed? && @canonical_point && @canonical_point["outcome"] == "skipped"
     return "Published, transcription submitted" if @asset.processed? && @canonical_point && @canonical_point["outcome"] == "exit"
+    return "Published, canonical distillation isolated" if @asset.processed? && @canonical_point && @canonical_point["outcome"] == "degraded"
     return "Incomplete evidence" if @asset.processed?
 
     "In progress"

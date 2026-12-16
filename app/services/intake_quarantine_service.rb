@@ -38,6 +38,7 @@ class IntakeQuarantineService
       FileUtils.mv(sidecar, "#{dest}.state.json") if File.exist?(sidecar)
 
       record!(file: File.basename(path), reason: reason, bytes: size, from: path, to: dest)
+      record_panoramic_quarantine!(path: path, reason: reason, bytes: size)
       notify!("#{File.basename(path)} (#{reason}) moved to corrupt/. Re-upload from source.")
       Rails.logger.warn("type:quarantine\tfile:#{File.basename(path)}\treason:#{reason}\tbytes:#{size}\tto:#{dest}")
       dest
@@ -69,6 +70,49 @@ class IntakeQuarantineService
     def notify!(message)
       system("osascript", "-e", "display notification #{message.inspect} with title \"Media Pipeline: corrupt intake file\"",
              out: File::NULL, err: File::NULL)
+    end
+
+    def record_panoramic_quarantine!(path:, reason:, bytes:)
+      slug_candidate = File.basename(File.dirname(File.dirname(path.to_s)))
+      slug = slug_candidate.match?(/\A[a-z0-9_-]{1,64}\z/i) ? slug_candidate : "global"
+      ingress_uri = "maildir://#{slug}/pending"
+      corrupt_uri = "maildir://#{slug}/corrupt"
+      run_id = PanoramicTrailService.start!(
+        asset: nil,
+        actor_kind: "filesystem_intake",
+        intent_id: "quarantine_corrupt_intake",
+        trigger: "corrupt_file_detected",
+        point_id: "intake.detected",
+        stage: "intake",
+        component: "intake_quarantine",
+        boundary_uri: ingress_uri
+      )
+      error_uuid = SecureRandom.uuid
+      if run_id
+        PanoramicTrailService.checkpoint!(
+          asset: nil,
+          run_id: run_id,
+          point_id: "intake.detected",
+          stage: "intake",
+          component: "intake_quarantine",
+          outcome: "error",
+          observation_uuid: error_uuid,
+          boundary_role: "error",
+          boundary_uri: corrupt_uri,
+          details: { "reason_code" => reason.to_s, "disposition" => "quarantined" }
+        )
+      end
+      quarantine_error = RuntimeError.new("Corrupt intake media quarantined (#{reason}, #{bytes} bytes)")
+      quarantine_error.set_backtrace(caller)
+      Rails.error.report(
+        quarantine_error,
+        handled: true,
+        severity: :warning,
+        context: { reason: reason.to_s, bytes: bytes, target_slug: slug },
+        source: "intake_quarantine"
+      )
+    rescue StandardError => e
+      Rails.logger.warn("IntakeQuarantineService: Panoramic quarantine telemetry skipped (#{e.class})")
     end
   end
 end

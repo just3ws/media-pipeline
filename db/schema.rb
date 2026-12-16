@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_182000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -102,11 +102,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["media_asset_id"], name: "index_editorial_reviews_on_media_asset_id", unique: true
-    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_consent_status_valid"
-    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying::text, 'publish_short'::character varying::text, 'hold_for_edit'::character varying::text, 'private_candidate'::character varying::text, 'discard_candidate'::character varying::text])", name: "editorial_reviews_decision_valid"
-    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying::text, 'short_form'::character varying::text, 'incomplete'::character varying::text])", name: "editorial_reviews_recording_quality_valid"
-    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying::text, 'not_applicable'::character varying::text, 'needs_review'::character varying::text])", name: "editorial_reviews_rights_status_valid"
-    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying::text, 'needs_edit'::character varying::text, 'hold'::character varying::text])", name: "editorial_reviews_sensitive_status_valid"
+    t.check_constraint "consent_status::text = ANY (ARRAY['confirmed'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_consent_status_valid"
+    t.check_constraint "decision::text = ANY (ARRAY['publish'::character varying, 'publish_short'::character varying, 'hold_for_edit'::character varying, 'private_candidate'::character varying, 'discard_candidate'::character varying]::text[])", name: "editorial_reviews_decision_valid"
+    t.check_constraint "recording_quality::text = ANY (ARRAY['complete'::character varying, 'short_form'::character varying, 'incomplete'::character varying]::text[])", name: "editorial_reviews_recording_quality_valid"
+    t.check_constraint "rights_status::text = ANY (ARRAY['cleared'::character varying, 'not_applicable'::character varying, 'needs_review'::character varying]::text[])", name: "editorial_reviews_rights_status_valid"
+    t.check_constraint "sensitive_content_status::text = ANY (ARRAY['cleared'::character varying, 'needs_edit'::character varying, 'hold'::character varying]::text[])", name: "editorial_reviews_sensitive_status_valid"
   end
 
   create_table "media_asset_chunks", force: :cascade do |t|
@@ -269,10 +269,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
     t.jsonb "workflow_context", default: {}, null: false
     t.string "gate_id"
     t.jsonb "code_location", default: {}, null: false
+    t.uuid "observation_uuid", default: -> { "gen_random_uuid()" }, null: false
+    t.string "boundary_role"
+    t.uuid "paired_ingress_id"
+    t.uuid "causation_id"
+    t.string "boundary_uri"
+    t.string "trace_id"
+    t.string "span_id"
+    t.index ["causation_id"], name: "index_panoramic_observations_on_causation_id"
     t.index ["checkpoint_id", "observed_at"], name: "index_panoramic_observations_on_checkpoint_and_time"
     t.index ["journey_id", "observed_at"], name: "index_panoramic_observations_on_journey_and_time"
     t.index ["media_asset_event_id"], name: "index_panoramic_observations_on_media_asset_event_id", unique: true
+    t.index ["observation_uuid"], name: "index_panoramic_observations_on_observation_uuid", unique: true
+    t.index ["paired_ingress_id"], name: "index_panoramic_observations_on_paired_ingress_id"
+    t.index ["panoramic_run_id", "boundary_role"], name: "index_panoramic_observations_on_run_and_boundary_role"
     t.index ["panoramic_run_id"], name: "index_panoramic_observations_on_panoramic_run_id"
+    t.index ["trace_id"], name: "index_panoramic_observations_on_trace_id"
   end
 
   create_table "panoramic_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -298,6 +310,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
     t.bigint "transcription_job_id"
     t.uuid "parent_run_id"
     t.string "parent_checkpoint_id"
+    t.uuid "ingress_id"
+    t.uuid "terminal_observation_id"
+    t.uuid "causation_id"
+    t.string "ingress_boundary_uri"
+    t.string "terminal_boundary_uri"
+    t.index ["causation_id"], name: "index_panoramic_runs_on_causation_id"
+    t.index ["ingress_id"], name: "index_panoramic_runs_on_ingress_id"
     t.index ["journey_id", "started_at"], name: "index_panoramic_runs_on_journey_and_start"
     t.index ["media_asset_id"], name: "index_panoramic_runs_on_media_asset_id"
     t.index ["parent_run_id"], name: "index_panoramic_runs_on_parent_run_id"
@@ -323,6 +342,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["policy_id", "policy_version", "window_started_at", "window_ended_at"], name: "index_panoramic_slo_evaluations_on_policy_window", unique: true
+  end
+
+  create_table "pipeline_error_occurrences", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.bigint "pipeline_error_id", null: false
+    t.bigint "media_asset_id"
+    t.uuid "error_uuid", null: false
+    t.uuid "panoramic_run_id"
+    t.uuid "panoramic_journey_id"
+    t.uuid "paired_ingress_id"
+    t.uuid "causation_id"
+    t.string "flow_id"
+    t.string "checkpoint_id"
+    t.string "stage"
+    t.string "boundary_uri"
+    t.jsonb "code_location", default: {}, null: false
+    t.string "trace_id"
+    t.string "span_id"
+    t.datetime "occurred_at", null: false
+    t.jsonb "context", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["error_uuid"], name: "index_pipeline_error_occurrences_on_error_uuid", unique: true
+    t.index ["media_asset_id"], name: "index_pipeline_error_occurrences_on_media_asset_id"
+    t.index ["occurred_at"], name: "index_pipeline_error_occurrences_on_occurred_at"
+    t.index ["panoramic_journey_id"], name: "index_pipeline_error_occurrences_on_panoramic_journey_id"
+    t.index ["panoramic_run_id"], name: "index_pipeline_error_occurrences_on_panoramic_run_id"
+    t.index ["pipeline_error_id"], name: "index_pipeline_error_occurrences_on_pipeline_error_id"
+    t.index ["trace_id"], name: "index_pipeline_error_occurrences_on_trace_id"
   end
 
   create_table "pipeline_errors", force: :cascade do |t|
@@ -468,6 +515,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_233500) do
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "parent_run_id"
   add_foreign_key "panoramic_runs", "transcription_jobs"
+  add_foreign_key "pipeline_error_occurrences", "media_assets", on_delete: :nullify
+  add_foreign_key "pipeline_error_occurrences", "pipeline_errors", on_delete: :cascade
   add_foreign_key "youtube_playlists", "media_targets", on_delete: :nullify
   add_foreign_key "youtube_video_snapshots", "youtube_videos", on_delete: :cascade
   add_foreign_key "youtube_videos", "media_assets", on_delete: :nullify

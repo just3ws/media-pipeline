@@ -100,7 +100,8 @@ class PanoramicAtlasBuilder
   def render_html
     flows_payload = build_flows_payload
     theorems_payload = build_theorems_payload
-    atlas_json = escape_json_for_script({ flows: flows_payload, theorems: theorems_payload })
+    pillar_payload = PanoramicFlowPillar.census
+    atlas_json = escape_json_for_script({ flows: flows_payload, theorems: theorems_payload, pillar: pillar_payload })
 
     <<~HTML
       <!DOCTYPE html>
@@ -387,6 +388,7 @@ class PanoramicAtlasBuilder
           <nav class="nav-tabs" aria-label="Atlas sections">
             <button class="tab-btn active" data-tab="flow:media-publication.v3">Pipeline Topology (v3)</button>
             <button class="tab-btn" data-tab="flow:ztranscribe.v1">ztranscribe Subprocess</button>
+            <button class="tab-btn" data-tab="pillar">Flow Pillar &amp; Hubs (18 Flows)</button>
             <button class="tab-btn" data-tab="proof">Formal Proof &amp; Z3 (6/6 unsat)</button>
           </nav>
           <div class="downloads">
@@ -427,6 +429,10 @@ class PanoramicAtlasBuilder
                 <strong>Contract Inspector</strong>
                 <div class="hint">Select any node from the sidebar or click a related node inside a theorem to inspect its YAML contract, SLI, runbook, and exit/error transitions.</div>
               </div>
+            </div>
+
+            <div class="panel" id="panel-pillar">
+              <div class="proof-container" id="pillar-root"></div>
             </div>
 
             <div class="panel" id="panel-proof">
@@ -607,13 +613,53 @@ class PanoramicAtlasBuilder
               });
             }
 
+            function renderPillar() {
+              const root = document.getElementById("pillar-root");
+              const p = data.pillar || {};
+              const cov = p.coverage || {};
+              const hubs = p.intersection_hubs || [];
+              const flows = p.flows || [];
+              root.innerHTML = `
+                <div class="toc-box">
+                  <strong>Cross-Cutting Start / Stop Flow Pillar (${esc(p.discrete_flow_count)} Discrete Flows · ${esc(p.intersection_hub_count)} Intersection Hubs)</strong>
+                  <p style="margin:6px 0 0;font-size:0.85rem;color:#334155;">
+                    Jobs: <strong>${esc(cov.discovered_jobs)}</strong> · Mutating HTTP Routes: <strong>${esc(cov.discovered_mutating_routes)}</strong> ·
+                    GraphQL Mutations: <strong>${esc(cov.discovered_graphql_mutations)}</strong> · MCP Write Tools: <strong>${esc(cov.discovered_mcp_write_tools)}</strong> ·
+                    Coverage: <span class="badge badge-proved">${cov.complete ? "100% MAPPED" : "PARTIAL"}</span>
+                  </p>
+                </div>
+                <h2 style="font-size:1.05rem;margin:14px 0 8px;">Shared Intersection Hubs</h2>
+                ${hubs.map(h => `
+                  <article class="theorem-card" style="padding:12px 16px;margin-bottom:10px;">
+                    <strong>${esc(h.name)}</strong> <code style="margin-left:8px;color:#0f766e;">${esc(h.uri_pattern)}</code>
+                    <div style="margin-top:6px;font-size:0.8rem;color:#475569;">Intersecting Flows (${h.participating_flows.length}): ${h.participating_flows.map(f => `<span class="edge-chip exit">${esc(f)}</span>`).join("")}</div>
+                  </article>
+                `).join("")}
+                <h2 style="font-size:1.05rem;margin:18px 0 8px;">Discrete Flows, Start/Stop Boundaries &amp; Error Sinks</h2>
+                ${flows.map(f => `
+                  <article class="theorem-card" style="padding:12px 16px;margin-bottom:10px;">
+                    <div class="theorem-header">
+                      <h2 style="font-size:0.95rem;">${esc(f.name)} (<code>${esc(f.flow_id)}</code>)</h2>
+                      <span class="badge badge-task">${esc(f.domain)}</span>
+                    </div>
+                    <div style="font-size:0.8rem;color:#334155;"><strong>Path:</strong> ${f.path.map(s => `<code>${esc(s)}</code>`).join(" -> ")}</div>
+                    <div style="font-size:0.78rem;margin-top:4px;"><strong>Ingress URIs:</strong> ${(f.ingress_uris || []).map(u => `<span class="edge-chip">${esc(u)}</span>`).join("")}</div>
+                    <div style="font-size:0.78rem;margin-top:4px;"><strong>Egress URIs:</strong> ${(f.egress_uris || []).map(u => `<span class="edge-chip exit">${esc(u)}</span>`).join("")}</div>
+                    <div style="font-size:0.78rem;margin-top:4px;"><strong>Error Sinks:</strong> ${(f.error_uris || []).map(u => `<span class="edge-chip error">${esc(u)}</span>`).join("")}</div>
+                  </article>
+                `).join("")}
+              `;
+            }
+
             function switchTab(tabId) {
               state.activeTab = tabId;
               document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
               const isProof = tabId === "proof";
-              document.getElementById("panel-topology").classList.toggle("active", !isProof);
+              const isPillar = tabId === "pillar";
+              document.getElementById("panel-topology").classList.toggle("active", !isProof && !isPillar);
+              document.getElementById("panel-pillar").classList.toggle("active", isPillar);
               document.getElementById("panel-proof").classList.toggle("active", isProof);
-              if (!isProof) {
+              if (!isProof && !isPillar) {
                 const flowId = tabId.replace("flow:", "");
                 state.activeFlow = flowId;
                 renderSvgForFlow(flowId);
@@ -674,6 +720,7 @@ class PanoramicAtlasBuilder
 
             // Initialize
             renderProofs();
+            renderPillar();
             renderSvgForFlow(state.activeFlow);
             renderSidebar();
 

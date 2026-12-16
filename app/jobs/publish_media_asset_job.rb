@@ -11,11 +11,24 @@ class PublishMediaAssetJob < ApplicationJob
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
     asset = MediaAsset.find_by(id: job.arguments.first)
     if asset
+      asset.transition_queue_dir!("failed") rescue nil
       asset.update(
         status: :failed,
         error_message: error.message,
         error_context: error.backtrace&.take(15)&.join("\n")
       )
+      if (run_id = PanoramicTrailService.latest_run_id(asset))
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "publication.execute",
+          stage: "publication",
+          component: "media-pipeline",
+          outcome: "error",
+          boundary_uri: "solid_queue://retry_exhausted/PublishMediaAssetJob",
+          details: { "error_type" => error.class.name, "reason_code" => "retry_exhausted" }
+        )
+      end
     end
   end
 
@@ -307,6 +320,7 @@ class PublishMediaAssetJob < ApplicationJob
                               })
                               :audio_transcription_bypassed
       else
+        child_canonical_run_id = nil
         PanoramicTrailService.measure(
           asset: asset,
           run_id: run_id,
@@ -314,20 +328,44 @@ class PublishMediaAssetJob < ApplicationJob
           stage: "canonical_transcription",
           component: "ztranscribe",
           details: { "source_id" => asset.video_id },
+          ingress_boundary_uri: "subprocess://ztranscribe/path_b_canonical",
+          egress_boundary_uri: ->(res) { %i[submitted already_registered dry_run].include?(res) ? "subprocess://ztranscribe/canonical_complete" : "subprocess://zdots-brain/ingest-media" },
           result_outcome: lambda { |result|
             if %i[submitted already_registered].include?(result)
               "exit"
             elsif result == :dry_run
               "skipped"
             else
-              "error"
+              "degraded"
             end
           },
           result_details: lambda { |result|
-            { "component_status" => result.to_s, "source_id" => asset.video_id }
+            {
+              "component_status" => result.to_s,
+              "source_id" => asset.video_id,
+              "child_run_id" => child_canonical_run_id,
+              "disposition" => (%i[submitted already_registered dry_run].include?(result) ? nil : "subprocess_isolated")
+            }.compact
           }
         ) do
-          CanonicalTranscriptionEnqueueService.enqueue(asset)
+          enq_result, child_canonical_run_id = PanoramicTrailService.run_subprocess!(
+            parent_run_id: run_id,
+            parent_checkpoint_id: "transcription.canonical_enqueue",
+            asset: asset,
+            flow_id: "ztranscribe.v1",
+            intent_id: "canonical_knowledge_distillation",
+            trigger: "post_publish_canonical_enqueue",
+            entry_point_id: "transcription.canonical_ingress",
+            entry_stage: "ingress",
+            exit_point_id: "canonical_transcription.complete",
+            exit_stage: "distillation",
+            error_point_id: "transcription.input_error",
+            ingress_boundary_uri: "subprocess://ztranscribe/path_b_canonical",
+            egress_boundary_uri: "subprocess://ztranscribe/canonical_complete",
+            error_boundary_uri: "subprocess://zdots-brain/ingest-media",
+            success_predicate: ->(res) { %i[submitted already_registered dry_run].include?(res) }
+          ) { CanonicalTranscriptionEnqueueService.enqueue(asset) }
+          enq_result
         end
       end
       if %i[submitted already_registered].include?(transcription_state)
@@ -352,6 +390,8 @@ class PublishMediaAssetJob < ApplicationJob
         stage: "publication",
         component: "media-pipeline",
         outcome: "exit",
+        boundary_role: "egress",
+        boundary_uri: video_id.present? ? "youtube://videos.insert/#{video_id}" : "maildir://#{target.slug}/processed",
         details: { "component_status" => "processed" }
       )
 

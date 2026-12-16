@@ -312,6 +312,19 @@ class MediaAsset < ApplicationRecord
     transition_queue_dir!("enriched") if release_block
     update!(sidecar_data: review, status: (release_block ? :enriched : status), error_message: (release_block ? nil : error_message))
     record_event!("title_review_approved", from_status: (was_blocked ? "blocked" : status), to_status: status, details: { "source" => source })
+    if release_block && (run_id = PanoramicTrailService.latest_run_id(self))
+      PanoramicTrailService.checkpoint!(
+        asset: self,
+        run_id: run_id,
+        point_id: "enrichment.title_review_gate",
+        stage: "enrichment",
+        component: "operator",
+        outcome: "released",
+        boundary_role: "handoff",
+        boundary_uri: "maildir://#{media_target&.slug || 'global'}/enriched",
+        details: { "decision" => "continue", "disposition" => "title_approved" }
+      )
+    end
     export_sidecar_yaml! if file_path.present?
     SiteSyncService.sync_asset!(self)
     PublishDispatchJob.perform_later if release_block
@@ -487,6 +500,19 @@ class MediaAsset < ApplicationRecord
       record_event!("editorial_review_completed", from_status: previous_status, to_status: status,
         details: review.attributes.slice("decision", "recording_quality", "consent_status", "rights_status",
           "sensitive_content_status", "metadata_approved", "reviewer", "reviewed_at"))
+      if released && (run_id = PanoramicTrailService.latest_run_id(self))
+        PanoramicTrailService.checkpoint!(
+          asset: self,
+          run_id: run_id,
+          point_id: "enrichment.editorial_review_gate",
+          stage: "enrichment",
+          component: "operator",
+          outcome: "released",
+          boundary_role: "handoff",
+          boundary_uri: "maildir://#{media_target&.slug || 'global'}/enriched",
+          details: { "decision" => "continue", "disposition" => "editorial_cleared" }
+        )
+      end
     end
     PublishDispatchJob.perform_later if released
     review

@@ -208,6 +208,27 @@ class StagingPromotionService
       "recorded_at" => asset.recorded_at&.iso8601
     })
 
+    run_id = PanoramicTrailService.start!(
+      asset: asset,
+      actor_kind: target.test_only? ? "operator" : "operator_staging",
+      intent_id: target.test_only? ? PanoramicTrailService::TEST_TRACER_INTENT_ID : "process_media_for_publication",
+      trigger: "staged_promoted",
+      boundary_uri: "maildir://#{target.slug}/staged"
+    )
+    if run_id
+      PanoramicTrailService.checkpoint!(
+        asset: asset,
+        run_id: run_id,
+        point_id: "intake.handoff_to_hydration",
+        stage: "intake",
+        component: "staging_promotion",
+        outcome: "exit",
+        boundary_role: "handoff",
+        boundary_uri: "solid_queue://media_hydrate/HydrateMediaAssetJob",
+        details: { "component_status" => "hydration_queued" }
+      )
+    end
+
     HydrateMediaAssetJob.perform_later(asset.id)
 
     promotion_result(asset, dest_path: dest_path)

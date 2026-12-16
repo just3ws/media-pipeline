@@ -27,6 +27,8 @@ class ErrorTelemetrySubscriber
         "pv.run_id" => panoramic[:run_id].to_s,
         "pv.journey_id" => panoramic[:journey_id].to_s,
         "pv.point_id" => panoramic[:point_id].to_s,
+        "pv.error_id" => panoramic[:error_id].to_s,
+        "pv.boundary_uri" => panoramic[:boundary_uri].to_s,
         "pv.last_gate_id" => panoramic[:last_gate_id].to_s,
         "pv.last_gate_decision" => panoramic[:last_gate_decision].to_s
       }.compact_blank
@@ -41,6 +43,7 @@ class ErrorTelemetrySubscriber
       panoramic: panoramic,
       context: ctx_hash
     )
+    PanoramicTrailService.clear_last_error_context!
   rescue StandardError => e
     Rails.logger.warn("[ErrorTelemetrySubscriber] Failed to record error: #{e.class}: #{e.message}") if defined?(Rails)
   ensure
@@ -128,6 +131,9 @@ class ErrorTelemetrySubscriber
     attrs["pv.flow_id"] = panoramic[:flow_id].to_s if panoramic[:flow_id].present?
     attrs["pv.point_id"] = panoramic[:point_id].to_s if panoramic[:point_id].present?
     attrs["pv.stage"] = panoramic[:stage].to_s if panoramic[:stage].present?
+    attrs["pv.error_id"] = panoramic[:error_id].to_s if panoramic[:error_id].present?
+    attrs["pv.ingress_id"] = (panoramic[:paired_ingress_id] || panoramic[:ingress_id]).to_s if (panoramic[:paired_ingress_id] || panoramic[:ingress_id]).present?
+    attrs["pv.boundary_uri"] = panoramic[:boundary_uri].to_s if panoramic[:boundary_uri].present?
     attrs["pv.last_gate_id"] = panoramic[:last_gate_id].to_s if panoramic[:last_gate_id].present?
     attrs["pv.last_gate_decision"] = panoramic[:last_gate_decision].to_s if panoramic[:last_gate_decision].present?
     attrs["media_asset.id"] = panoramic[:media_asset_id].to_i if panoramic[:media_asset_id].present?

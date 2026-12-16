@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-12-14
+     CURRENT FOCUS - last updated 2026-12-15
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,34 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - PANORAMIC FLOW PILLAR, BOUNDARY ENVELOPES, ERROR LEDGER & SUBPROCESS ISOLATION (2026-12-15):
+         Implemented the 5 Panoramic View boundary and cartography upgrades across the pipeline:
+         (1) Added `AddPanoramicFlowBoundariesAndErrorOccurrences` migration (`observation_uuid`,
+         `boundary_role`, `paired_ingress_id`, `causation_id`, `boundary_uri`, `trace_id`, `span_id`
+         on `panoramic_observations`; `ingress_id`, `terminal_observation_id`, `causation_id`,
+         `ingress_boundary_uri`, `terminal_boundary_uri` on `panoramic_runs`; and immutable
+         `pipeline_error_occurrences` ledger via `PipelineErrorOccurrence` and `PipelineError.record_occurrence!`);
+         (2) Added `PanoramicFlowPillar` with 18 discrete flows and 5 intersection hubs achieving
+         100% census coverage across all 23 jobs, 54 mutating HTTP routes, 4 GraphQL mutations, and
+         2 MCP write tools (`bin/mp panoramic flows`, `ApplicationController#with_panoramic_http_pillar`,
+         `Mutations::BaseMutation#resolve_with_support`, `MediaPipelineMcpServer`, `ApplicationJob`);
+         (3) Added dual boundary coordinates (`PanoramicTrailService.record_effector!`,
+         `sanitize_boundary_uri`) and async `panoramic_envelope` causation propagation across
+         `ApplicationJob#serialize/deserialize`, `StagingPromotionService`, `ScanIntakeQueuesJob`,
+         `HydrateMediaAssetJob`, `EnrichMediaAssetJob`, `PublishDispatchJob`, `PublishMediaAssetJob`,
+         and `IntakeQuarantineService`;
+         (4) Isolated `ztranscribe.v1` subprocess child runs (`PanoramicTrailService.run_subprocess!`)
+         from parent publication settlement;
+         (5) Updated `/panoramic`, `/panoramic/:run_id`, `/panoramic/atlas` (`docs/atlas/index.html`),
+         `/panoramic/orbit`, `/panoramic/graph.json`, `docs/proofs/01_fk_dag_acyclicity.smt2`,
+         `conformance_ledger.json`, and `proof_certificate.json`, with coverage in
+         `spec/services/panoramic_flow_pillar_and_boundaries_spec.rb` and
+         `spec/requests/panoramic_visualizations_spec.rb`.
+         Verified: `bin/mp-lint` (13/13), `bin/mp-analyze dependencies`, `bin/mp-typecheck` (36/36),
+         `bin/mp diagrams check`, `bin/mp verify-proof` (6/6 unsat), `rake docs:verify` (7/7 PROVED,
+         delta=0), `rake docs:nist` (10/10 PASS), `bin/mp capabilities --check`, full `bundle exec rspec`
+         (1003/1003), and restarted `com.just3ws.media-pipeline` (`200 OK`, fresh workers alive).
 
        - PANORAMIC SYSTEM AUDIT, /_DOCS PORTAL, Z3 PROOFS, GRAPHQL DATALOADER & NIST CONTROLS (2026-12-14):
          Fixed GoogleDriveWorkspaceService#write_cloud_file Errno::EDEADLK on dataless

@@ -81,11 +81,11 @@ class ScanIntakeQueuesJob < ApplicationJob
           asset: asset,
           actor_kind: target.test_only? ? "operator" : "filesystem_intake",
           intent_id: target.test_only? ? PanoramicTrailService::TEST_TRACER_INTENT_ID : "process_media_for_publication",
-          trigger: target.test_only? ? "synthetic_tracer_fixture_detected" : "pending_directory_detected"
+          trigger: target.test_only? ? "synthetic_tracer_fixture_detected" : "pending_directory_detected",
+          boundary_uri: "maildir://#{target.slug}/pending"
         )
 
-        # Materialize and validate one source before handing it to enrichment.
-        HydrateMediaAssetJob.perform_later(asset.id)
+        # Record the handoff egress UUID before enqueueing so HydrateMediaAssetJob inherits causation_id.
         PanoramicTrailService.checkpoint!(
           asset: asset,
           run_id: run_id,
@@ -93,8 +93,11 @@ class ScanIntakeQueuesJob < ApplicationJob
           stage: "intake",
           component: "media-pipeline",
           outcome: "exit",
+          boundary_role: "handoff",
+          boundary_uri: "solid_queue://media_hydrate/HydrateMediaAssetJob",
           details: { "component_status" => "hydration_queued" }
         )
+        HydrateMediaAssetJob.perform_later(asset.id)
         span.set_attribute("queues.discovered_count", 1)
         Rails.logger.info("ScanIntakeQueuesJob: Enqueued single asset #{asset.id} (#{filename}) under WIP limit.")
         1

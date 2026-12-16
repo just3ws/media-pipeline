@@ -7,6 +7,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 Usage: mp panoramic <command> [options]
 
 Commands:
+  flows                           List all discrete process flows, paths, hubs, and coverage
   runs [limit]                    List recent Panoramic executions
   journey <journey-uuid>          Show execution history and measurements
   compare <baseline> <candidate>  Compare two compatible workflow runs

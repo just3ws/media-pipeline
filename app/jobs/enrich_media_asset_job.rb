@@ -13,11 +13,24 @@ class EnrichMediaAssetJob < ApplicationJob
   retry_on StandardError, wait: :polynomially_longer, attempts: 3 do |job, error|
     asset = MediaAsset.find_by(id: job.arguments.first)
     if asset
+      asset.transition_queue_dir!("failed") rescue nil
       asset.update(
         status: :failed,
         error_message: error.message,
         error_context: error.backtrace&.take(15)&.join("\n")
       )
+      if (run_id = PanoramicTrailService.latest_run_id(asset))
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "enrichment.process",
+          stage: "enrichment",
+          component: "media-pipeline",
+          outcome: "error",
+          boundary_uri: "solid_queue://retry_exhausted/EnrichMediaAssetJob",
+          details: { "error_type" => error.class.name, "reason_code" => "retry_exhausted" }
+        )
+      end
     end
   end
 
@@ -193,15 +206,35 @@ class EnrichMediaAssetJob < ApplicationJob
             stage: "local_transcription",
             component: "ztranscribe",
             details: { "engine" => "ztranscribe", "profile" => "standard" },
+            ingress_boundary_uri: "subprocess://ztranscribe/path_a_wav",
+            egress_boundary_uri: "subprocess://ztranscribe/fast_complete",
+            error_boundary_uri: "subprocess://ztranscribe/stt_error",
             result_details: lambda { |result|
               {
                 "characters" => result[:text].to_s.length,
                 "words" => result[:text].to_s.split.size,
-                "vtt_present" => result[:vtt].present?
-              }
+                "vtt_present" => result[:vtt].present?,
+                "child_run_id" => result[:child_run_id]
+              }.compact
             }
           ) do
-            transcribe_audio(wav_path, target)
+            stt_result, child_run_id = PanoramicTrailService.run_subprocess!(
+              parent_run_id: run_id,
+              parent_checkpoint_id: "transcription.local.ztranscribe",
+              asset: asset,
+              flow_id: "ztranscribe.v1",
+              intent_id: "fast_wav_transcription",
+              trigger: "enrichment_local_stt",
+              entry_point_id: "transcription.fast_ingress",
+              entry_stage: "ingress",
+              exit_point_id: "transcription.fast_complete",
+              exit_stage: "inference",
+              error_point_id: "transcription.stt_error",
+              ingress_boundary_uri: "subprocess://ztranscribe/path_a_wav",
+              egress_boundary_uri: "subprocess://ztranscribe/fast_complete",
+              error_boundary_uri: "subprocess://ztranscribe/stt_error"
+            ) { transcribe_audio(wav_path, target) }
+            stt_result.merge(child_run_id: child_run_id)
           end
           asset.update!(
             transcript_text: t_data[:text],
@@ -329,8 +362,12 @@ class EnrichMediaAssetJob < ApplicationJob
         point_id: "enrichment.av_grade_gate",
         stage: "enrichment",
         component: "media-pipeline",
-        outcome: technical_quality_failed ? "error" : "exit",
-        details: { "component_status" => technical_grade&.dig("score").to_s }
+        outcome: technical_quality_failed ? "review_required" : "exit",
+        boundary_uri: technical_quality_failed ? "maildir://#{target.slug}/blocked" : "maildir://#{target.slug}/processing",
+        details: {
+          "component_status" => technical_grade&.dig("score").to_s,
+          "reason_code" => (technical_quality_failed ? "av_quality_failed" : nil)
+        }.compact
       )
       PanoramicTrailService.checkpoint!(
         asset: asset,
@@ -383,7 +420,8 @@ class EnrichMediaAssetJob < ApplicationJob
           point_id: "enrichment.process",
           stage: "enrichment",
           component: "media-pipeline",
-          outcome: "exit",
+          outcome: "review_required",
+          boundary_uri: "maildir://#{target.slug}/blocked",
           details: { "component_status" => event_type }
         )
         Rails.logger.warn("EnrichMediaAssetJob: Asset #{asset.id} blocked for review (#{reason}).")
@@ -398,6 +436,8 @@ class EnrichMediaAssetJob < ApplicationJob
           stage: "enrichment",
           component: "media-pipeline",
           outcome: "exit",
+          boundary_role: "handoff",
+          boundary_uri: "maildir://#{target.slug}/enriched",
           details: { "component_status" => "enriched" }
         )
         Rails.logger.info("EnrichMediaAssetJob: Asset #{asset.id} (#{asset.filename}) successfully enriched and moved to enriched/ buffer.")

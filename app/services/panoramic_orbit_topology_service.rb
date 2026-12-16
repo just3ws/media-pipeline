@@ -21,10 +21,17 @@ class PanoramicOrbitTopologyService
       run_class: "operational",
       since: @since
     )
+    zt_cal = PanoramicCalibrationService.report(
+      workflow_id: zt_def.workflow_id,
+      flow_id: zt_def.flow_id,
+      run_class: "operational",
+      since: @since
+    )
     health = ZtranscribeSubsystemHealthService.check
     zt_stats = load_ztranscribe_engine_stats
+    census = PanoramicFlowPillar.census
 
-    nodes, edges, cp_to_uid = build_constellation(mp_def, zt_def, mp_cal, health)
+    nodes, edges, cp_to_uid = build_constellation(mp_def, zt_def, mp_cal, zt_cal, health)
     journeys = build_journeys(cp_to_uid, nodes)
 
     {
@@ -35,9 +42,20 @@ class PanoramicOrbitTopologyService
         mp_p50_ms: mp_cal.dig(:path_duration, :percentiles, :p50),
         mp_p95_ms: mp_cal.dig(:path_duration, :percentiles, :p95),
         ztranscribe_runs: zt_stats[:pipeline_runs],
+        ztranscribe_panoramic_runs: zt_cal[:run_count],
         ztranscribe_error: zt_stats[:error],
         ztranscribe_status: health[:status].to_s,
-        journey_count: journeys.size
+        journey_count: journeys.size,
+        discrete_flow_count: census[:discrete_flow_count],
+        intersection_hub_count: census[:intersection_hub_count],
+        pillar_coverage_complete: census.dig(:coverage, :complete),
+        observed_boundaries: census[:observed_boundary_stats]
+      },
+      flow_pillar: {
+        discrete_flow_count: census[:discrete_flow_count],
+        domains: census[:domains],
+        coverage: census[:coverage],
+        intersection_hubs: census[:intersection_hubs]
       },
       stage_headers: build_stage_headers(mp_def),
       z_planes: [
@@ -53,21 +71,22 @@ class PanoramicOrbitTopologyService
 
   private
 
-  def build_constellation(mp_def, zt_def, mp_cal, health)
+  def build_constellation(mp_def, zt_def, mp_cal, zt_cal, health)
     cp_map = Array(mp_cal[:checkpoints]).index_by { |c| c[:checkpoint_id] }
+    zt_cp_map = Array(zt_cal[:checkpoints]).index_by { |c| c[:checkpoint_id] }
     nodes, edges = [], []
     cp_to_uid = {}
 
     append_flow(mp_def, z_base: -75, cp_map: cp_map, health: health, nodes: nodes, edges: edges, cp_to_uid: cp_to_uid)
-    append_flow(zt_def, z_base: 235, cp_map: {}, health: health, nodes: nodes, edges: edges, cp_to_uid: cp_to_uid)
+    append_flow(zt_def, z_base: 235, cp_map: zt_cp_map, health: health, nodes: nodes, edges: edges, cp_to_uid: cp_to_uid)
     append_bridges(nodes, edges)
     [nodes, edges, cp_to_uid]
   end
 
   def append_bridges(nodes, edges)
     uids = nodes.map { |n| n[:uid] }
-    if uids.include?("media-publication.v3:transcribe") && uids.include?("ztranscribe.v1:start_fast_wav")
-      edges << { from: "media-publication.v3:transcribe", to: "ztranscribe.v1:start_fast_wav", bridge: true, flow_id: "bridge" }
+    if uids.include?("media-publication.v3:local_transcription") && uids.include?("ztranscribe.v1:start_fast_wav")
+      edges << { from: "media-publication.v3:local_transcription", to: "ztranscribe.v1:start_fast_wav", bridge: true, flow_id: "bridge" }
     end
     if uids.include?("media-publication.v3:canonical_transcription") && uids.include?("ztranscribe.v1:start_canonical_url")
       edges << { from: "media-publication.v3:canonical_transcription", to: "ztranscribe.v1:start_canonical_url", bridge: true, flow_id: "bridge" }
@@ -151,13 +170,24 @@ class PanoramicOrbitTopologyService
     runs = runs.order(started_at: :desc).limit(20).to_a
     return canonical if runs.empty?
 
-    obs_by_run = PanoramicObservation.where(panoramic_run_id: runs.map(&:id))
+    run_ids = runs.map(&:id)
+    child_runs = PanoramicRun.where(parent_run_id: run_ids).order(:started_at).to_a
+    all_run_ids = run_ids + child_runs.map(&:id)
+    children_by_parent = child_runs.group_by(&:parent_run_id)
+
+    obs_by_run = PanoramicObservation.where(panoramic_run_id: all_run_ids)
       .order(:observed_at, :id)
-      .pluck(:panoramic_run_id, :checkpoint_id, :outcome, :duration_ms, :gate_id, :decision, :reason_code)
+      .pluck(
+        :panoramic_run_id, :checkpoint_id, :outcome, :duration_ms, :gate_id, :decision, :reason_code,
+        :observation_uuid, :boundary_role, :paired_ingress_id, :causation_id, :boundary_uri, :trace_id, :span_id
+      )
       .group_by(&:first)
 
     live_journeys = runs.filter_map do |run|
-      steps = build_run_steps(obs_by_run[run.id] || [], cp_to_uid)
+      combined_obs = Array(obs_by_run[run.id])
+      Array(children_by_parent[run.id]).each { |cr| combined_obs.concat(Array(obs_by_run[cr.id])) }
+      combined_obs.sort_by! { |row| row[1].to_s } if combined_obs.empty?
+      steps = build_run_steps(combined_obs, cp_to_uid)
       next if steps.empty?
 
       asset_label = run.media_asset ? "##{run.media_asset.id} #{run.media_asset.title.presence || run.media_asset.filename}" : "Run #{run.id.to_s[0, 8]}"
@@ -168,6 +198,12 @@ class PanoramicOrbitTopologyService
         flow_id: run.flow_id,
         status: run.status,
         asset_id: run.media_asset_id,
+        ingress_id: run.ingress_id,
+        terminal_observation_id: run.terminal_observation_id,
+        causation_id: run.causation_id,
+        ingress_boundary_uri: run.ingress_boundary_uri,
+        terminal_boundary_uri: run.terminal_boundary_uri,
+        child_run_ids: Array(children_by_parent[run.id]).map(&:id),
         path_duration_ms: run.path_duration_ms&.to_f&.round(2),
         started_at: run.started_at&.iso8601,
         steps: steps
@@ -178,14 +214,16 @@ class PanoramicOrbitTopologyService
 
   def build_run_steps(obs_rows, cp_to_uid)
     steps = []
-    obs_rows.each do |_rid, cid, outcome, dur, gate_id, decision, reason|
+    obs_rows.each do |_rid, cid, outcome, dur, gate_id, decision, reason, obs_uuid, role, paired_id, cause_id, b_uri, trace_id, span_id|
       uid = cp_to_uid[cid]
       next unless uid
       next if steps.last && steps.last[:uid] == uid && outcome == "entry"
 
       steps << {
         uid: uid, checkpoint_id: cid, outcome: outcome,
-        duration_ms: dur&.to_f&.round(2), gate_id: gate_id, decision: decision, reason_code: reason
+        duration_ms: dur&.to_f&.round(2), gate_id: gate_id, decision: decision, reason_code: reason,
+        observation_uuid: obs_uuid, boundary_role: role, paired_ingress_id: paired_id,
+        causation_id: cause_id, boundary_uri: b_uri, trace_id: trace_id, span_id: span_id
       }
     end
     steps

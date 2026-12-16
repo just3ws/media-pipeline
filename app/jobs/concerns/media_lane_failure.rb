@@ -12,11 +12,14 @@ module MediaLaneFailure
   def mark_lane_failed!(asset, error, from_status:, lane:)
     diagnostic_backtrace = useful_backtrace(error.backtrace)
     triage = PipelineClassifierService.classify_error_triage(error.message, backtrace: diagnostic_backtrace)
+    slug = asset.media_target&.slug || "global"
+    error_uri = "maildir://#{slug}/failed/.error.log"
+    PanoramicTrailService.set_process_context(media_asset_id: asset.id, boundary_uri: error_uri)
     Rails.error.report(
       error,
       handled: true,
       severity: :error,
-      context: { media_asset_id: asset.id, lane: lane.to_s, triage: triage[:decision] },
+      context: { media_asset_id: asset.id, lane: lane.to_s, triage: triage[:decision], boundary_uri: error_uri },
       source: "media_lane_failure"
     )
     asset.update(

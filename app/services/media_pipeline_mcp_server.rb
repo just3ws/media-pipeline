@@ -525,16 +525,39 @@ class MediaPipelineMcpServer
       )
       doc ? JSON.pretty_generate(doc) : JSON.pretty_generate({ error: "Unknown context doc key", key: args["key"] })
     when "media_pipeline_trigger_scan"
-      ScanIntakeQueuesJob.perform_later
-      JSON.pretty_generate({ status: "scheduled", job: "ScanIntakeQueuesJob" })
+      flow_meta = PanoramicFlowPillar.flow_for_mcp_tool(name)
+      PanoramicFlowPillar.with_pillar(
+        surface: "mcp",
+        boundary_uri: "mcp://tool/#{name}",
+        flow_id: flow_meta&.dig(:flow_id),
+        actor_kind: "mcp_agent",
+        trigger: name
+      ) do |pillar|
+        ScanIntakeQueuesJob.perform_later
+        JSON.pretty_generate({
+          status: "scheduled",
+          job: "ScanIntakeQueuesJob",
+          ingress_id: pillar["pillar_ingress_id"]
+        })
+      end
     when "media_pipeline_retry_asset"
-      res = PipelineOperationsService.retry_asset(args["asset_id"], force: args["force"] == true)
-      JSON.pretty_generate({
-        status: res[:status],
-        asset_id: res[:asset]&.id,
-        filename: res[:asset]&.filename,
-        message: res[:message]
-      })
+      flow_meta = PanoramicFlowPillar.flow_for_mcp_tool(name)
+      PanoramicFlowPillar.with_pillar(
+        surface: "mcp",
+        boundary_uri: "mcp://tool/#{name}",
+        flow_id: flow_meta&.dig(:flow_id),
+        actor_kind: "mcp_agent",
+        trigger: name
+      ) do |pillar|
+        res = PipelineOperationsService.retry_asset(args["asset_id"], force: args["force"] == true)
+        JSON.pretty_generate({
+          status: res[:status],
+          asset_id: res[:asset]&.id,
+          filename: res[:asset]&.filename,
+          message: res[:message],
+          ingress_id: pillar["pillar_ingress_id"]
+        })
+      end
     else
       raise ArgumentError, "Unknown tool: #{name}"
     end

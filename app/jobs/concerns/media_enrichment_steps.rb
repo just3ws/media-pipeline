@@ -34,6 +34,7 @@ module MediaEnrichmentSteps
     _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
     raise "ffmpeg audio extraction failed: #{err}" unless status.success? && File.exist?(wav_path)
 
+    PanoramicTrailService.record_effector!(boundary_uri: "subprocess://ffmpeg/audio_16k_pcm")
     wav_path
   end
 
@@ -77,6 +78,7 @@ module MediaEnrichmentSteps
 
     FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir
 
+    PanoramicTrailService.record_effector!(boundary_uri: "subprocess://ztranscribe/fast_complete")
     { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt) }
   end
 
