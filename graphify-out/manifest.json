@@ -5352,15 +5352,39 @@
     "semantic_hash": ""
   },
   "docs/panoramic-view-foundations.md": {
-    "mtime": 1797340885.5590286,
-    "seen": 1797341071.4223292,
-    "ast_hash": "7bd3dae161e57234801dda8240440b7e",
+    "mtime": 1797344156.3089497,
+    "seen": 1797345649.5176902,
+    "ast_hash": "ac393f68ade39d611ccdae2c0d2f93f5",
     "semantic_hash": ""
   },
   "docs/series/panoramic-view-box-of-chisels-5-shorts.md": {
     "mtime": 1797336260.902816,
     "seen": 1797341071.422348,
     "ast_hash": "1ea3e0e4848ce489acb9bdaa2e60da07",
+    "semantic_hash": ""
+  },
+  "script/build_panoramic_decks.sh": {
+    "mtime": 1797343886.0062175,
+    "seen": 1797345649.517499,
+    "ast_hash": "6d4a6c264b3291853b627bb0cf85da89",
+    "semantic_hash": ""
+  },
+  "script/theme_panoramic_decks.rb": {
+    "mtime": 1797343379.3788419,
+    "seen": 1797345649.517503,
+    "ast_hash": "1b0c1515b0134e41493df07608385038",
+    "semantic_hash": ""
+  },
+  "docs/panoramic-view-advanced-modernization.md": {
+    "mtime": 1797343877.187438,
+    "seen": 1797345649.517688,
+    "ast_hash": "9dab5dbfe500c6056ec393adf05fdd15",
+    "semantic_hash": ""
+  },
+  "docs/panoramic-view-deeper-concepts.md": {
+    "mtime": 1797343603.3421507,
+    "seen": 1797345649.517689,
+    "ast_hash": "62969578d516758ab418979370f23c6f",
     "semantic_hash": ""
   },
   "package-lock.json": {

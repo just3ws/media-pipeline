@@ -1,17 +1,17 @@
 # Graph Report - media-pipeline  (2026-12-15)
 
 ## Corpus Check
-- 858 files · ~698,187 words
+- 862 files · ~700,370 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 127 file(s) not represented in the graph (top: .erb 51, (none) 27, .d2 12)
+- Unclassified: 130 file(s) not represented in the graph (top: .erb 51, (none) 27, .d2 12)
 
 ## Summary
-- 7122 nodes · 10280 edges · 761 communities (287 shown, 474 thin omitted)
+- 7175 nodes · 10329 edges · 769 communities (287 shown, 482 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 527 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `af06a148`
+- Built from commit: `57bfdd22`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,6 +21,7 @@
 - record_panoramic_flythrough.mjs
 - ScanIntakeQueuesJob
 - MediaAsset
+- .generate_report
 - GoogleDriveWorkspaceService
 - Panoramic View: Media Publication Pipeline Cartography
 - episode-36.yml
@@ -55,7 +56,7 @@
 - episode-15.yml
 - Operator Cancellation and POSIX Signal Recovery Plan
 - episode-16.yml
-- Enrich / Publish Lane Partition Specification
+- 8. End-to-end completion plan
 - Media Pipeline Owner's Manual
 - TranscriptMonographExporter
 - GoogleDriveClient
@@ -80,7 +81,7 @@
 - EpisodeDailyCycleStore
 - UGtastic Expanded Recovery Opportunities
 - episode-18.yml
-- PanoramicFlowRegistry
+- Panoramic View: The Deeper Concepts
 - .screen
 - CONTEXT.md Format
 - System Cartography & Schema Topology
@@ -207,27 +208,26 @@
 - javascript/application.js
 - errata-phalanx-duel.yml
 - queue
-- .storage
+- Panoramic View: Advanced Modernization
 - mappings
 - network
 - RTK.md
 - media/README.md
 - MediaDuplicateEvidenceService
-- .network
 - nodes
 - items
 - nodes
 - .local_base
 - mp-004.08 - Run-the-supervised-pilot-and-schedule-nightly-draws.md
-- .call
-- .perform
+- ApiController
+- PublishMediaAssetJob
 - pronunciations
-- architecture.md
+- Architecture and public-readiness assessment: November 14, 2026
 - ClipMontageBuilderService
 - EpisodeSourceContentService
 - Embedded Diagrams
 - storage
-- Clip Mining and Multi-Clip Montage Shorts
+- Publishing and Editorial Queue Control Plan
 - EpisodePairReleaseService
 - Panoramic View Shorts Series: The Box of Chisels (5+1 Self-Describing Production Bible)
 - EpisodeModelInputGate
@@ -239,7 +239,7 @@
 - mp-006 - Align-operator-and-auditor-guidance-with-paired-audio-guard-override.md
 - EnhanceDailyActivityReports
 - .fetch
-- MediaAssetEvent
+- PanoramicController
 - EpisodeNarrationBundleService
 - queue.yml
 - m-0 - ai-8-ball-archive-to-video-pilot.md
@@ -250,7 +250,7 @@
 - .validate
 - EpisodeRenderBundleReviewService
 - media-publication.v1.yml
-- EnrichMediaAssetJob
+- Media Pipeline Operations & Runbooks
 - media-publication.v2.yml
 - rubocop_config
 - attributes
@@ -264,7 +264,7 @@
 - Route-by-Route Security and Observability Matrix
 - PanoramicDiagramRenderer
 - Episode Synthesis Bundle Runbook & Playbook
-- MediaPipelineMcpServer
+- PanoramicMultiPlaylistVerifier
 - system-map.md
 - RoundRobinPublishSelectorService
 - Publishing and Editorial Queue Control Specification
@@ -292,19 +292,19 @@
 - cache.yml
 - costs
 - PanoramicView::SmtGenerator
-- .perform
+- MediaPublicationGuardService
 - EpisodeResearchProvider
 - BacklogBoardService
 - PipelineLineageGraphService
 - EpisodeWorkbenchService
-- SentimentInsightClassifierService
+- TranscriptChunkerService
 - pipeline_stages.yml
 - Ramblin' & AImblin' Episode Research
 - SiteVideoAssetsImportService
 - PanoramicView::ProofHarness
 - BlockageReportService
 - TemporalProvenanceService
-- Repeatable Audit Workflow
+- 1. Bounded Contexts and Mounted Rails Engines
 - EpisodeAgyProvider
 - Public Playlist Cleanup and Conference Reassignment Plan
 - mp-007 - Add-optional-lossless-video-field-audio-conditioning-pass.md
@@ -320,7 +320,7 @@
 - PostPublishResult::Skipped
 - .evaluate_policy
 - MediaRecoveryService
-- VideoReconciliationService
+- 4. Product contract
 - PanoramicAtlasBuilder
 - updates
 - .backfill!
@@ -355,11 +355,11 @@
 - narrative
 - CanonicalSupersedeService
 - .read
-- Panoramic View: From Signals to a Coherent System Model
+- Panoramic View: Keeping Ground Truth as Systems Change
 - teleprompter_script
 - FUNDING.yml
 - .report
-- OperationsHealthService
+- 4. Required Invariants & Ground Truth
 - MediaPipelineSchema
 - EpisodePackageApprovalService
 - CreateYoutubeDatalakeTables
@@ -472,13 +472,19 @@
 - AddOtelCorrelationToAhoy
 - AddAuditQueryIndexes
 - bundler-audit.yml
-- YoutubeUploadReconciliationService
-- mp-004.06 - Create-the-playlist-matched-just3ws-series.md
-- Episode 6 (Finale): The Map Eats Its Own Tail - Watching This Series Pass Through the System
+- EpisodeConfig
+- PanoramicSequenceSchedulerVerifier
+- mp-004.02 - Build-the-public-archive-evidence-catalog.md
 - Ztranscribe::PipelineRun
 - Mutations::RetryAsset
+- Tier 2: Durable PostgreSQL Datalake (3 Tables)
 - .call
-- .load
+- Publication contracts and RBS
+- Mutations::SyncTargets
+- PostPublishResult::Staged
+- StandardError
+- 07. System Diagram Atlas
+- build_panoramic_decks.sh
 
 ## God Nodes (most connected - your core abstractions)
 1. `MediaAsset` - 181 edges
@@ -493,45 +499,45 @@
 10. `MediaAssetsController` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `5. Automated Clearance Engine (`EnrichMediaAssetJob`)` --references--> `EnrichMediaAssetJob`  [INFERRED]
-  docs/plans/playlist-editorial-control-levels.md → app/jobs/enrich_media_asset_job.rb
-- `Implementation Notes` --references--> `PublishMediaAssetJob`  [INFERRED]
-  backlog/tasks/mp-004.06 - Create-the-playlist-matched-just3ws-series.md → app/jobs/publish_media_asset_job.rb
-- `Worker exit during a YouTube upload` --references--> `PublishMediaAssetJob`  [INFERRED]
-  docs/operations.md → app/jobs/publish_media_asset_job.rb
-- `Target contract` --references--> `PublishMediaAssetJob`  [INFERRED]
-  docs/panoramic-view-tracer.md → app/jobs/publish_media_asset_job.rb
-- `Phase 2: Unified dispatch cutover` --references--> `PublishMediaAssetJob`  [INFERRED]
-  docs/plans/publishing-editorial-queue-control.md → app/jobs/publish_media_asset_job.rb
+- `18. `PanoramicRun` and Datalake Callback Cascade` --references--> `PanoramicRun`  [INFERRED]
+  docs/audit/07-diagram-atlas.md → app/models/panoramic_run.rb
+- `7. `PanoramicRun` and SLO State Machine` --references--> `PanoramicRun`  [INFERRED]
+  docs/audit/07-diagram-atlas.md → app/models/panoramic_run.rb
+- `Storage Triage & Incident Runbook` --references--> `MediaStaging`  [INFERRED]
+  AGENTS.md → app/jobs/concerns/media_staging.rb
+- `The Six-Layer Subsystem Health Audit` --references--> `ZtranscribeSubsystemHealthService`  [INFERRED]
+  docs/panoramic-view.md → app/services/ztranscribe_subsystem_health_service.rb
+- `4. Future Cockpit / Pipeline Integration (After Experiment Validates)` --references--> `PipelineStatusService`  [INFERRED]
+  docs/specs/synthesis-bundle-experiment-plan.md → app/services/pipeline_status_service.rb
 
 ## Import Cycles
 - None detected.
 
-## Communities (761 total, 474 thin omitted)
+## Communities (769 total, 482 thin omitted)
 
 ### Community 0 - "PanoramicTrailService"
-Cohesion: 0.12
-Nodes (4): PanoramicObservation, PanoramicRun, PanoramicTrailService, 2. `PanoramicRun` Enum (`app/models/panoramic_run.rb:36`)
-
-### Community 1 - "YoutubeClient"
-Cohesion: 0.17
-Nodes (3): YoutubeClient, YoutubeClient::QuotaExceededError, YoutubeClient::UploadSessionExpiredError
+Cohesion: 0.10
+Nodes (10): PanoramicObservation, PanoramicRun, PanoramicTrailService, 2. `PanoramicRun` Enum (`app/models/panoramic_run.rb:36`), Ep 6 · Full Spoken Script, Ep 6 · Live Telemetry Harvester Contract (Zero Synthetic Data Gate), Ep 6 · "Pick Up Just One Chisel" End Card (15 Seconds), Ep 6 · The Craftsmanship Translation (+2 more)
 
 ### Community 2 - "record_panoramic_flythrough.mjs"
 Cohesion: 0.06
 Nodes (35): OUT_DIR, SHORTS, duration(), JOBS, narrate(), run(), stageRef(), args (+27 more)
 
 ### Community 3 - "ScanIntakeQueuesJob"
-Cohesion: 0.13
-Nodes (9): Mutations, Mutations::TriggerScan, ScanIntakeQueuesJob, 1. Goal, 2. `bundle.yml` Manifest Contract (Clue for Synthesis), 3. Execution Workflow (Deferred Until Sync Complete), 4. Future Cockpit / Pipeline Integration (After Experiment Validates), Synthesis Bundle Experiment Plan (+1 more)
+Cohesion: 0.09
+Nodes (11): Mutations, Mutations::TriggerScan, ScanIntakeQueuesJob, 3.1 Target and asset policy, 3. Data Contracts & Schema, 1. Goal, 2. `bundle.yml` Manifest Contract (Clue for Synthesis), 3. Execution Workflow (Deferred Until Sync Complete) (+3 more)
 
 ### Community 4 - "MediaAsset"
-Cohesion: 0.07
-Nodes (6): MediaAsset, 1. `MediaAsset` AASM State Machine (`app/models/media_asset.rb:77-139`), AASM Events and Transitions, Operator Transition Methods and Side Effects, collect_runtime_aasm_edges(), build_pair()
+Cohesion: 0.05
+Nodes (17): MediaAsset, 1. `MediaAsset` AASM State Machine (`app/models/media_asset.rb:77-139`), AASM Events and Transitions, Operator Transition Methods and Side Effects, 1. Search Transcripts for Gold (Catalog + 15-Year UGtastic/Coderwall Archive), 2. Author a Montage Manifest (YAML or JSON), 3. Build a Local Preview and Review, 4. Stage into `media-pipeline` for Publication (+9 more)
+
+### Community 5 - ".generate_report"
+Cohesion: 0.15
+Nodes (5): DailyActivityReportJob, Current system seams, 5.1 Delivery and window, 5.2 Required sections, 5. Morning report
 
 ### Community 7 - "Panoramic View: Media Publication Pipeline Cartography"
 Cohesion: 0.04
-Nodes (42): 1. Spatial Topology, 2. Temporal Lifecycle, 3. Telemetry and Evidence, 4. Failure and Recovery Invariants, Cancellation contract rollout, Content identity and duplication, Continuity of Care: The Shift Handoff Protocol, Formal Mathematical Proof & Machine Verification (+34 more)
+Nodes (44): 1. Spatial Topology, 2. Temporal Lifecycle, 3. Telemetry and Evidence, 4. Failure and Recovery Invariants, Cancellation contract rollout, Content identity and duplication, Continuity of Care: The Shift Handoff Protocol, Formal Mathematical Proof & Machine Verification (+36 more)
 
 ### Community 8 - "episode-36.yml"
 Cohesion: 0.04
@@ -554,12 +560,12 @@ Cohesion: 0.04
 Nodes (46): status, task, conference, episode, era_id, era_name, scene, story (+38 more)
 
 ### Community 15 - "AGENTS.md: Media Pipeline Agent Profile & Architecture"
-Cohesion: 0.09
-Nodes (22): 1. Place in the Ecosystem, 2. Where to Find Information & Context, 3. How to Get Help & Diagnostics, 4. Required Invariants & Ground Truth, 6. Pre-Commit Verification Contract, AGENTS.md: Media Pipeline Agent Profile & Architecture, AI Agent stdio Protocol (MCP), Canonical Entity Naming (+14 more)
+Cohesion: 0.12
+Nodes (16): 1. Place in the Ecosystem, 2. Where to Find Information & Context, 3. How to Get Help & Diagnostics, 6. Pre-Commit Verification Contract, AGENTS.md: Media Pipeline Agent Profile & Architecture, AI Agent stdio Protocol (MCP), CareerOS Datalake & Historical Content (Transcripts & Dossiers), Companion Repositories & Their Roles (+8 more)
 
 ### Community 16 - "Subcommands"
-Cohesion: 0.07
-Nodes (28): 10. `mp-verify`, 11. `mp-panoramic`, 12. `mp-playlists`, 13. `mp-languages`, 14. `mp-quota`, 15. `mp-query` (alias: `mp-queue`), 17. `mp-resume`, 18. `mp-report` (+20 more)
+Cohesion: 0.05
+Nodes (31): SentimentInsightClassifierService, 10. `mp-verify`, 11. `mp-panoramic`, 12. `mp-playlists`, 13. `mp-languages`, 14. `mp-quota`, 15. `mp-query` (alias: `mp-queue`), 17. `mp-resume` (+23 more)
 
 ### Community 17 - "episode-06.yml"
 Cohesion: 0.04
@@ -597,10 +603,6 @@ Nodes (44): status, task, conference, episode, era_id, era_name, human_marginali
 Cohesion: 0.04
 Nodes (44): status, task, conference, episode, era_id, era_name, human_marginalia, host_recollections (+36 more)
 
-### Community 30 - "PublishMediaAssetJob"
-Cohesion: 0.16
-Nodes (3): PublishMediaAssetJob, PipelineOperationsService, 16. `mp-retry`
-
 ### Community 32 - "2. Core Operational Tenets"
 Cohesion: 0.12
 Nodes (16): 1. Executive Summary & Purpose, 2. Core Operational Tenets, 3. System Context & Component Topology, 4. Key Publishing Tracks & Content Calibration, 5. Non-Negotiable Engineering Constraints, Content identity and explicit reprocessing, Lifecycle administration contract, Media Pipeline System: Purpose Specification & Core Mission (+8 more)
@@ -629,21 +631,17 @@ Nodes (14): 1. Preserve source identity and clarify residency, 2. Add explicit, 
 Cohesion: 0.04
 Nodes (44): status, task, conference, episode, era_id, era_name, human_marginalia, host_recollections (+36 more)
 
-### Community 40 - "Enrich / Publish Lane Partition Specification"
-Cohesion: 0.10
-Nodes (20): 1. Problem, 2. Decision, 4. Configuration (NIST SP 800-53 CM-6), 5. Surfaces, 6. Live state backfill, 7. Acceptance, 8. End-to-end completion plan, Enrich / Publish Lane Partition Specification (+12 more)
+### Community 40 - "8. End-to-end completion plan"
+Cohesion: 0.25
+Nodes (8): 8. End-to-end completion plan, Phase 0: Preserve and reconcile in-flight work, Phase 1: Make intake recoverable and operator-controlled, Phase 2: Harden pipeline and publication correctness, Phase 3: Reconcile Ramblin' & Amblin' metadata and topics, Phase 4: Improve authoring quality in the site repository, Phase 5: Recording readiness and operator surfaces, Phase 6: Final health, repository hygiene, and delivery
 
 ### Community 41 - "Media Pipeline Owner's Manual"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (13): At a glance, Channel and playlist setup, Later implementation checklist, Launchd, services, ports, and URLs, Lifecycle invariants, Media Pipeline Owner's Manual, One-time authorization and access, Owner identity and project lineage (+5 more)
 
 ### Community 42 - "TranscriptMonographExporter"
 Cohesion: 0.11
 Nodes (6): EpisodeMindmapExporter, EpisodeMindmapExporter::ExportError, EpisodeMindmapExporter::Result, TranscriptMonographExporter, TranscriptMonographExporter::ExportError, TranscriptMonographExporter::Result
-
-### Community 46 - "Admin::OperationsController"
-Cohesion: 0.14
-Nodes (3): Admin, Admin::OperationsController, IntakeQuarantineService
 
 ### Community 48 - "4. Key Logic Contracts & Edge Case Defenses"
 Cohesion: 0.15
@@ -667,11 +665,15 @@ Nodes (3): PanoramicComparisonService, PanoramicComparisonService::IncompatibleR
 
 ### Community 53 - "1. Longitudinal Axis (Actor Journey Across)"
 Cohesion: 0.12
-Nodes (10): MediaEnrichmentSteps, SolidQueueOtel, 08. Panoramic View 4D Cartography, 3-Account Reconciliation, and Surface Map, 1. Longitudinal Axis (Actor Journey Across), 2. Latitudinal Axis (Request-Response Waves Down and Back), 3. Context Axis (Three-Account Reconciliation & Delta Inventory), 4. Temporal and Impact Axis (Decision Assets and Blast Radius), 5. Complete MCP, CLI, and OpenAPI Surface Map (+2 more)
+Nodes (13): SolidQueueOtel, 08. Panoramic View 4D Cartography, 3-Account Reconciliation, and Surface Map, 1. Longitudinal Axis (Actor Journey Across), 2. Latitudinal Axis (Request-Response Waves Down and Back), 3. Context Axis (Three-Account Reconciliation & Delta Inventory), 4. Temporal and Impact Axis (Decision Assets and Blast Radius), 5. Complete MCP, CLI, and OpenAPI Surface Map, 6. Live Audit of `/panoramic`, `/panoramic/ztranscribe`, and `Ztranscribe::Engine` (+5 more)
 
 ### Community 54 - "mp-004 - Build-the-AI-8-Ball-archive-to-video-pipeline.md"
 Cohesion: 0.25
 Nodes (7): Acceptance Criteria, Comments, Definition of Done, Description, Implementation Notes, Implementation Plan, Sequenced delivery plan
+
+### Community 55 - "TranscriptTimelineService"
+Cohesion: 0.12
+Nodes (4): MediaAssetChunk, MediaAssetVersion, OperationsHealthService, TranscriptTimelineService
 
 ### Community 56 - "episode-17.yml"
 Cohesion: 0.04
@@ -682,24 +684,24 @@ Cohesion: 0.17
 Nodes (11): 1. GraphQL API (`/graphql`), 2. REST & SSE Endpoints, 3. Schema Definitions, Example Mutations, Example Queries, Interactive GraphiQL IDE, Media Pipeline API Reference, Media Targets with Nested Assets (+3 more)
 
 ### Community 59 - "Media Pipeline Workflow Map"
-Cohesion: 0.18
-Nodes (11): Active cancellation, Asset lifecycle and decision points, Duplicate intake and deliberate reprocessing, Failure paths and safety rules, Media Pipeline Workflow Map, Operator cancellation and interruption, Runtime sequence, Small fixture and safe checks (+3 more)
+Cohesion: 0.12
+Nodes (13): VideoReconciliationService, Active cancellation, Asset lifecycle and decision points, Duplicate intake and deliberate reprocessing, Failure paths and safety rules, Implementation map, Media Pipeline Workflow Map, Operator cancellation and interruption (+5 more)
 
 ### Community 60 - "README.md"
 Cohesion: 0.11
-Nodes (11): Analysis tooling and signal response, Profiles and cadence, Signals to add when justified, Tool inventory, Dispatcher: `mp`, Media Pipeline CLI Reference (`mp-*`), Media Pipeline Entity-Relationship Diagram, State Machine Lifecycle (+3 more)
+Nodes (9): Analysis tooling and signal response, Profiles and cadence, Signals to add when justified, Tool inventory, Media Pipeline Entity-Relationship Diagram, State Machine Lifecycle, 1. Software & Code (GNU AGPLv3), 2. Documentation, Architecture & Schemas (CC BY-NC-SA 4.0) (+1 more)
 
 ### Community 65 - "UGtastic Expanded Recovery Opportunities"
-Cohesion: 0.25
-Nodes (7): Deleted WebM Archive (Preservation Backlog, Low Priority), Groupon Venue Community Interviews (`~13` videos, all `PUBLISHED_PUBLIC`), SCNA Identity Confirmations (Local Master Exists, Publication Unverified), Summary, UGtastic Expanded Recovery Opportunities, Wave 4: GOTO Chicago 2014 Unmapped Masters (`19` videos), Wave 5: GOTO Chicago 2015 (`~14` videos, all `PUBLISHED_PUBLIC`)
+Cohesion: 0.13
+Nodes (12): Acceptance Criteria, Definition of Done, Description, Implementation Notes, Implementation Plan, Deleted WebM Archive (Preservation Backlog, Low Priority), Groupon Venue Community Interviews (`~13` videos, all `PUBLISHED_PUBLIC`), SCNA Identity Confirmations (Local Master Exists, Publication Unverified) (+4 more)
 
 ### Community 66 - "episode-18.yml"
 Cohesion: 0.04
 Nodes (44): status, task, conference, episode, era_id, era_name, human_marginalia, host_recollections (+36 more)
 
-### Community 67 - "PanoramicFlowRegistry"
-Cohesion: 0.20
-Nodes (6): PanoramicFlowRegistry, PanoramicFlowRegistry::UnknownFlow, 6. Live Audit of `/panoramic`, `/panoramic/ztranscribe`, and `Ztranscribe::Engine`, Additional Deltas Discovered (`DELTA-06` through `DELTA-09`), Registered Flows and Live Run Counts (`PanoramicFlowRegistry` & `PanoramicRun`), `Ztranscribe::Engine` & Subsystem Health (`ztranscribe.doctor.v1`, `0936026.M3`)
+### Community 67 - "Panoramic View: The Deeper Concepts"
+Cohesion: 0.08
+Nodes (23): Panoramic View: The Deeper Concepts, Slide 10: Keep one language across contexts, Slide 11: Reconcile three accounts, Slide 12: Make the map a boundary object, Slide 13: See value flow and team boundaries, Slide 14: Tune the Sound Above, Slide 15: Calibrate the instruments, Slide 16: Test the model's invariants (+15 more)
 
 ### Community 68 - ".screen"
 Cohesion: 0.24
@@ -734,15 +736,11 @@ Cohesion: 0.04
 Nodes (44): status, task, conference, episode, era_id, era_name, human_marginalia, host_recollections (+36 more)
 
 ### Community 76 - "Service Administration"
-Cohesion: 0.12
-Nodes (17): 1. YouTube Quota Cooldown, 2. Retrying Failed Jobs, Database Backups, Failure Redress, Finding a source recording, Health and Video Reconciliation, Launchd Daemon, Local storage release check (+9 more)
-
-### Community 77 - "PipelineError"
-Cohesion: 0.11
-Nodes (6): ErrorsController, ApplicationRecord, MediaAssetChunk, MediaAssetVersion, PipelineError, 1. Bounded Contexts and Mounted Rails Engines
+Cohesion: 0.20
+Nodes (10): Health and Video Reconciliation, Launchd Daemon, Local storage release check, Moving recordings from staged to pending, Nginx Vhost, Publication and transcript completion, Publication batch preflight, Queue Queries and Intelligent Recovery CLI (+2 more)
 
 ### Community 79 - "AGENTS.md"
-Cohesion: 0.12
+Cohesion: 0.13
 Nodes (3): FieldAudioConditioningService, FieldAudioConditioningService::Result, VideoAutoGradeService
 
 ### Community 80 - "media_pipeline_coordinated_copy.swift"
@@ -843,7 +841,7 @@ Nodes (44): status, task, conference, episode, era_id, era_name, human_marginali
 
 ### Community 115 - "Playlist Editorial Control Levels Specification"
 Cohesion: 0.13
-Nodes (15): 1. Executive Summary & Purpose, 2. Six-Tier Editorial Taxonomy, 3.1 Target and asset policy, 3. Data Contracts & Schema, 4.1 Ingress detection, 4.2 Clearance at enrichment, 4.3 Transition Outcomes, 4. Pipeline Execution & State Machine (+7 more)
+Nodes (13): 1. Executive Summary & Purpose, 2. Six-Tier Editorial Taxonomy, 4.1 Ingress detection, 4.2 Clearance at enrichment, 4.3 Transition Outcomes, 4. Pipeline Execution & State Machine, 5. Technical Quality Calibrations (`VideoAutoGradeService`), 6.1 Command Interface (+5 more)
 
 ### Community 116 - "episode-28.yml"
 Cohesion: 0.04
@@ -870,8 +868,8 @@ Cohesion: 0.04
 Nodes (44): status, task, conference, episode, era_id, era_name, human_marginalia, host_recollections (+36 more)
 
 ### Community 126 - "MediaStaging"
-Cohesion: 0.15
-Nodes (7): MediaStaging, MediaStaging::StagingDeferred, HydrateMediaAssetJob, Discovery, Pending intake safety, Preserved behavior, Verification
+Cohesion: 0.11
+Nodes (9): MediaLaneFailure, MediaStaging, MediaStaging::StagingDeferred, HydrateMediaAssetJob, Discovery, Pending intake safety, Preserved behavior, Verification (+1 more)
 
 ### Community 128 - "mcp.json"
 Cohesion: 0.40
@@ -941,10 +939,6 @@ Nodes (39): CI, DB_HOST, DB_PASSWORD, DB_PORT, DB_USER, POSTGRES_DB, POSTGRES_PA
 Cohesion: 0.22
 Nodes (3): TranscriptionsController, TranscriptionJob, 8. `TranscriptionJob` and Episode Cycle States
 
-### Community 198 - "Types::QueryType"
-Cohesion: 0.08
-Nodes (3): ApiController, Types, Types::QueryType
-
 ### Community 200 - "javascript/application.js"
 Cohesion: 0.12
 Nodes (3): application, Relationships, Relationships
@@ -956,6 +950,10 @@ Nodes (41): conference, episode, era_id, era_name, errata_slug, human_marginalia
 ### Community 206 - "queue"
 Cohesion: 0.11
 Nodes (34): default, adapter, encoding, host, password, pool, port, username (+26 more)
+
+### Community 209 - "Panoramic View: Advanced Modernization"
+Cohesion: 0.10
+Nodes (20): Panoramic View: Advanced Modernization, Slide 10: Keep measures honest, Slide 11: Roll out in observable steps, Slide 12: Know when to expand or stop, Slide 13: Retire the old path, Slide 14: Keep current and target maps in time, Slide 15: Panoramic View as migration control, Slide 16: About Mike Hall (+12 more)
 
 ### Community 213 - "mappings"
 Cohesion: 0.06
@@ -978,60 +976,60 @@ Cohesion: 0.09
 Nodes (22): contract_version, description, flow_id, flows, condition, from, to, name (+14 more)
 
 ### Community 361 - ".local_base"
-Cohesion: 0.17
-Nodes (7): CloudStagingService, 06. CLI Strong Parameters, Mutex Matrix, and Mandoc Audit, CLI Strong Parameters: Permitted vs. Forbidden Combinations, Complete CLI Flag, Env, Exit, and Validation Inventory (`bin/`), Exit Codes, Stream Contracts, and Signal Traps, Mandoc Manual Page Parity Audit, Rake Tasks (`lib/tasks/`)
+Cohesion: 0.14
+Nodes (8): Centralized Pipeline Configuration (`PipelineConfigService`), CloudStagingService, 06. CLI Strong Parameters, Mutex Matrix, and Mandoc Audit, CLI Strong Parameters: Permitted vs. Forbidden Combinations, Complete CLI Flag, Env, Exit, and Validation Inventory (`bin/`), Exit Codes, Stream Contracts, and Signal Traps, Mandoc Manual Page Parity Audit, Rake Tasks (`lib/tasks/`)
 
 ### Community 362 - "mp-004.08 - Run-the-supervised-pilot-and-schedule-nightly-draws.md"
 Cohesion: 0.29
 Nodes (6): Acceptance Criteria, Comments, Definition of Done, Description, Implementation Notes, Implementation Plan
 
-### Community 363 - ".call"
-Cohesion: 0.14
-Nodes (13): 1. Objective, 2. Architectural Design, 3. Phased Delivery Plan, 4. MP-008 Post-Reset Runbook (After 02:00 CT), 5. Verification Gates, Phase 2: Planning, Drift, and Coordination Inquiries (0 API Units), Phase 3: Scheduled Sync, Taxonomy, and Cross-Repo Export (Complete), Tier 1: Cross-Process Read-Through Cache (+5 more)
+### Community 363 - "ApiController"
+Cohesion: 0.09
+Nodes (9): ApiController, YoutubePlaylistTaxonomyService, 1. Objective, 3. Phased Delivery Plan, 4. MP-008 Post-Reset Runbook (After 02:00 CT), 5. Verification Gates, Phase 2: Planning, Drift, and Coordination Inquiries (0 API Units), Phase 3: Scheduled Sync, Taxonomy, and Cross-Repo Export (Complete) (+1 more)
 
-### Community 364 - ".perform"
-Cohesion: 0.08
-Nodes (14): AhoyRetentionJob, ApplicationJob, DailyActivityReportJob, GoogleDriveWorkspaceSyncJob, MaintenanceVacuumJob, PatreonActivityDigestJob, SiteVideoMetadataSyncJob, ValidateSyncStateJob (+6 more)
+### Community 364 - "PublishMediaAssetJob"
+Cohesion: 0.05
+Nodes (35): AhoyRetentionJob, ApplicationJob, EnrichMediaAssetJob, GoogleDriveWorkspaceSyncJob, MaintenanceVacuumJob, PatreonActivityDigestJob, ProcessMediaAssetJob, ProcessMediaAssetJob::StagingDeferred (+27 more)
 
 ### Community 365 - "pronunciations"
 Cohesion: 0.09
 Nodes (21): pronunciations, adots, AImblin', Alt.NET, CDG, CLI, FFmpeg, GitHub (+13 more)
 
-### Community 366 - "architecture.md"
-Cohesion: 0.14
-Nodes (10): Deferred work, Invariants, Publication contracts and RBS, Validation, Architecture and public-readiness assessment: November 14, 2026, Recommended order after this increment, Release findings, Type safety and contracts (+2 more)
+### Community 366 - "Architecture and public-readiness assessment: November 14, 2026"
+Cohesion: 0.33
+Nodes (6): Architecture and public-readiness assessment: November 14, 2026, Recommended order after this increment, Release findings, Type safety and contracts, Validation, What is working
 
 ### Community 367 - "ClipMontageBuilderService"
 Cohesion: 0.06
 Nodes (7): ClipMontageExtractJob, ClipMontageBuilderService, ClipMontageBuilderService::ClipSpec, ClipMontageBuilderService::Result, ClipMontageBuilderService::SourceGuard, ClipMontageDiscoveryService, ClipMontageDiscoveryService::Result
 
 ### Community 369 - "Embedded Diagrams"
-Cohesion: 0.08
-Nodes (23): 07. System Diagram Atlas, 10. Publish Lane and Editorial Gate Flowchart, 11. Class and Module Dependency Graph, 12. Boot and Runtime Lifecycle, 13. Data Flow and Trust Boundaries, 14. CLI Decision and Mutex Matrix, 15. Panoramic View 4D Wave and OpenTelemetry Spans, 16. Security Trust Boundaries and OTel Egress (+15 more)
+Cohesion: 0.10
+Nodes (21): 10. Publish Lane and Editorial Gate Flowchart, 11. Class and Module Dependency Graph, 12. Boot and Runtime Lifecycle, 13. Data Flow and Trust Boundaries, 14. CLI Decision and Mutex Matrix, 15. Panoramic View 4D Wave and OpenTelemetry Spans, 16. Security Trust Boundaries and OTel Egress, 17. `MediaAsset` Callback Cascade (+13 more)
 
 ### Community 371 - "storage"
 Cohesion: 0.10
 Nodes (21): storage, channel_dir, cloud_root_pattern, corrupt_ledger, credentials_paths, daily_reports_dir, dehum_archive_dir, dehum_binaries (+13 more)
 
-### Community 372 - "Clip Mining and Multi-Clip Montage Shorts"
-Cohesion: 0.17
-Nodes (11): 1. Search Transcripts for Gold (Catalog + 15-Year UGtastic/Coderwall Archive), 2. Author a Montage Manifest (YAML or JSON), 3. Build a Local Preview and Review, 4. Stage into `media-pipeline` for Publication, 5. Recurring Daily Extraction Schedule, 6. Intelligent AI Discovery (`mp clip-montage discover`), Clip Mining and Multi-Clip Montage Shorts, Example A: Mining and Chaining Catalog Clips (`asset_id`) (+3 more)
+### Community 372 - "Publishing and Editorial Queue Control Plan"
+Cohesion: 0.11
+Nodes (16): Deferred decisions, Definition of ready for implementation, Delivery phases, Key technical decisions, Objective, Phase 0: Product and operational contract, Phase 1: Queue domain and audit foundation, Phase 2: Unified dispatch cutover (+8 more)
 
 ### Community 374 - "Panoramic View Shorts Series: The Box of Chisels (5+1 Self-Describing Production Bible)"
 Cohesion: 0.07
 Nodes (26): Ep 1 · Full Spoken Script, Ep 1 · "Pick Up Just One Chisel" End Card (15 Seconds), Ep 1 · The Craftsmanship Translation, Ep 1 · Visual Storyboard Cues (Cumulative Step 1 of 5: Drawing the Frame), Ep 2 · Full Spoken Script, Ep 2 · "Pick Up Just One Chisel" End Card (15 Seconds), Ep 2 · The Craftsmanship Translation, Ep 2 · Visual Storyboard Cues (Cumulative Step 2 of 5: Snapping the Sightlines) (+18 more)
 
 ### Community 375 - "EpisodeModelInputGate"
-Cohesion: 0.15
-Nodes (8): Episode workflow, EpisodeModelInputGate, EpisodeModelInputGate::Result, Acceptance Criteria, Definition of Done, Description, Implementation Notes, Implementation Plan
+Cohesion: 0.24
+Nodes (3): Episode workflow, EpisodeModelInputGate, EpisodeModelInputGate::Result
 
 ### Community 376 - "mp-004.03 - Create-the-shared-query-and-8-Ball-workbench.md"
 Cohesion: 0.22
 Nodes (6): EpisodeSourceDrawLedger, Acceptance Criteria, Definition of Done, Description, Implementation Notes, Implementation Plan
 
 ### Community 378 - ".youtube"
-Cohesion: 0.12
-Nodes (4): YoutubePlannedPlaylistService, YoutubePublishPlannerService, YoutubeQuotaService, Implementation map
+Cohesion: 0.13
+Nodes (3): YoutubePublishPlannerService, YoutubeQuotaService, YoutubeTitleReconciliationService
 
 ### Community 379 - "backlog/config.yml"
 Cohesion: 0.11
@@ -1042,20 +1040,16 @@ Cohesion: 0.40
 Nodes (4): Acceptance Criteria, Definition of Done, Description, Implementation Notes
 
 ### Community 381 - "EphemeralityService"
-Cohesion: 0.17
-Nodes (6): EphemeralityService, TranscriptChunkerService, 1. Comprehensive Feature Parity Matrix, 2. Key Architectural Enhancements in the New Microservice, 3. Operational Sign-Off & Verification, Media Pipeline Feature Migration & Parity Audit Matrix
+Cohesion: 0.29
+Nodes (4): EphemeralityService, 2. Key Architectural Enhancements in the New Microservice, 3. Operational Sign-Off & Verification, Media Pipeline Feature Migration & Parity Audit Matrix
 
 ### Community 382 - "mp-006 - Align-operator-and-auditor-guidance-with-paired-audio-guard-override.md"
 Cohesion: 0.40
 Nodes (4): Acceptance Criteria, Definition of Done, Description, Implementation Notes
 
 ### Community 384 - ".fetch"
-Cohesion: 0.10
-Nodes (4): 6. 3D Panoramic Orbit & Journey Sequencer (`/panoramic/orbit`), PanoramicController, PanoramicCalibrationService, PanoramicSubprocessVerifier
-
-### Community 385 - "MediaAssetEvent"
-Cohesion: 0.20
-Nodes (5): MediaAssetEvent, 8.1 Persistent records, 8.2 Services and jobs, 8.3 Controller and route surface, 8. Proposed data and service structure
+Cohesion: 0.11
+Nodes (4): PanoramicFlowRegistry, PanoramicFlowRegistry::UnknownFlow, PanoramicSubprocessVerifier, render_menu()
 
 ### Community 389 - "queue.yml"
 Cohesion: 0.21
@@ -1073,9 +1067,9 @@ Nodes (8): EpisodeRenderBundleReviewService, EpisodeRenderBundleReviewService::R
 Cohesion: 0.12
 Nodes (16): contract_version, flow_id, flows, condition, from, to, name, nodes (+8 more)
 
-### Community 398 - "EnrichMediaAssetJob"
-Cohesion: 0.11
-Nodes (10): MediaLaneFailure, EnrichMediaAssetJob, ProcessMediaAssetJob, ProcessMediaAssetJob::StagingDeferred, 3. Seams and compatibility, 1. Before Streaming: Verify Stream Key & Broadcast Binding, 2. After Streaming: Stage Recording with `video_id` Sidecar, 3. Automated Pipeline Behavior (+2 more)
+### Community 398 - "Media Pipeline Operations & Runbooks"
+Cohesion: 0.20
+Nodes (10): 1. Before Streaming: Verify Stream Key & Broadcast Binding, 1. YouTube Quota Cooldown, 2. After Streaming: Stage Recording with `video_id` Sidecar, 2. Retrying Failed Jobs, Database Backups, Failure Redress, Finding a source recording, Media Pipeline Operations & Runbooks (+2 more)
 
 ### Community 399 - "media-publication.v2.yml"
 Cohesion: 0.12
@@ -1090,7 +1084,7 @@ Cohesion: 0.12
 Nodes (16): description, label, options, placeholder, render, value, body, attributes (+8 more)
 
 ### Community 402 - "MediaPublicationContract"
-Cohesion: 0.13
+Cohesion: 0.11
 Nodes (9): MediaPublicationContract, MediaPublicationContract::Error, MediaPublicationContract::Transcript, MediaPublicationContract::Upload, Acceptance Criteria, Definition of Done, Description, Implementation Notes (+1 more)
 
 ### Community 404 - "PrivateJsonStore"
@@ -1106,11 +1100,11 @@ Cohesion: 0.12
 Nodes (16): pipeline, concurrency_key, concurrency_limit, enrich_queue, hydrate_concurrency_key, hydrate_queue, name, poll_interval_seconds (+8 more)
 
 ### Community 409 - "Multi-Tier Playlist Editorial Control Architecture"
-Cohesion: 0.13
+Cohesion: 0.15
 Nodes (13): 1. The Editorial Control Spectrum, 2. Target Tier Specifications, 3.1 Target Configuration Schema (`_data/media_intake_targets.yml`), 3.3 Asset Ingress & Life-Cycle State Transitions (`MediaAsset`), 3. Data Model & Configuration Architecture, 4.1 Calibration Matrix, 4.2 Separating Informational Notes from Blocking Holds, 4. Relaxed Technical Quality Grader (`VideoAutoGradeService`) (+5 more)
 
 ### Community 410 - "Route-by-Route Security and Observability Matrix"
-Cohesion: 0.19
+Cohesion: 0.20
 Nodes (5): IntelligenceController, 10. Security Boundaries, Route Matrix, and OpenTelemetry Conformance, Custom Spans, Attributes, and PII Scrubbing Audit, OpenTelemetry SDK and W3C Context Propagation, Route-by-Route Security and Observability Matrix
 
 ### Community 412 - "Episode Synthesis Bundle Runbook & Playbook"
@@ -1118,20 +1112,20 @@ Cohesion: 0.17
 Nodes (10): 1. Preflight: Residency & Inventory, 2. Transcribe Primary & Supplemental Speech, 3. Render `16:9` Master via `ffmpeg`, 4. Generate Sidecar `.yml` and `.vtt`, 5. Verify, Promote, and Archive, Episode Synthesis Bundle Runbook & Playbook, Bundle Directory & `bundle.yml` Contract, Episode Synthesis Bundle (+2 more)
 
 ### Community 414 - "system-map.md"
-Cohesion: 0.07
-Nodes (12): IndexMediaAssetsJob, AssetVectorIndexService, EmbeddingService, MediaSearchService, PipelineClassifierService, MediaPipeline, MediaPipeline::Application, Application responsibilities (+4 more)
+Cohesion: 0.06
+Nodes (13): Admin, IndexMediaAssetsJob, AssetVectorIndexService, EmbeddingService, MediaSearchService, PipelineClassifierService, MediaPipeline, MediaPipeline::Application (+5 more)
 
 ### Community 415 - "RoundRobinPublishSelectorService"
-Cohesion: 0.13
-Nodes (5): PanoramicMultiPlaylistVerifier, PanoramicMultiPlaylistVerifier::SequenceViolation, PanoramicSequenceSchedulerVerifier, PanoramicSequenceSchedulerVerifier::VerificationError, RoundRobinPublishSelectorService
+Cohesion: 0.24
+Nodes (3): 5. Background Jobs & Two-Lane Decoupled Workflow, Agent guardrails for user-directed publication, RoundRobinPublishSelectorService
 
 ### Community 416 - "Publishing and Editorial Queue Control Specification"
-Cohesion: 0.04
-Nodes (46): Deferred decisions, Definition of ready for implementation, Delivery phases, Key technical decisions, Objective, Phase 0: Product and operational contract, Phase 1: Queue domain and audit foundation, Phase 2: Unified dispatch cutover (+38 more)
+Cohesion: 0.08
+Nodes (24): 10. Notifications and accessibility, 11. Acceptance criteria, 12. Open decisions for implementation review, 1. Problem, 2. Goals, 3. Non-goals, 6. Screen structure and sequence, 7.1 Morning review and reprioritization (+16 more)
 
 ### Community 417 - "MediaTarget"
-Cohesion: 0.11
-Nodes (7): Mutations, Mutations::SyncTargets, MediaTarget, LegacyMigrationService, TargetSyncService, AddMediaAssetsCountToMediaTargets, 3.2 Target Model & Synchronization (`MediaTarget`)
+Cohesion: 0.14
+Nodes (5): MediaTarget, LegacyMigrationService, TargetSyncService, AddMediaAssetsCountToMediaTargets, 3.2 Target Model & Synchronization (`MediaTarget`)
 
 ### Community 419 - "episode-00.yml"
 Cohesion: 0.13
@@ -1166,8 +1160,8 @@ Cohesion: 0.13
 Nodes (14): conference, episode, era_id, era_name, interviewee, location, series, slug (+6 more)
 
 ### Community 431 - "PublishDispatchJob"
-Cohesion: 0.13
-Nodes (14): 5. Background Jobs & Two-Lane Decoupled Workflow, Agent guardrails for user-directed publication, Command-Line Operations Suite, Daily YouTube Quota Cooldown Handling, Duplicate review: build evidence from cheapest to most expensive, Media Pipeline Operator, Operational Cockpit & URLs, Queue State Machine & Maildir Layout (+6 more)
+Cohesion: 0.12
+Nodes (9): Command-Line Operations Suite, Daily YouTube Quota Cooldown Handling, Duplicate review: build evidence from cheapest to most expensive, Media Pipeline Operator, Operational Cockpit & URLs, Queue State Machine & Maildir Layout, Recovery and inspection boundaries, PublishDispatchJob (+1 more)
 
 ### Community 432 - "stages"
 Cohesion: 0.14
@@ -1193,10 +1187,6 @@ Nodes (11): default, store_options, development, store_options, production, data
 Cohesion: 0.17
 Nodes (12): captions_upload, channel_lookup, playlist_insert, playlist_items_lookup, playlist_list, playlist_lookup, playlist_update, video_batch_lookup (+4 more)
 
-### Community 441 - ".perform"
-Cohesion: 0.15
-Nodes (3): MediaPublicationGuardService, YoutubeTitleReconciliationService, YoutubeTitleSyncService
-
 ### Community 447 - "pipeline_stages.yml"
 Cohesion: 0.20
 Nodes (9): daemons, embed, llm, otel, pipeline, postgres, scheduling, mode (+1 more)
@@ -1205,9 +1195,9 @@ Nodes (9): daemons, embed, llm, otel, pipeline, postgres, scheduling, mode (+1 m
 Cohesion: 0.25
 Nodes (6): Authoritative references, Boundary, Cadence and handoff, Editorial prime directive, Ramblin' & AImblin' Episode Research, Shared contributor roles
 
-### Community 453 - "Repeatable Audit Workflow"
-Cohesion: 0.22
-Nodes (8): 1. Environment, Toolchain, and Ingress Introspection, 2. Schema, Telemetry, State Machines, and Callback Introspection, 3. Panoramic View 4D Cartography and Three-Account Reconciliation, 4. Z3 Formal Proof Gates and Conformance Ledger, 5. Drift Guard and Portal Verification, Non-Negotiable Constraints, Panoramic System Audit Skill, Repeatable Audit Workflow
+### Community 453 - "1. Bounded Contexts and Mounted Rails Engines"
+Cohesion: 0.13
+Nodes (11): 1. Environment, Toolchain, and Ingress Introspection, 2. Schema, Telemetry, State Machines, and Callback Introspection, 3. Panoramic View 4D Cartography and Three-Account Reconciliation, 4. Z3 Formal Proof Gates and Conformance Ledger, 5. Drift Guard and Portal Verification, 6. 3D Panoramic Orbit & Journey Sequencer (`/panoramic/orbit`), Non-Negotiable Constraints, Panoramic System Audit Skill (+3 more)
 
 ### Community 454 - "EpisodeAgyProvider"
 Cohesion: 0.36
@@ -1242,12 +1232,16 @@ Cohesion: 0.06
 Nodes (14): EpisodeGithubFileSourceService, EpisodeGithubFileSourceService::Result, EpisodeSourceAuthorizationService, EpisodeSourceAuthorizationService::Result, EpisodeSourceCatalogBuilder, EpisodeSourceCatalogBuilder::Result, EpisodeSourceCatalogSnapshot, EpisodeSourceReviewService (+6 more)
 
 ### Community 468 - "PostPublishResult::Skipped"
-Cohesion: 0.13
-Nodes (9): PostPublishResult, PostPublishResult::Failed, PostPublishResult::Staged, 1. Clean System Boundaries, 2. Telemetry and Golden Signals, 3. Storage Hierarchy and Zero Disk Waste, 4. Publication contracts, Architecture maps (+1 more)
+Cohesion: 0.18
+Nodes (8): PostPublishResult, PostPublishResult::Skipped, 1. Clean System Boundaries, 2. Telemetry and Golden Signals, 3. Storage Hierarchy and Zero Disk Waste, 4. Publication contracts, Architecture maps, Media Pipeline Architecture & System Boundaries
 
 ### Community 470 - ".evaluate_policy"
-Cohesion: 0.15
-Nodes (8): PanoramicSloEvaluationJob, PanoramicSloEvaluation, PanoramicSloEvaluator, 04. State Machines and Workflows Audit, 3. `PanoramicSloEvaluation` Status (`app/models/panoramic_slo_evaluation.rb:23-26`), 4. `TranscriptionJob` Status (`app/models/transcription_job.rb:7-14`), 5. `EditorialReview` Check-Constrained Matrix (`app/models/editorial_review.rb:6-16`), 6. `DailyActivityReport` Status (`app/models/daily_activity_report.rb:4-11`)
+Cohesion: 0.23
+Nodes (4): PanoramicSloEvaluationJob, PanoramicSloEvaluation, PanoramicSloEvaluator, 3. `PanoramicSloEvaluation` Status (`app/models/panoramic_slo_evaluation.rb:23-26`)
+
+### Community 473 - "4. Product contract"
+Cohesion: 0.29
+Nodes (7): 4.1 Queue item types, 4.2 Item states, 4.3 Queue ordering and scheduling, 4.4 Guards and operator control, 4.5 Editorial changes, 4.6 Quota and availability, 4. Product contract
 
 ### Community 475 - "updates"
 Cohesion: 0.25
@@ -1302,8 +1296,8 @@ Cohesion: 0.28
 Nodes (3): PipelineInventoryService, PipelineInventoryService::InventoryItem, PipelineInventoryService::SourceAuditItem
 
 ### Community 493 - "EpisodeDailyCycleJob"
-Cohesion: 0.17
-Nodes (5): EpisodeDailyCycleJob, EpisodeDailyCycleJob::Result, 7. `EpisodeDailyCycleStore` Workflow (`app/services/episode_daily_cycle_store.rb`), ready_cycle(), candidate_cycle()
+Cohesion: 0.12
+Nodes (9): EpisodeDailyCycleJob, EpisodeDailyCycleJob::Result, 04. State Machines and Workflows Audit, 4. `TranscriptionJob` Status (`app/models/transcription_job.rb:7-14`), 6. `DailyActivityReport` Status (`app/models/daily_activity_report.rb:4-11`), 7. `EpisodeDailyCycleStore` Workflow (`app/services/episode_daily_cycle_store.rb`), Journey 3: `ztranscribe_and_episode_cycle`, ready_cycle() (+1 more)
 
 ### Community 494 - "workflow_tasks"
 Cohesion: 0.29
@@ -1318,8 +1312,8 @@ Cohesion: 0.29
 Nodes (7): teleprompter_script, act_1, act_2, act_3, act_4, act_5, act_6
 
 ### Community 535 - "CanonicalTranscriptionEnqueueService"
-Cohesion: 0.22
-Nodes (4): CanonicalTranscriptionEnqueueService, Subprocess Cartography & Domain Boundaries, The Six-Layer Subsystem Health Audit, External transcription-ingestion bundle isolation
+Cohesion: 0.17
+Nodes (3): MediaEnrichmentSteps, CanonicalTranscriptionEnqueueService, External transcription-ingestion bundle isolation
 
 ### Community 536 - "workflow_tasks"
 Cohesion: 0.29
@@ -1349,9 +1343,9 @@ Nodes (7): narrative, ai_era_parallel, chicago_context, core_inquiry, theme, ton
 Cohesion: 0.08
 Nodes (6): CanonicalSupersedeService, GoogleDriveArchiveService, SyncValidatorService, YoutubePlaylistMembershipService, YoutubePlaylistMembershipService::Result, service()
 
-### Community 558 - "Panoramic View: From Signals to a Coherent System Model"
-Cohesion: 0.11
-Nodes (17): Panoramic View: From Signals to a Coherent System Model, Slide 10: Turn the map into a model, Slide 11: Causality beats wall-clock order, Slide 12: Calibrate the instruments, Slide 13: State what must always hold, Slide 14: The synthesized Panoramic View, Slide 1: The Sound Above, Slide 2: Start with an observation (+9 more)
+### Community 558 - "Panoramic View: Keeping Ground Truth as Systems Change"
+Cohesion: 0.09
+Nodes (22): Panoramic View: Keeping Ground Truth as Systems Change, Slide 10: The Ruby craft connection, Slide 11: Where the work happens, Slide 12: Expand the view, Slide 13: One map, three accounts, Slide 14: Shared coordinates expose organization, Slide 15: Tune the Sound Above, Slide 16: Calibrate what you measure (+14 more)
 
 ### Community 559 - "teleprompter_script"
 Cohesion: 0.29
@@ -1364,6 +1358,10 @@ Nodes (4): buy_me_a_coffee, custom, github, patreon
 ### Community 561 - ".report"
 Cohesion: 0.20
 Nodes (3): CanonicalTranscriptionStatusService, Ztranscribe, Ztranscribe::Record
+
+### Community 562 - "4. Required Invariants & Ground Truth"
+Cohesion: 0.33
+Nodes (6): 4. Required Invariants & Ground Truth, Canonical Entity Naming, Storage Conventions & On-Demand Invariants, Storage Triage & Incident Runbook, The Ponytail Principle, Zero Em Dashes
 
 ### Community 563 - "MediaPipelineSchema"
 Cohesion: 0.17
@@ -1385,13 +1383,17 @@ Nodes (6): 03. PostgreSQL Schema, ERD, and Data Integrity Audit, Automated and A
 Cohesion: 0.18
 Nodes (11): Architectural Topology, Documentation, Git Hooks, Key Capabilities, Media Publication Pipeline, Platform version, Quality Gates, Linters, and Git Hooks, Running Quality Gates (+3 more)
 
+### Community 577 - "PipelineInquiryService"
+Cohesion: 0.11
+Nodes (4): MediaPipelineMcpServer, PipelineInquiryService, 8. `mp-mcp`, 8a. `mp-inquire` (`mp ask`)
+
 ### Community 578 - "Media Pipeline Auditor"
 Cohesion: 0.33
 Nodes (6): Current diagnostics, Duplicate-candidate review, Media Pipeline Auditor, Recording metadata and privacy, Remote metadata reconciliation, Start with bounded local evidence
 
 ### Community 581 - "YoutubeVideo"
-Cohesion: 0.08
-Nodes (10): YoutubeMetadataDriftBatchJob, YoutubePlaylist, YoutubeVideoSnapshot, YoutubeVideo, YoutubeDatalakeSyncService, YoutubePlaylistTaxonomyService, 09. Discovered User Journeys, Rails Engines, and Bounded Contexts, 2. Ranked Primary User Journeys (+2 more)
+Cohesion: 0.09
+Nodes (10): ApplicationRecord, YoutubePlaylist, YoutubeVideoSnapshot, YoutubeVideo, YoutubeDatalakeSyncService, YoutubePlannedPlaylistService, 09. Discovered User Journeys, Rails Engines, and Bounded Contexts, 2. Ranked Primary User Journeys (+2 more)
 
 ### Community 582 - "contact_links"
 Cohesion: 0.33
@@ -1482,8 +1484,8 @@ Cohesion: 0.10
 Nodes (5): RetroactiveEnrichmentService, VideoMetadataExtractor, VideoTitleCurationService, VideoTitleCurationService::Result, VideoTitleGenerator
 
 ### Community 647 - "EditorialReview"
-Cohesion: 0.33
-Nodes (4): EditorialReview, 6.1 CLI Syntax & Subcommands, 6.2 Atomic Execution Contract, 6. Operator Tooling: Batch Review CLI (`bin/mp review`)
+Cohesion: 0.29
+Nodes (5): EditorialReview, 5. `EditorialReview` Check-Constrained Matrix (`app/models/editorial_review.rb:6-16`), 6.1 CLI Syntax & Subcommands, 6.2 Atomic Execution Contract, 6. Operator Tooling: Batch Review CLI (`bin/mp review`)
 
 ### Community 654 - "lexicon"
 Cohesion: 0.50
@@ -1639,28 +1641,32 @@ Nodes (3): Blockage review and remediation, Duplicate evidence and publication b
 
 ### Community 732 - ".dispatch!"
 Cohesion: 0.25
-Nodes (3): PostPublishDispatcher, PostPublishResult::Skipped, Context and scope
+Nodes (3): PostPublishDispatcher, PostPublishResult::Failed, Context and scope
 
 ### Community 734 - "YoutubeGhostPruneService"
-Cohesion: 0.33
-Nodes (3): YoutubeGhostPruneService, Backlog & Cross-Repo Coordination, Platform Dependency Direction
+Cohesion: 0.22
+Nodes (4): YoutubeEmbeddableBackfillJob, YoutubeGhostPruneService, Backlog & Cross-Repo Coordination, Platform Dependency Direction
 
 ### Community 735 - "mp-014 - Auto-recover-orphaned-publishing-assets-on-startup-and-gate-Gemfile.lock-checksums-in-pre-push.md"
 Cohesion: 0.50
 Nodes (3): Acceptance Criteria, Definition of Done, Description
 
-### Community 755 - "mp-004.06 - Create-the-playlist-matched-just3ws-series.md"
+### Community 756 - "mp-004.02 - Build-the-public-archive-evidence-catalog.md"
 Cohesion: 0.33
 Nodes (5): Acceptance Criteria, Definition of Done, Description, Implementation Notes, Implementation Plan
 
-### Community 756 - "Episode 6 (Finale): The Map Eats Its Own Tail - Watching This Series Pass Through the System"
+### Community 759 - "Tier 2: Durable PostgreSQL Datalake (3 Tables)"
 Cohesion: 0.33
-Nodes (6): Ep 6 · Full Spoken Script, Ep 6 · Live Telemetry Harvester Contract (Zero Synthetic Data Gate), Ep 6 · "Pick Up Just One Chisel" End Card (15 Seconds), Ep 6 · The Craftsmanship Translation, Ep 6 · Visual Storyboard Cues (Cumulative Step 6 of 6: The Series Maps Itself), Episode 6 (Finale): The Map Eats Its Own Tail - Watching This Series Pass Through the System
+Nodes (6): 2. Architectural Design, Tier 1: Cross-Process Read-Through Cache, Tier 2: Durable PostgreSQL Datalake (3 Tables), `youtube_playlists`, `youtube_video_snapshots`, `youtube_videos`
+
+### Community 761 - "Publication contracts and RBS"
+Cohesion: 0.40
+Nodes (4): Deferred work, Invariants, Publication contracts and RBS, Validation
 
 ## Knowledge Gaps
 - **4 isolated node(s):** `npx`, `ruby`, `Darwin`, `Foundation`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3663 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **474 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3714 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **482 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Work-memory lessons
 
@@ -1670,16 +1676,16 @@ Nodes (6): Ep 6 · Full Spoken Script, Ep 6 · Live Telemetry Harvester Contract
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MediaAsset` connect `MediaAsset` to `PanoramicTrailService`, `MediaAssetEvent`, `YoutubeClient`, `ScanIntakeQueuesJob`, `PrePublishMetadataSweepJob`, `GoogleDriveWorkspaceService`, `EnrichMediaAssetJob`, `MediaAssetsController`, `.index`, `EditorialReviewReleaseService`, `Route-by-Route Security and Observability Matrix`, `Multi-Tier Playlist Editorial Control Architecture`, `ErrorTelemetrySubscriber`, `system-map.md`, `RoundRobinPublishSelectorService`, `PublishMediaAssetJob`, `MediaTarget`, `MediaTarget`, `EvergreenCandidateScoringService`, `OperationsController`, `CanonicalSupersedeService`, `Panoramic Workflow Comparison, SLI Collection, and SLOs`, `PublishDispatchJob`, `OperationsHealthService`, `1. Longitudinal Axis (Actor Journey Across)`, `TranscriptTimelineService`, `PanoramicView::SmtGenerator`, `.perform`, `PipelineLineageGraphService`, `DailyActivityReportService`, `PipelineInquiryService`, `SiteVideoAssetsImportService`, `BlockageReportService`, `YoutubeVideo`, `Types::QueryType`, `YoutubeEmbeddableBackfillService`, `PipelineError`, `AGENTS.md`, `PatreonActivityDigestService`, `MediaIdentityBackfillService`, `MediaRecoveryService`, `VideoReconciliationService`, `.backfill!`, `MediaContentIdentityService`, `MediaDuplicateEvidenceService`, `.local_base`, `.backfill!`, `PipelineInventoryService`, `ClipMontageBuilderService`, `Embedded Diagrams`, `YoutubeUploadReconciliationService`, `Clip Mining and Multi-Clip Montage Shorts`, `Mutations::UpdateMediaAsset`, `Mutations::RetryAsset`, `.youtube`, `EphemeralityService`, `MediaStaging`, `VideoTitleCurationService`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `MediaAsset` connect `MediaAsset` to `PanoramicTrailService`, `YoutubeClient`, `ScanIntakeQueuesJob`, `PrePublishMetadataSweepJob`, `GoogleDriveWorkspaceService`, `MediaAssetsController`, `MediaPublicationContract`, `.index`, `EditorialReviewReleaseService`, `Route-by-Route Security and Observability Matrix`, `Multi-Tier Playlist Editorial Control Architecture`, `ErrorTelemetrySubscriber`, `system-map.md`, `PublishMediaAssetJob`, `RoundRobinPublishSelectorService`, `MediaTarget`, `MediaTarget`, `EvergreenCandidateScoringService`, `OperationsController`, `CanonicalSupersedeService`, `Panoramic Workflow Comparison, SLI Collection, and SLOs`, `PublishDispatchJob`, `1. Longitudinal Axis (Actor Journey Across)`, `TranscriptTimelineService`, `PanoramicView::SmtGenerator`, `MediaPublicationGuardService`, `Media Pipeline Workflow Map`, `PipelineLineageGraphService`, `DailyActivityReportService`, `PipelineInquiryService`, `SiteVideoAssetsImportService`, `BlockageReportService`, `YoutubeVideo`, `Types::QueryType`, `1. Bounded Contexts and Mounted Rails Engines`, `YoutubeEmbeddableBackfillService`, `PipelineConfigService`, `PatreonActivityDigestService`, `MediaIdentityBackfillService`, `MediaRecoveryService`, `.backfill!`, `MediaContentIdentityService`, `MediaDuplicateEvidenceService`, `.local_base`, `.backfill!`, `PipelineInventoryService`, `PublishMediaAssetJob`, `ClipMontageBuilderService`, `Embedded Diagrams`, `Mutations::UpdateMediaAsset`, `Mutations::RetryAsset`, `.youtube`, `EphemeralityService`, `MediaStaging`, `VideoTitleCurationService`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **Are the 12 inferred relationships involving `MediaAsset` (e.g. with `AGENTS.md` and `Application responsibilities`) actually correct?**
   _`MediaAsset` has 12 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `npx`, `ruby`, `Darwin` to the rest of the system?**
   _4 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `PanoramicTrailService` be split into smaller, more focused modules?**
-  _Cohesion score 0.11524822695035461 - nodes in this community are weakly interconnected._
-- **Why does `1. Bounded Contexts and Mounted Rails Engines` connect `PipelineError` to `.fetch`, `MediaAssetEvent`, `PanoramicTrailService`, `MediaAsset`, `EditorialReview`, `MediaAssetsController`, `PrivateJsonStore`, `.index`, `Route-by-Route Security and Observability Matrix`, `MediaTarget`, `OperationsController`, `EpisodeWorkbenchController`, `.read`, `DailyActivityReport`, `TranscriptionsController`, `YoutubeVideo`, `Types::QueryType`, `1. Bounded Contexts and Mounted Rails Engines`, `.evaluate_policy`, `.call`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _Cohesion score 0.09643605870020965 - nodes in this community are weakly interconnected._
+- **Why does `1. Bounded Contexts and Mounted Rails Engines` connect `1. Bounded Contexts and Mounted Rails Engines` to `PanoramicTrailService`, `PanoramicController`, `MediaAsset`, `EditorialReview`, `MediaAssetsController`, `PrivateJsonStore`, `.index`, `Route-by-Route Security and Observability Matrix`, `MediaTarget`, `OperationsController`, `EpisodeWorkbenchController`, `.read`, `TranscriptTimelineService`, `MediaPublicationGuardService`, `DailyActivityReport`, `DailyActivityReportService`, `TranscriptionsController`, `YoutubeVideo`, `1. Bounded Contexts and Mounted Rails Engines`, `PipelineError`, `.evaluate_policy`, `ApiController`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `PipelineConfigService` (e.g. with `AGENTS.md` and `Centralized Pipeline Configuration (`PipelineConfigService`)`) actually correct?**
   _`PipelineConfigService` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `record_panoramic_flythrough.mjs` be split into smaller, more focused modules?**

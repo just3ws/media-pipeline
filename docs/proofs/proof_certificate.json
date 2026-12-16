@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-15T11:29:02Z",
+  "generated_at": "2026-12-15T22:05:57Z",
   "status": "PROVED",
   "reason": null,
   "z3_version": "Z3 version 5.5.0 - 64 bit",
-  "git_head_sha": "1781c64",
+  "git_head_sha": "57bfdd2",
   "schema_sha256": "67ceb2752283f099b8b4118c86fc8a90d16c66f5893c8d2a175e39e2df248901",
   "proved_count": 7,
   "total_count": 7,
-  "total_elapsed_ms": 77.57,
+  "total_elapsed_ms": 158.69,
   "theorems": [
     {
       "file": "01_fk_dag_acyclicity.smt2",
@@ -17,7 +17,7 @@
         "sat"
       ],
       "passed": true,
-      "elapsed_ms": 11.71,
+      "elapsed_ms": 22.96,
       "output_preview": "sat\n(\n  (define-fun rank_media_assets () Int\n    2)\n  (define-fun rank_solid_queue_jobs () Int\n    1)\n  (define-fun rank_media_targets () Int\n    3)\n  (define-fun rank_editorial_reviews () Int\n    0)\n  (define-fun rank_youtube_videos () Int\n    1)\n  (define-fun rank_solid_queue_blocked_executions () Int\n    0)\n  (define-fun rank_solid_queue_scheduled_executions () Int\n    0)\n  (define-fun rank_solid_queue_failed_executions () Int\n    0)\n  (define-fun rank_media_asset_chunks () Int\n    0)\n  (define-fun rank_youtube_video_snapshots () Int\n    0)\n  (define-fun rank_solid_queue_ready_executions () Int\n    0)\n  (define-fun rank_media_asset_versions () Int",
       "stderr": ""
     },
@@ -29,7 +29,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 9.37,
+      "elapsed_ms": 20.87,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -41,7 +41,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 10.6,
+      "elapsed_ms": 23.62,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -53,7 +53,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 10.08,
+      "elapsed_ms": 21.07,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -65,7 +65,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 9.42,
+      "elapsed_ms": 20.91,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -77,7 +77,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 12.6,
+      "elapsed_ms": 23.68,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -94,7 +94,7 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 13.79,
+      "elapsed_ms": 25.58,
       "output_preview": "Theorem 1 (Causal Recoverability Inductive Step):\nunsat\nTheorem 2 (Observability Completeness & Epistemic Distinction):\nunsat\nTheorem 3 (SLI Denominator Purity & [0,1] Bounds):\nunsat\nTheorem 4a (Quota Safety under 1-Item WIP):\nunsat\nTheorem 4b (Bounded Starvation Tight Upper Bound):\nunsat\nTheorem 5 (Zero Cartographic Drift):\nunsat",
       "stderr": ""
     }
