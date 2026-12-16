@@ -5058,9 +5058,9 @@
     "semantic_hash": ""
   },
   "docs/proofs/proof_certificate.json": {
-    "mtime": 1797334142.5618443,
-    "seen": 1797341071.42193,
-    "ast_hash": "fbb5f530b451c1b8034c74e944ba29ee",
+    "mtime": 1797372357.2556622,
+    "seen": 1797379596.2093172,
+    "ast_hash": "1d5dee8a3b289cf14a2c82037c02b8ce",
     "semantic_hash": ""
   },
   "lib/panoramic_view/proof_harness.rb": {
