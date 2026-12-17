@@ -107,6 +107,16 @@ sequenceDiagram
    - Edits made via `/media_assets/:id/edit` save immediately to PostgreSQL and update disk sidecars.
    - If a YouTube video ID exists, changes propagate live to YouTube with rollback safeguards if the API rejects the payload.
 
+## Run and observation queries
+
+`panoramic_runs` is the canonical run index. Each run can have normalized
+`panoramic_observations`; an observation may also link to a `media_asset_event`
+when the run is asset-backed. Standalone subprocess runs use the same run detail
+path and are reconstructed from their normalized observations without requiring
+a media event. Event-only historical records remain available when their run
+record exists. Missing records are reported as unavailable evidence and are not
+inferred from the flow contract.
+
 ## Cancellation contract rollout
 
 `media-publication.v2` adds explicit cancellation and interruption branches.

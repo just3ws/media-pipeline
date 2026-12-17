@@ -109,7 +109,7 @@
   <section aria-labelledby="runs-heading" style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 10px; overflow: hidden;">
     <div style="padding: 1rem 1.25rem; border-bottom: 1px solid #e2e8f0;">
       <h2 id="runs-heading" style="margin: 0; font-size: 1.1rem; color: #0f172a;">Recent trails</h2>
-      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">New tracker evidence begins when intake detects a media asset. Older assets without tracker events are not reconstructed as if they had been observed.</p>
+      <p style="margin: 0.35rem 0 0; color: #64748b; font-size: 0.85rem;">Runs include asset-backed trails and standalone subprocesses. Older assets without a Panoramic run are not reconstructed as observed.</p>
     </div>
 
     <% if @runs.any? %>
@@ -127,18 +127,17 @@
           </thead>
           <tbody>
             <% @runs.each do |run| %>
-              <% pv = run.details.to_h["pv"].to_h %>
               <% asset = run.media_asset %>
               <tr style="border-top: 1px solid #e2e8f0;">
                 <td style="padding: 0.85rem 1.25rem;">
-                  <strong style="display: block; color: #0f172a;"><%= asset.title.presence || "Media asset ##{asset.id}" %></strong>
-                  <span style="display: block; margin-top: 0.2rem; color: #64748b; font-size: 0.8rem;"><%= pv["intent_id"].to_s.humanize %> · <%= pv["trigger"].to_s.humanize %></span>
+                  <strong style="display: block; color: #0f172a;"><%= asset ? (asset.title.presence || "Media asset ##{asset.id}") : "Standalone run ##{run.id.to_s.first(8)}" %></strong>
+                  <span style="display: block; margin-top: 0.2rem; color: #64748b; font-size: 0.8rem;"><%= run.intent_id.to_s.humanize %> · <%= run.trigger.to_s.humanize %></span>
                 </td>
-                <td style="padding: 0.85rem; color: #475569;"><%= asset.media_target&.series_name || "Unknown target" %></td>
-                <td style="padding: 0.85rem; color: #475569;"><%= pv["run_class"].presence || "legacy" %><br><code><%= pv["flow_id"] %></code></td>
-                <td style="padding: 0.85rem;"><span style="display: inline-block; border-radius: 999px; background: #f1f5f9; padding: 0.25rem 0.55rem; color: #334155; font-size: 0.78rem; font-weight: 700;"><%= asset.status.humanize %></span></td>
-                <td style="padding: 0.85rem; color: #64748b; white-space: nowrap;"><%= run.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
-                <td style="padding: 0.85rem 1.25rem;"><%= link_to "Open trail ↗", panoramic_run_path(run_id: pv["run_id"]), style: "color: #0f766e; font-weight: 800; text-decoration: none; white-space: nowrap;" %></td>
+                <td style="padding: 0.85rem; color: #475569;"><%= asset&.media_target&.series_name || "Standalone" %></td>
+                <td style="padding: 0.85rem; color: #475569;"><%= run.run_class %><br><code><%= run.flow_id %></code></td>
+                <td style="padding: 0.85rem;"><span style="display: inline-block; border-radius: 999px; background: #f1f5f9; padding: 0.25rem 0.55rem; color: #334155; font-size: 0.78rem; font-weight: 700;"><%= run.status.humanize %></span></td>
+                <td style="padding: 0.85rem; color: #64748b; white-space: nowrap;"><%= run.started_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></td>
+                <td style="padding: 0.85rem 1.25rem;"><%= link_to "Open trail ↗", panoramic_run_path(run_id: run.id), style: "color: #0f766e; font-weight: 800; text-decoration: none; white-space: nowrap;" %></td>
               </tr>
             <% end %>
           </tbody>

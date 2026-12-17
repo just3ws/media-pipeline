@@ -114,23 +114,27 @@ class PanoramicController < ApplicationController
     @run_id = params[:run_id].to_s
     return head :not_found unless @run_id.match?(RUN_ID_FORMAT)
 
-    @start_event = MediaAssetEvent
-      .where(event_type: "panoramic_trail_started")
-      .where("details -> 'pv' ->> 'run_id' = ?", @run_id)
-      .first
-    return head :not_found unless @start_event
-
-    @asset = @start_event.media_asset
-    @events = @asset.media_asset_events
-      .where("details -> 'pv' ->> 'run_id' = ?", @run_id)
-      .order(:created_at, :id)
-      .to_a
-    @points = @events.filter_map do |event|
-      pv = event.details.to_h["pv"]
-      pv.present? ? pv.merge("event_id" => event.id, "created_at" => event.created_at, "duration_ms" => event.duration_ms) : nil
+    run_data = PanoramicRunQueryService.fetch(@run_id)
+    @panoramic_run = run_data.fetch(:run)
+    @start_event = run_data[:start_event]
+    @run_metadata = run_data.fetch(:metadata)
+    @asset = run_data[:asset]
+    @events = run_data.fetch(:events)
+    @points = run_data.fetch(:points)
+    if request.format.json?
+      render json: {
+        run: @panoramic_run.slice(:id, :journey_id, :correlation_id, :workflow_id, :flow_id,
+          :contract_version, :run_class, :intent_id, :actor_kind, :trigger, :status, :parent_run_id,
+          :parent_checkpoint_id, :ingress_id, :terminal_observation_id, :causation_id,
+          :ingress_boundary_uri, :terminal_boundary_uri, :started_at, :completed_at, :path_duration_ms),
+        media_asset_id: @asset&.id,
+        metadata: @run_metadata,
+        observations: @points
+      }
+      return
     end
-    derive_checkpoint_durations!(@points)
-    @flow_definition = PanoramicFlowRegistry.fetch(started_flow_id)
+
+    @flow_definition = PanoramicFlowRegistry.fetch(@panoramic_run.flow_id)
     @conformance = checkpoint_conformance(@points, @flow_definition)
     @flow_columns = @flow_definition.expected_checkpoints
     @flow_columns.unshift("intake.detected") if @points.any? { |point| point["point_id"] == "intake.detected" }
@@ -143,8 +147,7 @@ class PanoramicController < ApplicationController
       [component, points.group_by { |point| point["point_id"] }]
     end
     @canonical_point = @points.reverse.find { |point| point["point_id"] == "transcription.canonical_enqueue" }
-    @canonical_status = CanonicalTranscriptionStatusService.fetch(@asset.video_id)
-    @panoramic_run = PanoramicRun.find_by(id: @run_id)
+    @canonical_status = @asset ? CanonicalTranscriptionStatusService.fetch(@asset.video_id) : {}
     @child_runs = PanoramicRun.includes(:panoramic_observations).where(parent_run_id: @run_id).order(:started_at).to_a
     @error_occurrences = PipelineErrorOccurrence.where(panoramic_run_id: [@run_id] + @child_runs.map(&:id)).order(:occurred_at).to_a
     @status = run_status
@@ -160,7 +163,7 @@ class PanoramicController < ApplicationController
   private
 
   def started_flow_id
-    @start_event.details.to_h.dig("pv", "flow_id").presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    @run_metadata["flow_id"].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
   end
 
   def checkpoint_conformance(points, definition)
@@ -187,6 +190,8 @@ class PanoramicController < ApplicationController
   end
 
   def run_status
+    return @panoramic_run.status.humanize unless @asset && @start_event
+
     return "Canceled by operator" if @asset.canceled?
     return "Duplicate linked to canonical asset" if @asset.duplicate?
     if @points.any? { |point| point["point_id"] == "lifecycle.worker_interrupt" && point["outcome"] == "interrupted" }

@@ -154,6 +154,27 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(response.body).to include(panoramic_run_path(run_id: parent_run.id))
   end
 
+  it "opens a standalone subprocess run from its normalized observations" do
+    run_id = PanoramicTrailService.start!(actor_kind: "subprocess", intent_id: "canonical_transcription",
+      trigger: "standalone_request_spec", flow_id: "ztranscribe.v1", point_id: "transcription.canonical_ingress",
+      stage: "ingress", component: "ztranscribe", boundary_uri: "subprocess://ztranscribe/ingress")
+    PanoramicTrailService.checkpoint!(run_id: run_id, point_id: "transcription.input_error", stage: "ingress",
+      component: "ztranscribe", outcome: "error", boundary_role: "error",
+      boundary_uri: "subprocess://ztranscribe/error")
+
+    get panoramic_run_path(run_id: run_id)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Panoramic run #{run_id.first(8)}", "Standalone run", run_id, "ERROR")
+    expect(response.body).to include("subprocess://ztranscribe/error")
+
+    get panoramic_run_path(run_id: run_id, format: :json)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.dig("run", "flow_id")).to eq("ztranscribe.v1")
+    expect(response.parsed_body.fetch("observations").map { |point| point["boundary_role"] }).to include("ingress", "error")
+  end
+
   it "renders envelope UUIDs, dual boundary coordinates, causation, isolated child runs, and error occurrences on /panoramic/:run_id" do
     parent_run, child_run, occurrence = create_five_concept_run_graph!
 

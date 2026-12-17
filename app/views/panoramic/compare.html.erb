@@ -3,8 +3,8 @@
   <h1>Compare Panoramic runs</h1>
   <p>Choose two executions of the same workflow. Cross-version comparisons align stable checkpoint IDs and show missing or new evidence.</p>
   <%= form_with url: panoramic_compare_path, method: :get do |form| %>
-    <label>Baseline run <%= form.select :baseline_run_id, @runs.map { |event| pv = event.details.to_h["pv"].to_h; ["#{pv['run_class'] || 'legacy'} · #{pv['flow_id']} · #{pv['run_id']} · #{event.created_at.utc.iso8601}", pv["run_id"]] }, { include_blank: true, selected: params[:baseline_run_id] }, required: true %></label>
-    <label>Candidate run <%= form.select :candidate_run_id, @runs.map { |event| pv = event.details.to_h["pv"].to_h; ["#{pv['run_class'] || 'legacy'} · #{pv['flow_id']} · #{pv['run_id']} · #{event.created_at.utc.iso8601}", pv["run_id"]] }, { include_blank: true, selected: params[:candidate_run_id] }, required: true %></label>
+    <label>Baseline run <%= form.select :baseline_run_id, @runs.map { |run| ["#{run.run_class} · #{run.flow_id} · #{run.id} · #{run.started_at.utc.iso8601}", run.id] }, { include_blank: true, selected: params[:baseline_run_id] }, required: true %></label>
+    <label>Candidate run <%= form.select :candidate_run_id, @runs.map { |run| ["#{run.run_class} · #{run.flow_id} · #{run.id} · #{run.started_at.utc.iso8601}", run.id] }, { include_blank: true, selected: params[:candidate_run_id] }, required: true %></label>
     <%= form.submit "Compare" %>
   <% end %>
 

@@ -1,21 +1,21 @@
 <main style="max-width: 1600px; margin: 0 auto; padding: 2rem 1.5rem;">
-  <% started = @start_event.details.to_h.fetch("pv", {}) %>
+  <% started = @run_metadata %>
   <nav aria-label="Breadcrumb" style="margin-bottom: 1rem; font-size: 0.85rem;"><%= link_to "Panoramic View", panoramic_path, style: "color: #0f766e; font-weight: 700; text-decoration: none;" %> <span style="color: #94a3b8;">/ Trail</span></nav>
 
   <header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
     <div>
       <p style="margin: 0 0 0.4rem; color: #0f766e; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Intention to resolution</p>
-      <h1 style="margin: 0; color: #0f172a; font-size: 1.8rem;"><%= @asset.title.presence || "Media asset ##{@asset.id}" %></h1>
-      <p style="margin: 0.5rem 0 0; color: #475569;"><%= @asset.media_target&.series_name || "Unknown target" %> · <%= started["intent_id"].to_s.humanize %> · Triggered by <%= started["trigger"].to_s.humanize %></p>
+      <h1 style="margin: 0; color: #0f172a; font-size: 1.8rem;"><%= @asset ? (@asset.title.presence || "Media asset ##{@asset.id}") : "Panoramic run #{@panoramic_run.id.to_s.first(8)}" %></h1>
+      <p style="margin: 0.5rem 0 0; color: #475569;"><%= @asset&.media_target&.series_name || "Standalone run" %> · <%= started["intent_id"].to_s.humanize %> · Triggered by <%= started["trigger"].to_s.humanize %></p>
       <code style="display: inline-block; margin-top: 0.6rem; color: #64748b; font-size: 0.78rem;">pv.run_id: <%= @run_id %></code>
-      <code style="display: inline-block; margin: 0.6rem 0 0 0.5rem; color: #64748b; font-size: 0.78rem;">journey: <%= started["journey_id"] || @asset.panoramic_journey_id %> · flow: <%= started["flow_id"] || "legacy" %></code>
+      <code style="display: inline-block; margin: 0.6rem 0 0 0.5rem; color: #64748b; font-size: 0.78rem;">journey: <%= started["journey_id"] || @asset&.panoramic_journey_id %> · flow: <%= started["flow_id"] || "legacy" %></code>
     </div>
     <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
       <span style="border-radius: 999px; background: <%= @status.start_with?("Published") ? "#dcfce7" : (@status.include?("Attention") || @status == "Failed" ? "#fee2e2" : "#fef3c7") %>; padding: 0.45rem 0.75rem; color: #1e293b; font-size: 0.82rem; font-weight: 800;"><%= @status %></span>
       <%= link_to "Ideal BPMN ↗", panoramic_flow_bpmn_path, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <%= link_to "Export Live SVG", panoramic_run_diagram_svg_path(run_id: @run_id, nested: true), target: "_blank", rel: "noopener", data: { testid: "export-run-svg-btn" }, style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
-      <%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
-      <% if @asset.video_id.present? && !@asset.video_id.start_with?("sim_") %>
+      <% if @asset %><%= link_to "Open media asset ↗", media_asset_path(@asset), style: "border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f172a; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %><% end %>
+      <% if @asset&.video_id.present? && !@asset.video_id.start_with?("sim_") %>
         <%= link_to "Open canonical ztranscribe entry", ztranscribe.transcription_by_source_path(source_id: @asset.video_id), style: "border: 1px solid #99f6e4; border-radius: 6px; padding: 0.55rem 0.75rem; color: #0f766e; text-decoration: none; font-size: 0.85rem; font-weight: 700;" %>
       <% end %>
     </div>
@@ -32,11 +32,11 @@
     </div>
     <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
       <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Current asset state</span>
-      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @asset.status.humanize %></strong>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @asset ? @asset.status.humanize : @panoramic_run.status.humanize %></strong>
     </div>
     <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
       <span style="display: block; color: #64748b; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;">Started</span>
-      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @start_event.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></strong>
+      <strong style="display: block; margin-top: 0.25rem; color: #0f172a;"><%= @panoramic_run.started_at.strftime("%Y-%m-%d %H:%M:%S UTC") %></strong>
     </div>
     <% if @panoramic_run %>
       <div style="background: #ffffff; border: 1px solid #dbe3ec; border-radius: 8px; padding: 0.9rem 1rem;">
@@ -296,7 +296,7 @@
       <% if @canonical_point.present? && @canonical_point["outcome"] == "error" %>
         <p style="margin: 0.3rem 0 0; font-size: 0.8rem; color: #b91c1c;">
           Context Engine has no record for this video because enqueue failed (<code><%= @canonical_point["component_status"].presence || "error" %></code>).
-          <% if @asset.privacy == "private" %>
+          <% if @asset&.privacy == "private" %>
             The YouTube video is marked <strong>private</strong>, preventing anonymous <code>yt-dlp</code> background metadata ingestion.
           <% end %>
         </p>
