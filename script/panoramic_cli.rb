@@ -7,12 +7,14 @@ output = case command
 when "flows", "census"
   PanoramicFlowPillar.census
 when "runs"
-  PanoramicRunQueryService.recent(limit: Integer(args.fetch(0, 30))).map do |event|
-    pv = event.details.to_h.fetch("pv", {})
-    { run_id: pv["run_id"], journey_id: pv["journey_id"], workflow_id: pv["workflow_id"],
-      flow_id: pv["flow_id"], run_class: pv["run_class"], intent_id: pv["intent_id"],
-      ingress_id: pv["ingress_id"], boundary_uri: pv["boundary_uri"],
-      started_at: event.created_at.utc.iso8601 }
+  PanoramicRunQueryService.recent(limit: Integer(args.fetch(0, 30))).map do |run|
+    { run_id: run.id.to_s, journey_id: run.journey_id.to_s,
+      workflow_id: run.workflow_id, flow_id: run.flow_id, surface_flow_id: run.surface_flow_id,
+      contract_version: run.contract_version, run_class: run.run_class,
+      intent_id: run.intent_id, actor_kind: run.actor_kind, trigger: run.trigger,
+      ingress_id: run.ingress_id&.to_s, boundary_uri: run.ingress_boundary_uri,
+      status: run.status, started_at: run.started_at.utc.iso8601,
+      completed_at: run.completed_at&.utc&.iso8601 }
   end
 when "journey"
   journey_id = args.fetch(0)

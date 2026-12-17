@@ -128,6 +128,7 @@ class TranscribeMediaJob < ApplicationJob
       correlation_id: SecureRandom.uuid,
       workflow_id: flow.workflow_id,
       flow_id: flow.flow_id,
+      surface_flow_id: PanoramicFlowPillar::FLOW_CATALOG.find { |entry| entry[:flow_id] == flow.flow_id }&.fetch(:flow_id),
       contract_version: flow.contract_version,
       run_class: "operational",
       intent_id: "cockpit_transcribe",

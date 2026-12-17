@@ -124,6 +124,20 @@ audit identified these design gaps and addressed them in the current code:
    `EvidencePersistenceError` rather than silently treating the business path
    as proven.
 
+## 8. Operator CLI and Run Attribution Follow-Up (2026-12-17)
+
+The first repository-local read-only CLI inspection exposed two gaps. The
+`runs` command attempted to format `PanoramicRun` rows as event objects, which
+raised because runs do not have `details`; it now emits canonical run fields,
+including surface flow and ingress boundary. Run creation now resolves
+`surface_flow_id` from the selected registered flow before consulting the
+ambient pillar, so root media-publication runs are attributed even when no
+caller explicitly passes a flow ID. Transcription-created runs use the same
+catalog attribution rule. Existing rows with a null surface flow remain
+historical evidence and are not rewritten. The panoramic-view operator skill
+also falls back to the repository's `bin/mp` launcher when a global `mp` is not
+installed.
+
 Use [`panoramic-flow-and-phalanx-duel-runbook.md`](../panoramic-flow-and-phalanx-duel-runbook.md)
 for the full 18-flow entrypoint, codepoint, exit, hold, and error inventory,
 the matrix interpretation, evidence paths, and next-batch Phalanx Duel release

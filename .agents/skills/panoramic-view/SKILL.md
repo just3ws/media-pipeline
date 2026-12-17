@@ -14,24 +14,32 @@ This skill is the one source for Panoramic View. AGENTS.md only points here.
 ## Check It Can Run Here
 
 Panoramic evidence lives in media-pipeline and Context Engine. Before anything
-else, check the machine has them:
+else, resolve the CLI. Prefer an installed `mp`; when the current directory is
+a media-pipeline checkout and the global command is absent, use the repository
+wrapper:
 
 ```zsh
-command -v mp
+if command -v mp >/dev/null 2>&1; then
+  MP=mp
+elif [ -x bin/mp ]; then
+  MP=bin/mp
+else
+  MP=
+fi
 ```
 
-When `mp` isn't found, say so in one line and stop. Don't install
-media-pipeline, start Context Engine, or reach for another data source to stand
-in for it. A machine without them (a work profile, a fresh install) has no
-Panoramic evidence to read.
+If `MP` is empty, say so in one line and stop. Don't install media-pipeline,
+start Context Engine, or reach for another data source to stand in for it. A
+machine without the installed CLI or repository wrapper has no Panoramic
+evidence to read. Use `"$MP"` for the read-only CLI examples below.
 
 ## Read workflow evidence
 
-- `mp panoramic runs [limit]` lists run, journey, workflow, contract, and run class.
-- `mp panoramic journey <journey-uuid>` walks a journey's executions and ordered checkpoint evidence.
-- `mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>` compares aligned checkpoint IDs.
-- `mp panoramic calibrate <workflow-id> [--flow <flow-id>] [--class operational|control] [--since ISO8601]` reports sample counts, distributions, and route reasons. Operational is the default cohort.
-- `mp panoramic evaluate-slos` stores the configured policy-window evaluation. The default policy file has no objectives and raises no Alerts.
+- `"$MP" panoramic runs [limit]` lists run, journey, workflow, contract, and run class.
+- `"$MP" panoramic journey <journey-uuid>` walks a journey's executions and ordered checkpoint evidence.
+- `"$MP" panoramic compare <baseline-run-uuid> <candidate-run-uuid>` compares aligned checkpoint IDs.
+- `"$MP" panoramic calibrate <workflow-id> [--flow <flow-id>] [--class operational|control] [--since ISO8601]` reports sample counts, distributions, and route reasons. Operational is the default cohort.
+- `"$MP" panoramic evaluate-slos` stores the configured policy-window evaluation. The default policy file has no objectives and raises no Alerts.
 - `/panoramic` and `/panoramic/compare` render the same run and comparison services.
 
 These inspection commands do not enqueue or start work. Do not invoke a worker
@@ -92,7 +100,7 @@ gates, and runs nest under the gate that made them.
 
 ## Lessons From Activation (Z-357)
 
-- **Check the operational run count first.** `mp panoramic calibrate` reports
+- **Check the operational run count first.** `"$MP" panoramic calibrate` reports
   it. While it is 0, there is no baseline: one control run is not a normal
   range. Don't derive or propose thresholds from control data.
 - **The aggregate endpoint must fail closed.** It loads its bearer token at

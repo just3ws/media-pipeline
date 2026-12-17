@@ -71,11 +71,7 @@ class PanoramicTrailService
       resolved_cause = causation_id.presence || current_causation_id
       safe_uri = sanitize_boundary_uri(boundary_uri) || default_boundary_uri_for(point_id, "entry", asset)
       pillar = defined?(PanoramicFlowPillar) ? PanoramicFlowPillar.current_pillar : {}
-      surface_flow_id = if PanoramicFlowPillar::FLOW_CATALOG.any? { |flow| flow[:flow_id] == flow_id.to_s }
-        flow_id.to_s
-      else
-        pillar["flow_id"]
-      end
+      surface_flow_id = catalog_flow_id(definition.flow_id) || catalog_flow_id(flow_id) || pillar["flow_id"]
 
       PanoramicRun.transaction do
         run = PanoramicRun.create!(
@@ -541,6 +537,12 @@ class PanoramicTrailService
       else
         FLOW_DEFINITION
       end
+    end
+
+    def catalog_flow_id(candidate)
+      return if candidate.blank?
+
+      PanoramicFlowPillar::FLOW_CATALOG.find { |flow| flow[:flow_id] == candidate.to_s }&.fetch(:flow_id)
     end
 
     def build_start_pv(run:, definition:, point_id:, stage:, component:, ingress_id:, causation_id:, boundary_uri:,
