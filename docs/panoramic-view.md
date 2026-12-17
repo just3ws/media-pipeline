@@ -117,6 +117,14 @@ a media event. Event-only historical records remain available when their run
 record exists. Missing records are reported as unavailable evidence and are not
 inferred from the flow contract.
 
+`pipeline_error_occurrences` is the append-only error evidence ledger. An
+occurrence keeps its aggregate error, media asset, and Panoramic run references;
+those parent records cannot be deleted while occurrences reference them. The
+application model and PostgreSQL trigger reject occurrence updates and deletes.
+Boundary URIs drop HTTP credentials and query strings; filesystem paths are
+rejected. Retire error evidence through a future explicit retention process,
+not by deleting its aggregate error or run.
+
 ## Cancellation contract rollout
 
 `media-publication.v2` adds explicit cancellation and interruption branches.

@@ -15,6 +15,27 @@ RSpec.describe PanoramicTrailService do
     )
   end
 
+  describe ".sanitize_boundary_uri" do
+    it "strips HTTP credentials and query strings before persisting boundary coordinates" do
+      safe_uri = described_class.sanitize_boundary_uri("http://operator:secret@api.example.test/v1/upload?token=private#fragment")
+
+      expect(safe_uri).to eq("http://api.example.test/v1/upload")
+      expect(safe_uri).not_to include("operator", "secret", "token", "private")
+    end
+
+    it "rejects userinfo in non-HTTP boundary schemes" do
+      expect(described_class.sanitize_boundary_uri("subprocess://user:secret@ztranscribe/ingress")).to be_nil
+    end
+
+    it "rejects malformed HTTP userinfo without raising" do
+      expect(described_class.sanitize_boundary_uri("http://bad user:secret@api.example.test/path")).to be_nil
+    end
+
+    it "retains supported safe boundary coordinates" do
+      expect(described_class.sanitize_boundary_uri("maildir://ramblin-amblin/pending")).to eq("maildir://ramblin-amblin/pending")
+    end
+  end
+
   describe ".start!" do
     it "records a stable run identity without file paths or transcript content" do
       run_id = described_class.start!(

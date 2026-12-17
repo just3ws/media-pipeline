@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_182000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -515,9 +515,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_182000) do
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "baseline_run_id"
   add_foreign_key "panoramic_runs", "panoramic_runs", column: "parent_run_id"
   add_foreign_key "panoramic_runs", "transcription_jobs"
-  add_foreign_key "pipeline_error_occurrences", "media_assets", on_delete: :nullify
-  add_foreign_key "pipeline_error_occurrences", "pipeline_errors", on_delete: :cascade
+  add_foreign_key "pipeline_error_occurrences", "media_assets", on_delete: :restrict
+  add_foreign_key "pipeline_error_occurrences", "panoramic_runs", on_delete: :restrict
+  add_foreign_key "pipeline_error_occurrences", "pipeline_errors", on_delete: :restrict
   add_foreign_key "youtube_playlists", "media_targets", on_delete: :nullify
   add_foreign_key "youtube_video_snapshots", "youtube_videos", on_delete: :cascade
   add_foreign_key "youtube_videos", "media_assets", on_delete: :nullify
 end
+
+# Keep the append-only occurrence guard available after db:schema:load. The
+# migration remains the canonical change for databases upgraded in place.
+ActiveRecord::Base.connection.execute <<~SQL
+  CREATE FUNCTION reject_pipeline_error_occurrence_mutation() RETURNS trigger
+  LANGUAGE plpgsql AS $$
+  BEGIN
+    RAISE EXCEPTION 'pipeline_error_occurrences is append-only evidence'
+      USING ERRCODE = '55000';
+  END;
+  $$;
+
+  CREATE TRIGGER pipeline_error_occurrences_append_only
+  BEFORE UPDATE OR DELETE ON pipeline_error_occurrences
+  FOR EACH ROW EXECUTE FUNCTION reject_pipeline_error_occurrence_mutation();
+SQL

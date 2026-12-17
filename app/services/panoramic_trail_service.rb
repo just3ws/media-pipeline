@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uri"
+
 class PanoramicTrailService
   FLOW_DEFINITION = PanoramicFlowRegistry.default
   FLOW_ID = FLOW_DEFINITION.flow_id
@@ -35,9 +37,22 @@ class PanoramicTrailService
       scheme, rest = candidate.split("://", 2)
       return nil unless SAFE_BOUNDARY_SCHEMES.include?(scheme) && rest.present?
       return nil if candidate.match?(UNSAFE_URI_PATTERN)
+      if rest.split("/", 2).first.include?("@")
+        return nil unless scheme == "http"
+
+        parsed = URI.parse(candidate)
+        return nil unless parsed.is_a?(URI::HTTP) && parsed.host.present?
+
+        parsed.user = nil
+        parsed.password = nil
+        candidate = parsed.to_s
+        scheme, rest = candidate.split("://", 2)
+      end
       return nil unless rest.match?(/\A[A-Za-z0-9._:\/@-]{1,200}\z/)
 
       "#{scheme}://#{rest}"
+    rescue URI::InvalidURIError
+      nil
     end
 
     def start!(asset: nil, actor_kind:, intent_id:, trigger:, flow_id: nil, fixture_key: nil,

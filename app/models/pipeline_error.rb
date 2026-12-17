@@ -9,7 +9,7 @@ class PipelineError < ApplicationRecord
   scope :recent_first, -> { order(last_seen_at: :desc, id: :desc) }
 
   belongs_to :media_asset, optional: true
-  has_many :pipeline_error_occurrences, dependent: :delete_all
+  has_many :pipeline_error_occurrences, dependent: :restrict_with_exception
 
   validates :fingerprint, :exception_class, :message, :source, :severity, :first_seen_at, :last_seen_at, presence: true
 
