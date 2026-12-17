@@ -94,7 +94,7 @@ module MediaEnrichmentSteps
     PipelineConfigService.transcription_binaries.find { |p| File.exist?(p) && File.executable?(p) }
   end
 
-  def resolve_metadata(asset, target, sidecar, transcript)
+  def resolve_metadata(asset, target, sidecar, transcript, visual_analysis: nil)
     sidecar = sidecar.with_indifferent_access rescue (sidecar || {})
     transcript ||= {}
     recorded_at = asset.recorded_at || VideoMetadataExtractor.new(asset.file_path).send(:parse_time, nil) || asset.created_at || Time.current
@@ -115,6 +115,14 @@ module MediaEnrichmentSteps
     elsif sidecar_title_is_manual
       title = sidecar[:title].to_s.strip.slice(0, 100)
       title_review = { status: "approved", source: "sidecar" }
+    elsif (visual_title = visual_title_candidate(visual_analysis, target, recorded_at))
+      title = visual_title
+      title_review = {
+        status: "review_required",
+        reason: "Sparse transcript; review the screencap-grounded title candidate before release.",
+        source: "codex_visual_screencaps",
+        candidate: visual_title
+      }
     elsif title_review_pending
       title_review = asset.sidecar_data.to_h.dig("title_review").to_h.presence || sidecar[:title_review].to_h.stringify_keys
       title = title_review["candidate"].presence || asset.title.presence ||
@@ -154,6 +162,12 @@ module MediaEnrichmentSteps
       desc_parts << "\nRecorded: #{date_human}"
     end
 
+    visual_description = visual_analysis.to_h["description_candidate"].to_s.strip
+    if visual_analysis.to_h["status"] == "complete" && visual_description.present? &&
+        !desc_parts.join("\n\n").include?(visual_description)
+      desc_parts << "\nVisual overview:\n#{visual_description}"
+    end
+
     clean_desc = desc_parts.join("\n\n").gsub(/[<>]/, "").strip.slice(0, 5000)
     tags = if asset.tags.present? && Array(asset.tags).any?
              Array(asset.tags).map(&:to_s).take(20)
@@ -179,5 +193,19 @@ module MediaEnrichmentSteps
 
     { title: title, title_review: title_review, description: clean_desc, tags: tags,
       privacy: privacy, evergreen: is_evergreen, evergreen_candidate: evergreen_candidate }
+  end
+
+  def visual_title_candidate(visual_analysis, target, recorded_at)
+    analysis = visual_analysis.to_h
+    return unless analysis["status"] == "complete"
+
+    topic = analysis["topic_candidate"].to_s.strip.gsub(/\s+/, " ")
+    words = topic.split
+    return unless words.length.between?(VideoTitleCurationService::MIN_TOPIC_WORDS, VideoTitleCurationService::MAX_TOPIC_WORDS)
+    return if topic.match?(/[\u2014<>|\n\r]/)
+
+    VideoTitleGenerator.generate(series_name: target.series_name, recorded_at: recorded_at, topic: topic)
+  rescue ArgumentError
+    nil
   end
 end

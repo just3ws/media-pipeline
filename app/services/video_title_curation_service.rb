@@ -146,8 +146,7 @@ class VideoTitleCurationService
       /\bduckdb\b/i => "DuckDB",
       /\bsqlite\b/i => "SQLite",
       /\byoutube\b/i => "YouTube",
-      /\bobs\b/i => "OBS",
-      /\bdwight\s+schrute\b/i => "Dwight Schrute"
+      /\bobs\b/i => "OBS"
     }.each { |pattern, replacement| value = value.gsub(pattern, replacement) }
     value[0] = value[0].upcase if value[0]&.match?(/[a-z]/i)
     value

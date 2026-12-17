@@ -1638,9 +1638,9 @@
     "semantic_hash": ""
   },
   "app/jobs/concerns/media_enrichment_steps.rb": {
-    "mtime": 1797380930.1696787,
-    "seen": 1797383223.20557,
-    "ast_hash": "4430744f6506b3c5ed24802e9c5b92af",
+    "mtime": 1797474927.0566137,
+    "seen": 1797520389.775817,
+    "ast_hash": "d5e6fa88ff7a93c4bb26603d10b971b7",
     "semantic_hash": ""
   },
   "app/jobs/concerns/media_lane_failure.rb": {
@@ -1656,9 +1656,9 @@
     "semantic_hash": "81c5114d860ff866c67fcab7ad249b08"
   },
   "app/jobs/enrich_media_asset_job.rb": {
-    "mtime": 1797380930.198693,
-    "seen": 1797383223.205575,
-    "ast_hash": "84de8e2034c2c5306d93acf89610a14a",
+    "mtime": 1797474910.5478733,
+    "seen": 1797520389.775821,
+    "ast_hash": "d50cac2b62dbfc6a791c60f1e2a1716d",
     "semantic_hash": ""
   },
   "app/jobs/publish_dispatch_job.rb": {
@@ -1680,9 +1680,9 @@
     "semantic_hash": "ed38409d1ff920cd4a66b44c342755f8"
   },
   "spec/jobs/enrich_media_asset_job_spec.rb": {
-    "mtime": 1795670492.8414419,
-    "seen": 1795698844.445518,
-    "ast_hash": "21fb209a2dc9320f75194094968e677c",
+    "mtime": 1797475083.89735,
+    "seen": 1797520389.776108,
+    "ast_hash": "c7c0076e40f8595376cca8e4bed91424",
     "semantic_hash": ""
   },
   "spec/jobs/publish_dispatch_job_spec.rb": {
@@ -1836,9 +1836,9 @@
     "semantic_hash": ""
   },
   "app/services/video_title_curation_service.rb": {
-    "mtime": 1795350685.9699109,
-    "seen": 1795351160.3944519,
-    "ast_hash": "cf03711de50ae48a48796eac410b01f9",
+    "mtime": 1797513910.1010222,
+    "seen": 1797520389.775935,
+    "ast_hash": "81be1ea9e7b78afbb921e2c76d90eb3b",
     "semantic_hash": ""
   },
   "app/services/video_title_generator.rb": {
@@ -1872,10 +1872,10 @@
     "semantic_hash": "1c1bc3aa0b67fdfbb15c35540a6f3221"
   },
   "spec/services/video_title_curation_service_spec.rb": {
-    "mtime": 1793326616.8236716,
-    "seen": 1794749059.2699468,
-    "ast_hash": "34dd0fe31f8e8050142bce36ffcc0e31",
-    "semantic_hash": "34dd0fe31f8e8050142bce36ffcc0e31"
+    "mtime": 1797475118.1257875,
+    "seen": 1797520389.776215,
+    "ast_hash": "c600fa433ddcadd199538cd644059bc9",
+    "semantic_hash": ""
   },
   "spec/services/video_title_generator_spec.rb": {
     "mtime": 1793326313.0529368,
@@ -1926,10 +1926,10 @@
     "semantic_hash": "7edd4256bc272ef50efd74ce7547cd2c"
   },
   "bin/media_pipeline_coordinated_copy.swift": {
-    "mtime": 1794014372.943542,
-    "seen": 1794749059.2698722,
-    "ast_hash": "fc061bb477711a5406c5d688d2375e6f",
-    "semantic_hash": "fc061bb477711a5406c5d688d2375e6f"
+    "mtime": 1797513742.0313609,
+    "seen": 1797520389.775954,
+    "ast_hash": "dabd85c9381f80aa59085468fb61c9a2",
+    "semantic_hash": ""
   },
   "spec/jobs/file_provider_coordinated_copy_spec.rb": {
     "mtime": 1794014375.612241,
@@ -2298,9 +2298,9 @@
     "semantic_hash": "27ce9d004f8589b65aeede0c22430b3d"
   },
   "config/panoramic_flows/media-publication.v3.yml": {
-    "mtime": 1796646279.9166558,
-    "seen": 1796646456.320055,
-    "ast_hash": "4df0c4714730cfafd041649f42618218",
+    "mtime": 1797475069.9396508,
+    "seen": 1797520389.7760189,
+    "ast_hash": "541daa487f9065b144265419754a7970",
     "semantic_hash": ""
   },
   "config/youtube_playlist_descriptions.yml": {
@@ -3828,27 +3828,27 @@
     "semantic_hash": ""
   },
   "app/services/clip_montage_builder_service.rb": {
-    "mtime": 1797143150.0949874,
-    "seen": 1797143215.345651,
-    "ast_hash": "6868e772a12a6aba9000c17dadf8fea6",
+    "mtime": 1797518534.417925,
+    "seen": 1797520389.7758532,
+    "ast_hash": "17203adfa97ddf95d9ca6d9f7734d5e0",
     "semantic_hash": ""
   },
   "bin/mp-clip-montage": {
-    "mtime": 1795563125.1519864,
-    "seen": 1795698844.4454558,
-    "ast_hash": "086466c28663a0067444f50e6e4538e1",
+    "mtime": 1797475118.1432447,
+    "seen": 1797520389.77596,
+    "ast_hash": "f9ee1fc8e575c8b32e8abb9c7578b4dd",
     "semantic_hash": ""
   },
   "spec/services/clip_montage_builder_service_spec.rb": {
-    "mtime": 1797143184.81347,
-    "seen": 1797143215.3459241,
-    "ast_hash": "d3a3eecbb1c740ecb79bc73229838e56",
+    "mtime": 1797518073.0147915,
+    "seen": 1797520389.7761438,
+    "ast_hash": "79e534adde1fe2137625e3f20fb9cd0c",
     "semantic_hash": ""
   },
   "docs/clip-montages.md": {
-    "mtime": 1795567059.7314398,
-    "seen": 1795698844.445663,
-    "ast_hash": "562ff519f5afd9d290ecc1c7752284b6",
+    "mtime": 1797518052.8226285,
+    "seen": 1797520389.7763,
+    "ast_hash": "864ab96a2a70767ce8ff3ff8674a738a",
     "semantic_hash": ""
   },
   "app/jobs/clip_montage_extract_job.rb": {
@@ -3864,15 +3864,15 @@
     "semantic_hash": ""
   },
   "app/services/clip_montage_discovery_service.rb": {
-    "mtime": 1797465144.7950876,
-    "seen": 1797467479.002941,
-    "ast_hash": "d67478f69674264d493655933a54dc72",
+    "mtime": 1797510792.4343293,
+    "seen": 1797520389.775854,
+    "ast_hash": "31036a774efe80a6869f112301390c48",
     "semantic_hash": ""
   },
   "spec/services/clip_montage_discovery_service_spec.rb": {
-    "mtime": 1795670585.1967072,
-    "seen": 1795698844.445535,
-    "ast_hash": "39dd72b437a529ba9a982d1814df5f91",
+    "mtime": 1797475414.3535678,
+    "seen": 1797520389.7761438,
+    "ast_hash": "54af9c912e5d99621ced691ed9c493ec",
     "semantic_hash": ""
   },
   "app/services/episode_pair_release_service.rb": {
@@ -4362,14 +4362,14 @@
     "semantic_hash": ""
   },
   "docs/diagrams/media-publication.v3.svg": {
-    "mtime": 1797291279.5345726,
-    "seen": 1797293176.089337,
-    "ast_hash": "8b2e64b921e78d92cafc89d493c6f5bf",
+    "mtime": 1797510360.1398478,
+    "seen": 1797520389.776339,
+    "ast_hash": "dde68f6ebbb41dc6151beda12645af1b",
     "semantic_hash": ""
   },
   "docs/diagrams/ztranscribe.v1.svg": {
-    "mtime": 1797291279.590776,
-    "seen": 1797293176.089359,
+    "mtime": 1797510360.1640677,
+    "seen": 1797520389.776355,
     "ast_hash": "9c5f0c1ed9c6a12d019c8b1c208d6102",
     "semantic_hash": ""
   },
@@ -4578,9 +4578,9 @@
     "semantic_hash": ""
   },
   "docs/specs/angine-de-poitrine-multicam-supercut-plan.md": {
-    "mtime": 1796260658.244267,
-    "seen": 1796308694.1585689,
-    "ast_hash": "7629e6cdb1938047d92aa978145309a8",
+    "mtime": 1797518415.1514072,
+    "seen": 1797520389.77632,
+    "ast_hash": "706bb95a284941a547400d8321ca699c",
     "semantic_hash": ""
   },
   "docs/specs/synthesis-bundle-experiment-plan.md": {
@@ -5418,9 +5418,9 @@
     "semantic_hash": ""
   },
   "app/services/episode_codex_provider.rb": {
-    "mtime": 1797465264.9698524,
-    "seen": 1797467479.0029519,
-    "ast_hash": "66f58076125f6d746d0abfa685f6e03a",
+    "mtime": 1797510777.197505,
+    "seen": 1797520389.775865,
+    "ast_hash": "df3ee0ef5d57d2178a73605238f46746",
     "semantic_hash": ""
   },
   "app/services/episode_llm_provider.rb": {
@@ -5511,6 +5511,72 @@
     "mtime": 1797469682.640409,
     "seen": 1797473516.933818,
     "ast_hash": "e3bc10db67bf044223f1adf9ac0e11ae",
+    "semantic_hash": ""
+  },
+  "app/services/video_screencap_analysis_service.rb": {
+    "mtime": 1797510421.836583,
+    "seen": 1797520389.775934,
+    "ast_hash": "603d2dab34c09e03199f8baa58d87353",
+    "semantic_hash": ""
+  },
+  "docs/specs/angine-supercut-alignment-v3.template.yml": {
+    "mtime": 1797510861.8017542,
+    "seen": 1797520389.77608,
+    "ast_hash": "4b93955aeab771c3422e078263df0546",
+    "semantic_hash": ""
+  },
+  "salt_shed_2026_11_30_sources.json": {
+    "mtime": 1797513226.7806196,
+    "seen": 1797520389.776097,
+    "ast_hash": "58e0494c51d30eb3494f7c9198986bb9",
+    "semantic_hash": ""
+  },
+  "spec/services/episode_codex_provider_spec.rb": {
+    "mtime": 1797510783.0595603,
+    "seen": 1797520389.776153,
+    "ast_hash": "27064ebfe509d1cb10030638e2892586",
+    "semantic_hash": ""
+  },
+  "spec/services/video_screencap_analysis_service_spec.rb": {
+    "mtime": 1797510433.903866,
+    "seen": 1797520389.7762141,
+    "ast_hash": "3908a2212b853fae31fc7be4eaa14d37",
+    "semantic_hash": ""
+  },
+  "backlog/tasks/mp-016 - Create-grounded-visual-review-and-Angine-de-Poitrine-releases.md": {
+    "mtime": 1797475351.795371,
+    "seen": 1797520389.776285,
+    "ast_hash": "7cdb2de35614ac2ce9df26494b6698f8",
+    "semantic_hash": ""
+  },
+  "backlog/tasks/mp-016.01 - Add-visual-evidence-for-sparse-videos-and-refresh-everyday-clip-discovery.md": {
+    "mtime": 1797475383.127824,
+    "seen": 1797520389.776286,
+    "ast_hash": "f5f4c58f14382084aaed88a1d733461d",
+    "semantic_hash": ""
+  },
+  "backlog/tasks/mp-016.02 - Recover-stuck-videos-and-apply-authorized-review-decisions.md": {
+    "mtime": 1797518723.343762,
+    "seen": 1797520389.776286,
+    "ast_hash": "9f9ab0e3dd2ac306c0f1fb01074a1866",
+    "semantic_hash": ""
+  },
+  "backlog/tasks/mp-016.03 - Reconcile-Angine-playlist-and-prepare-an-aligned-V3-plan.md": {
+    "mtime": 1797475382.984537,
+    "seen": 1797520389.776287,
+    "ast_hash": "f5ff1eba0b90c6280a93cd956b0298f3",
+    "semantic_hash": ""
+  },
+  "backlog/tasks/mp-016.04 - Create-Angine-and-system-episodes-from-verified-footage.md": {
+    "mtime": 1797518731.3034205,
+    "seen": 1797520389.776287,
+    "ast_hash": "d061d0dc6a66e94f9b83872a4ad00db0",
+    "semantic_hash": ""
+  },
+  "clearance_report.md": {
+    "mtime": 1797513226.8138824,
+    "seen": 1797520389.776288,
+    "ast_hash": "a43f3cdcc9a584cc99060e6d3c547184",
     "semantic_hash": ""
   },
   "package-lock.json": {

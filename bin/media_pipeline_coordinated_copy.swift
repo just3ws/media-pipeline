@@ -71,12 +71,9 @@ let copySource: (URL) -> Void = { coordinatedURL in
     }
 }
 
-if sourceURL.pathComponents.contains("CloudStorage") {
-    coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinationError, byAccessor: copySource)
-} else {
-    // Ordinary local files have no File Provider presenter to coordinate with.
-    copySource(sourceURL)
-}
+// Coordinate every read. Dataless File Provider placeholders can live under
+// ordinary-looking paths (including local archive roots), outside CloudStorage.
+coordinator.coordinate(readingItemAt: sourceURL, options: [], error: &coordinationError, byAccessor: copySource)
 
 if let coordinationError {
     try? FileManager.default.removeItem(at: partialURL)

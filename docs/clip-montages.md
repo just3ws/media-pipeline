@@ -9,7 +9,7 @@ Every build leaves original source files untouched, strips container metadata (`
 Search across all `MediaAsset` VTT transcripts (including vaulted/private and unpublished recordings, excluding `canceled` and `duplicate` assets), or search the `just3ws.github.io/_data/transcripts/` archive (200+ UGtastic interviews, Coderwall sessions, and conference talks):
 
 ```bash
-bin/mp clip-montage search "Dwight Schrute" --target ramblin-amblin
+bin/mp clip-montage search "small ordinary detail" --target ramblin-amblin
 bin/mp clip-montage search "Software Craftsmanship" --archive
 bin/mp clip-montage search "Koans|pairing" --all --limit 10
 ```
@@ -23,6 +23,12 @@ Catalog hits print `asset_id`, status/privacy, duration, and exact `MM:SS -> MM:
 - `auto` (default): probes each clip's display aspect ratio (accounting for phone rotation). Vertical `9:16` clips fill the frame; landscape `16:9` clips (UGtastic two-person interviews, Coderwall demos, Phalanx Duel screen captures) automatically render with a **blurred 9:16 background + sharp full-width 16:9 foreground**, leaving clean space above for speaker/title badges and below for burned-in captions.
 - `pillarbox` / `crop`: force blurred-pillarbox or center-crop per manifest or per clip.
 
+### Still-photo motion and recursive frames
+
+`photo_overlays` can place still photos over the assembled video while its audio continues. The default treatment fills the vertical frame with a blurred enlargement and a sharp, fitted original. `motion: kaleidoscope` folds a still into mirrored quadrants with two nested copies, creating a recursive camera-within-camera frame. `motion: gilliam_cutout` requires `crop: [x, y, width, height]`; it makes a circular alpha cutout and animates it with phase-shifted bounce, rotation, and seeded frame jitter, so duplicate entries can make a portrait interact with itself. Use only photos with suitable reuse rights, and verify source files are hydrated before rendering.
+
+Set `audio_waveforms: true` to render one live waveform lane per clip source. The sources keep a shared timeline; stereo channels stack within each colored lane, and each lane enters and leaves with its source audio. The lines are generated from the clip audio after trimming and before the final mix, so they expose the actual sound activity rather than a decorative proxy.
+
 ### Guest Attribution and Consent Provenance
 
 For interview or multi-speaker clips, add `speaker:` and optional `archive_source:` on each clip. The builder renders a clean attribution badge and marks `guest_review_required: true` in `manifest_result.json` so guest-consent and editorial holds remain explicit.
@@ -30,8 +36,8 @@ For interview or multi-speaker clips, add `speaker:` and optional `archive_sourc
 ### Example A: Mining and Chaining Catalog Clips (`asset_id`)
 
 ```yaml
-title: "The Dwight Schrute Principle"
-output_slug: "the-dwight-schrute-principle-short"
+title: "The Small Habit That Makes a Morning Easier"
+output_slug: "small-habit-easier-morning"
 target_slug: "ramblin-amblin"
 audio_preset: "broadcast_level"   # broadcast_level (Strategy C), gentle_smooth (Strategy B), or none
 crf: 22
@@ -108,11 +114,11 @@ Automated discovery samples only catalog videos with a remote ID and current `pu
 
 ## 6. Intelligent AI Discovery (`mp clip-montage discover`)
 
-Like `Ramblin' & AImblin'`, you can draw a seeded sample of VTT transcripts and let `EpisodeAgyProvider` propose new vivid, funny, or humanly resonant multi-clip Short manifests under a strict JSON Schema:
+Like `Ramblin' & AImblin'`, you can draw a seeded sample of VTT transcripts and let the configured episode language-model provider propose grounded multi-clip Short manifests under a strict JSON Schema. The current editorial center is beauty in ordinary life: small choices, waiting, walking, practical care, and the sounds that make a place recognizable. Three everyday lenses are selected reproducibly from the seed and included in each proposal request.
 
 ```bash
 bin/mp clip-montage discover --target ramblin-amblin --sample 8
 bin/mp clip-montage discover --target ramblin-amblin --seed 20261121-morning --enqueue
 ```
 
-Every proposed clip is deterministically validated against real database `MediaAsset` IDs, durations, and overlapping VTT cues before any YAML manifest is written to `storage/clip_montages/proposals/` (or `queue/` with `--enqueue`). Every draw is logged content-free in `storage/clip_montages/discovery_ledger.jsonl`.
+Every proposed clip is deterministically validated against real database `MediaAsset` IDs, durations, and overlapping VTT cues before any YAML manifest is written to `storage/clip_montages/proposals/` (or `queue/` with `--enqueue`). The Codex provider receives only the supplied prompt payload and image inputs; local command, browser, and app tools are disabled. Every draw is logged content-free in `storage/clip_montages/discovery_ledger.jsonl`.

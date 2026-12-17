@@ -22,16 +22,21 @@ class EpisodeCodexProvider
       PipelineConfigService.episode_codex_model.presence || "codex-default"
     end
 
-    def ask(instructions:, prompt:, schema:, codex_bin: PipelineConfigService.episode_codex_bin,
+    def ask(instructions:, prompt:, schema:, images: [], codex_bin: PipelineConfigService.episode_codex_bin,
       timeout: PipelineConfigService.episode_codex_timeout, command_runner: nil)
       raise ArgumentError, "codex_binary_unavailable" unless executable_available?(codex_bin)
+
+      image_paths = normalize_images(images)
 
       Dir.mktmpdir("episode-codex-") do |working_dir|
         schema_path = File.join(working_dir, "schema.json")
         output_path = File.join(working_dir, "response.json")
         File.write(schema_path, JSON.generate(schema), mode: "w", perm: 0o600)
-        command = [codex_bin, "exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
+        command = [codex_bin, "--ask-for-approval", "never", "--disable", "shell_tool", "--disable", "unified_exec",
+          "--disable", "apps", "--disable", "browser_use", "--disable", "computer_use",
+          "exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
           "--output-schema", schema_path, "--output-last-message", output_path, "--color", "never"]
+        image_paths.each { |path| command.concat(["--image", path]) }
         model = PipelineConfigService.episode_codex_model.to_s.strip
         command.concat(["--model", model]) unless model.empty?
         command.concat(["-"])
@@ -59,6 +64,20 @@ class EpisodeCodexProvider
 
     def executable_available?(path)
       path.to_s.include?(File::SEPARATOR) ? File.file?(path.to_s) && File.executable?(path.to_s) : !!system("which", path.to_s, out: File::NULL, err: File::NULL)
+    end
+
+    def normalize_images(images)
+      values = Array(images)
+      raise ArgumentError, "too_many_images" if values.length > 8
+
+      values.map do |image|
+        path = File.realpath(image.to_s)
+        raise ArgumentError, "invalid_image" unless File.file?(path) && File.size(path).positive?
+
+        path
+      rescue Errno::ENOENT
+        raise ArgumentError, "invalid_image"
+      end
     end
   end
 end

@@ -81,6 +81,15 @@ nodes:
     service_task: ztranscribe / Whisper Metal Large-v3
     sli: Real-time factor < 0.15 on Apple Silicon
     runbook: Monitor STT progress in live telemetry stream
+  - id: visual_screencap_analysis
+    kind: task
+    name: Analyze representative frames for sparse transcripts
+    stage: enrichment
+    checkpoint_ids: [enrichment.visual_screencap_analysis]
+    description: Samples six temporary frames for a factual visual topic and description candidate when speech is insufficient
+    service_task: VideoScreencapAnalysisService#analyze via configured Codex vision
+    sli: Six bounded frames; temporary files removed after analysis
+    runbook: Review the visual candidate and evidence on the asset page; title, quality, editorial, and rights gates remain active
   - id: enrichment
     kind: task
     name: Enrich metadata and insights

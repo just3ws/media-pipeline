@@ -22,7 +22,7 @@ def print_usage
       queue [manifest] [options] Enqueue a manifest for daily 7am extraction or list the queue
 
     Examples:
-      mp clip-montage search "Dwight Schrute" --target ramblin-amblin
+      mp clip-montage search "small ordinary detail" --target ramblin-amblin
       mp clip-montage search "Software Craftsmanship" --archive
       mp clip-montage discover --target ramblin-amblin --sample 8
       mp clip-montage build path/to/montage.yml

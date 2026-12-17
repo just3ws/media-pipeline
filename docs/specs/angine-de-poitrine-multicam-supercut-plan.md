@@ -1,26 +1,73 @@
-# Angine de Poitrine (2026-11-30) Multi-Cam Supercut Plan
+# Angine de Poitrine (2026-11-30) Playlist and Multi-Camera V3 Plan
 
-**Status**: Planned (Execute after Dec 5 `launchd` sweep completes)
-**Target Playlist**: `PLaoHNywA8owE` (*Angine de Poitrine with zouz - 2026-11-30*)
-**Companion Episode**: `#594` (`https://youtu.be/C33erPK8u-c`)
+**Status:** V3 source and alignment review required before any new concert edit
+**Playlist:** [Angine de Poitrine with zouz - 2026-11-30](https://www.youtube.com/playlist?list=PLaoHNywA8owE)
+**Playlist checked:** 2026-12-17; 29 items
+**Existing companion:** #594 (`C33erPK8u-c`)
 
----
+## What changed
 
-## 1. Core Architecture
+The playlist previously held 28 recordings. The owner-uploaded pre-show bridge walk #597 (`Ko_c-cmUf_Y`) was missing; it is now included and was verified against YouTube. The already-present companion #594 (`C33erPK8u-c`) and short #595 (`QmGZ_1XvNlk`) remain in the playlist. The bridge walk belongs because it is the creator's own recording immediately before the show and is explicitly about the November 30 outing.
 
-Use *Choose Joy with CJ*'s continuous full-set recording (`9z3roD9s6rc`, `1:13:59`) as the unbroken `t = 0..4439s` master audio timeline, and align all Night 2 (`2026-11-30`) audience videos onto that timeline via `16 kHz` mono PCM FFT audio cross-correlation.
+The V1 alignment manifest contains invalid-looking discontinuities: several 45-second chunks from one source jump to unrelated master offsets, even where the aggregate source was marked matched. V2 drift data has empty windows and reports `0.0 ms` drift for several sources, which is not evidence of a successful review. Treat those values as unknown, not as clean alignment. The old V2 render is a reference artifact, not a release candidate.
 
-## 2. Pipeline Steps (Post Dec 5 Sweep)
+The local archive inventory on December 17 found 27 source IDs in the prior sync manifest. Ten have archived MP4 bytes; three are marked missing from YouTube and have no local MP4 (`PKqCLkxA0XU`, `aZxorsRujJg`, and `xFf58_Ac7TQ`). Fourteen more have no local MP4 but were present in the last datalake snapshot. Recheck those 14 live before any alignment work. The exact per-source working fields are in [the V3 alignment template](angine-supercut-alignment-v3.template.yml).
 
-1. **Harvest Night 2 Pool**:
-   - Inspect `~/Library/Logs/angine-2026-11-30-sweep.log` after Dec 5 `18:00` CT.
-   - Download all `PLaoHNywA8owE` videos + `.info.json` into `~/ai/media-pipeline/just3ws-mike/_external_archive/angine-2026-11-30-supercut/`.
-2. **Audio Cross-Correlation Sync**:
-   - Extract `16 kHz` mono WAV from `9z3roD9s6rc` (master clock) and each audience clip.
-   - Compute exact `offset_seconds` and correlation confidence for every clip; emit a timeline manifest (`supercut.yml`).
-3. **Visual Timeline Assembly (`ffmpeg`)**:
-   - **Single-cam spans**: Full-frame `1920x1080` video locked to `offset_seconds` with subtle lower-third credit (`Channel / Angle`).
-   - **Multi-cam overlaps**: Side-by-side split-screen (`hstack`), picture-in-picture, or 6–8s beat-matched angle cuts.
-   - **Audio-only gaps**: Pre-show/light-show stills (`8fce9eca...`, `a5585f1b...`) or `"Where's Mike?"` crowd frames (`f8fc80f8...`, `IMG_20261201_190933794_HDR.jpg`) over the continuous live audio, closing with the departing-crowd clip (`73a99847...`).
-4. **Rights & Visibility**:
-   - Because the visual angles come from other audience uploaders, keep the finished supercut **private or unlisted** (unless individual uploaders grant public permission).
+## V3 source rules
+
+1. Inventory the original recording, local archive copies, current YouTube items, owner-uploaded recordings, and newly available sources by stable video ID and SHA-256 where bytes are available.
+2. Mark each source `available`, `unavailable`, `owner_recorded`, `third_party`, or `permission_confirmed`. A public YouTube URL alone does not grant reuse rights.
+3. Use only owner-recorded sources or sources with explicit reuse permission in any public V3 edit. Third-party footage may be used for private alignment research only where platform terms permit; never publish it as an edit without permission.
+4. Do not treat a playlist membership as permission or as proof that the source remains playable.
+5. Keep the existing playlist's audience recordings as links to their original uploaders. Do not download, mirror, or re-upload them as part of a new public cut.
+
+## V3 alignment workflow
+
+For each currently playable candidate with authorized source use:
+
+1. Probe video duration, frame rate, audio stream, sample rate, and A/V start offset. Record source ID, byte hash, probe timestamp, and tool versions.
+2. Extract normalized 16 kHz mono audio for the candidate and the reference master. Pick at least three windows distributed across the clip, avoiding applause-only or silence-only passages.
+3. Compute a best offset and normalized correlation score for each window. Record the runner-up peak and peak separation so repeated musical passages cannot masquerade as a unique match.
+4. Fit offset versus clip time. Record drift in ms/min, residual error, matched-window count, and confidence. A single strong correlation is insufficient.
+5. Manually review beginning, middle, and end at normal speed with audio. Reject or re-segment any source with discontinuous offsets, weak or ambiguous peaks, material drift, or an unexplained A/V offset.
+6. Write `supercut_alignment_v3.yml` with one row per source and per-window evidence. Unavailable or unpermitted sources remain listed with explicit exclusion reasons.
+7. Render a low-resolution private preview only after the source manifest and alignment review pass. Recheck audio continuity, frame cuts, sync at every segment boundary, credits, and black/silent frames before deciding whether a full render is worthwhile.
+8. For each included recording, render a distinct waveform lane on one shared time axis. Keep identical pixels-per-second and display source labels, measured offset, and window boundaries so entrances, gaps, overlap, contrast, and alignment can be read at a glance. Do not normalize each lane independently. Let source lanes enter and leave at their actual coverage; use a restrained shared beat grid only after the tempo is measured or manually verified.
+9. Keep the aligned multitrack review audio separated by source. Build the audible mix from measured offsets, then listen across every handoff and overlap for phase cancellation, crowd/PA dominance, abrupt room-tone changes, clipping, and loudness jumps. The waveform display documents evidence; it does not replace listening or alignment checks.
+
+## Release gates
+
+- Every included source has confirmed reuse permission or is owner-recorded.
+- Every included source has at least three accepted alignment windows, stable offset, documented drift, and manual boundary review.
+- No unexplained audio/video start offset or discontinuity remains.
+- The visual edit does not imply a camera angle belongs to the creator when it belongs to another uploader.
+- Music use, Content ID status, and platform visibility are checked before public release.
+- If the evidence or rights are incomplete, keep the render private and publish the separate owner-recorded field-note episodes instead.
+
+## Current candidate inventory
+
+| Item | Relationship | Current state | V3 treatment |
+| --- | --- | --- | --- |
+| #594 `C33erPK8u-c` | Owner's field-note episode about the show | Public and already in playlist | Retain; use as factual reference, not as concert footage |
+| #595 `QmGZ_1XvNlk` | Owner's short from the Salt Shed | Public and already in playlist | Retain; verify availability before any remaster |
+| #597 `Ko_c-cmUf_Y` | Owner's pre-show bridge walk | Public; added to playlist on 2026-12-17 | Retain; available as a possible visual for a new field note |
+| `9z3roD9s6rc` | Choose Joy with CJ full-set reference | Previously archived; current playback/rights not revalidated | Re-probe and confirm reuse permission before V3 alignment or inclusion |
+| Other audience angles in `supercut_sync.yml` | Third-party recordings | Several old manifests; availability and permission unverified | Re-probe individually; exclude from public V3 without explicit permission |
+
+## V3 completion record
+
+Before rendering, update this file and `supercut_alignment_v3.yml` with the actual source availability, ownership/permission status, offsets, window scores, drift, and manual review results. Do not fill missing measurements with zero. A missing value means `unknown` and blocks that source from the public cut.
+
+## Owner-recorded field-note Short in progress
+
+The review-only Short manifest is `storage/clip_montages/proposals/20261217-01-one-view-many-cameras.yml`. It opens with a brief musical moment, then uses Mike's narration from #594 and owner-recorded stills. The visual idea follows the spoken observation: a camera embedded in another camera's recording of the show, becoming a show within the show. A mirrored stage photo nests into two smaller versions of itself; a cropped selfie repeats as phase-shifted, jittering paper-cutout heads that bounce in and out before the plain image returns. Mistakes, edge hits, and odd timing are treated as texture and kept only when they read as playful rather than broken.
+
+The sound leads the visual cut. The current owner-recorded preview has one live waveform lane per source clip, colored side by side, with left and right channels stacked inside each lane. For V3, every verified camera gets a lane on the same clock. Let tracks appear, withdraw, overlap, and answer one another; align their peaks and mark where they do not. The audio then follows those measured entrances, with a camera's room perspective allowed to come forward and recede against the others. A rhythmic pulse in the light background is only a working animation tempo until its beat is checked against the source recording.
+
+The artistic premise is that technique makes the experience and models the world the viewer can enter. Sound has invisible shapes; the source waveforms make those shapes visible. Let the sound govern the cuts and the music's expansion and contraction govern the light's breathing, smear, and return. Waveform lanes, frame-within-frame, pulse, cutout faces, breaths of silence, and return to an ordinary image should each do narrative work. Keep the visual invention legible as a way of seeing the room; let an oddity become a felt mistake and then return to the familiar. The deepest beat of the piece is the body moving through fear: breath in, breath out, and singing as a way to let the wind pass through. Repetition can carry the breath: let an uncertain "or, or, or" become a pulse, a held inhale, and then a sung release. Authenticity is a perspective and a fleeting alignment of body, crowd, lights, and cameras; let it appear, change, and disappear without polishing away the evidence that the moment was seen from somewhere. The Short's intertitle sequence carries Mike's phrases: reality is a preference, absurdity is a choice, weird is an idea, surreal is real.
+
+## Next episode seed: Private Idaho and elder reality
+
+Working idea from Mike's live notes while listening to Terence McKenna: a "private Idaho" is a personal, dreamlike place; entering someone else's can feel familiar and alien at once, while making clear that it is not yours to occupy. The next reflection can move from that threshold into a conversation with an elder reality. Treat this as Mike's metaphor, not a literal allegation or a borrowed McKenna quotation. The sound-led visual language can let one waveform approach, another answer, then both recede to silence.
+
+The external photo clearance search found no verifiable Night 2 photographer/gallery pair; see [clearance_report.md](../../clearance_report.md) and `salt_shed_2026_11_30_sources.json`. The preview has not rendered because both catalog video sources are dataless Google Drive placeholders and the coordinated File Provider read remains pending. Do not treat the earlier `one-view-many-cameras.mp4` output as this revised preview. Keep the next build local and unpublished; inspect the first music beat, nested camera image, doubled selfie, and return to normal before any staging decision.

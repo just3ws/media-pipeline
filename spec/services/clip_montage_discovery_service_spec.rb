@@ -19,12 +19,12 @@ RSpec.describe ClipMontageDiscoveryService do
       media_target: target,
       filename: "clip_one.mp4",
       file_path: "/tmp/clip_one.mp4",
-      title: "Dwight Tip",
+      title: "A Small Daily Habit",
       status: :processed,
       privacy: "public",
       video_id: "clip-one",
       duration_seconds: 84.0,
-      transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:25.000\nIt is the Dwight Schrute Principle.\n"
+      transcript_vtt: "WEBVTT\n\n00:00:00.000 --> 00:00:25.000\nA small habit helps the day go more smoothly.\n"
     )
   end
   let!(:asset_two) do
@@ -53,15 +53,15 @@ RSpec.describe ClipMontageDiscoveryService do
       content: JSON.generate(
         proposals: [
           {
-            title: "Dwight Meets the Pipeline",
-            output_slug: "dwight-meets-pipeline",
-            rationale: "Chains the hilarious Dwight prompt tip directly into the daily synthesis payoff.",
+            title: "The Quiet Routine Behind a Working Pipeline",
+            output_slug: "quiet-routine-working-pipeline",
+            rationale: "One ordinary habit makes a daily process feel dependable.",
             clips: [
               { asset_id: asset_one.id, start: "00:00.0", end: "00:20.0", label: "Oct 22" },
               { asset_id: asset_two.id, start: "00:10.0", end: "00:30.0", label: "Nov 18" }
             ],
             overlays: [
-              { style: "terminal", start: "00:05.0", end: "00:18.0", text: "> Would an idiot do this?" }
+              { style: "terminal", start: "00:05.0", end: "00:18.0", text: "One small handoff" }
             ]
           },
           {
@@ -100,6 +100,11 @@ RSpec.describe ClipMontageDiscoveryService do
       model: "fake-model"
     )
     fake_provider = double("Provider", ask: fake_response)
+    captured_prompt = nil
+    allow(fake_provider).to receive(:ask) do |**arguments|
+      captured_prompt = arguments.fetch(:prompt)
+      fake_response
+    end
 
     result = described_class.discover(
       target_slug: target.slug,
@@ -114,9 +119,14 @@ RSpec.describe ClipMontageDiscoveryService do
     expect(File.file?(result.accepted_paths.first)).to be(true)
 
     manifest = YAML.safe_load_file(result.accepted_paths.first)
-    expect(manifest["title"]).to eq("Dwight Meets the Pipeline")
+    expect(manifest["title"]).to eq("The Quiet Routine Behind a Working Pipeline")
     expect(manifest["clips"].length).to eq(2)
     expect(manifest["discovery"]["seed"]).to eq("20261121-test")
+    prompt_payload = JSON.parse(captured_prompt)
+    expect(prompt_payload.fetch("eight_ball_lenses").length).to eq(3)
+    expect(prompt_payload.fetch("creative_direction")).to include("ordinary")
+    service = described_class.new(provider: fake_provider)
+    expect(service.send(:draw_everyday_lenses, "20261121-test")).to eq(prompt_payload.fetch("eight_ball_lenses"))
 
     ledger_line = JSON.parse(File.readlines(ledger_path).last)
     expect(ledger_line["accepted_slugs"].length).to eq(1)

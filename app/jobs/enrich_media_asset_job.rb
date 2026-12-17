@@ -250,7 +250,36 @@ class EnrichMediaAssetJob < ApplicationJob
         end
 
       # 4. Resolve Metadata bounds & classification
-      metadata = resolve_metadata(asset, target, sidecar_data, transcript)
+      visual_analysis = nil
+      if VideoScreencapAnalysisService.needed?(transcript_text: transcript[:text])
+        visual_analysis = VideoScreencapAnalysisService.analyze(
+          video_path: working_file,
+          duration_seconds: asset.duration_seconds,
+          transcript_text: transcript[:text],
+          source_sha256: asset.content_sha256,
+          existing_analysis: asset.sidecar_data.to_h["visual_screencap_analysis"]
+        )
+        asset.update!(sidecar_data: asset.sidecar_data.to_h.merge("visual_screencap_analysis" => visual_analysis))
+        asset.record_event!("visual_screencaps_analyzed", details: {
+          "status" => visual_analysis["status"],
+          "frame_count" => visual_analysis["analyzed_frame_count"],
+          "reason_code" => visual_analysis["reason_code"]
+        }.compact)
+        PanoramicTrailService.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "enrichment.visual_screencap_analysis",
+          stage: "enrichment",
+          component: "codex-vision",
+          outcome: visual_analysis["status"] == "complete" ? "review_required" : "error",
+          details: {
+            "analysis_status" => visual_analysis["status"],
+            "frame_count" => visual_analysis["analyzed_frame_count"],
+            "reason_code" => visual_analysis["reason_code"]
+          }.compact
+        )
+      end
+      metadata = resolve_metadata(asset, target, sidecar_data, transcript, visual_analysis: visual_analysis)
       archetype_classification = PipelineClassifierService.classify_archetype(transcript[:text], filename: asset.filename)
       asset.update!(
         title: metadata[:title],

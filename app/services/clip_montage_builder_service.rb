@@ -281,7 +281,28 @@ class ClipMontageBuilderService
     spec["framing"] = normalize_framing(spec["framing"])
     spec["crf"] = (spec["crf"] || DEFAULT_CRF).to_i
     spec["auto_captions"] = true unless spec.key?("auto_captions")
+    spec["audio_waveforms"] = !!spec["audio_waveforms"]
+    spec["show_clip_badges"] = true unless spec.key?("show_clip_badges")
     spec["transition_seconds"] = (spec.key?("transition_seconds") ? spec["transition_seconds"].to_f : (clips.length > 1 ? DEFAULT_TRANSITION_SECONDS : 0.0)).clamp(0.0, 2.0)
+    spec["photo_overlays"] = Array(spec["photo_overlays"]).map do |raw|
+      item = raw.transform_keys(&:to_s)
+      path = File.expand_path(item.fetch("path").to_s)
+      raise ArgumentError, "Photo overlay is not a readable file: #{path}" unless File.file?(path) && File.readable?(path)
+      start_sec = self.class.parse_timestamp(item.fetch("start"))
+      end_sec = self.class.parse_timestamp(item.fetch("end"))
+      raise ArgumentError, "Photo overlay end must exceed start" unless end_sec > start_sec
+      crop = Array(item["crop"]).map(&:to_i)
+      raise ArgumentError, "Photo overlay crop must contain x, y, width, height" if item["crop"] && crop.length != 4
+      raise ArgumentError, "Photo overlay crop width and height must be positive" if crop.length == 4 && (crop[2] <= 0 || crop[3] <= 0)
+      {
+        "path" => path, "start_sec" => start_sec, "end_sec" => end_sec,
+        "crop" => crop.presence, "motion" => item["motion"].to_s,
+        "size" => [[item.fetch("size", 360).to_i, 120].max, 900].min,
+        "phase" => item.fetch("phase", 0).to_f,
+        "pulse_bpm" => [[item.fetch("pulse_bpm", 108).to_f, 40].max, 240].min
+      }
+    end
+    raise ArgumentError, "At most 8 photo overlays are supported" if spec["photo_overlays"].length > 8
     spec
   end
 
@@ -454,7 +475,7 @@ class ClipMontageBuilderService
     offset = 0.0
     clips.each_with_index do |clip, idx|
       duration = clip.end_sec - clip.start_sec
-      part_prefix = clips.length > 1 ? "#{idx + 1}/#{clips.length}" : nil
+      part_prefix = spec["show_clip_badges"] && clips.length > 1 ? "#{idx + 1}/#{clips.length}" : nil
       badge_parts = [part_prefix, clip.label.presence, clip.seam.presence, clip.speaker.presence].compact
       badge_text = badge_parts.join(" | ")
       if badge_text.present?
@@ -488,10 +509,18 @@ class ClipMontageBuilderService
     unique_paths = local_inputs.uniq
     path_to_idx = unique_paths.each_with_index.to_h
     unique_paths.each { |path| input_args.concat(["-i", path]) }
+    duration = clips.sum { |clip| clip.end_sec - clip.start_sec } + ([clips.length - 1, 0].max * spec["transition_seconds"])
+    photos = spec["photo_overlays"]
+    photos.each do |photo|
+      raise ArgumentError, "Photo overlay ends beyond montage duration" if photo["end_sec"] > duration
+      input_args.concat(["-loop", "1", "-framerate", "30", "-t", duration.to_s, "-i", photo["path"]])
+    end
 
     filter_parts = []
     concat_inputs = []
+    waveform_lanes = []
     transition = spec["transition_seconds"].to_f
+    timeline_offset = 0.0
     clips.each_with_index do |clip, idx|
       local_path = local_inputs[idx]
       in_idx = path_to_idx.fetch(local_path)
@@ -525,14 +554,98 @@ class ClipMontageBuilderService
       end
       a_pad = pad_breath.positive? ? ",apad=pad_dur=#{pad_breath.round(3)}" : ""
 
-      filter_parts << "[#{in_idx}:a]atrim=start=#{clip.start_sec}:end=#{clip.end_sec},asetpts=PTS-STARTPTS," \
-                      "aformat=sample_rates=48000:channel_layouts=stereo#{a_fade}#{a_pad}[a#{idx}]"
+      audio_chain = "[#{in_idx}:a]atrim=start=#{clip.start_sec}:end=#{clip.end_sec},asetpts=PTS-STARTPTS," \
+                    "aformat=sample_rates=48000:channel_layouts=stereo#{a_fade}#{a_pad}"
+      if spec["audio_waveforms"]
+        filter_parts << "#{audio_chain},asplit=2[a#{idx}][awsrc#{idx}]"
+        waveform_lanes << {
+          input_label: "awsrc#{idx}", start_sec: timeline_offset,
+          end_sec: timeline_offset + clip_dur + pad_breath, lane_index: idx
+        }
+      else
+        filter_parts << "#{audio_chain}[a#{idx}]"
+      end
       concat_inputs << "[v#{idx}][a#{idx}]"
+      timeline_offset += clip_dur + pad_breath
     end
 
     filter_parts << "#{concat_inputs.join}concat=n=#{clips.length}:v=1:a=1[vcat][acat]"
+    video_label = "vcat"
+    waveform_colors = %w[0xffc66b 0x72e1d1 0xff6e8a 0xb697ff]
+    waveform_lanes.each do |lane|
+      idx = lane[:lane_index]
+      color = waveform_colors[idx % waveform_colors.length]
+      x = 56 + ((idx % 2) * 480)
+      y = 1510 + ((idx / 2) * 170)
+      start_sec = lane[:start_sec].round(3)
+      end_sec = lane[:end_sec].round(3)
+      filter_parts << "[#{lane[:input_label]}]showwaves=s=430x132:mode=cline:rate=30:scale=cbrt:colors=#{color}:split_channels=1," \
+                      "format=rgba,colorkey=black:0.04:0.0,setpts=PTS+#{start_sec}/TB[awave#{idx}]"
+      out_label = "vwave#{idx}"
+      filter_parts << "[#{video_label}][awave#{idx}]overlay=x=#{x}:y=#{y}:eval=frame:repeatlast=0:eof_action=pass:" \
+                      "enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"
+      video_label = out_label
+    end
+    photos.each_with_index do |photo, idx|
+      image_idx = unique_paths.length + idx
+      out_label = "vphoto#{idx}"
+      start_sec = photo["start_sec"].round(3)
+      end_sec = photo["end_sec"].round(3)
+      if photo["motion"] == "gilliam_cutout" && photo["crop"].present?
+        x, y, width, height = photo["crop"]
+        size = photo["size"]
+        phase = photo["phase"]
+        filter_parts << "[#{image_idx}:v]crop=#{width}:#{height}:#{x}:#{y},scale=#{size}:#{size},eq=brightness=0.12:contrast=1.18:saturation=0.85,format=rgba," \
+                        "geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lte(pow((X-W/2)/(W/2),2)+pow((Y-H/2)/(H/2),2),1),255,0)'," \
+                        "rotate=0.28*sin(5*t+#{phase}):c=none:ow=rotw(iw):oh=roth(ih)[ph#{idx}]"
+        px = "W/2-w/2+260*sin(3.1*t+#{phase})+70*(random(0)-0.5)"
+        py = "H/2-h/2+510*sin(5.3*t+#{phase})+110*(random(1)-0.5)"
+        filter_parts << "[#{video_label}][ph#{idx}]overlay=x='#{px}':y='#{py}':eval=frame:enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"
+      elsif photo["motion"] == "kaleidoscope"
+        filter_parts << "[#{image_idx}:v]scale=540:960,split=4[ka#{idx}][kb#{idx}][kc#{idx}][kd#{idx}]"
+        filter_parts << "[kb#{idx}]hflip[kbh#{idx}]"
+        filter_parts << "[kc#{idx}]vflip[kcv#{idx}]"
+        filter_parts << "[kd#{idx}]hflip,vflip[kdhv#{idx}]"
+        filter_parts << "[ka#{idx}][kbh#{idx}]hstack=inputs=2[ktop#{idx}]"
+        filter_parts << "[kcv#{idx}][kdhv#{idx}]hstack=inputs=2[kbottom#{idx}]"
+        filter_parts << "[ktop#{idx}][kbottom#{idx}]vstack=inputs=2[kbase#{idx}]"
+        filter_parts << "[kbase#{idx}]split=2[kfull#{idx}][khalf_src#{idx}]"
+        filter_parts << "[khalf_src#{idx}]scale=540:960[khalf#{idx}]"
+        filter_parts << "[kfull#{idx}][khalf#{idx}]overlay=270:480[kfold1_#{idx}]"
+        filter_parts << "[kfold1_#{idx}]split=2[kquarter_base#{idx}][kquarter_src#{idx}]"
+        filter_parts << "[kquarter_src#{idx}]scale=270:480[kquarter#{idx}]"
+        filter_parts << "[kquarter_base#{idx}][kquarter#{idx}]overlay=405:720[kfold2_#{idx}]"
+        filter_parts << "[kfold2_#{idx}]split=2[keighth_base#{idx}][keighth_src#{idx}]"
+        filter_parts << "[keighth_src#{idx}]scale=135:240[keighth#{idx}]"
+        filter_parts << "[keighth_base#{idx}][keighth#{idx}]overlay=472:840[kfold3_#{idx}]"
+        filter_parts << "[kfold3_#{idx}]split=2[ksixteenth_base#{idx}][ksixteenth_src#{idx}]"
+        filter_parts << "[ksixteenth_src#{idx}]scale=68:120[ksixteenth#{idx}]"
+        filter_parts << "[ksixteenth_base#{idx}][ksixteenth#{idx}]overlay=506:900[kfold4_#{idx}]"
+        filter_parts << "[kfold4_#{idx}]split=2[kthirtysecond_base#{idx}][kthirtysecond_src#{idx}]"
+        filter_parts << "[kthirtysecond_src#{idx}]scale=34:60[kthirtysecond#{idx}]"
+        filter_parts << "[kthirtysecond_base#{idx}][kthirtysecond#{idx}]overlay=523:930[kfold5_#{idx}]"
+        filter_parts << "[kfold5_#{idx}]split=2[ksixtyfourth_base#{idx}][ksixtyfourth_src#{idx}]"
+        filter_parts << "[ksixtyfourth_src#{idx}]scale=18:32[ksixtyfourth#{idx}]"
+        filter_parts << "[ksixtyfourth_base#{idx}][ksixtyfourth#{idx}]overlay=531:944," \
+                        "crop=1080:1920,chromashift=crh=3:cbh=-3:crv=2:cbv=-2," \
+                        "lenscorrection=k1=-0.12:k2=0.025:cx=0.5:cy=0.5," \
+                        "eq=brightness='0.12*sin(2*PI*t*1.2)':contrast=1.12:eval=frame," \
+                        "rotate=0.045*sin(1.4*t):ow=1080:oh=1920:c=black[ph#{idx}]"
+        pulse_hz = photo["pulse_bpm"] / 60.0
+        pulse_mix = "(0.14+0.10*(0.5+0.5*sin(2*PI*T*#{pulse_hz.round(4)})))"
+        filter_parts << "[#{video_label}][ph#{idx}]blend=all_expr='A*(1-#{pulse_mix})+B*#{pulse_mix}':" \
+                        "enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"
+      else
+        filter_parts << "[#{image_idx}:v]split=2[phrawbg#{idx}][phrawfg#{idx}]"
+        filter_parts << "[phrawbg#{idx}]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,setsar=1[phbg#{idx}]"
+        filter_parts << "[phrawfg#{idx}]scale=1080:1920:force_original_aspect_ratio=decrease,setsar=1[phfg#{idx}]"
+        filter_parts << "[phbg#{idx}][phfg#{idx}]overlay=(W-w)/2:(H-h)/2[ph#{idx}]"
+        filter_parts << "[#{video_label}][ph#{idx}]overlay=0:0:enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"
+      end
+      video_label = out_label
+    end
     escaped_ass = ass_path.gsub("\\", "\\\\\\\\").gsub(":", "\\:").gsub("'", "\\\\'")
-    filter_parts << "[vcat]ass='#{escaped_ass}'[vout]"
+    filter_parts << "[#{video_label}]ass='#{escaped_ass}'[vout]"
 
     audio_filter = resolve_audio_filter(spec["audio_preset"])
     if audio_filter

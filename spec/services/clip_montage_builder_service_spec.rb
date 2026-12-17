@@ -45,22 +45,22 @@ RSpec.describe ClipMontageBuilderService do
       private_hit = MediaAsset.create!(
         media_target: target,
         filename: "private_hit.mp4",
-        title: "Dwight Tip",
+        title: "A Small Daily Habit",
         status: :processed,
         privacy: "private",
         duration_seconds: 80.0,
-        transcript_vtt: "WEBVTT\n\n00:00:13.500 --> 00:00:20.400\nIt is the Dwight Schrute Principle.\n"
+        transcript_vtt: "WEBVTT\n\n00:00:13.500 --> 00:00:20.400\nA small habit helps the day go more smoothly.\n"
       )
       MediaAsset.create!(
         media_target: target,
         filename: "canceled_hit.mp4",
-        title: "Canceled Dwight",
+        title: "Canceled Routine",
         status: :canceled,
         privacy: "private",
-        transcript_vtt: "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nDwight Schrute canceled.\n"
+        transcript_vtt: "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nThe everyday routine was canceled.\n"
       )
 
-      results = described_class.search_transcripts("Dwight Schrute", target_slug: target.slug)
+      results = described_class.search_transcripts("small habit", target_slug: target.slug)
       expect(results.length).to eq(1)
       expect(results.first[:asset_id]).to eq(private_hit.id)
       expect(results.first[:privacy]).to eq("private")
@@ -78,6 +78,7 @@ RSpec.describe ClipMontageBuilderService do
       skip "ffmpeg-full not installed" unless File.executable?(ffmpeg)
 
       src = File.join(tmpdir, "synthetic.mp4")
+      photo = File.join(tmpdir, "photo.jpg")
       vtt = File.join(tmpdir, "synthetic.vtt")
       out_dir = File.join(tmpdir, "out")
 
@@ -89,6 +90,7 @@ RSpec.describe ClipMontageBuilderService do
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", src
       )
       expect(ok).to be(true)
+      expect(system(ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=orange:s=640x960", "-frames:v", "1", photo)).to be(true)
 
       File.write(vtt, <<~VTT)
         WEBVTT
@@ -104,8 +106,13 @@ RSpec.describe ClipMontageBuilderService do
         "title" => "Synthetic Montage Test With Long Title",
         "output_slug" => "synthetic-montage-test",
         "audio_preset" => "broadcast_level",
+        "audio_waveforms" => true,
         "crf" => 26,
         "transition_seconds" => 0,
+        "photo_overlays" => [
+          { "path" => photo, "crop" => [100, 100, 400, 400], "motion" => "gilliam_cutout", "phase" => 1.2, "start" => 0.5, "end" => 1.2 },
+          { "path" => photo, "motion" => "kaleidoscope", "start" => 1.2, "end" => 1.8 }
+        ],
         "clips" => [
           { "source_path" => src, "vtt_path" => vtt, "start" => "00:00.0", "end" => "00:01.5", "label" => "Clip 1" },
           { "source_path" => src, "vtt_path" => vtt, "start" => "00:02.5", "end" => "00:04.0", "label" => "Clip 2" }

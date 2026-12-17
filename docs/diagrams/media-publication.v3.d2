@@ -82,6 +82,13 @@ enrichment: "Media enrichment" {
   style.fill: "#f8fafc"
   style.stroke: "#cbd5e1"
   style.border-radius: 8
+  visual_screencap_analysis: "Analyze representative frames for sparse transcripts\n[VideoScreencapAnalysisService#analyze via configured Codex vision]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Samples six temporary frames for a factual visual topic and description candidate when speech is insufficient"
+  }
   enrichment: "Enrich metadata and insights\n[MediaMetadataService, PipelineClassifierService, CadenceAnalyzerService]" {
     shape: rectangle
     style.fill: "#ffffff"

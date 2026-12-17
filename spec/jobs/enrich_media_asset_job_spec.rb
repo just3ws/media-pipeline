@@ -101,13 +101,27 @@ RSpec.describe EnrichMediaAssetJob, type: :job do
       allow(job).to receive(:stage_working_file) { asset.reload.file_path }
       allow(job).to receive(:extract_audio).and_return("/tmp/test.wav")
       allow(job).to receive(:transcribe_audio).and_return({ text: "A fragment without a clear subject.", vtt: "WEBVTT" })
+      allow(VideoScreencapAnalysisService).to receive(:analyze).and_return({
+        "schema_version" => 1,
+        "status" => "complete",
+        "source_sha256" => "a" * 64,
+        "analyzed_frame_count" => 6,
+        "topic_candidate" => "A Quiet Winter Drive",
+        "description_candidate" => "A steady ride past snowy streets and a city highway.",
+        "visual_summary" => "Snowy streets pass by in late afternoon light.",
+        "confidence" => "medium",
+        "frame_observations" => []
+      })
       allow(job).to receive(:release_working_file)
       allow(AssetVectorIndexService).to receive(:index_asset!)
 
       expect { job.perform(asset.id) }.not_to have_enqueued_job(PublishDispatchJob)
 
       expect(asset.reload).to have_attributes(status: "blocked")
-      expect(asset.error_message).to include("Title review required")
+      expect(asset.error_message).to include("Sparse transcript")
+      expect(asset.title).to start_with("A Quiet Winter Drive | Ramblin' & Amblin' |")
+      expect(asset.description).to include("Visual overview:", "snowy streets and a city highway")
+      expect(asset.sidecar_data.dig("visual_screencap_analysis", "status")).to eq("complete")
       expect(asset.media_asset_events.where(event_type: "title_review_required")).to exist
     end
 

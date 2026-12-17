@@ -107,9 +107,9 @@ RSpec.describe VideoTitleCurationService do
       expect(result.title).to start_with("AI-assisted learning from practice |")
     end
 
-    it "normalizes known product and person names" do
+    it "normalizes product names without inserting a stock reference" do
       curator = described_class.new
-      allow(curator).to receive(:apfel_topic).and_return("duckdb and sqlite with dwight schrute using ai")
+      allow(curator).to receive(:apfel_topic).and_return("duckdb and sqlite with grpc and ai")
 
       result = curator.curate(
         transcript: Array.new(45, "word").join(" "),
@@ -117,7 +117,7 @@ RSpec.describe VideoTitleCurationService do
         recorded_at: Time.zone.parse("2026-10-24")
       )
 
-      expect(result.title).to start_with("DuckDB and SQLite with Dwight Schrute using AI |")
+      expect(result.title).to start_with("DuckDB and SQLite with grpc and AI |")
     end
   end
 end
