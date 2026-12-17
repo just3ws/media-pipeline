@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "app/controllers/application_controller.rb": {
-    "mtime": 1797380702.921962,
-    "seen": 1797383223.205506,
-    "ast_hash": "e8b17a4facd2f90431c84f3a6e24791d",
+    "mtime": 1797469632.014226,
+    "seen": 1797473516.933281,
+    "ast_hash": "c24a387f57ca3faabec675ac1356bf59",
     "semantic_hash": ""
   },
   "app/controllers/dashboard_controller.rb": {
@@ -252,9 +252,9 @@
     "semantic_hash": "b910f9c3d39c4767fc1c56afb5e99a77"
   },
   "app/jobs/application_job.rb": {
-    "mtime": 1797380702.9136739,
-    "seen": 1797383223.205567,
-    "ast_hash": "d17b0e84393b3b7892d0d502f53df897",
+    "mtime": 1797469243.661561,
+    "seen": 1797473516.933314,
+    "ast_hash": "5273e3cdd60ce53783403c74b4ae80df",
     "semantic_hash": ""
   },
   "app/jobs/index_media_assets_job.rb": {
@@ -852,15 +852,15 @@
     "semantic_hash": "42062f0ce26183f3d344ea0991ad7e4b"
   },
   "db/queue_schema.rb": {
-    "mtime": 1797467821.2489233,
-    "seen": 1797468026.656085,
+    "mtime": 1797469251.7549248,
+    "seen": 1797473516.9335911,
     "ast_hash": "9bf42cb7ab238a849a44664e65e5bb19",
     "semantic_hash": "9bf42cb7ab238a849a44664e65e5bb19"
   },
   "db/schema.rb": {
-    "mtime": 1797467841.8316336,
-    "seen": 1797468026.656086,
-    "ast_hash": "ee24b9d77b0680323318cef1bef737a4",
+    "mtime": 1797469287.1529784,
+    "seen": 1797473516.9335911,
+    "ast_hash": "daa3c4ba67e9146f07d142de05f7ec6a",
     "semantic_hash": ""
   },
   "db/seeds.rb": {
@@ -1488,9 +1488,9 @@
     "semantic_hash": ""
   },
   "docs/panoramic-view.md": {
-    "mtime": 1797467713.8605363,
-    "seen": 1797468026.6563241,
-    "ast_hash": "6064832f2759410c2ac673cc0102eac9",
+    "mtime": 1797470059.8970518,
+    "seen": 1797473516.9338229,
+    "ast_hash": "3fca5068caa55ce577ab41008513ce60",
     "semantic_hash": ""
   },
   "docs/purpose-specification.md": {
@@ -2004,9 +2004,9 @@
     "semantic_hash": ""
   },
   "app/controllers/panoramic_controller.rb": {
-    "mtime": 1797467364.065167,
-    "seen": 1797467479.0028841,
-    "ast_hash": "311c0094fb10c3e9a29cd8eec6b6acc4",
+    "mtime": 1797469559.289764,
+    "seen": 1797473516.93329,
+    "ast_hash": "c87026ee538e7a67be051da5dc619d0d",
     "semantic_hash": ""
   },
   "app/services/canonical_transcription_status_service.rb": {
@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "app/services/panoramic_trail_service.rb": {
-    "mtime": 1797467887.8634794,
-    "seen": 1797468026.655912,
-    "ast_hash": "30151f91d276a225adc5bcd99919c566",
+    "mtime": 1797469641.3892384,
+    "seen": 1797473516.933422,
+    "ast_hash": "b067b7b5a6fe8494a5f363a61eaa1275",
     "semantic_hash": ""
   },
   "spec/requests/panoramic_spec.rb": {
@@ -2034,9 +2034,9 @@
     "semantic_hash": ""
   },
   "spec/services/panoramic_trail_service_spec.rb": {
-    "mtime": 1797467887.8942695,
-    "seen": 1797468026.6562078,
-    "ast_hash": "5b9e05310ebd59376218f1347a8f7282",
+    "mtime": 1797468151.2251346,
+    "seen": 1797473516.93371,
+    "ast_hash": "e4ba798783f629a90aeb516fd9a83587",
     "semantic_hash": ""
   },
   "app/services/panoramic_bpmn_exporter.rb": {
@@ -2070,15 +2070,15 @@
     "semantic_hash": "b3ce1743b203abe3e9b10ef87a3c7d62"
   },
   "app/models/panoramic_observation.rb": {
-    "mtime": 1797380407.6490045,
-    "seen": 1797383223.205612,
-    "ast_hash": "ef29436bfa79a58a8be4599cbd8a4881",
+    "mtime": 1797468480.3658583,
+    "seen": 1797473516.9333389,
+    "ast_hash": "4d710965441a81a8c529d7f6dfa57b09",
     "semantic_hash": ""
   },
   "app/models/panoramic_run.rb": {
-    "mtime": 1797467606.0190988,
-    "seen": 1797468026.655841,
-    "ast_hash": "468cb635624f5b2996fc9188095dcfaf",
+    "mtime": 1797468694.5362377,
+    "seen": 1797473516.9333398,
+    "ast_hash": "48ec11f354df8029fb44990bf3dfd508",
     "semantic_hash": ""
   },
   "app/models/panoramic_slo_evaluation.rb": {
@@ -2106,9 +2106,9 @@
     "semantic_hash": "1a2a1b520ef9174db2b0b70a78c307ee"
   },
   "app/services/panoramic_run_query_service.rb": {
-    "mtime": 1797466757.7650595,
-    "seen": 1797467479.002995,
-    "ast_hash": "b2a230c5500341a0fff9e0a50b18a4f0",
+    "mtime": 1797468636.4499116,
+    "seen": 1797473516.933419,
+    "ast_hash": "81b4df549d935074a1a53c44fc815e4d",
     "semantic_hash": ""
   },
   "app/services/panoramic_slo_evaluator.rb": {
@@ -4356,9 +4356,9 @@
     "semantic_hash": ""
   },
   "docs/panoramic-view-formal-proof.md": {
-    "mtime": 1795825665.647732,
-    "seen": 1795825713.262294,
-    "ast_hash": "7392a39224e6bce3e02fce022e5afc49",
+    "mtime": 1797470079.1315787,
+    "seen": 1797473516.933821,
+    "ast_hash": "24884eee13ac17a2a6f4068ff948d34c",
     "semantic_hash": ""
   },
   "docs/diagrams/media-publication.v3.svg": {
@@ -5052,33 +5052,33 @@
     "semantic_hash": ""
   },
   "docs/proofs/conformance_ledger.json": {
-    "mtime": 1797381105.2197325,
-    "seen": 1797383223.206055,
-    "ast_hash": "c263d61a33cbab9f520bf4fd084f5927",
+    "mtime": 1797470561.907121,
+    "seen": 1797473516.9335942,
+    "ast_hash": "4488d5cd1dafd0dbf8c8c1afbcee5bdd",
     "semantic_hash": ""
   },
   "docs/proofs/proof_certificate.json": {
-    "mtime": 1797384862.866122,
-    "seen": 1797467479.003155,
-    "ast_hash": "c38fc611e837a67f9f13284bf6a630a3",
+    "mtime": 1797470565.4861183,
+    "seen": 1797473516.9335942,
+    "ast_hash": "dc4cfd7c0f6bfe54ed3f64c7d4713cd6",
     "semantic_hash": ""
   },
   "lib/panoramic_view/proof_harness.rb": {
-    "mtime": 1797290795.354172,
-    "seen": 1797293176.088916,
-    "ast_hash": "2cc78d948feb9c884501baccc67e3ba6",
+    "mtime": 1797469879.2517338,
+    "seen": 1797473516.933611,
+    "ast_hash": "be063c0d037065048323329343d91c8f",
     "semantic_hash": ""
   },
   "lib/panoramic_view/smt_generator.rb": {
-    "mtime": 1797290795.3449256,
-    "seen": 1797293176.088917,
-    "ast_hash": "8584085910b366291ee8884102958cc2",
+    "mtime": 1797469759.965666,
+    "seen": 1797473516.933611,
+    "ast_hash": "7248d6458ac3fc5f92a211ec0e9313e0",
     "semantic_hash": ""
   },
   "lib/tasks/docs_audit.rake": {
-    "mtime": 1797292663.3126166,
-    "seen": 1797293176.088918,
-    "ast_hash": "c1ac7fcb057de738b7a7ce5d7391c9c0",
+    "mtime": 1797470120.8650224,
+    "seen": 1797473516.933612,
+    "ast_hash": "47eea7ec32b6a60f2114e4ffb55aae9a",
     "semantic_hash": ""
   },
   "lib/tombstone.rb": {
@@ -5106,9 +5106,9 @@
     "semantic_hash": ""
   },
   "spec/panoramic_view/formal_proofs_spec.rb": {
-    "mtime": 1797290795.3691273,
-    "seen": 1797293176.088971,
-    "ast_hash": "391cff73301ad61427b23246afb11d95",
+    "mtime": 1797470147.3416069,
+    "seen": 1797473516.933644,
+    "ast_hash": "eaa03d4cdab9607d3cc177cb7a6ea26e",
     "semantic_hash": ""
   },
   "spec/requests/internal/docs_spec.rb": {
@@ -5172,9 +5172,9 @@
     "semantic_hash": ""
   },
   "docs/audit/08-panoramic-view-cartography.md": {
-    "mtime": 1797291246.8346653,
-    "seen": 1797293176.0892658,
-    "ast_hash": "b18703a51a4b22aa4f16b1df1aaff655",
+    "mtime": 1797469398.6713688,
+    "seen": 1797473516.93381,
+    "ast_hash": "eafd77ed466d7a69d0ef9f4dbdbd1c58",
     "semantic_hash": ""
   },
   "docs/audit/09-journeys-and-bounded-contexts.md": {
@@ -5322,9 +5322,9 @@
     "semantic_hash": ""
   },
   "app/services/panoramic_orbit_topology_service.rb": {
-    "mtime": 1797381361.7432694,
-    "seen": 1797383223.205735,
-    "ast_hash": "89e97399ae8cbaaddb7e88a405d51ee8",
+    "mtime": 1797469308.8867764,
+    "seen": 1797473516.933419,
+    "ast_hash": "b6a7ed7fcdb942feb4a4019db9082879",
     "semantic_hash": ""
   },
   "script/record_panoramic_flythrough.mjs": {
@@ -5394,9 +5394,9 @@
     "semantic_hash": ""
   },
   "app/services/panoramic_flow_pillar.rb": {
-    "mtime": 1797381079.5655332,
-    "seen": 1797383223.2057312,
-    "ast_hash": "e2533a3db34fbbd2285db07c5b5fcf4c",
+    "mtime": 1797469623.6679454,
+    "seen": 1797473516.9334168,
+    "ast_hash": "b1c7aa508d517ad892a46b090cc7cf36",
     "semantic_hash": ""
   },
   "db/migrate/20261215182000_add_panoramic_flow_boundaries_and_error_occurrences.rb": {
@@ -5406,15 +5406,15 @@
     "semantic_hash": ""
   },
   "spec/requests/panoramic_visualizations_spec.rb": {
-    "mtime": 1797467364.084778,
-    "seen": 1797467479.003215,
-    "ast_hash": "e90a617e7e78bbb052077fd58220c043",
+    "mtime": 1797469652.929705,
+    "seen": 1797473516.9336572,
+    "ast_hash": "07342a8b0a76db62c0307b22f7ff1b95",
     "semantic_hash": ""
   },
   "spec/services/panoramic_flow_pillar_and_boundaries_spec.rb": {
-    "mtime": 1797381038.2116246,
-    "seen": 1797383223.206264,
-    "ast_hash": "f98b96110b7c7294ae2b7d45cac5005c",
+    "mtime": 1797468090.2114756,
+    "seen": 1797473516.9337049,
+    "ast_hash": "cbc5607b0764756b171d6348d5c09db3",
     "semantic_hash": ""
   },
   "app/services/episode_codex_provider.rb": {
@@ -5448,21 +5448,21 @@
     "semantic_hash": ""
   },
   "backlog/tasks/mp-015.02 - Enforce-durable-and-privacy-safe-Panoramic-error-evidence.md": {
-    "mtime": 1797467531.543775,
-    "seen": 1797468026.656297,
-    "ast_hash": "d14cf2bed28f5b1bcf8bc65bb93ddda5",
+    "mtime": 1797468031.4089303,
+    "seen": 1797473516.9337978,
+    "ast_hash": "2eb72fa599c9b29107ebe7419a0283e4",
     "semantic_hash": ""
   },
   "backlog/tasks/mp-015.03 - Expose-the-cross-cutting-Panoramic-ingress-egress-and-error-map.md": {
-    "mtime": 1797467264.1960578,
-    "seen": 1797467479.003347,
-    "ast_hash": "0c5f7e3cd10a4a501db9110228689a05",
+    "mtime": 1797470634.0029242,
+    "seen": 1797473516.9337978,
+    "ast_hash": "317dbfbf4d3478af4647e9938ab0c4a6",
     "semantic_hash": ""
   },
   "backlog/tasks/mp-015.04 - Bind-Panoramic-proofs-and-documentation-to-executable-contracts.md": {
-    "mtime": 1797466532.929605,
-    "seen": 1797467479.0033479,
-    "ast_hash": "143dd4dd8cd2b0725b71ecb08f149d90",
+    "mtime": 1797470641.758791,
+    "seen": 1797473516.933799,
+    "ast_hash": "343f35fa6d39c6510cd5123be0cb3e97",
     "semantic_hash": ""
   },
   "db/migrate/20261217090000_enforce_immutable_pipeline_error_occurrences.rb": {
@@ -5475,6 +5475,42 @@
     "mtime": 1797467887.9148006,
     "seen": 1797468026.65614,
     "ast_hash": "7036ab0b7ca2da7dac1cd563f74189ec",
+    "semantic_hash": ""
+  },
+  "app/models/panoramic_boundary_event.rb": {
+    "mtime": 1797469552.533487,
+    "seen": 1797473516.9333382,
+    "ast_hash": "fefe70ff67c2adae9f062bc318017da1",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261217100000_add_panoramic_surface_flow_identity.rb": {
+    "mtime": 1797468596.138198,
+    "seen": 1797473516.933588,
+    "ast_hash": "1095e1dc7ff42979a57bb7fce2f1b272",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261217103000_create_panoramic_boundary_events.rb": {
+    "mtime": 1797468906.1300573,
+    "seen": 1797473516.933589,
+    "ast_hash": "2732af7fe7a1ba82b3d457baf78f462e",
+    "semantic_hash": ""
+  },
+  "db/migrate/20261217110000_link_panoramic_boundary_events_to_runs.rb": {
+    "mtime": 1797469212.5113082,
+    "seen": 1797473516.93359,
+    "ast_hash": "58cfe480013be2d08e27cf2f8e83bfc0",
+    "semantic_hash": ""
+  },
+  "spec/services/panoramic_flow_evidence_matrix_spec.rb": {
+    "mtime": 1797469691.2061892,
+    "seen": 1797473516.933704,
+    "ast_hash": "50a05db49d985e5703421945dec55daa",
+    "semantic_hash": ""
+  },
+  "docs/panoramic-flow-and-phalanx-duel-runbook.md": {
+    "mtime": 1797469682.640409,
+    "seen": 1797473516.933818,
+    "ast_hash": "e3bc10db67bf044223f1adf9ac0e11ae",
     "semantic_hash": ""
   },
   "package-lock.json": {
