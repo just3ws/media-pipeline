@@ -282,6 +282,7 @@ class ClipMontageBuilderService
     spec["crf"] = (spec["crf"] || DEFAULT_CRF).to_i
     spec["auto_captions"] = true unless spec.key?("auto_captions")
     spec["audio_waveforms"] = !!spec["audio_waveforms"]
+    spec["waveform_y"] = spec.fetch("waveform_y", 1510).to_i.clamp(700, 1500)
     spec["show_clip_badges"] = true unless spec.key?("show_clip_badges")
     spec["transition_seconds"] = (spec.key?("transition_seconds") ? spec["transition_seconds"].to_f : (clips.length > 1 ? DEFAULT_TRANSITION_SECONDS : 0.0)).clamp(0.0, 2.0)
     spec["photo_overlays"] = Array(spec["photo_overlays"]).map do |raw|
@@ -299,7 +300,11 @@ class ClipMontageBuilderService
         "crop" => crop.presence, "motion" => item["motion"].to_s,
         "size" => [[item.fetch("size", 360).to_i, 120].max, 900].min,
         "phase" => item.fetch("phase", 0).to_f,
-        "pulse_bpm" => [[item.fetch("pulse_bpm", 108).to_f, 40].max, 240].min
+        "pulse_bpm" => [[item.fetch("pulse_bpm", 108).to_f, 40].max, 240].min,
+        "brightness" => item.fetch("brightness", 0.12).to_f.clamp(-0.3, 0.5),
+        "contrast" => item.fetch("contrast", 1.12).to_f.clamp(0.5, 2.0),
+        "saturation" => item.fetch("saturation", 1.0).to_f.clamp(0.0, 2.5),
+        "phase_degrees" => item.fetch("phase_degrees", 0).to_f.clamp(-180, 180)
       }
     end
     raise ArgumentError, "At most 8 photo overlays are supported" if spec["photo_overlays"].length > 8
@@ -576,7 +581,7 @@ class ClipMontageBuilderService
       idx = lane[:lane_index]
       color = waveform_colors[idx % waveform_colors.length]
       x = 56 + ((idx % 2) * 480)
-      y = 1510 + ((idx / 2) * 170)
+      y = spec["waveform_y"] + ((idx / 2) * 170)
       start_sec = lane[:start_sec].round(3)
       end_sec = lane[:end_sec].round(3)
       filter_parts << "[#{lane[:input_label]}]showwaves=s=430x132:mode=cline:rate=30:scale=cbrt:colors=#{color}:split_channels=1," \
@@ -602,6 +607,11 @@ class ClipMontageBuilderService
         py = "H/2-h/2+510*sin(5.3*t+#{phase})+110*(random(1)-0.5)"
         filter_parts << "[#{video_label}][ph#{idx}]overlay=x='#{px}':y='#{py}':eval=frame:enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"
       elsif photo["motion"] == "kaleidoscope"
+        pulse_hz = photo["pulse_bpm"] / 60.0
+        brightness = photo["brightness"]
+        contrast = photo["contrast"]
+        saturation = photo["saturation"]
+        phase_degrees = photo["phase_degrees"]
         filter_parts << "[#{image_idx}:v]scale=540:960,split=4[ka#{idx}][kb#{idx}][kc#{idx}][kd#{idx}]"
         filter_parts << "[kb#{idx}]hflip[kbh#{idx}]"
         filter_parts << "[kc#{idx}]vflip[kcv#{idx}]"
@@ -629,9 +639,9 @@ class ClipMontageBuilderService
         filter_parts << "[ksixtyfourth_base#{idx}][ksixtyfourth#{idx}]overlay=531:944," \
                         "crop=1080:1920,chromashift=crh=3:cbh=-3:crv=2:cbv=-2," \
                         "lenscorrection=k1=-0.12:k2=0.025:cx=0.5:cy=0.5," \
-                        "eq=brightness='0.12*sin(2*PI*t*1.2)':contrast=1.12:eval=frame," \
+                        "hue=h='#{phase_degrees}+18*sin(2*PI*t*#{pulse_hz.round(4)})':s=#{saturation}," \
+                        "eq=brightness='#{brightness}+0.08*sin(2*PI*t*#{pulse_hz.round(4)})':contrast=#{contrast}:eval=frame," \
                         "rotate=0.045*sin(1.4*t):ow=1080:oh=1920:c=black[ph#{idx}]"
-        pulse_hz = photo["pulse_bpm"] / 60.0
         pulse_mix = "(0.14+0.10*(0.5+0.5*sin(2*PI*T*#{pulse_hz.round(4)})))"
         filter_parts << "[#{video_label}][ph#{idx}]blend=all_expr='A*(1-#{pulse_mix})+B*#{pulse_mix}':" \
                         "enable='between(t,#{start_sec},#{end_sec})'[#{out_label}]"

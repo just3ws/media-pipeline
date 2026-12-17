@@ -75,3 +75,18 @@ Working idea from Mike's live notes while listening to Terence McKenna: a "priva
 The external photo clearance search found no verifiable Night 2 photographer/gallery pair; see [clearance_report.md](../../clearance_report.md) and `salt_shed_2026_11_30_sources.json`. The corrected Short, *The Show Inside the Show* (#650, `6_FTopu8l1E`), uses Mike's own show footage, lights photo, and selfie. It was published public through the authorized `Mike said so` lane. The earlier #647 render had an incorrect burned caption; it is unlisted, removed from both playlists, and its human caption track was corrected. The replacement has corrected burned captions and an updated caption track. No outside photos were used.
 
 A second companion, *When Cameras Joined the Light Show* (#648, `R3AO0YVA5_c`), is a 45.9-second public Short built from the public owner-created #594 reflection, a five-second music-first show clip, and two of Mike's own photographs. It visualizes the spoken observation that nearby cameras joined the light show's symmetry, then returns to the plain wide photograph. A third Short, *The Room Was the Show* (#649, `acoLwNXz4tU`), layers multiplied cutouts over the lights before returning to the wide frame. Both are public in the Ramblin' and Angine playlists; official member spellings in captions are confirmed. The V3 multi-camera reconstruction remains a separate rights and alignment project; the new Shorts do not reuse third-party audience footage.
+
+## December 17 creative iterations
+
+Four additional owner-photo/music Shorts were produced from Mike's #594 field note and personal Salt Shed recordings. No third-party event photography or audience video was included. All four are public and in the Angine playlist:
+
+| Asset | Title | YouTube | Treatment |
+|---|---|---|---|
+| #651 | The Camera I Kept Down | https://youtu.be/bomNtLa5qhg | Music-first opening, narrated presence, camera perspective, repeating selfie cutouts, ordinary wide photo return. |
+| #652 | The Wind Has a Rhythm | https://youtu.be/ATEylXEyGwQ | Instrumental passage with Mike's on-screen breath/singing mantra cards. No spoken narration is intentional. |
+| #653 | The Light Was Landing | https://youtu.be/cm6AmIVWGvg | UFO-like pulse, nested crowd/stage photos, live stereo waveform and ordinary light-photo ending. |
+| #654 | Phase of the Light | https://youtu.be/VCc9v1LfHPU | Brightened lights image with 72-degree hue phase and 40 BPM color/exposure modulation, followed by the unaltered stage photograph. |
+
+Render checks for #651–654 reported 1080x1920, 18.2–65.67 seconds, approximately -13.2 to -14.2 LUFS, and -1.4 dBTP or better. `ClipMontageBuilderService` now accepts per-photo kaleidoscope `brightness`, `contrast`, `saturation`, and `phase_degrees`, with bounded values and phase/exposure modulation at `pulse_bpm`; `waveform_y` controls waveform clearance from captions. Visual review caught and corrected the #653 ending to return from the selfie image to the ordinary lights photograph; #654's phase-shifted colors were reviewed across opening, middle, and close. Live performance audio is disclosed as an excerpt that may trigger Content ID or rights-holder restrictions; channel monetization is off, and no separate music license is claimed.
+
+The two spoken-photo pieces (#651, #653) and two intentionally music/text-card pieces (#652, #654) were released through timestamped Mike-said-so reviews. For music/text-card edits, the override rationale records that low ASR transcript word count is expected and not missing audio. This playlist work does not satisfy the planned 2–3 minute landscape episode or V3 source-alignment requirements; those remain open.
