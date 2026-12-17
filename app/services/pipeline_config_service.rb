@@ -27,6 +27,26 @@ class PipelineConfigService
       config["network"] || {}
     end
 
+    def episode_llm
+      config["episode_llm"] || {}
+    end
+
+    def episode_llm_backend
+      (env_val("EPISODE_LLM_BACKEND") || episode_llm["backend"] || "loopback_local").downcase
+    end
+
+    def episode_codex_bin
+      env_val("CODEX_BIN") || episode_llm["codex_bin"] || "/opt/homebrew/bin/codex"
+    end
+
+    def episode_codex_timeout
+      (env_val("EPISODE_CODEX_TIMEOUT") || episode_llm["codex_timeout_seconds"] || 300).to_i
+    end
+
+    def episode_codex_model
+      env_val("EPISODE_CODEX_MODEL") || episode_llm["codex_model"]
+    end
+
     def daemons
       config["daemons"] || {}
     end

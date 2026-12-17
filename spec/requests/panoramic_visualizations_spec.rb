@@ -148,6 +148,7 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(response.body).to include("Causal Handoffs:")
     expect(response.body).to include("Child Subprocess Runs: 1")
     expect(response.body).to include("Error Occurrences: 1")
+    expect(response.body).to include("Declared process surfaces and observed evidence", "Mapped, no sample", "Interactions / unclosed / runs without observations")
     expect(response.body).to include("Maildir Lifecycle Directories &amp; FileProvider")
     expect(response.body).to include("YouTube Daily Quota Budget (10,000u)")
     expect(response.body).to include(panoramic_orbit_path, panoramic_atlas_path)
@@ -184,6 +185,7 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(response.body).to include("Published, canonical distillation isolated")
     expect(response.body).to include("Ingress UUID &amp; Coordinate", parent_run.ingress_id, "maildir://ramblin-amblin/staged")
     expect(response.body).to include("Settled Egress / Error UUID", parent_run.terminal_observation_id, "youtube://videos.insert/visProof123")
+    expect(response.body).to include("Cross-cutting surface ingress, egress, and errors", "http://POST/operations/enqueue_staged")
     expect(response.body).to include("subprocess://ffmpeg/audio_16k_pcm")
     expect(response.body).to include("paired ingress", "causation", "HANDOFF", "EGRESS", "INGRESS")
     expect(response.body).to include("Isolated Subprocess Runs &amp; Settled Error Occurrences")
@@ -221,6 +223,8 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(payload.dig("summary", "observed_boundaries", "error_occurrences_count")).to be >= 1
     expect(payload.dig("flow_pillar", "discrete_flow_count")).to eq(18)
     expect(payload.dig("flow_pillar", "coverage", "complete")).to be(true)
+    expect(payload.dig("flow_pillar", "evidence_matrix", "state")).to eq("available")
+    expect(payload.dig("flow_pillar", "evidence_matrix", "flows").size).to eq(18)
     expect(payload.dig("flow_pillar", "intersection_hubs").size).to eq(5)
 
     journey = payload.fetch("journeys").find { |j| j["id"] == parent_run.id }
@@ -229,6 +233,10 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(journey["terminal_observation_id"]).to eq(parent_run.terminal_observation_id)
     expect(journey["ingress_boundary_uri"]).to eq("maildir://ramblin-amblin/staged")
     expect(journey["terminal_boundary_uri"]).to eq("youtube://videos.insert/visProof123")
+    expect(journey["evidence_state"]).to eq("success_observed")
+    expect(journey["evidence_complete"]).to be(true)
+    expect(journey.fetch("surface_boundaries").map { |boundary| boundary["boundary_role"] }).to include("ingress", "egress")
+    expect(journey.fetch("surface_boundaries").map { |boundary| boundary["boundary_role"] }).to include("error")
     expect(journey["child_run_ids"]).to include(child_run.id)
 
     boundary_uris = journey["steps"].filter_map { |s| s["boundary_uri"] }

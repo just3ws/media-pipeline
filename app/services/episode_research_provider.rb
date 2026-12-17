@@ -6,6 +6,7 @@ require "uri"
 require_relative "pipeline_config_service"
 require_relative "episode_model_input_gate"
 require_relative "episode_agy_provider"
+require_relative "episode_llm_provider"
 
 class EpisodeResearchProvider
   PROMPT_VERSION = "ramblin-aimblin-research-v6".freeze
@@ -155,8 +156,8 @@ class EpisodeResearchProvider
     def local_chat(question, passages)
       prompt = JSON.generate(question: question, sources: passages)
       schema = research_result_schema(passages)
-      if EpisodeAgyProvider.enabled?
-        return EpisodeAgyProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
+      if EpisodeLlmProvider.selected?
+        return EpisodeLlmProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
       end
 
       endpoint = URI.parse(PipelineConfigService.llm_endpoint)

@@ -17,7 +17,7 @@ Use this skill when auditing, tuning, or extending the **Ramblin' & AImblin'** v
 
 ## Using `agy` Safely in the Pipeline
 
-`EpisodeAgyProvider` invokes `agy` non-interactively with strict JSON Schema enforcement and sandboxing:
+`EpisodeAgyProvider` invokes `agy` non-interactively with strict JSON Schema enforcement and sandboxing. Codex is also available with `EPISODE_LLM_BACKEND=codex`; it uses `codex exec`, an isolated temporary working directory, a read-only sandbox, and a strict output schema:
 
 ```bash
 EPISODE_LLM_BACKEND=agy \
@@ -31,6 +31,7 @@ Non-negotiable boundary:
 - Every public source passage MUST clear `EpisodeModelInputGate.with_model_input` and `EpisodeArtifactScreenService.screen` before `EpisodeAgyProvider.ask` is invoked.
 - Every `agy` response MUST pass `EpisodeArtifactScreenService.screen` and contract validation before storage.
 - Never pass `.env`, `.zdots.secrets`, private notes, or unreviewed local files into `agy`.
+- Codex requires its CLI installed and authenticated for the service user. Configure `CODEX_BIN`, `EPISODE_CODEX_MODEL`, and optionally `EPISODE_CODEX_TIMEOUT` when needed.
 
 ## Running a Prompt & Retention Audit with `agy`
 

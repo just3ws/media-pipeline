@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -242,6 +242,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.index ["slug"], name: "index_media_targets_on_slug", unique: true
   end
 
+  create_table "panoramic_boundary_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "event_uuid", null: false
+    t.uuid "boundary_pair_id", null: false
+    t.string "boundary_role", null: false
+    t.string "surface_flow_id"
+    t.string "surface", null: false
+    t.string "boundary_uri", null: false
+    t.string "trigger", null: false
+    t.string "actor_kind", null: false
+    t.string "outcome", null: false
+    t.string "error_type"
+    t.uuid "causation_id"
+    t.datetime "observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "panoramic_run_id"
+    t.index ["boundary_pair_id"], name: "index_panoramic_boundary_events_on_boundary_pair_id"
+    t.index ["event_uuid"], name: "index_panoramic_boundary_events_on_event_uuid", unique: true
+    t.index ["panoramic_run_id"], name: "index_panoramic_boundary_events_on_panoramic_run_id"
+    t.index ["surface_flow_id", "boundary_role", "observed_at"], name: "index_panoramic_boundary_events_on_flow_role_time"
+    t.check_constraint "boundary_role::text = ANY (ARRAY['ingress'::character varying, 'egress'::character varying, 'error'::character varying]::text[])", name: "panoramic_boundary_events_role_check"
+  end
+
   create_table "panoramic_observations", force: :cascade do |t|
     t.uuid "panoramic_run_id", null: false
     t.bigint "media_asset_event_id"
@@ -276,6 +299,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.string "boundary_uri"
     t.string "trace_id"
     t.string "span_id"
+    t.string "surface_flow_id"
+    t.string "surface"
     t.index ["causation_id"], name: "index_panoramic_observations_on_causation_id"
     t.index ["checkpoint_id", "observed_at"], name: "index_panoramic_observations_on_checkpoint_and_time"
     t.index ["journey_id", "observed_at"], name: "index_panoramic_observations_on_journey_and_time"
@@ -284,6 +309,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.index ["paired_ingress_id"], name: "index_panoramic_observations_on_paired_ingress_id"
     t.index ["panoramic_run_id", "boundary_role"], name: "index_panoramic_observations_on_run_and_boundary_role"
     t.index ["panoramic_run_id"], name: "index_panoramic_observations_on_panoramic_run_id"
+    t.index ["surface_flow_id", "boundary_role"], name: "index_panoramic_observations_on_surface_flow_and_role"
     t.index ["trace_id"], name: "index_panoramic_observations_on_trace_id"
   end
 
@@ -315,12 +341,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
     t.uuid "causation_id"
     t.string "ingress_boundary_uri"
     t.string "terminal_boundary_uri"
+    t.string "surface_flow_id"
     t.index ["causation_id"], name: "index_panoramic_runs_on_causation_id"
     t.index ["ingress_id"], name: "index_panoramic_runs_on_ingress_id"
     t.index ["journey_id", "started_at"], name: "index_panoramic_runs_on_journey_and_start"
     t.index ["media_asset_id"], name: "index_panoramic_runs_on_media_asset_id"
     t.index ["parent_run_id"], name: "index_panoramic_runs_on_parent_run_id"
     t.index ["run_class", "started_at"], name: "index_panoramic_runs_on_class_and_start"
+    t.index ["surface_flow_id"], name: "index_panoramic_runs_on_surface_flow_id"
     t.index ["transcription_job_id"], name: "index_panoramic_runs_on_transcription_job_id"
     t.index ["workflow_id", "flow_id", "started_at"], name: "index_panoramic_runs_on_workflow_and_start"
   end
@@ -509,6 +537,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   add_foreign_key "media_assets", "media_assets", column: "duplicate_of_id"
   add_foreign_key "media_assets", "media_assets", column: "superseded_by_id"
   add_foreign_key "media_assets", "media_targets"
+  add_foreign_key "panoramic_boundary_events", "panoramic_runs", on_delete: :restrict
   add_foreign_key "panoramic_observations", "media_asset_events"
   add_foreign_key "panoramic_observations", "panoramic_runs"
   add_foreign_key "panoramic_runs", "media_assets"
@@ -523,10 +552,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_090000) do
   add_foreign_key "youtube_videos", "media_assets", on_delete: :nullify
 end
 
-# Keep the append-only occurrence guard available after db:schema:load. The
-# migration remains the canonical change for databases upgraded in place.
+# Keep the append-only occurrence guard available after db:schema:load.
 ActiveRecord::Base.connection.execute <<~SQL
-  CREATE FUNCTION reject_pipeline_error_occurrence_mutation() RETURNS trigger
+  CREATE OR REPLACE FUNCTION reject_pipeline_error_occurrence_mutation() RETURNS trigger
   LANGUAGE plpgsql AS $$
   BEGIN
     RAISE EXCEPTION 'pipeline_error_occurrences is append-only evidence'
@@ -534,6 +562,7 @@ ActiveRecord::Base.connection.execute <<~SQL
   END;
   $$;
 
+  DROP TRIGGER IF EXISTS pipeline_error_occurrences_append_only ON pipeline_error_occurrences;
   CREATE TRIGGER pipeline_error_occurrences_append_only
   BEFORE UPDATE OR DELETE ON pipeline_error_occurrences
   FOR EACH ROW EXECUTE FUNCTION reject_pipeline_error_occurrence_mutation();

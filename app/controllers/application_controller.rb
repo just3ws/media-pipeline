@@ -20,6 +20,7 @@ class ApplicationController < ActionController::Base
       flow_id: flow_meta&.dig(:flow_id),
       actor_kind: "operator",
       trigger: "#{controller_path}##{action_name}",
+      success_predicate: ->(_result) { response.status < 400 },
       &action
     )
   end

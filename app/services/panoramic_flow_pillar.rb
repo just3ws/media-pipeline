@@ -364,6 +364,26 @@ class PanoramicFlowPillar
   ].freeze
 
   MCP_WRITE_TOOLS = %w[media_pipeline_trigger_scan media_pipeline_retry_asset].freeze
+  HOLD_BOUNDARY_URIS = {
+    "staging-promotion.v1" => %w[maildir://<target>/staged],
+    "intake-scan.v1" => %w[maildir://<target>/pending maildir://<target>/corrupt],
+    "media-hydration.v1" => %w[maildir://<target>/hydrating maildir://<target>/duplicates],
+    "media-enrichment.v1" => %w[maildir://<target>/blocked maildir://<target>/enriched],
+    "publish-dispatch.v1" => %w[youtube://quota_ledger],
+    "youtube-publication.v1" => %w[maildir://<target>/blocked youtube://quota_ledger],
+    "editorial-governance.v1" => %w[maildir://<target>/blocked],
+    "lifecycle-control.v1" => %w[maildir://<target>/canceled maildir://<target>/duplicates],
+    "ztranscribe.v1" => %w[subprocess://ztranscribe/stt_error subprocess://zdots-brain/ingest-media],
+    "cockpit-transcription.v1" => %w[pg://transcription_jobs/failed],
+    "episode-synthesis.v1" => %w[storage://episode-daily-cycles/held],
+    "clip-montage.v1" => %w[storage://clip_montages/held],
+    "youtube-datalake-sync.v1" => %w[youtube://quota_ledger],
+    "drift-reconciliation.v1" => %w[youtube://quota_ledger],
+    "ephemerality-sweep.v1" => %w[youtube://quota_ledger],
+    "drive-workspace-sync.v1" => %w[maildir://<target>/blocked],
+    "activity-reporting.v1" => %w[storage://patreon/held],
+    "platform-hygiene.v1" => %w[pg://pipeline_errors]
+  }.freeze
 
   class << self
     def flow_for_job(job_class_name)
@@ -383,9 +403,13 @@ class PanoramicFlowPillar
       FLOW_CATALOG.find { |f| f[:mcp_tools].include?(tool_name.to_s) }
     end
 
-    def with_pillar(surface:, boundary_uri:, flow_id: nil, actor_kind: "operator", trigger: nil)
+    def with_pillar(surface:, boundary_uri:, flow_id: nil, actor_kind: "operator", trigger: nil, run_id: nil,
+      success_predicate: nil)
       ingress_id = SecureRandom.uuid
       safe_uri = PanoramicTrailService.sanitize_boundary_uri(boundary_uri)
+      safe_uri ||= "pg://panoramic_boundary_events/unresolved"
+      run_id ||= Thread.current[:panoramic_process_context]&.dig(:run_id)
+      run_id = nil if run_id.present? && !PanoramicRun.exists?(id: run_id)
       previous_pillar = Thread.current[:panoramic_pillar_context]
       previous_process = Thread.current[:panoramic_process_context]
       pillar = {
@@ -394,12 +418,32 @@ class PanoramicFlowPillar
         "boundary_uri" => safe_uri,
         "flow_id" => flow_id,
         "actor_kind" => actor_kind.to_s,
-        "trigger" => (trigger || surface).to_s
+        "trigger" => (trigger || surface).to_s,
+        "run_id" => run_id
       }.compact
       Thread.current[:panoramic_pillar_context] = pillar
       Thread.current[:panoramic_process_context] = nil
       stamp_active_span(pillar)
-      yield pillar
+      record_boundary_event!(pillar, boundary_role: "ingress", event_uuid: ingress_id, outcome: "entry")
+      begin
+        result = yield pillar
+      rescue StandardError => error
+        record_boundary_event!(pillar, boundary_role: "error", outcome: "failed",
+          error_type: error.class.name, causation_id: ingress_id)
+        raise
+      rescue SignalException => signal
+        record_boundary_event!(pillar, boundary_role: "error", outcome: "interrupted",
+          error_type: signal.class.name, causation_id: ingress_id)
+        raise
+      end
+      successful = success_predicate ? success_predicate.call(result) : true
+      if successful
+        record_boundary_event!(pillar, boundary_role: "egress", outcome: "completed", causation_id: ingress_id)
+      else
+        record_boundary_event!(pillar, boundary_role: "error", outcome: "failed",
+          error_type: "ProcessOutcomeFailed", causation_id: ingress_id)
+      end
+      result
     ensure
       Thread.current[:panoramic_pillar_context] = previous_pillar
       Thread.current[:panoramic_process_context] = previous_process
@@ -407,6 +451,28 @@ class PanoramicFlowPillar
 
     def current_pillar
       Thread.current[:panoramic_pillar_context]&.dup || {}
+    end
+
+    def record_boundary_event!(pillar, boundary_role:, event_uuid: SecureRandom.uuid, outcome:, error_type: nil, causation_id: nil)
+      PanoramicBoundaryEvent.create!(
+        event_uuid: event_uuid,
+        boundary_pair_id: pillar.fetch("pillar_ingress_id"),
+        panoramic_run_id: pillar["run_id"] || Thread.current[:panoramic_process_context]&.dig(:run_id),
+        boundary_role: boundary_role,
+        surface_flow_id: pillar["flow_id"],
+        surface: pillar.fetch("surface"),
+        boundary_uri: pillar.fetch("boundary_uri"),
+        trigger: pillar.fetch("trigger"),
+        actor_kind: pillar.fetch("actor_kind"),
+        outcome: outcome,
+        error_type: error_type,
+        causation_id: causation_id,
+        observed_at: Time.current
+      )
+    rescue StandardError => error
+      Rails.logger.error("Panoramic boundary evidence persistence failed (#{error.class}).")
+      raise PanoramicTrailService::EvidencePersistenceError,
+        "Panoramic boundary evidence could not be persisted", cause: error
     end
 
     def census
@@ -438,6 +504,7 @@ class PanoramicFlowPillar
           unmapped: unmapped
         },
         observed_boundary_stats: observed_boundary_stats,
+        evidence_matrix: evidence_matrix,
         intersection_hubs: INTERSECTION_HUBS,
         flows: FLOW_CATALOG
       }
@@ -453,6 +520,7 @@ class PanoramicFlowPillar
 
       attrs = {
         "pv.surface" => pillar["surface"],
+        "pv.surface_flow_id" => pillar["flow_id"],
         "pv.pillar.ingress_id" => pillar["pillar_ingress_id"],
         "pv.boundary_uri" => pillar["boundary_uri"],
         "pv.pillar.flow_id" => pillar["flow_id"]
@@ -503,6 +571,69 @@ class PanoramicFlowPillar
       }
     rescue StandardError
       {}
+    end
+
+    def evidence_matrix
+      return { state: "unavailable", flows: [] } unless ActiveRecord::Base.connection.table_exists?("panoramic_boundary_events")
+
+      boundary_counts = PanoramicBoundaryEvent.group(:surface_flow_id, :boundary_role).count
+      interaction_counts = PanoramicBoundaryEvent.group(:surface_flow_id).distinct.count(:boundary_pair_id)
+      closed_interaction_counts = PanoramicBoundaryEvent.where(boundary_role: %w[egress error])
+        .group(:surface_flow_id).distinct.count(:boundary_pair_id)
+      observed_run_counts = PanoramicObservation.group(:surface_flow_id).distinct.count(:panoramic_run_id)
+      unobserved_run_counts = PanoramicRun.left_outer_joins(:panoramic_observations)
+        .where(panoramic_observations: { id: nil }).group(:surface_flow_id).count
+      error_counts = PipelineErrorOccurrence.joins(:panoramic_run).group("panoramic_runs.surface_flow_id").count
+      held_counts = PanoramicObservation.where(outcome: %w[held deferred review_required])
+        .group(:surface_flow_id).count
+
+      rows = FLOW_CATALOG.map do |flow|
+        flow_id = flow.fetch(:flow_id)
+        observed_run_count = observed_run_counts.fetch(flow_id, 0)
+        unobserved_run_count = unobserved_run_counts.fetch(flow_id, 0)
+        run_count = observed_run_count + unobserved_run_count
+        interaction_count = interaction_counts.fetch(flow_id, 0)
+        closed_interaction_count = closed_interaction_counts.fetch(flow_id, 0)
+        roles = %w[ingress egress error].index_with do |role|
+          count = boundary_counts.fetch([flow_id, role], 0)
+          state = if count.positive?
+            "observed"
+          elsif interaction_count.positive?
+            "observed_zero"
+          else
+            "mapped_but_unobserved"
+          end
+          { state: state, count: count }
+        end
+
+        {
+          flow_id: flow_id,
+          name: flow.fetch(:name),
+          declared_surfaces: {
+            jobs: flow.fetch(:jobs), routes: flow.fetch(:routes),
+            graphql_mutations: flow.fetch(:graphql_mutations), mcp_tools: flow.fetch(:mcp_tools),
+            cli_commands: flow.fetch(:cli_commands)
+          },
+          declared_boundaries: {
+            ingress: flow.fetch(:ingress_uris),
+            egress: flow.fetch(:egress_uris),
+            hold: HOLD_BOUNDARY_URIS.fetch(flow_id, []),
+            error: flow.fetch(:error_uris)
+          },
+          boundaries: roles,
+          interactions: interaction_count,
+          unclosed_interactions: [interaction_count - closed_interaction_count, 0].max,
+          run_count: run_count,
+          runs_without_observations: unobserved_run_count,
+          held_observations: held_counts.fetch(flow_id, 0),
+          error_occurrences: error_counts.fetch(flow_id, 0)
+        }
+      end
+
+      { state: "available", unmapped_boundary_events: PanoramicBoundaryEvent.where(surface_flow_id: nil).count, flows: rows }
+    rescue StandardError => error
+      Rails.logger.error("Panoramic evidence matrix unavailable: #{error.class}")
+      { state: "unavailable", flows: [] }
     end
   end
 end

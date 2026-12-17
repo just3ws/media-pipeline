@@ -7,6 +7,7 @@ require_relative "pipeline_config_service"
 require_relative "episode_model_input_gate"
 require_relative "episode_artifact_screen_service"
 require_relative "episode_agy_provider"
+require_relative "episode_llm_provider"
 
 class EpisodeWritingProvider
   PROMPT_VERSION = "ramblin-aimblin-writing-v8".freeze
@@ -130,8 +131,8 @@ class EpisodeWritingProvider
         schema.dig(:properties, key, :items, :properties, :claim_id)[:enum] = claim_ids
       end
       prompt = JSON.generate(input: data)
-      if EpisodeAgyProvider.enabled?
-        return EpisodeAgyProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
+      if EpisodeLlmProvider.selected?
+        return EpisodeLlmProvider.ask(instructions: SYSTEM_INSTRUCTIONS, prompt: prompt, schema: schema)
       end
 
       endpoint = URI.parse(PipelineConfigService.llm_endpoint)

@@ -4,9 +4,10 @@ require "digest"
 require "fileutils"
 require "json"
 require "yaml"
+require_relative "episode_llm_provider"
 
 # Intelligent, deterministic, fail-closed discovery stage for clip-montage Shorts.
-# Draws a seeded sample of MediaAsset VTTs, asks EpisodeAgyProvider (or an
+# Draws a seeded sample of MediaAsset VTTs, asks the configured episode provider (or an
 # injected provider) for vivid, funny, or humanly resonant multi-clip Short
 # proposals under a strict JSON Schema, validates every timestamp and asset ID
 # against the real VTT corpus, persists validated YAML manifests, and logs a
@@ -128,7 +129,7 @@ class ClipMontageDiscoveryService
   end
 
   def initialize(provider: nil)
-    @provider = provider || EpisodeAgyProvider
+    @provider = provider || (EpisodeLlmProvider.selected? ? EpisodeLlmProvider : EpisodeAgyProvider)
   end
 
   def discover(target_slug: "ramblin-amblin", seed: nil, sample_size: DEFAULT_SAMPLE_SIZE,

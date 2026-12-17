@@ -61,6 +61,44 @@
           </div>
         <% end %>
       </div>
+
+      <div style="margin-top: 1rem; overflow-x: auto;">
+        <h3 style="margin: 0 0 0.45rem; color: #0f172a; font-size: 0.9rem;">Declared process surfaces and observed evidence</h3>
+        <p style="margin: 0 0 0.6rem; color: #475569; font-size: 0.78rem;">Catalogued entry points describe intended coverage. Boundary counts come from durable ingress/egress/error events emitted at runtime; run and gate counts come from normalized observations. “Mapped, no sample” means no attributed boundary interaction. Unavailable means the evidence query failed. Unmapped boundary events: <strong><%= @flow_census.dig(:evidence_matrix, :unmapped_boundary_events) %></strong>.</p>
+        <% if @flow_census.dig(:evidence_matrix, :state) == "available" %>
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.75rem;">
+            <thead><tr><th>Flow</th><th>Entry surfaces</th><th>Process &amp; boundary contract</th><th>Ingress events</th><th>Egress events</th><th>Error events</th><th>Interactions / unclosed / runs without observations</th><th>Held gates</th><th>Error ledger</th></tr></thead>
+            <tbody>
+              <% @flow_census.dig(:evidence_matrix, :flows).each do |flow| %>
+                <% surfaces = flow[:declared_surfaces] %>
+                <% surface_names = surfaces.filter_map { |kind, entries| "#{kind.to_s.tr('_', ' ')}: #{entries.join(', ')}" if entries.any? } %>
+                <tr style="border-top: 1px solid #e2e8f0; vertical-align: top;">
+                  <th><%= flow[:name] %><br><code><%= flow[:flow_id] %></code></th>
+                  <td><%= surface_names.presence&.join(" · ") || "No direct entry listed" %></td>
+                  <td>
+                    <details>
+                      <summary>View declared path and boundaries</summary>
+                      <p><strong>Path:</strong> <%= PanoramicFlowPillar::FLOW_CATALOG.find { |entry| entry[:flow_id] == flow[:flow_id] }[:path].join(" → ") %></p>
+                      <% flow[:declared_boundaries].each do |role, uris| %>
+                        <p><strong><%= role.to_s.humanize %>:</strong> <%= uris.presence&.join(", ") || "Not declared" %></p>
+                      <% end %>
+                    </details>
+                  </td>
+                  <% %w[ingress egress error].each do |role| %>
+                    <% evidence = flow.dig(:boundaries, role) %>
+                    <td><strong><%= evidence[:state].humanize %></strong><br><%= evidence[:count] %> boundary events</td>
+                  <% end %>
+                  <td><%= flow[:interactions] %> / <%= flow[:unclosed_interactions] %> / <%= flow[:runs_without_observations] %></td>
+                  <td><%= flow[:held_observations] %></td>
+                  <td><%= flow[:error_occurrences] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p role="status" style="color: #b91c1c;">Runtime evidence unavailable. Declared flow coverage is not evidence of successful execution.</p>
+        <% end %>
+      </div>
     </section>
   <% end %>
 

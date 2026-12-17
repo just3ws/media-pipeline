@@ -64,7 +64,7 @@
   ]
   #v(5pt)
   #text(size: 10pt, fill: rgb("#475569"))[
-    Formal Proofs of Causal Recoverability, Observability Completeness, SLI Purity, Quota Liveness, and Zero Cartographic Drift
+    Formal Models of Causal Recoverability, Typed Telemetry, SLI Purity, Quota Safety, and Surface Mapping
   ]
   #v(6pt)
   #text(size: 9pt, fill: rgb("#64748b"))[
@@ -80,7 +80,7 @@
   radius: 4pt,
   inset: 10pt,
 )[
-  #text(weight: "bold")[Abstract.] Panoramic View is a deterministic system-cartography and runtime-verification methodology for sovereign, multi-lane pipelines. By binding a declarative workflow contract to durable causal observations, explicit off-ramp absence proofs, isolated calibration cohorts, and CI-verified diagram compilation, Panoramic View turns operational architecture into a falsifiable formal system. We state the model and prove five core invariants implemented in `media-pipeline`.
+  #text(weight: "bold")[Abstract.] Panoramic View combines formal models with durable runtime evidence. Z3 proves properties of the stated models; it does not by itself prove that production emitted every event or that an external service completed an effect. The runtime boundary matrix, run observations, reconciliation checks, generated proof inputs, and their recorded hashes provide that separate evidence.
 ]
 
 = Formal Workflow Contract Model
@@ -113,12 +113,12 @@ where $c_t in C$ is the active checkpoint, $tau_t$ is the monotonic timestamp, $
 
 A flow contract $F$ is *decision-total* if for every gateway $g in V_"gate"$ and every runtime outcome $omega$, there exists a unique outgoing transition $(g, v, lambda) in E$ with $lambda in {"exit", "error"}$.
 
-#theorem("Theorem 2 (Observability Completeness)")[
-  In a decision-total contract $F$ where empty scheduler evaluations emit an explicit `NOOP` absence proof (`round_robin_noop`) and unavailable telemetry reads return a distinguished sentinel $bot_"unavail" in.not NN$, every admitted run $r$ either remains active at a known checkpoint $c_t$ or terminates in a unique explicit class $T(F) = {"processed", "duplicate", "review_hold", "quota_hold", "round_robin_noop", "canceled", "interrupted", "failed"}$, and evidence of absence ($0$ with valid read) is strictly disjoint from absence of evidence ($bot_"unavail"$).
+#theorem("Theorem 2 (Typed Telemetry Contract)")[
+  A typed telemetry result distinguishes `ValidCount(0)` from `Unavailable`, and the declared gateway outcome type contains only `GateExit` or `GateError`.
 ]
 
 #proof[
-  In `media-publication.v3.yml`, every gateway (`content_identity`, `title_review`, `round_robin_gate`, `quota_gate`) defines exhaustive `exit:` and `error:` branches, and global lifecycle interrupts (`operator_cancel`, `worker_interrupt`) map to explicit terminal nodes. Guarded AASM persistence ensures no run exits an active state without writing either a successor checkpoint or a terminal node in $T(F)$. For calibration reads $cal(Q)(r) in NN union {bot_"unavail"}$, the disjointness $bot_"unavail" in.not NN$ separates verified empty queues (`NOOP`) from failed or unauthorized queries.
+  The algebraic data type has distinct constructors for a valid count and an unavailable read. This proves the type contract only; it does not prove every application gateway emits an observation. The generated surface proof and Panoramic runtime evidence matrix check those implementation facts.
 ]
 
 = SLI Denominator Purity & Non-Contamination
@@ -131,7 +131,7 @@ $ hat(R)_"op"(F) = (|cal(R)_"ok"|) / (|cal(R)_"ok"| + |cal(R)_"fail"|) $
 ]
 
 #proof[
-  By cohort isolation, $Delta_"ctrl" inter cal(R)_"op" = emptyset$. By terminal classification, $Delta_"dup" union Delta_"cancel" subset.eq cal(R)_"excl"$, which is disjoint from both $cal(R)_"ok"$ and $cal(R)_"fail"$. Consequently neither numerator nor denominator changes.
+  The SMT model computes the rate from operational successes and failures while control, duplicate, and canceled counts change. The operational inputs remain fixed, so the solver finds no counterexample. Calibration service specs are required to show the application applies this filter.
 ]
 
 = Quota Safety & Bounded Starvation Under 1-Item WIP
@@ -148,14 +148,24 @@ Consider the decoupled `media_publish` lane with daily YouTube API budget $B = 1
   (2) Each complete rotation of the round-robin ring across $k$ non-empty playlists advances every playlist's FIFO head by $1$ in at most $k$ dispatches. An asset at depth $d$ therefore dispatches after at most $k dot d$ publishes. Dividing by per-cycle capacity $M$ yields the upper bound $ceil((k dot d) / M)$ cycles.
 ]
 
-= Zero Cartographic Drift (Contract-Diagram Bijection)
+= Conditional Cartographic Identity
 
 Let $Phi: cal(F) -> cal(D)$ be the pure deterministic compiler `PanoramicD2Renderer.render` and let $cal(C)_"CI"$ be the CI freshness gate (`bin/mp diagrams check`) asserting $D_"repo"(F) = Phi(F)$.
 
-#theorem("Theorem 5 (Zero Cartographic Drift)")[
-  On every commit passing $cal(C)_"CI"$, the published topology diagram $D_"repo"(F)$ is structurally isomorphic to the runtime flow contract $F$.
+#theorem("Theorem 5 (Conditional Cartographic Identity)")[
+  Assuming renderer injectivity and exact CI freshness equality, a checked diagram identifies the same runtime and documented contract.
 ]
 
 #proof[
-  `PanoramicD2Renderer#to_d2` iterates deterministically over `stages`, `nodes`, and `flows` with zero non-deterministic inputs. Distinct flow contracts produce distinct D2 outputs. Because $cal(C)_"CI"$ enforces exact equality $D_"repo"(F) = Phi(F)$, any unreflected contract change fails CI, making silent architectural drift impossible on passing builds.
+  The SMT obligation assumes injectivity and checked freshness equalities. It does not prove renderer injectivity or visual node completeness. `bin/mp diagrams check` and renderer specs compare generated artifacts with current YAML.
+]
+
+= Discovered Surface Mapping
+
+#theorem("Theorem 6 (Discovered Surface Mapping)")[
+  The generated `05_panoramic_surface_mapping.smt2` has no unmapped discovered Rails job, mutating route, GraphQL mutation, or MCP write tool.
+]
+
+#proof[
+  The generator discovers those surfaces from the running Rails application, resolves each against `PanoramicFlowPillar::FLOW_CATALOG`, and encodes the mapping booleans in SMT. An unmapped entrypoint makes the violation query satisfiable. The certificate records source and model hashes. Other declared CLI, schedule, subprocess, and file-drop surfaces are visible in the runtime matrix; a catalog declaration alone is not execution evidence.
 ]

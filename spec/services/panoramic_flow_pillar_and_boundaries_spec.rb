@@ -122,6 +122,10 @@ RSpec.describe "Panoramic View 5 Missing Concepts & Flow Pillar" do
       expect(census[:discrete_flow_count]).to eq(18)
       expect(census[:intersection_hub_count]).to eq(5)
       expect(census.dig(:coverage, :complete)).to be(true), "Unmapped surfaces: #{census.dig(:coverage, :unmapped).inspect}"
+      expect(census.dig(:evidence_matrix, :state)).to eq("available")
+      intake = census.dig(:evidence_matrix, :flows).find { |flow| flow[:flow_id] == "intake-scan.v1" }
+      expect(intake.dig(:declared_surfaces, :jobs)).to include("ScanIntakeQueuesJob")
+      expect(intake.dig(:boundaries, "ingress", :state)).to eq("mapped_but_unobserved")
 
       serialized_job = nil
       handoff_uuid = nil

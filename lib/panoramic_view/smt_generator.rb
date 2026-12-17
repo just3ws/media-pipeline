@@ -10,14 +10,20 @@ module PanoramicView
     end
 
     def generate_all(observed_edges: nil)
+      proofs = render_all(observed_edges: observed_edges)
+      proofs.to_h { |filename, content| [filename, write_proof(filename, content)] }
+    end
+
+    def render_all(observed_edges: nil)
       spec_edges = media_asset_aasm_edges
       obs_edges = observed_edges || spec_edges
 
       {
-        "01_fk_dag_acyclicity.smt2" => write_proof("01_fk_dag_acyclicity.smt2", build_fk_dag_smt),
-        "02_fsm_termination_and_invariants.smt2" => write_proof("02_fsm_termination_and_invariants.smt2", build_fsm_smt),
-        "03_cli_and_strong_params_mutex.smt2" => write_proof("03_cli_and_strong_params_mutex.smt2", build_cli_mutex_smt),
-        "04_trace_conformance.smt2" => write_proof("04_trace_conformance.smt2", build_trace_conformance_smt(spec_edges, obs_edges))
+        "01_fk_dag_acyclicity.smt2" => build_fk_dag_smt,
+        "02_fsm_termination_and_invariants.smt2" => build_fsm_smt,
+        "03_cli_and_strong_params_mutex.smt2" => build_cli_mutex_smt,
+        "04_trace_conformance.smt2" => build_trace_conformance_smt(spec_edges, obs_edges),
+        "05_panoramic_surface_mapping.smt2" => build_surface_mapping_smt
       }
     end
 
@@ -147,6 +153,46 @@ module PanoramicView
         (set-logic QF_LIA)
         #{decls}
         (assert (or #{sym_diff}))
+        (check-sat)
+      SMT
+    end
+
+    def build_surface_mapping_smt
+      Rails.application.eager_load! unless Rails.application.config.eager_load
+      rows = []
+      PanoramicFlowPillar.send(:discover_application_jobs).each do |name|
+        rows << ["job #{name}", PanoramicFlowPillar.flow_for_job(name)]
+      end
+      PanoramicFlowPillar.send(:discover_mutating_routes).each do |name|
+        controller, action = name.split("#", 2)
+        rows << ["http #{name}", PanoramicFlowPillar.flow_for_route(controller, action)]
+      end
+      PanoramicFlowPillar.send(:discover_graphql_mutations).each do |name|
+        rows << ["graphql #{name}", PanoramicFlowPillar.flow_for_graphql_mutation(name)]
+      end
+      PanoramicFlowPillar::MCP_WRITE_TOOLS.each do |name|
+        rows << ["mcp #{name}", PanoramicFlowPillar.flow_for_mcp_tool(name)]
+      end
+
+      checks = rows.each_with_index.map do |(surface, flow), index|
+        mapped = flow.present?
+        comment = flow ? "#{surface} -> #{flow[:flow_id]}" : "UNMAPPED #{surface}"
+        "(declare-const mapped_#{index} Bool)\n(assert (= mapped_#{index} #{mapped})) ; #{comment}"
+      end
+      violation = if rows.empty?
+        "(assert false)"
+      else
+        "(assert (or #{rows.each_index.map { |index| "(not mapped_#{index})" }.join(" ")}))"
+      end
+
+      <<~SMT
+        ; Theorem 05: Discovered HTTP, job, GraphQL, and MCP write surfaces are catalogued.
+        ; Generated from live Rails routes/types/jobs and PanoramicFlowPillar::FLOW_CATALOG.
+        ; Any unmapped discovered surface makes the violation query satisfiable.
+        ; Expected verdict: unsat.
+        (set-logic QF_UF)
+        #{checks.join("\n")}
+        #{violation}
         (check-sat)
       SMT
     end

@@ -52,6 +52,21 @@
     <% end %>
   </section>
 
+  <% if @surface_boundaries.present? %>
+    <section aria-labelledby="surface-boundaries-heading" style="margin: 0 0 1.25rem; border: 1px solid #99f6e4; border-radius: 9px; background: #f0fdfa; padding: 1rem 1.25rem;">
+      <h2 id="surface-boundaries-heading" style="margin: 0 0 0.6rem; color: #115e59; font-size: 1.05rem;">Cross-cutting surface ingress, egress, and errors</h2>
+      <div style="display: grid; gap: 0.4rem;">
+        <% @surface_boundaries.each do |boundary| %>
+          <div style="border: 1px solid #ccfbf1; border-radius: 6px; background: #ffffff; padding: 0.55rem 0.7rem; font-size: 0.78rem;">
+            <strong><%= boundary.boundary_role.humanize %></strong> · <code><%= boundary.surface_flow_id || "unmapped flow" %></code> · <%= boundary.surface.humanize %> · <strong><%= boundary.outcome.humanize %></strong><br>
+            <code><%= boundary.boundary_uri %></code> · trigger <code><%= boundary.trigger %></code> · pair <code><%= boundary.boundary_pair_id %></code>
+            <% if boundary.error_type.present? %> · error type <code><%= boundary.error_type %></code><% end %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
   <section aria-labelledby="flow-conformance-heading" style="margin-bottom: 1.25rem; border: 1px solid #cbd5e1; border-radius: 9px; background: #ffffff; padding: 1rem 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap;">
       <div>

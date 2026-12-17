@@ -95,3 +95,37 @@ Live verification on `2026-12-14` confirmed all seven Panoramic and Ztranscribe 
 - **DELTA-07 (Context Engine Port `7010` Unreachable):** `ZtranscribeSubsystemHealthService.check` reports `127.0.0.1:7010` connection refused, degrading Path B canonical distillation.
 - **DELTA-08 (Whisper Model Name Drift - Fixed Forward):** Updated `config/panoramic_flows/ztranscribe.v1.yml:79` to `whisper-cli / ggml-large-v3-turbo` to match `ztranscribe.doctor.v1` (`ggml-large-v3-turbo.bin`).
 - **DELTA-09 (Zero `PanoramicSloEvaluation` Rows & Legacy v1 `running` Runs):** `PanoramicSloEvaluation.count == 0` on `/panoramic` (`app/controllers/panoramic_controller.rb:15`), and `35` historical `media-publication.v1` runs remain in `running` state.
+
+## 7. Cross-Cutting Entry, Exit, and Error Evidence (2026-12-16)
+
+The preceding live snapshot is historical evidence from December 14, 2026; it
+must not be read as the current service state. The Panoramic implementation
+audit identified these design gaps and addressed them in the current code:
+
+1. `PanoramicRun` is the canonical run index. `PanoramicRunQueryService` and
+   `/panoramic/:run_id` load normalized observations for asset-backed and
+   standalone subprocess runs. A child run no longer requires a
+   `MediaAssetEvent` merely to be visible.
+2. `pipeline_error_occurrences` is append-only at the ActiveRecord and
+   PostgreSQL layers. Its aggregate, media asset, and Panoramic run references
+   restrict parent deletion. HTTP boundary URIs have credentials removed and
+   query data discarded; unsafe userinfo and local file paths are rejected.
+3. `/panoramic` reports declared job, HTTP, GraphQL, MCP, CLI, scheduled,
+   subprocess, and file boundaries alongside per-flow run and durable
+   `PanoramicBoundaryEvent` counts.
+   Runtime states distinguish `observed`, `observed_zero`,
+   `mapped_but_unobserved`, and `unavailable`. The current census is explicit
+   that catalog declarations are not proof of instrumentation execution.
+4. The graph API reports flow evidence and distinguishes completed, failed,
+   held, canceled, interrupted, duplicate, and unavailable run evidence.
+5. Surface ingress and egress/error writes are paired. A missing terminal
+   boundary is visible as an unclosed interaction. Start and checkpoint writes
+   are atomic; a required persistence failure raises
+   `EvidencePersistenceError` rather than silently treating the business path
+   as proven.
+
+Use [`panoramic-flow-and-phalanx-duel-runbook.md`](../panoramic-flow-and-phalanx-duel-runbook.md)
+for the full 18-flow entrypoint, codepoint, exit, hold, and error inventory,
+the matrix interpretation, evidence paths, and next-batch Phalanx Duel release
+procedure. The live matrix is preferable to copied sample counts because
+observations and external service state change over time.

@@ -40,9 +40,9 @@
 (pop)
 
 ; ----------------------------------------------------------------------------
-; THEOREM 2: Observability Completeness & Epistemic Distinction
-; Evidence of absence (ValidCount 0) is strictly disjoint from absence of
-; evidence (Unavailable), and every gateway evaluation maps to Exit or Error.
+; THEOREM 2: Typed Telemetry Availability & Gateway Outcome Alphabet
+; This proves the data-type contract only. Runtime instrumentation coverage is
+; measured separately by PanoramicBoundaryEvent and the surface evidence matrix.
 ; ----------------------------------------------------------------------------
 (push)
 (declare-datatypes () ((TelemetryRead (ValidCount (n Int)) (Unavailable))))
@@ -61,8 +61,9 @@
 
 ; ----------------------------------------------------------------------------
 ; THEOREM 3: SLI Denominator Purity & Non-Contamination
-; Adding arbitrary synthetic control runs, duplicate ingests, or operator
-; cancellations leaves R_op = ok / (ok + fail) strictly invariant and in [0, 1].
+; The model applies the operational cohort filter before computing the SLI.
+; Added control, duplicate, and canceled counts change the population but do
+; not change the filtered operational numerator or denominator.
 ; ----------------------------------------------------------------------------
 (push)
 (declare-const ok Int)
@@ -70,6 +71,9 @@
 (declare-const delta_ctrl Int)
 (declare-const delta_dup Int)
 (declare-const delta_cancel Int)
+(declare-const ctrl Int)
+(declare-const dup Int)
+(declare-const canceled Int)
 
 (assert (>= ok 0))
 (assert (>= fail 0))
@@ -77,14 +81,16 @@
 (assert (>= delta_ctrl 0))
 (assert (>= delta_dup 0))
 (assert (>= delta_cancel 0))
+(assert (>= ctrl 0))
+(assert (>= dup 0))
+(assert (>= canceled 0))
 
-; Operational completion rate before and after adding non-operational cohorts
-(define-fun r_op ((o Int) (f Int)) Real (/ (to_real o) (to_real (+ o f))))
+(define-fun r_op ((o Int) (f Int) (c Int) (d Int) (x Int)) Real
+  (/ (to_real o) (to_real (+ o f))))
 (declare-const r_before Real)
 (declare-const r_after Real)
-(assert (= r_before (r_op ok fail)))
-; Non-operational cohorts are excluded from both ok and fail
-(assert (= r_after (r_op ok fail)))
+(assert (= r_before (r_op ok fail ctrl dup canceled)))
+(assert (= r_after (r_op ok fail (+ ctrl delta_ctrl) (+ dup delta_dup) (+ canceled delta_cancel))))
 
 ; Negation of Theorem 3: either R_op changes or leaves [0, 1]
 (assert (or (not (= r_before r_after))
@@ -148,9 +154,10 @@
 (pop)
 
 ; ----------------------------------------------------------------------------
-; THEOREM 5: Zero Cartographic Drift (Contract-Diagram Bijection)
-; If render is injective and CI enforces d_repo = render(f_runtime),
-; then any diagram matching d_repo = render(f_doc) implies f_runtime = f_doc.
+; THEOREM 5: Conditional Cartographic Identity
+; This implication assumes renderer injectivity. The Z3 obligation does not
+; prove that PanoramicD2Renderer is injective; CI separately checks generated
+; output freshness, and the surface mapping proof checks discovered entrypoints.
 ; ----------------------------------------------------------------------------
 (push)
 (declare-sort FlowContract 0)

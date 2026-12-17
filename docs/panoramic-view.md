@@ -245,5 +245,15 @@ Just as acute and behavioral healthcare relies on structured clinical shift hand
 Panoramic View invariants are formally proved and continuously machine-checked in CI:
 
 - **Mathematical Specification & Proofs**: [panoramic-view-formal-proof.md](panoramic-view-formal-proof.md) and typeset Typst PDF [panoramic-view-formal-proof.pdf](panoramic-view-formal-proof.pdf).
-- **Machine-Checked SMT-LIB2 Proof**: [proofs/panoramic_view.smt2](proofs/panoramic_view.smt2) verified via `bin/mp verify-proof` (Z3 proves `unsat` across all 6 proof obligations: Causal Recoverability, Observability Completeness, SLI Denominator Purity, Quota Safety, Bounded Starvation, and Zero Cartographic Drift).
+- **Machine-Checked SMT-LIB2 Proof**: [proofs/panoramic_view.smt2](proofs/panoramic_view.smt2), the live generated surface-map proof, and supporting proof files run through `bin/mp verify-proof`. The certificate hashes every SMT input, the proof generator, and the surface-census model. Algebraic proofs establish properties of their stated models. They do not prove that production emitted every event or that an external effect succeeded. Diagram identity remains conditional on renderer injectivity; current YAML freshness is checked separately.
 - **Compiled Topology Diagrams**: [diagrams/media-publication.v3.svg](diagrams/media-publication.v3.svg) and [diagrams/ztranscribe.v1.svg](diagrams/ztranscribe.v1.svg) compiled deterministically from `config/panoramic_flows/*.yml` and verified by `bin/mp diagrams check`.
+
+## Process inventory and operating runbook
+
+The cross-cutting surface inventory, declared ingress/egress/hold/error map,
+evidence state definitions, implementation paths, and Phalanx Duel release
+runbook are maintained in [Panoramic process map and Phalanx Duel runbook](panoramic-flow-and-phalanx-duel-runbook.md).
+The `/panoramic` home view distinguishes catalog coverage from observed runtime
+evidence. The graph endpoint carries the same flow evidence matrix and a run
+evidence state. A completed run is not external-effect proof without its
+reconciliation evidence.

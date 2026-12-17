@@ -49,12 +49,14 @@ class PanoramicOrbitTopologyService
         discrete_flow_count: census[:discrete_flow_count],
         intersection_hub_count: census[:intersection_hub_count],
         pillar_coverage_complete: census.dig(:coverage, :complete),
-        observed_boundaries: census[:observed_boundary_stats]
+        observed_boundaries: census[:observed_boundary_stats],
+        evidence_state: census.dig(:evidence_matrix, :state)
       },
       flow_pillar: {
         discrete_flow_count: census[:discrete_flow_count],
         domains: census[:domains],
         coverage: census[:coverage],
+        evidence_matrix: census[:evidence_matrix],
         intersection_hubs: census[:intersection_hubs]
       },
       stage_headers: build_stage_headers(mp_def),
@@ -175,11 +177,16 @@ class PanoramicOrbitTopologyService
     all_run_ids = run_ids + child_runs.map(&:id)
     children_by_parent = child_runs.group_by(&:parent_run_id)
 
+    boundary_pair_ids = PanoramicBoundaryEvent.where(panoramic_run_id: all_run_ids).distinct.pluck(:boundary_pair_id)
+    boundary_events_by_pair = PanoramicBoundaryEvent.where(boundary_pair_id: boundary_pair_ids)
+      .order(:observed_at, :id).group_by(&:boundary_pair_id)
+
     obs_by_run = PanoramicObservation.where(panoramic_run_id: all_run_ids)
       .order(:observed_at, :id)
       .pluck(
         :panoramic_run_id, :checkpoint_id, :outcome, :duration_ms, :gate_id, :decision, :reason_code,
-        :observation_uuid, :boundary_role, :paired_ingress_id, :causation_id, :boundary_uri, :trace_id, :span_id
+        :observation_uuid, :boundary_role, :paired_ingress_id, :causation_id, :boundary_uri, :trace_id, :span_id,
+        :surface_flow_id, :surface
       )
       .group_by(&:first)
 
@@ -188,7 +195,16 @@ class PanoramicOrbitTopologyService
       Array(children_by_parent[run.id]).each { |cr| combined_obs.concat(Array(obs_by_run[cr.id])) }
       combined_obs.sort_by! { |row| row[1].to_s } if combined_obs.empty?
       steps = build_run_steps(combined_obs, cp_to_uid)
-      next if steps.empty?
+      boundary_events = PanoramicBoundaryEvent.where(panoramic_run_id: [run.id] + Array(children_by_parent[run.id]).map(&:id))
+      boundary_pairs = boundary_events.distinct.pluck(:boundary_pair_id)
+      surface_boundaries = boundary_pairs.flat_map { |pair_id| Array(boundary_events_by_pair[pair_id]) }
+      evidence_state = if steps.empty?
+        "unavailable"
+      elsif run.status == "completed"
+        "success_observed"
+      else
+        run.status
+      end
 
       asset_label = run.media_asset ? "##{run.media_asset.id} #{run.media_asset.title.presence || run.media_asset.filename}" : "Run #{run.id.to_s[0, 8]}"
       {
@@ -197,6 +213,12 @@ class PanoramicOrbitTopologyService
         label: "#{asset_label.truncate(44)} [#{run.status}]",
         flow_id: run.flow_id,
         status: run.status,
+        evidence_state: evidence_state,
+        evidence_complete: steps.any?,
+        surface_boundaries: surface_boundaries.map do |event|
+          event.slice(:event_uuid, :boundary_pair_id, :boundary_role, :surface_flow_id, :surface,
+            :boundary_uri, :trigger, :outcome, :error_type, :causation_id, :observed_at)
+        end,
         asset_id: run.media_asset_id,
         ingress_id: run.ingress_id,
         terminal_observation_id: run.terminal_observation_id,
@@ -214,7 +236,7 @@ class PanoramicOrbitTopologyService
 
   def build_run_steps(obs_rows, cp_to_uid)
     steps = []
-    obs_rows.each do |_rid, cid, outcome, dur, gate_id, decision, reason, obs_uuid, role, paired_id, cause_id, b_uri, trace_id, span_id|
+    obs_rows.each do |_rid, cid, outcome, dur, gate_id, decision, reason, obs_uuid, role, paired_id, cause_id, b_uri, trace_id, span_id, surface_flow_id, surface|
       uid = cp_to_uid[cid]
       next unless uid
       next if steps.last && steps.last[:uid] == uid && outcome == "entry"
@@ -223,7 +245,8 @@ class PanoramicOrbitTopologyService
         uid: uid, checkpoint_id: cid, outcome: outcome,
         duration_ms: dur&.to_f&.round(2), gate_id: gate_id, decision: decision, reason_code: reason,
         observation_uuid: obs_uuid, boundary_role: role, paired_ingress_id: paired_id,
-        causation_id: cause_id, boundary_uri: b_uri, trace_id: trace_id, span_id: span_id
+        causation_id: cause_id, boundary_uri: b_uri, trace_id: trace_id, span_id: span_id,
+        surface_flow_id: surface_flow_id, surface: surface
       }
     end
     steps

@@ -1,13 +1,24 @@
 {
-  "generated_at": "2026-12-16T00:56:55Z",
+  "generated_at": "2026-12-17T01:22:45Z",
   "status": "PROVED",
   "reason": null,
   "z3_version": "Z3 version 5.5.0 - 64 bit",
-  "git_head_sha": "00f7ff9",
-  "schema_sha256": "f198b4e56ad9ab09d9bee8143a72377ba18a8d4b753d97e3c53699d02dc5eb45",
-  "proved_count": 7,
-  "total_count": 7,
-  "total_elapsed_ms": 194.7,
+  "git_head_sha": "af662a8",
+  "schema_sha256": "50da87bce463a2964735927d4497efe65b313f293c872a70ed2e031792c1aa26",
+  "generator_sha256": "cce8ea9999d5f9668a588609861115df13cb922d442d472625acfc1430d03d58",
+  "proof_sources_sha256": {
+    "01_fk_dag_acyclicity.smt2": "b15f8c9ce88f562cafd957a827c66c75e4bafab2b969d221f3d322fd3ac5cb4c",
+    "02_fsm_termination_and_invariants.smt2": "4c423326ef6ef545af28e9d0828898770c3c89bd8032d1d4e154783b433ae106",
+    "03_cli_and_strong_params_mutex.smt2": "afd158d34e67ab3e592f125448f733bd93548354918b4adb3a08aa4707193aed",
+    "04_trace_conformance.smt2": "68f58495a43638d9b67a33b5b1985fca3f9fbba969ab4d40b3a1db8e5794d82b",
+    "05_panoramic_surface_mapping.smt2": "30849454629d7331bd22f634da5bbd69cc59ebd350baac2202f0e0a7fb7ad325",
+    "fk_dag_cycle_check.smt2": "208f3d4dae71b0e5c44eac19551a13fdbae8dd56d7b29b661b8a1a9877e9c52c",
+    "fsm_termination.smt2": "4bdcd67cf00ccb309e6d00e9583963c07e5755d8b92562936071145c116bd5bb",
+    "panoramic_view.smt2": "4a01f3e9643ab09076c3e9e2d569dd62fb44470c65c17603f810d85098616ca1"
+  },
+  "proved_count": 8,
+  "total_count": 8,
+  "total_elapsed_ms": 64.38,
   "theorems": [
     {
       "file": "01_fk_dag_acyclicity.smt2",
@@ -17,7 +28,9 @@
         "sat"
       ],
       "passed": true,
-      "elapsed_ms": 26.72,
+      "source_sha256": "b15f8c9ce88f562cafd957a827c66c75e4bafab2b969d221f3d322fd3ac5cb4c",
+      "model_input_sha256": null,
+      "elapsed_ms": 7.7,
       "output_preview": "sat\n(\n  (define-fun rank_media_assets () Int\n    2)\n  (define-fun rank_solid_queue_jobs () Int\n    1)\n  (define-fun rank_media_targets () Int\n    3)\n  (define-fun rank_editorial_reviews () Int\n    0)\n  (define-fun rank_youtube_videos () Int\n    1)\n  (define-fun rank_solid_queue_blocked_executions () Int\n    0)\n  (define-fun rank_solid_queue_scheduled_executions () Int\n    0)\n  (define-fun rank_solid_queue_failed_executions () Int\n    0)\n  (define-fun rank_media_asset_chunks () Int\n    0)\n  (define-fun rank_youtube_video_snapshots () Int\n    0)\n  (define-fun rank_pipeline_error_occurrences () Int\n    0)\n  (define-fun rank_pipeline_errors () Int",
       "stderr": ""
     },
@@ -29,7 +42,9 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 25.83,
+      "source_sha256": "4c423326ef6ef545af28e9d0828898770c3c89bd8032d1d4e154783b433ae106",
+      "model_input_sha256": null,
+      "elapsed_ms": 7.08,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -41,7 +56,9 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 29.39,
+      "source_sha256": "afd158d34e67ab3e592f125448f733bd93548354918b4adb3a08aa4707193aed",
+      "model_input_sha256": null,
+      "elapsed_ms": 7.65,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -53,7 +70,23 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 27.65,
+      "source_sha256": "68f58495a43638d9b67a33b5b1985fca3f9fbba969ab4d40b3a1db8e5794d82b",
+      "model_input_sha256": null,
+      "elapsed_ms": 6.56,
+      "output_preview": "unsat",
+      "stderr": ""
+    },
+    {
+      "file": "05_panoramic_surface_mapping.smt2",
+      "path": "docs/proofs/05_panoramic_surface_mapping.smt2",
+      "expected": "unsat",
+      "verdicts": [
+        "unsat"
+      ],
+      "passed": true,
+      "source_sha256": "30849454629d7331bd22f634da5bbd69cc59ebd350baac2202f0e0a7fb7ad325",
+      "model_input_sha256": "4d4b25d8c24920823db4840a80ee3478f08007a4f35bf06e932f3bdc76eb053c",
+      "elapsed_ms": 5.86,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -65,7 +98,9 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 27.43,
+      "source_sha256": "208f3d4dae71b0e5c44eac19551a13fdbae8dd56d7b29b661b8a1a9877e9c52c",
+      "model_input_sha256": null,
+      "elapsed_ms": 11.91,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -77,7 +112,9 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 29.06,
+      "source_sha256": "4bdcd67cf00ccb309e6d00e9583963c07e5755d8b92562936071145c116bd5bb",
+      "model_input_sha256": null,
+      "elapsed_ms": 9.31,
       "output_preview": "unsat",
       "stderr": ""
     },
@@ -94,7 +131,9 @@
         "unsat"
       ],
       "passed": true,
-      "elapsed_ms": 28.62,
+      "source_sha256": "4a01f3e9643ab09076c3e9e2d569dd62fb44470c65c17603f810d85098616ca1",
+      "model_input_sha256": null,
+      "elapsed_ms": 8.31,
       "output_preview": "Theorem 1 (Causal Recoverability Inductive Step):\nunsat\nTheorem 2 (Observability Completeness & Epistemic Distinction):\nunsat\nTheorem 3 (SLI Denominator Purity & [0,1] Bounds):\nunsat\nTheorem 4a (Quota Safety under 1-Item WIP):\nunsat\nTheorem 4b (Bounded Starvation Tight Upper Bound):\nunsat\nTheorem 5 (Zero Cartographic Drift):\nunsat",
       "stderr": ""
     }

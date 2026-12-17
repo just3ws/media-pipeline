@@ -3,6 +3,8 @@
 require "uri"
 
 class PanoramicTrailService
+  class EvidencePersistenceError < StandardError; end
+
   FLOW_DEFINITION = PanoramicFlowRegistry.default
   FLOW_ID = FLOW_DEFINITION.flow_id
   CONTRACT_VERSION = FLOW_DEFINITION.contract_version
@@ -68,6 +70,12 @@ class PanoramicTrailService
       resolved_journey = journey_id.presence || asset&.panoramic_journey_id || parent_run&.journey_id || SecureRandom.uuid
       resolved_cause = causation_id.presence || current_causation_id
       safe_uri = sanitize_boundary_uri(boundary_uri) || default_boundary_uri_for(point_id, "entry", asset)
+      pillar = defined?(PanoramicFlowPillar) ? PanoramicFlowPillar.current_pillar : {}
+      surface_flow_id = if PanoramicFlowPillar::FLOW_CATALOG.any? { |flow| flow[:flow_id] == flow_id.to_s }
+        flow_id.to_s
+      else
+        pillar["flow_id"]
+      end
 
       PanoramicRun.transaction do
         run = PanoramicRun.create!(
@@ -77,6 +85,7 @@ class PanoramicTrailService
           correlation_id: correlation_id,
           workflow_id: definition.workflow_id,
           flow_id: definition.flow_id,
+          surface_flow_id: surface_flow_id,
           contract_version: definition.contract_version,
           run_class: resolved_class,
           intent_id: intent_id.to_s,
@@ -95,7 +104,7 @@ class PanoramicTrailService
         pv = build_start_pv(
           run: run, definition: definition, point_id: point_id, stage: stage,
           component: component, ingress_id: ingress_id, causation_id: resolved_cause,
-          boundary_uri: safe_uri
+          boundary_uri: safe_uri, surface_flow_id: surface_flow_id, surface: pillar["surface"]
         )
         with_active_or_root_span("panoramic.#{point_id}", run_id: run_id) do |span|
           attach_trace_context(pv, run_id)
@@ -122,7 +131,7 @@ class PanoramicTrailService
       run_id
     rescue StandardError => error
       Rails.logger.error("Panoramic run start evidence failed (#{error.class}).")
-      nil
+      raise EvidencePersistenceError, "Panoramic run start evidence could not be persisted", cause: error
     end
 
     def ensure_run!(asset:, run_id: nil, trigger: "processing_resumed", point_id: "intake.detected",
@@ -182,6 +191,9 @@ class PanoramicTrailService
         run_id: run_id, point_id: point_id, stage: stage, component: component,
         outcome: outcome, flow_definition: definition_for_run(run_id)
       )
+      pillar = defined?(PanoramicFlowPillar) ? PanoramicFlowPillar.current_pillar : {}
+      pv["surface_flow_id"] = pillar["flow_id"].presence || PanoramicRun.find_by(id: run_id)&.surface_flow_id
+      pv["surface"] = pillar["surface"]
       safe_details = safe_input.slice(*SAFE_DETAIL_KEYS)
       pv.merge!(safe_details) if safe_details.present?
       apply_boundary_identity!(pv, obs_uuid: obs_uuid, role: role, paired_id: paired_id, cause_id: cause_id, safe_uri: safe_uri)
@@ -338,6 +350,33 @@ class PanoramicTrailService
     end
 
     def run_subprocess!(parent_run_id:, parent_checkpoint_id:, asset: nil, flow_id: "ztranscribe.v1",
+      intent_id:, trigger:, entry_point_id:, entry_stage:, exit_point_id:, exit_stage:,
+      error_point_id:, component: "ztranscribe", ingress_boundary_uri:, egress_boundary_uri:,
+      error_boundary_uri:, success_predicate: nil)
+      PanoramicFlowPillar.with_pillar(
+        surface: "subprocess",
+        boundary_uri: ingress_boundary_uri,
+        flow_id: flow_id,
+        actor_kind: "subprocess",
+        trigger: trigger,
+        run_id: parent_run_id,
+        success_predicate: lambda { |pair|
+          subprocess_result = pair.is_a?(Array) ? pair.first : pair
+          success_predicate ? success_predicate.call(subprocess_result) : true
+        }
+      ) do
+        run_subprocess_with_pillar!(
+          parent_run_id: parent_run_id, parent_checkpoint_id: parent_checkpoint_id,
+          asset: asset, flow_id: flow_id, intent_id: intent_id, trigger: trigger,
+          entry_point_id: entry_point_id, entry_stage: entry_stage, exit_point_id: exit_point_id,
+          exit_stage: exit_stage, error_point_id: error_point_id, component: component,
+          ingress_boundary_uri: ingress_boundary_uri, egress_boundary_uri: egress_boundary_uri,
+          error_boundary_uri: error_boundary_uri, success_predicate: success_predicate
+        ) { |child_run_id| yield child_run_id }
+      end
+    end
+
+    def run_subprocess_with_pillar!(parent_run_id:, parent_checkpoint_id:, asset: nil, flow_id: "ztranscribe.v1",
       intent_id:, trigger:, entry_point_id:, entry_stage:, exit_point_id:, exit_stage:,
       error_point_id:, component: "ztranscribe", ingress_boundary_uri:, egress_boundary_uri:,
       error_boundary_uri:, success_predicate: nil)
@@ -504,7 +543,8 @@ class PanoramicTrailService
       end
     end
 
-    def build_start_pv(run:, definition:, point_id:, stage:, component:, ingress_id:, causation_id:, boundary_uri:)
+    def build_start_pv(run:, definition:, point_id:, stage:, component:, ingress_id:, causation_id:, boundary_uri:,
+      surface_flow_id:, surface:)
       pv = base_attributes(
         run_id: run.id, point_id: point_id, stage: stage, component: component,
         outcome: "entry", flow_definition: definition
@@ -514,6 +554,8 @@ class PanoramicTrailService
         "ingress_id" => ingress_id,
         "causation_id" => causation_id,
         "boundary_uri" => boundary_uri,
+        "surface_flow_id" => surface_flow_id,
+        "surface" => surface,
         "parent_run_id" => run.parent_run_id,
         "actor_kind" => run.actor_kind,
         "intent_id" => run.intent_id,
@@ -526,7 +568,8 @@ class PanoramicTrailService
         "baseline_run_id" => run.baseline_run_id
       ).compact
       loc = instrumentation_location
-      origin = origin_context(run).merge("code_location" => loc, "ingress_id" => ingress_id, "boundary_uri" => boundary_uri).compact
+      origin = origin_context(run).merge("code_location" => loc, "ingress_id" => ingress_id,
+        "boundary_uri" => boundary_uri, "surface_flow_id" => surface_flow_id, "surface" => surface).compact
       pv["workflow_context"] = { "origin" => origin, "previous_checkpoint" => nil, "gate_history" => [] }
       pv["code_location"] = loc
       pv.merge!(consume_job_context) if job_context_available?
@@ -672,13 +715,13 @@ class PanoramicTrailService
         persist_event(asset, "panoramic_checkpoint", { "pv" => pv }, duration_ms: duration_ms)
       else
         run = PanoramicRun.find_by(id: run_id)
-        return nil unless run
+        raise EvidencePersistenceError, "Panoramic run #{run_id} is unavailable for checkpoint evidence" unless run
 
         PanoramicRun.transaction { persist_standalone_observation!(run, pv) }
       end
     rescue StandardError => error
       Rails.logger.error("Panoramic standalone checkpoint persistence failed (#{error.class}).")
-      nil
+      raise EvidencePersistenceError, "Panoramic checkpoint evidence could not be persisted", cause: error
     end
 
     def update_process_context_after_checkpoint!(pv, asset, safe_input, outcome)
@@ -821,6 +864,10 @@ class PanoramicTrailService
       stored_origin = start_event&.details&.dig("pv", "workflow_context", "origin")
       return stored_origin if stored_origin.present?
 
+      stored_observation_origin = PanoramicObservation.where(panoramic_run_id: run.id)
+        .order(:observed_at, :id).first&.workflow_context&.dig("origin")
+      return stored_observation_origin if stored_observation_origin.present?
+
       {
         "checkpoint_id" => "intake.detected",
         "stage" => "intake",
@@ -832,6 +879,7 @@ class PanoramicTrailService
         "trigger" => run.trigger,
         "workflow_id" => run.workflow_id,
         "flow_id" => run.flow_id,
+        "surface_flow_id" => run.surface_flow_id,
         "contract_version" => run.contract_version,
         "started_at" => run.started_at.utc.iso8601(3)
       }.compact
@@ -1022,7 +1070,7 @@ class PanoramicTrailService
       PanoramicRun.transaction { persist_event!(asset, event_type, details, duration_ms: duration_ms) }
     rescue StandardError => error
       Rails.logger.error("Panoramic trail evidence persistence failed (#{error.class}).")
-      nil
+      raise EvidencePersistenceError, "Panoramic trail evidence could not be persisted", cause: error
     end
 
     def persist_event!(asset, event_type, details, duration_ms: nil)
@@ -1053,6 +1101,8 @@ class PanoramicTrailService
         checkpoint_id: pv.fetch("point_id"),
         stage: pv.fetch("stage"),
         component: pv.fetch("component"),
+        surface_flow_id: pv["surface_flow_id"].presence || run.surface_flow_id,
+        surface: pv["surface"],
         boundary_role: pv["boundary_role"],
         paired_ingress_id: pv["paired_ingress_id"],
         causation_id: pv["causation_id"],

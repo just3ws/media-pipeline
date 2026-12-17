@@ -3,6 +3,7 @@
 require "digest"
 require "json"
 require "securerandom"
+require_relative "episode_llm_provider"
 require "time"
 require_relative "episode_source_catalog_store"
 require_relative "episode_source_content_service"
@@ -107,8 +108,8 @@ class EpisodeWorkbenchService
       "draft" => draft,
       "result_sha256" => Digest::SHA256.hexdigest(JSON.generate(draft)),
       "source_review_policy_id" => automation_policy_id,
-      "provider" => EpisodeAgyProvider.enabled? ? "agy_cli" : "loopback_local",
-      "model" => EpisodeAgyProvider.enabled? ? EpisodeAgyProvider.model_label : PipelineConfigService.llm_model,
+      "provider" => EpisodeLlmProvider.provider_label,
+      "model" => EpisodeLlmProvider.model_label,
       "created_at" => @clock.call.utc.iso8601,
       "review" => nil
     }

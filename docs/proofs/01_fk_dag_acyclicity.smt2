@@ -14,6 +14,8 @@
 (assert (>= rank_media_assets 0))
 (declare-const rank_media_targets Int)
 (assert (>= rank_media_targets 0))
+(declare-const rank_panoramic_boundary_events Int)
+(assert (>= rank_panoramic_boundary_events 0))
 (declare-const rank_panoramic_observations Int)
 (assert (>= rank_panoramic_observations 0))
 (declare-const rank_panoramic_runs Int)
@@ -53,11 +55,13 @@
 (assert (< rank_media_asset_events rank_media_assets)) ; media_asset_events -> media_assets
 (assert (< rank_media_asset_versions rank_media_assets)) ; media_asset_versions -> media_assets
 (assert (< rank_media_assets rank_media_targets)) ; media_assets -> media_targets
+(assert (< rank_panoramic_boundary_events rank_panoramic_runs)) ; panoramic_boundary_events -> panoramic_runs
 (assert (< rank_panoramic_observations rank_media_asset_events)) ; panoramic_observations -> media_asset_events
 (assert (< rank_panoramic_observations rank_panoramic_runs)) ; panoramic_observations -> panoramic_runs
 (assert (< rank_panoramic_runs rank_media_assets)) ; panoramic_runs -> media_assets
 (assert (< rank_panoramic_runs rank_transcription_jobs)) ; panoramic_runs -> transcription_jobs
 (assert (< rank_pipeline_error_occurrences rank_media_assets)) ; pipeline_error_occurrences -> media_assets
+(assert (< rank_pipeline_error_occurrences rank_panoramic_runs)) ; pipeline_error_occurrences -> panoramic_runs
 (assert (< rank_pipeline_error_occurrences rank_pipeline_errors)) ; pipeline_error_occurrences -> pipeline_errors
 (assert (< rank_solid_queue_batch_executions rank_solid_queue_batches)) ; solid_queue_batch_executions -> solid_queue_batches
 (assert (< rank_solid_queue_batch_executions rank_solid_queue_jobs)) ; solid_queue_batch_executions -> solid_queue_jobs

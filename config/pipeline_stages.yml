@@ -95,6 +95,11 @@ network:
   youtube_api_base: "https://www.googleapis.com/youtube/v3"
   google_drive_api_base: "https://www.googleapis.com/drive/v3"
 
+episode_llm:
+  backend: "codex"
+  codex_bin: "/opt/homebrew/bin/codex"
+  codex_timeout_seconds: 300
+
 daemons:
   pipeline: "com.just3ws.media-pipeline"
   llm: "com.zdots.llama-server"

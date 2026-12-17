@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "tmpdir"
 
 RSpec.describe "PanoramicView Formal Proofs", type: :model do
   let(:generator) { PanoramicView::SmtGenerator.new }
@@ -49,6 +50,29 @@ RSpec.describe "PanoramicView Formal Proofs", type: :model do
     result = harness.verify_file(Rails.root.join("docs/proofs/04_trace_conformance.smt2"))
     expect(result["passed"]).to be(true), "Expected unsat (delta = 0), got #{result.inspect}"
     expect(result["verdicts"]).to eq(["unsat"])
+  end
+
+  it "proves every discovered HTTP, job, GraphQL, and MCP write surface maps to a pillar flow" do
+    result = harness.verify_file(Rails.root.join("docs/proofs/05_panoramic_surface_mapping.smt2"))
+    expect(result["passed"]).to be(true), "Expected unsat surface mapping proof, got #{result.inspect}"
+    expect(result["verdicts"]).to eq(["unsat"])
+    expect(result["source_sha256"]).to match(/\A[0-9a-f]{64}\z/)
+    expect(result["model_input_sha256"]).to match(/\A[0-9a-f]{64}\z/)
+  end
+
+  it "finds a counterexample when a discovered job has no flow mapping" do
+    allow(PanoramicFlowPillar).to receive(:discover_application_jobs).and_return(["UnmappedProofJob"])
+    allow(PanoramicFlowPillar).to receive(:discover_mutating_routes).and_return([])
+    allow(PanoramicFlowPillar).to receive(:discover_graphql_mutations).and_return([])
+    proof = generator.render_all.fetch("05_panoramic_surface_mapping.smt2")
+
+    Dir.mktmpdir("panoramic-proof") do |directory|
+      path = Pathname.new(directory).join("05_panoramic_surface_mapping.smt2")
+      path.write(proof)
+      result = harness.verify_file(path)
+      expect(result["verdicts"]).to eq(["sat"])
+      expect(result["passed"]).to be(false)
+    end
   end
 
   it "writes a passing proof_certificate.json across all SMT-LIB2 theorems" do

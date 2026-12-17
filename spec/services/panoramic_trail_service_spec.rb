@@ -183,17 +183,31 @@ RSpec.describe PanoramicTrailService do
       observation_count = PanoramicObservation.where(panoramic_run_id: run_id).count
       allow(PanoramicObservation).to receive(:create!).and_raise(StandardError, "observation persistence failed")
 
-      described_class.checkpoint!(
-        asset: asset,
-        run_id: run_id,
-        point_id: "transcription.local.ztranscribe",
-        stage: "local_transcription",
-        component: "ztranscribe",
-        outcome: "exit"
-      )
+      expect do
+        described_class.checkpoint!(
+          asset: asset,
+          run_id: run_id,
+          point_id: "transcription.local.ztranscribe",
+          stage: "local_transcription",
+          component: "ztranscribe",
+          outcome: "exit"
+        )
+      end.to raise_error(PanoramicTrailService::EvidencePersistenceError)
 
       expect(asset.media_asset_events.where(event_type: "panoramic_checkpoint").count).to eq(event_count)
       expect(PanoramicObservation.where(panoramic_run_id: run_id).count).to eq(observation_count)
+    end
+
+    it "does not report a started run when ingress evidence cannot be persisted" do
+      allow(PanoramicObservation).to receive(:create!).and_raise(StandardError, "observation persistence failed")
+
+      expect do
+        described_class.start!(asset: asset, actor_kind: "operator", intent_id: "process_media_for_publication",
+          trigger: "test_fixture")
+      end.to raise_error(PanoramicTrailService::EvidencePersistenceError)
+
+      expect(asset.media_asset_events.where(event_type: "panoramic_trail_started")).to be_empty
+      expect(PanoramicRun.where(media_asset: asset)).to be_empty
     end
   end
 

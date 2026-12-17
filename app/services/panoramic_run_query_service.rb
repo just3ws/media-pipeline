@@ -52,6 +52,8 @@ class PanoramicRunQueryService
         "point_id" => observation.checkpoint_id,
         "stage" => observation.stage,
         "component" => observation.component,
+        "surface_flow_id" => observation.surface_flow_id,
+        "surface" => observation.surface,
         "route_id" => observation.route_id,
         "decision" => observation.decision,
         "reason_code" => observation.reason_code,

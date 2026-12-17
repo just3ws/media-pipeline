@@ -10,6 +10,7 @@
 # | correlation_id | uuid | false | Identifier propagated across async messages |
 # | workflow_id | string | false | Stable comparable workflow identity |
 # | flow_id | string | false | Immutable workflow contract identity |
+# | surface_flow_id | string | true | Cross-cutting process surface emitting this run |
 # | contract_version | integer | false | Evidence envelope version |
 # | run_class | string | false | `operational` or `control` cohort |
 # | intent_id | string | false | Declared run purpose |

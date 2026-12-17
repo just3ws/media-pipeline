@@ -126,7 +126,8 @@ class PanoramicController < ApplicationController
         run: @panoramic_run.slice(:id, :journey_id, :correlation_id, :workflow_id, :flow_id,
           :contract_version, :run_class, :intent_id, :actor_kind, :trigger, :status, :parent_run_id,
           :parent_checkpoint_id, :ingress_id, :terminal_observation_id, :causation_id,
-          :ingress_boundary_uri, :terminal_boundary_uri, :started_at, :completed_at, :path_duration_ms),
+          :ingress_boundary_uri, :terminal_boundary_uri, :surface_flow_id,
+          :started_at, :completed_at, :path_duration_ms),
         media_asset_id: @asset&.id,
         metadata: @run_metadata,
         observations: @points
@@ -149,6 +150,7 @@ class PanoramicController < ApplicationController
     @canonical_point = @points.reverse.find { |point| point["point_id"] == "transcription.canonical_enqueue" }
     @canonical_status = @asset ? CanonicalTranscriptionStatusService.fetch(@asset.video_id) : {}
     @child_runs = PanoramicRun.includes(:panoramic_observations).where(parent_run_id: @run_id).order(:started_at).to_a
+    @surface_boundaries = PanoramicBoundaryEvent.for_runs([@run_id] + @child_runs.map(&:id)).to_a
     @error_occurrences = PipelineErrorOccurrence.where(panoramic_run_id: [@run_id] + @child_runs.map(&:id)).order(:occurred_at).to_a
     @status = run_status
     @visualizer = PanoramicRunVisualizer.new(

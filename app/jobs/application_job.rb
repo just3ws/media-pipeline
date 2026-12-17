@@ -28,7 +28,8 @@ class ApplicationJob < ActiveJob::Base
         boundary_uri: boundary_uri,
         flow_id: flow_meta&.dig(:flow_id),
         actor_kind: "worker",
-        trigger: job.class.name
+        trigger: job.class.name,
+        run_id: job.panoramic_envelope.to_h["run_id"]
       ) do
         PanoramicTrailService.with_job_context(job, &block)
       end

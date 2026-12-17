@@ -45,13 +45,19 @@ module DocsAuditHelper
     documented_states = %w[staged hydrating pending enriching enriched publishing processing uploaded processed failed blocked duplicate canceled]
     live_states = MediaAsset.aasm.states.map { |s| s.name.to_s }
     state_delta = (documented_states - live_states) | (live_states - documented_states)
+    surface_census = PanoramicFlowPillar.census
+    unmapped_surface_count = surface_census.dig(:coverage, :unmapped).values.sum(&:size)
+    unclosed_interaction_count = surface_census.dig(:evidence_matrix, :flows).to_a.sum { |flow| flow[:unclosed_interactions].to_i }
+    unmapped_boundary_event_count = surface_census.dig(:evidence_matrix, :unmapped_boundary_events).to_i
+    evidence_unavailable_delta = surface_census.dig(:evidence_matrix, :state) == "available" ? 0 : 1
+    conformance_delta = state_delta.size + unmapped_surface_count + unmapped_boundary_event_count + unclosed_interaction_count + evidence_unavailable_delta
 
     ledger = {
       "generated_at" => Time.now.utc.iso8601,
       "git_head_sha" => git_head_sha,
       "schema_sha256" => schema_sha256,
       "bin_manifest_sha256" => bin_manifest_sha256,
-      "delta_count" => state_delta.size,
+      "delta_count" => conformance_delta,
       "state_machine_conformance" => {
         "model" => "MediaAsset",
         "documented_states" => documented_states,
@@ -59,6 +65,18 @@ module DocsAuditHelper
         "symmetric_difference" => state_delta
       },
       "proof_status" => certificate["status"],
+      "surface_coverage" => {
+        "complete" => surface_census.dig(:coverage, :complete),
+        "flow_count" => surface_census[:discrete_flow_count],
+        "discovered_jobs" => surface_census.dig(:coverage, :discovered_jobs),
+        "discovered_mutating_routes" => surface_census.dig(:coverage, :discovered_mutating_routes),
+        "discovered_graphql_mutations" => surface_census.dig(:coverage, :discovered_graphql_mutations),
+        "discovered_mcp_write_tools" => surface_census.dig(:coverage, :discovered_mcp_write_tools),
+        "unmapped" => surface_census.dig(:coverage, :unmapped),
+        "unmapped_boundary_events" => surface_census.dig(:evidence_matrix, :unmapped_boundary_events),
+        "unclosed_interactions" => unclosed_interaction_count,
+        "evidence_state" => surface_census.dig(:evidence_matrix, :state)
+      },
       "z3_proved_count" => certificate["proved_count"],
       "z3_total_count" => certificate["total_count"],
       "z3_all_passed" => certificate["status"] == "PROVED",
@@ -173,11 +191,32 @@ namespace :docs do
     cert = PanoramicView::ProofHarness.new.run_all
     failures << "Z3 proof harness failed (#{cert["status"]}: #{cert["reason"]})" unless cert["status"] == "PROVED"
 
+    PanoramicView::SmtGenerator.new.render_all.each do |filename, expected_content|
+      proof_path = DocsAuditHelper::PROOFS_DIR.join(filename)
+      failures << "#{proof_path} is stale from the live contract" unless proof_path.file? && proof_path.read == expected_content
+    end
+
     if DocsAuditHelper::LEDGER_PATH.file?
       ledger = JSON.parse(DocsAuditHelper::LEDGER_PATH.read)
       failures << "Conformance ledger delta_count != 0 (#{ledger["delta_count"]})" unless ledger["delta_count"].to_i.zero?
       failures << "db/schema.rb drifted from conformance_ledger.json" unless ledger["schema_sha256"] == DocsAuditHelper.schema_sha256
       failures << "bin/mp* CLI manifest drifted from conformance_ledger.json" unless ledger["bin_manifest_sha256"] == DocsAuditHelper.bin_manifest_sha256
+      current_surface = PanoramicFlowPillar.census
+      ledger_surface = ledger["surface_coverage"].to_h
+      failures << "conformance_ledger.json surface coverage drifted from live entrypoints" unless
+        ledger_surface["unmapped"] == current_surface.dig(:coverage, :unmapped).transform_keys(&:to_s)
+      failures << "conformance_ledger.json surface evidence availability drifted" unless
+        ledger_surface["evidence_state"] == current_surface.dig(:evidence_matrix, :state)
+      current_unclosed = current_surface.dig(:evidence_matrix, :flows).to_a.sum { |flow| flow[:unclosed_interactions].to_i }
+      failures << "conformance_ledger.json unclosed interaction count drifted" unless
+        ledger_surface["unclosed_interactions"].to_i == current_unclosed
+      current_unmapped_boundaries = current_surface.dig(:evidence_matrix, :unmapped_boundary_events).to_i
+      failures << "conformance_ledger.json unmapped boundary count drifted" unless
+        ledger_surface["unmapped_boundary_events"].to_i == current_unmapped_boundaries
+      failures << "live Panoramic surface census is incomplete" unless current_surface.dig(:coverage, :complete)
+      failures << "live Panoramic evidence query is unavailable" unless current_surface.dig(:evidence_matrix, :state) == "available"
+      failures << "live Panoramic interactions remain unclosed" if current_unclosed.positive?
+      failures << "live Panoramic boundary events have no flow mapping" if current_unmapped_boundaries.positive?
     else
       failures << "Missing #{DocsAuditHelper::LEDGER_PATH}"
     end

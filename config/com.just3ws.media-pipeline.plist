@@ -32,10 +32,12 @@
     <string>http://127.0.0.1:4318</string>
     <key>OTEL_SERVICE_NAME</key>
     <string>media-pipeline</string>
-    <key>EPISODE_LLM_BACKEND</key>
-    <string>agy</string>
     <key>EPISODE_AGY_EFFORT</key>
     <string>low</string>
+    <key>CODEX_BIN</key>
+    <string>/opt/homebrew/bin/codex</string>
+    <key>EPISODE_CODEX_TIMEOUT</key>
+    <string>300</string>
     <key>EPISODE_AUTO_PREWARM</key>
     <string>true</string>
   </dict>

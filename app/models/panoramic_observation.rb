@@ -12,6 +12,8 @@
 # | checkpoint_id | string | false | Stable measurement seam |
 # | stage | string | false | Workflow stage |
 # | component | string | false | Emitting component |
+# | surface_flow_id | string | true | Declared cross-cutting flow emitting this boundary |
+# | surface | string | true | Runtime surface category |
 # | route_id | string | true | Gate or branch identifier |
 # | decision | string | true | Continue or offramp decision |
 # | reason_code | string | true | Bounded decision reason |

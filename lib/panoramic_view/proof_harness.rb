@@ -13,7 +13,8 @@ module PanoramicView
       "01_fk_dag_acyclicity.smt2" => "sat",
       "02_fsm_termination_and_invariants.smt2" => "unsat",
       "03_cli_and_strong_params_mutex.smt2" => "unsat",
-      "04_trace_conformance.smt2" => "unsat"
+      "04_trace_conformance.smt2" => "unsat",
+      "05_panoramic_surface_mapping.smt2" => "unsat"
     }.freeze
 
     def initialize(proofs_dir: PROOFS_DIR, certificate_path: CERTIFICATE_PATH)
@@ -54,10 +55,22 @@ module PanoramicView
         "expected" => expected,
         "verdicts" => verdicts,
         "passed" => passed,
+        "source_sha256" => Digest::SHA256.file(path).hexdigest,
+        "model_input_sha256" => model_input_sha256(file),
         "elapsed_ms" => elapsed_ms,
         "output_preview" => stdout.lines.first(25).join.strip,
         "stderr" => stderr.strip
       }
+    end
+
+    def model_input_sha256(file)
+      return nil unless file == "05_panoramic_surface_mapping.smt2"
+
+      census = PanoramicFlowPillar.census
+      Digest::SHA256.hexdigest(JSON.generate(
+        flow_catalog: PanoramicFlowPillar::FLOW_CATALOG,
+        coverage: census[:coverage]
+      ))
     end
 
     private
@@ -70,6 +83,8 @@ module PanoramicView
         "z3_version" => z3_version_string,
         "git_head_sha" => git_head_sha,
         "schema_sha256" => Digest::SHA256.file(Rails.root.join("db/schema.rb")).hexdigest,
+        "generator_sha256" => Digest::SHA256.file(Rails.root.join("lib/panoramic_view/smt_generator.rb")).hexdigest,
+        "proof_sources_sha256" => theorems.to_h { |theorem| [theorem["file"], theorem["source_sha256"]] },
         "proved_count" => theorems.count { |t| t["passed"] },
         "total_count" => theorems.size,
         "total_elapsed_ms" => theorems.sum { |t| t["elapsed_ms"] }.round(2),
