@@ -5052,15 +5052,15 @@
     "semantic_hash": ""
   },
   "docs/proofs/conformance_ledger.json": {
-    "mtime": 1797470561.907121,
-    "seen": 1797473516.9335942,
-    "ast_hash": "4488d5cd1dafd0dbf8c8c1afbcee5bdd",
+    "mtime": 1797473551.9144132,
+    "seen": 1797473607.89078,
+    "ast_hash": "c5cea02f9205a7d164513b30dce36b29",
     "semantic_hash": ""
   },
   "docs/proofs/proof_certificate.json": {
-    "mtime": 1797470565.4861183,
-    "seen": 1797473516.9335942,
-    "ast_hash": "dc4cfd7c0f6bfe54ed3f64c7d4713cd6",
+    "mtime": 1797473556.0298245,
+    "seen": 1797473607.890781,
+    "ast_hash": "251b465158167d5f3a7d5be2e4fee6bb",
     "semantic_hash": ""
   },
   "lib/panoramic_view/proof_harness.rb": {
