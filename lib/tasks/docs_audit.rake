@@ -47,10 +47,13 @@ module DocsAuditHelper
     state_delta = (documented_states - live_states) | (live_states - documented_states)
     surface_census = PanoramicFlowPillar.census
     unmapped_surface_count = surface_census.dig(:coverage, :unmapped).values.sum(&:size)
-    unclosed_interaction_count = surface_census.dig(:evidence_matrix, :flows).to_a.sum { |flow| flow[:unclosed_interactions].to_i }
+    flow_evidence = surface_census.dig(:evidence_matrix, :flows).to_a
+    unclosed_interaction_count = flow_evidence.sum { |flow| flow[:unclosed_interactions].to_i }
+    live_unclosed_interaction_count = flow_evidence.sum { |flow| flow[:live_unclosed_interactions].to_i }
+    terminal_unclosed_interaction_count = flow_evidence.sum { |flow| flow[:terminal_unclosed_interactions].to_i }
     unmapped_boundary_event_count = surface_census.dig(:evidence_matrix, :unmapped_boundary_events).to_i
     evidence_unavailable_delta = surface_census.dig(:evidence_matrix, :state) == "available" ? 0 : 1
-    conformance_delta = state_delta.size + unmapped_surface_count + unmapped_boundary_event_count + unclosed_interaction_count + evidence_unavailable_delta
+    conformance_delta = state_delta.size + unmapped_surface_count + unmapped_boundary_event_count + live_unclosed_interaction_count + evidence_unavailable_delta
 
     ledger = {
       "generated_at" => Time.now.utc.iso8601,
@@ -75,6 +78,8 @@ module DocsAuditHelper
         "unmapped" => surface_census.dig(:coverage, :unmapped),
         "unmapped_boundary_events" => surface_census.dig(:evidence_matrix, :unmapped_boundary_events),
         "unclosed_interactions" => unclosed_interaction_count,
+        "live_unclosed_interactions" => live_unclosed_interaction_count,
+        "terminal_unclosed_interactions" => terminal_unclosed_interaction_count,
         "evidence_state" => surface_census.dig(:evidence_matrix, :state)
       },
       "z3_proved_count" => certificate["proved_count"],
@@ -207,15 +212,22 @@ namespace :docs do
         ledger_surface["unmapped"] == current_surface.dig(:coverage, :unmapped).transform_keys(&:to_s)
       failures << "conformance_ledger.json surface evidence availability drifted" unless
         ledger_surface["evidence_state"] == current_surface.dig(:evidence_matrix, :state)
-      current_unclosed = current_surface.dig(:evidence_matrix, :flows).to_a.sum { |flow| flow[:unclosed_interactions].to_i }
+      current_flow_evidence = current_surface.dig(:evidence_matrix, :flows).to_a
+      current_unclosed = current_flow_evidence.sum { |flow| flow[:unclosed_interactions].to_i }
+      current_live_unclosed = current_flow_evidence.sum { |flow| flow[:live_unclosed_interactions].to_i }
+      current_terminal_unclosed = current_flow_evidence.sum { |flow| flow[:terminal_unclosed_interactions].to_i }
       failures << "conformance_ledger.json unclosed interaction count drifted" unless
         ledger_surface["unclosed_interactions"].to_i == current_unclosed
+      failures << "conformance_ledger.json live unclosed interaction count drifted" unless
+        ledger_surface["live_unclosed_interactions"].to_i == current_live_unclosed
+      failures << "conformance_ledger.json terminal unclosed interaction count drifted" unless
+        ledger_surface["terminal_unclosed_interactions"].to_i == current_terminal_unclosed
       current_unmapped_boundaries = current_surface.dig(:evidence_matrix, :unmapped_boundary_events).to_i
       failures << "conformance_ledger.json unmapped boundary count drifted" unless
         ledger_surface["unmapped_boundary_events"].to_i == current_unmapped_boundaries
       failures << "live Panoramic surface census is incomplete" unless current_surface.dig(:coverage, :complete)
       failures << "live Panoramic evidence query is unavailable" unless current_surface.dig(:evidence_matrix, :state) == "available"
-      failures << "live Panoramic interactions remain unclosed" if current_unclosed.positive?
+      failures << "live or unlinked Panoramic interactions remain unclosed" if current_live_unclosed.positive?
       failures << "live Panoramic boundary events have no flow mapping" if current_unmapped_boundaries.positive?
     else
       failures << "Missing #{DocsAuditHelper::LEDGER_PATH}"

@@ -119,8 +119,11 @@ audit identified these design gaps and addressed them in the current code:
 4. The graph API reports flow evidence and distinguishes completed, failed,
    held, canceled, interrupted, duplicate, and unavailable run evidence.
 5. Surface ingress and egress/error writes are paired. A missing terminal
-   boundary is visible as an unclosed interaction. Start and checkpoint writes
-   are atomic; a required persistence failure raises
+   boundary is visible as an unclosed interaction. The census preserves total
+   unclosed counts and separates pairs attached to terminal runs from pairs
+   still live or lacking run evidence. Terminal-run orphans remain visible as
+   historical interruption evidence; they do not count as live conformance
+   failures. Start and checkpoint writes are atomic; a required persistence failure raises
    `EvidencePersistenceError` rather than silently treating the business path
    as proven.
 

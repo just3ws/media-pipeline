@@ -148,7 +148,8 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     expect(response.body).to include("Causal Handoffs:")
     expect(response.body).to include("Child Subprocess Runs: 1")
     expect(response.body).to include("Error Occurrences: 1")
-    expect(response.body).to include("Declared process surfaces and observed evidence", "Mapped, no sample", "Interactions / unclosed / runs without observations")
+    expect(response.body).to include("Declared process surfaces and observed evidence", "Mapped, no sample",
+      "Interactions / unclosed (live, terminal) / runs without observations")
     expect(response.body).to include("Maildir Lifecycle Directories &amp; FileProvider")
     expect(response.body).to include("YouTube Daily Quota Budget (10,000u)")
     expect(response.body).to include(panoramic_orbit_path, panoramic_atlas_path)

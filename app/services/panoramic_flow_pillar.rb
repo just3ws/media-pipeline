@@ -580,6 +580,11 @@ class PanoramicFlowPillar
       interaction_counts = PanoramicBoundaryEvent.group(:surface_flow_id).distinct.count(:boundary_pair_id)
       closed_interaction_counts = PanoramicBoundaryEvent.where(boundary_role: %w[egress error])
         .group(:surface_flow_id).distinct.count(:boundary_pair_id)
+      terminal_run_ids = PanoramicRun.where(status: %w[completed failed canceled interrupted duplicate]).select(:id)
+      open_ingresses = PanoramicBoundaryEvent.where(boundary_role: "ingress")
+        .where.not(boundary_pair_id: PanoramicBoundaryEvent.where(boundary_role: %w[egress error]).select(:boundary_pair_id))
+      terminal_unclosed_counts = open_ingresses.where(panoramic_run_id: terminal_run_ids)
+        .group(:surface_flow_id).distinct.count(:boundary_pair_id)
       observed_run_counts = PanoramicObservation.group(:surface_flow_id).distinct.count(:panoramic_run_id)
       unobserved_run_counts = PanoramicRun.left_outer_joins(:panoramic_observations)
         .where(panoramic_observations: { id: nil }).group(:surface_flow_id).count
@@ -594,6 +599,8 @@ class PanoramicFlowPillar
         run_count = observed_run_count + unobserved_run_count
         interaction_count = interaction_counts.fetch(flow_id, 0)
         closed_interaction_count = closed_interaction_counts.fetch(flow_id, 0)
+        unclosed_interaction_count = [interaction_count - closed_interaction_count, 0].max
+        terminal_unclosed_count = terminal_unclosed_counts.fetch(flow_id, 0)
         roles = %w[ingress egress error].index_with do |role|
           count = boundary_counts.fetch([flow_id, role], 0)
           state = if count.positive?
@@ -622,7 +629,9 @@ class PanoramicFlowPillar
           },
           boundaries: roles,
           interactions: interaction_count,
-          unclosed_interactions: [interaction_count - closed_interaction_count, 0].max,
+          unclosed_interactions: unclosed_interaction_count,
+          terminal_unclosed_interactions: terminal_unclosed_count,
+          live_unclosed_interactions: [unclosed_interaction_count - terminal_unclosed_count, 0].max,
           run_count: run_count,
           runs_without_observations: unobserved_run_count,
           held_observations: held_counts.fetch(flow_id, 0),

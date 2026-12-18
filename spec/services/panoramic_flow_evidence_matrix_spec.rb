@@ -67,5 +67,35 @@ RSpec.describe PanoramicFlowPillar do
     intake = described_class.census.dig(:evidence_matrix, :flows).find { |flow| flow[:flow_id] == "intake-scan.v1" }
     expect(intake[:interactions]).to eq(1)
     expect(intake[:unclosed_interactions]).to eq(1)
+    expect(intake[:live_unclosed_interactions]).to eq(1)
+    expect(intake[:terminal_unclosed_interactions]).to eq(0)
+  end
+
+  it "retains terminal-run orphan boundaries while excluding them from live interaction failures" do
+    run_id = PanoramicTrailService.start!(asset: asset, actor_kind: "worker", intent_id: "terminal_sample",
+      trigger: "spec", flow_id: "media-publication.v3", point_id: "publication.execute")
+    run = PanoramicRun.find(run_id)
+    run.update!(status: "failed", completed_at: Time.current)
+    pair_id = SecureRandom.uuid
+    PanoramicBoundaryEvent.create!(
+      event_uuid: SecureRandom.uuid,
+      boundary_pair_id: pair_id,
+      panoramic_run_id: run.id,
+      surface_flow_id: "youtube-publication.v1",
+      boundary_role: "ingress",
+      surface: "solid_queue",
+      boundary_uri: "solid_queue://media_publish/PublishMediaAssetJob",
+      trigger: "PublishMediaAssetJob",
+      actor_kind: "worker",
+      outcome: "entry",
+      observed_at: Time.current
+    )
+
+    flow = described_class.census.dig(:evidence_matrix, :flows)
+      .find { |row| row[:flow_id] == "youtube-publication.v1" }
+
+    expect(flow[:unclosed_interactions]).to eq(1)
+    expect(flow[:terminal_unclosed_interactions]).to eq(1)
+    expect(flow[:live_unclosed_interactions]).to eq(0)
   end
 end

@@ -21,12 +21,18 @@
          confidence, operator review, bleep, and fail-closed render gates. See
          `docs/editorial-policy.md` and `docs/audit/08-panoramic-view-cartography.md`.
          Editorial-only holds #633, #639, #640, #643, and #657 were released with hash-bound
-         Mike-said-so audit records after title/description treatment; #639 entered publishing
-         and the others are enriched. Asset #656 remains held for eight unresolved F-word cues;
-         its one high-confidence cue is auto-bleeped. The blocked UI now shows titles and specific
+         Mike-said-so audit records after title/description treatment and are now published.
+         Asset #656's eight reviewed F-word cues were bleeped with operator-confirmed boundaries;
+         together with its one qualifying automatic bleep, the delivery has nine bleep windows and
+         is published. Regression fixes removed an unsupported FFmpeg sine-source option and
+         clear stale YouTube `publishAt` when changing scheduled private videos to public.
+         Assets #658 and #659 also completed publication. The blocked UI shows titles and specific
          hold labels, and `mp blockages` reports profanity cue timestamps/confidence. F-word cue
          badges link directly to their review rows. Asset review shows a BLEEPED record tag and
-         timestamp links only after a confirmed bleep-render event.
+         timestamp links only after a confirmed bleep-render event. Asset #660 is public with
+         captions, and its canonical zdots ingest completed all stages after correcting UUID
+         validation and the zdots publisher executable path. Both the media-pipeline service and
+         zdots worker are healthy after their respective code reloads.
 
        - PENDING QUEUE CATALOG CLARITY (2026-12-18):
          The Pending column is catalog-status based, while the scanner claims eligible files

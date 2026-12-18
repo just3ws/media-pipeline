@@ -238,8 +238,11 @@ class YoutubeClient
     # Skip the 50-unit videos.update write when remote privacy already matches.
     return video if video.dig("status", "privacyStatus").to_s == privacy_status.to_s
 
+    status = (video["status"] || {}).dup
+    status["privacyStatus"] = privacy_status
+    status.delete("publishAt") unless privacy_status.to_s == "private"
     payload = {
-      "status" => (video["status"] || {}).merge("privacyStatus" => privacy_status)
+      "status" => status
     }
     update_video(video_id, payload)
   end

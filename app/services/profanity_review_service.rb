@@ -183,7 +183,7 @@ class ProfanityReviewService
       "[1:a:0]volume=#{gain}:enable='#{intervals}'[tone];" \
       "[program][tone]amix=inputs=2:duration=first:normalize=0[aout]"
     command = [binary, "-hide_banner", "-loglevel", "error", "-y", "-i", working_file,
-      "-f", "lavfi", "-i", "sine=frequency=#{frequency}:sample_rate=48000:amplitude=0.8",
+      "-f", "lavfi", "-i", "sine=frequency=#{frequency}:sample_rate=48000",
       "-filter_complex", graph, "-map", "0:v?", "-map", "[aout]", "-c:v", "copy",
       "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", output]
     _stdout, stderr, status = Open3.capture3(*command)

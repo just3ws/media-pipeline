@@ -67,7 +67,7 @@
         <p style="margin: 0 0 0.6rem; color: #475569; font-size: 0.78rem;">Catalogued entry points describe intended coverage. Boundary counts come from durable ingress/egress/error events emitted at runtime; run and gate counts come from normalized observations. “Mapped, no sample” means no attributed boundary interaction. Unavailable means the evidence query failed. Unmapped boundary events: <strong><%= @flow_census.dig(:evidence_matrix, :unmapped_boundary_events) %></strong>.</p>
         <% if @flow_census.dig(:evidence_matrix, :state) == "available" %>
           <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.75rem;">
-            <thead><tr><th>Flow</th><th>Entry surfaces</th><th>Process &amp; boundary contract</th><th>Ingress events</th><th>Egress events</th><th>Error events</th><th>Interactions / unclosed / runs without observations</th><th>Held gates</th><th>Error ledger</th></tr></thead>
+            <thead><tr><th>Flow</th><th>Entry surfaces</th><th>Process &amp; boundary contract</th><th>Ingress events</th><th>Egress events</th><th>Error events</th><th>Interactions / unclosed (live, terminal) / runs without observations</th><th>Held gates</th><th>Error ledger</th></tr></thead>
             <tbody>
               <% @flow_census.dig(:evidence_matrix, :flows).each do |flow| %>
                 <% surfaces = flow[:declared_surfaces] %>
@@ -88,7 +88,7 @@
                     <% evidence = flow.dig(:boundaries, role) %>
                     <td><strong><%= evidence[:state].humanize %></strong><br><%= evidence[:count] %> boundary events</td>
                   <% end %>
-                  <td><%= flow[:interactions] %> / <%= flow[:unclosed_interactions] %> / <%= flow[:runs_without_observations] %></td>
+                  <td><%= flow[:interactions] %> / <%= flow[:unclosed_interactions] %> (<%= flow[:live_unclosed_interactions] %>, <%= flow[:terminal_unclosed_interactions] %>) / <%= flow[:runs_without_observations] %></td>
                   <td><%= flow[:held_observations] %></td>
                   <td><%= flow[:error_occurrences] %></td>
                 </tr>

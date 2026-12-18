@@ -274,6 +274,19 @@ RSpec.describe YoutubeClient do
       client.set_video_privacy("vid_priv", "private")
     end
 
+    it "clears a scheduled publish time when making a scheduled private video public" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      allow(client).to receive(:get_video).with("vid_scheduled").and_return({
+        "id" => "vid_scheduled",
+        "status" => { "privacyStatus" => "private", "publishAt" => 2.hours.from_now.iso8601 }
+      })
+      expect(client).to receive(:update_video).with(
+        "vid_scheduled", { "status" => { "privacyStatus" => "public" } }
+      ).and_return({ "id" => "vid_scheduled", "status" => { "privacyStatus" => "public" } })
+
+      client.set_video_privacy("vid_scheduled", "public")
+    end
+
     it "retries transient Errno::ECONNRESET during upload_video chunk PUT" do
       client.instance_variable_set(:@access_token, "cached-token")
       tmp = Tempfile.new(["yt-chunk", ".mp4"])

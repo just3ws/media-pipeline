@@ -257,3 +257,10 @@ The `/panoramic` home view distinguishes catalog coverage from observed runtime
 evidence. The graph endpoint carries the same flow evidence matrix and a run
 evidence state. A completed run is not external-effect proof without its
 reconciliation evidence.
+
+The boundary census keeps every unclosed interaction visible. It separates
+open pairs attached to terminal runs from pairs on active, held, or unlinked
+runs. Terminal-run pairs are retained as historical interruption evidence;
+only active, held, or unlinked pairs fail the live conformance gate. The
+conformance ledger records both totals so a zero live count cannot hide
+historical evidence gaps.
