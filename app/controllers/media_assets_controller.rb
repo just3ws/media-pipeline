@@ -95,6 +95,8 @@ class MediaAssetsController < ApplicationController
     @profanity_review_data = ProfanityReviewService.review_data_for(@media_asset)
     @profanity_matches = ProfanityReviewService.matches_from_data(@profanity_review_data)
     @profanity_filter_config = PipelineConfigService.profanity_filter
+    @profanity_bleep_event = @media_asset.media_asset_events
+      .where(event_type: "profanity_bleep_applied").order(created_at: :desc, id: :desc).first
     @publication_guard_report = MediaPublicationGuardService.new.call(@media_asset)
     @transcription_event = @media_asset.media_asset_events
       .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first

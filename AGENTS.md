@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-12-17
+     CURRENT FOCUS - last updated 2026-12-18
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -10,7 +10,7 @@
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
 
-       - TRANSCRIPT PROFANITY REVIEW, CONFIDENCE GATES & CONFIGURED BLEEPS (2026-12-17):
+       - TRANSCRIPT PROFANITY REVIEW, CONFIDENCE GATES & CONFIGURED BLEEPS (2026-12-18):
          Media enrichment uses the configured ztranscribe `max-accuracy` profile
          (`ggml-large-v3.bin`) and `--json-full` token confidence/timestamps. Bleep Chapel
          flags configurable profanity in editorial review, auto-bleeps configured F-words
@@ -20,6 +20,26 @@
          transcripts stay intact. Panoramic media-publication DAG records detection,
          confidence, operator review, bleep, and fail-closed render gates. See
          `docs/editorial-policy.md` and `docs/audit/08-panoramic-view-cartography.md`.
+         Editorial-only holds #633, #639, #640, #643, and #657 were released with hash-bound
+         Mike-said-so audit records after title/description treatment; #639 entered publishing
+         and the others are enriched. Asset #656 remains held for eight unresolved F-word cues;
+         its one high-confidence cue is auto-bleeped. The blocked UI now shows titles and specific
+         hold labels, and `mp blockages` reports profanity cue timestamps/confidence. Asset review
+         shows a BLEEPED record tag and timestamp links only after a confirmed bleep-render event.
+
+       - PENDING QUEUE CATALOG CLARITY (2026-12-18):
+         The Pending column is catalog-status based, while the scanner claims eligible files
+         directly from `pending/` into Hydrating. Already-cataloged assets in another lifecycle
+         state are skipped to prevent duplicate processing. Asset #610 is processed; its same-name,
+         same-size copy remains in `ramblin-amblin/pending/` and was left untouched for identity
+         reconciliation. Dashboard empty-state and `docs/operations.md` now explain this behavior.
+
+       - LOW-DIALOGUE RAMBLIN' & AIMBLIN' FIELD NOTES (2026-12-17):
+         Curated public titles and descriptions for assets #641, #642, #644, and #645 from
+         current six-frame visual descriptions, capture timestamps/media-format metadata,
+         and passing stereo-track grades. Their original audio and sparse transcripts remain
+         intact. Each has a hash-bound “Mike said so” override and no remaining publication
+         guard. They are enriched and awaiting YouTube quota; the daily reset is 02:00 CT.
 
        - PANORAMIC FLOW PILLAR, BOUNDARY ENVELOPES, ERROR LEDGER & SUBPROCESS ISOLATION (2026-12-15):
          Implemented the 5 Panoramic View boundary and cartography upgrades across the pipeline:

@@ -48,6 +48,14 @@ Direct filesystem moves enter this sequence:
    evidence is held for review before publication; otherwise the recording enters
    the enriched buffer and the existing publication gates apply.
 
+The cockpit's Pending column lists catalog records whose lifecycle status is
+`pending`; it is not a raw directory listing. The scanner claims eligible files
+from `pending/` and moves them to `hydrating/` as soon as a work slot is free.
+If a file already matches a catalog record in another state (for example,
+`processed`), the scanner skips it to avoid duplicate work. A leftover copy in
+`pending/` therefore does not create a second Pending record; reconcile it
+against the existing asset before moving or reprocessing it.
+
 The directory selects the series. Archetype and mindfulness classifications
 provide review information after transcription; they do not automatically
 reassign the series or establish a new publication hold. Moving a file is not

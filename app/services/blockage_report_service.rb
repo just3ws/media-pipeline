@@ -61,6 +61,7 @@ class BlockageReportService
     return "episode_release_evidence" if error.match?(/Episode release guard|Episode release evidence required/i)
     return "technical_quality_failure" if error.match?(/Technical quality guard/i) || asset.sidecar_data.to_h.dig("auto_grade", "overall", "score") == "fail"
     return "editorial_review" if error.match?(/Editorial review/i)
+    return "profanity_review" if error.match?(/Profanity review required/i)
     return "title_review" if error.match?(/Title review/i)
     return "duplicate_identity" if error.match?(/Content identity|duplicate conflict/i)
     return "quota_wait" if error.match?(/quota|cooldown/i)
@@ -76,6 +77,7 @@ class BlockageReportService
       "episode_release_evidence" => "A named source, package, render, caption, or article verification failed.",
       "technical_quality_failure" => "The AV auto-grade found a technical failure that needs repair before publication.",
       "title_review" => "The title needs operator review before upload or title synchronization can continue.",
+      "profanity_review" => "Unresolved F-word transcript cues need a Bleep or Keep decision before publication.",
       "duplicate_identity" => "The pipeline cannot establish whether this recording duplicates an existing asset.",
       "quota_wait" => "YouTube quota or cooldown is delaying publication; this is a temporary dispatch hold.",
       "audio_stream_missing" => "The source has no readable audio stream for transcription; this is a media or processing issue, not a queue delay.",
@@ -90,6 +92,14 @@ class BlockageReportService
     return asset.sidecar_data.to_h.dig("auto_grade", "overall", "summary").presence || asset.error_message.to_s if code == "technical_quality_failure"
     return "FFmpeg audio extraction failed because the input exposed no audio stream." if code == "audio_stream_missing"
     return "Transcript text: #{asset.transcript_text.present? ? 'present' : 'missing'}; WebVTT: #{asset.transcript_vtt.present? ? 'present' : 'missing'}." if code == "missing_transcription"
+    if code == "profanity_review"
+      cues = ProfanityReviewService.unresolved_candidates(asset)
+      timestamps = cues.map do |cue|
+        confidence = cue.confidence ? "#{(cue.confidence * 100).round}%" : "confidence unavailable"
+        "#{format('%.2f', cue.start_s)}-#{format('%.2f', cue.end_s)}s (#{confidence}, #{cue.confidence_band})"
+      end
+      return "#{cues.length} unresolved F-word cue(s): #{timestamps.join('; ')}."
+    end
     return "Current lifecycle state: #{asset.status}." if code == "technical_failure"
 
     nil
@@ -108,6 +118,8 @@ class BlockageReportService
       { kind: "human_review", self_resolves: false, steps: ["Complete the asset's editorial and rights review in the cockpit.", "If cleared, the pipeline dispatches publication automatically."], bypassable_rules: [] }
     when "title_review"
       { kind: "human_review", self_resolves: false, steps: ["Review the transcript and title candidate.", "Set or approve a supported title, then save the asset."], bypassable_rules: [] }
+    when "profanity_review"
+      { kind: "human_review", self_resolves: false, steps: ["Review every flagged cue and choose Bleep or Keep.", "Adjust bleep boundaries to the utterance, then save the decisions so the delivery copy can be rendered."], bypassable_rules: [] }
     when "duplicate_identity"
       { kind: "identity_review", self_resolves: false, steps: ["Run `mp duplicates --ids ID[,ID] --level stored` to compare the cheapest evidence.", "Resolve the canonical asset link only when the evidence supports it."], bypassable_rules: [] }
     when "quota_wait"

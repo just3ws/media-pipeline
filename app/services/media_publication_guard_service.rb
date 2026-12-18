@@ -38,6 +38,8 @@ class MediaPublicationGuardService
     cancellation_required = asset.cancel_requested_at.present? || asset.canceled?
     upload_reconciliation = asset.youtube_upload_session_url.present?
     quota_wait = asset.enriched? && asset.error_message.to_s.match?(/quota|cooldown/i)
+    profanity_review_required = asset.blocked? && asset.error_message.to_s.match?(/Profanity review required/i) &&
+      ProfanityReviewService.unresolved_candidates(asset).any?
 
     guards = [
       guard("editorial_review", "Editorial, rights, and sensitive-content review", editorial_required,
@@ -52,6 +54,9 @@ class MediaPublicationGuardService
       guard("title_review", "Title review", title_required,
         bypassable: false, bypassed: asset.mike_said_so_overridden?("title_review"),
         resolution: "Review the transcript and title suggestion; edit or approve the title."),
+      guard("profanity_review", "Profanity cue review", profanity_review_required,
+        bypassable: false,
+        resolution: "Review each unresolved F-word cue in Bleep Chapel, choose Bleep or Keep, and adjust its boundaries before publication."),
       guard("duplicate_identity", "Duplicate or content-identity review", identity_required,
         bypassable: false, resolution: "Compare source evidence and link the correct canonical asset. Do not force-retry an unresolved identity hold."),
       guard("cancellation", "Cancellation or duplicate disposition", cancellation_required,
@@ -118,6 +123,8 @@ class MediaPublicationGuardService
     error = asset.error_message.to_s
     preferred = if error.match?(/Editorial review/i)
                   "editorial_review"
+    elsif error.match?(/Profanity review/i)
+                  "profanity_review"
     elsif error.match?(/Episode release evidence/i)
                   "episode_release_evidence"
     elsif error.match?(/Technical quality guard/i)
