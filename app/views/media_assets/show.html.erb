@@ -396,7 +396,7 @@
     <% unresolved_profanity = @profanity_matches.any? { |hit| hit.category == "f_word" && !hit.auto_bleep && hit.decision.blank? } %>
     <% required_profanity_review = @profanity_matches.any? { |hit| hit.category == "f_word" && !hit.auto_bleep } %>
     <% review_ready = review.persisted? && review.publication_cleared? && !unresolved_profanity %>
-    <details class="asset-disclosure asset-editorial-review <%= review_ready ? "is-cleared" : "is-required" %>">
+    <details class="asset-disclosure asset-editorial-review <%= review_ready ? "is-cleared" : "is-required" %>" <%= "open" if params[:cue].present? %>>
       <summary>
         <span><%= review_ready ? "Editorial review complete" : (@media_asset.editorial_review_required? || required_profanity_review ? "Editorial review required" : "Profanity review available") %></span>
         <span class="asset-editorial-review-hint"><%= review_ready ? "View decision and rationale" : (@media_asset.editorial_review_required? || required_profanity_review ? "Record the publication decision before release" : "Review automatic bleep candidates and boundaries") %></span>
@@ -441,7 +441,12 @@
           <% end %>
           <% @profanity_matches.each do |match| %>
             <span style="display: inline-block; margin: 0.2rem; padding: 0.1rem 0.4rem; border-radius: 999px; background: #fae8ff; font-family: monospace;">
-              <%= match.category == "f_word" ? "F-word" : match.word %> @ <%= Time.at(match.start_s).utc.strftime("%H:%M:%S") %><%= " · #{match.confidence_band} confidence" %><%= " · auto-bleep" if match.auto_bleep %>
+              <% label = "#{match.category == "f_word" ? "F-word" : match.word} @ #{Time.at(match.start_s).utc.strftime("%H:%M:%S")} · #{match.confidence_band} confidence#{" · auto-bleep" if match.auto_bleep}" %>
+              <% if match.category == "f_word" %>
+                <%= link_to label, media_asset_path(@media_asset, cue: match.id, anchor: "profanity-cue-#{match.id}"), style: "color: #701a75;" %>
+              <% else %>
+                <%= label %>
+              <% end %>
             </span>
           <% end %>
           <div style="margin-top: 0.35rem; color: #64748b;">Whisper confidence measures recognition evidence, not whether you intended to censor the word. New transcripts carry token-level boundaries; older VTT-only transcripts are marked unverified. Source and original transcript stay intact; bleeped captions say [bleep].</div>
@@ -456,7 +461,7 @@
             <legend style="font-weight: 800; color: #7e22ce;">Bleep windows · choose per cue</legend>
             <p style="font-size: 0.78rem; color: #64748b; margin: 0 0 0.6rem;">Listen at the marked moment, choose Bleep or Keep as spoken, and adjust the window edges. High-confidence F-words default to Bleep; uncertain hits must be decided before release.</p>
             <% f_word_matches.each do |hit| %>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 0.45rem; align-items: end; padding: 0.55rem 0; border-top: 1px solid #f3e8ff;">
+              <div id="profanity-cue-<%= hit.id %>" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 0.45rem; align-items: end; padding: 0.55rem 0; border-top: 1px solid #f3e8ff; scroll-margin-top: 1rem;">
                 <div style="font-size: 0.8rem;">
                   <strong><%= hit.word %></strong><br>
                   <span><%= hit.confidence ? "Whisper #{(hit.confidence * 100).round}% (#{hit.confidence_band})" : "Confidence unavailable" %></span><br>

@@ -24,8 +24,9 @@
          Mike-said-so audit records after title/description treatment; #639 entered publishing
          and the others are enriched. Asset #656 remains held for eight unresolved F-word cues;
          its one high-confidence cue is auto-bleeped. The blocked UI now shows titles and specific
-         hold labels, and `mp blockages` reports profanity cue timestamps/confidence. Asset review
-         shows a BLEEPED record tag and timestamp links only after a confirmed bleep-render event.
+         hold labels, and `mp blockages` reports profanity cue timestamps/confidence. F-word cue
+         badges link directly to their review rows. Asset review shows a BLEEPED record tag and
+         timestamp links only after a confirmed bleep-render event.
 
        - PENDING QUEUE CATALOG CLARITY (2026-12-18):
          The Pending column is catalog-status based, while the scanner claims eligible files
