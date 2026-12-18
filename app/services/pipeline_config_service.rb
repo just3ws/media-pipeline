@@ -19,6 +19,10 @@ class PipelineConfigService
       config["pipeline"] || {}
     end
 
+    def profanity_filter
+      config["profanity_filter"] || {}
+    end
+
     def storage
       config["storage"] || {}
     end

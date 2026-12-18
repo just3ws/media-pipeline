@@ -405,6 +405,25 @@
         <%= review_ready ? "Cleared for publication by #{review.reviewer} on #{review.reviewed_at.to_date}." : "Publication requires a recorded decision on quality, consent, rights, sensitive content, and metadata." %>
         A private-candidate or discard-candidate decision records disposition only; it does not change YouTube or delete source media.
       </p>
+      <div role="status" aria-label="Profanity scan" style="margin-bottom: 0.85rem; padding: 0.7rem 0.85rem; border: 1px solid <%= @profanity_matches.any? ? "#f0abfc" : "#bbf7d0" %>; border-radius: 6px; background: <%= @profanity_matches.any? ? "#fdf4ff" : "#f0fdf4" %>; color: #334155; font-size: 0.82rem;">
+        <strong>Bleep Chapel:</strong>
+        <% if @profanity_matches.any? %>
+          <%= @profanity_matches.length %> transcript flag<%= @profanity_matches.length == 1 ? "" : "s" %> found.
+          <% if @profanity_filter_config.fetch("auto_bleep", true) %>
+            The configured F-word list is automatically bleeped on a derived upload copy; other listed profanity is flagged for your review.
+          <% else %>
+            Automatic F-word bleep is disabled in configuration; all matches are flagged for your review.
+          <% end %>
+          <% @profanity_matches.each do |match| %>
+            <span style="display: inline-block; margin: 0.2rem; padding: 0.1rem 0.4rem; border-radius: 999px; background: #fae8ff; font-family: monospace;">
+              <%= match.category == "f_word" ? "F-word" : match.word %> @ <%= Time.at(match.start_s).utc.strftime("%H:%M:%S") %><%= " · auto-bleep" if match.auto_bleep %>
+            </span>
+          <% end %>
+          <div style="margin-top: 0.35rem; color: #64748b;">Word timing is estimated within each caption cue. Your source and original transcript stay intact; the bleeped caption copy says [bleep].</div>
+        <% else %>
+          No configured profanity terms found in the transcript. The scan uses the editable word lists in <code>config/pipeline_stages.yml</code>, not a platform moderation classifier.
+        <% end %>
+      </div>
       <%= form_with url: complete_editorial_review_media_asset_path(@media_asset), method: :post do %>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.7rem;">
           <label>Editorial decision

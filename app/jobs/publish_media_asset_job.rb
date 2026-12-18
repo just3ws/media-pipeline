@@ -39,6 +39,8 @@ class PublishMediaAssetJob < ApplicationJob
     target = asset.media_target
     working_file = nil
     conditioned_file = nil
+    profanity_file = nil
+    upload_caption_vtt = asset.transcript_vtt
     run_id = nil
 
     # Idempotency Guard: if asset has already completed processing
@@ -205,6 +207,12 @@ class PublishMediaAssetJob < ApplicationJob
 
           audio_bypassed = guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_STREAM_RULE) ||
             guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
+          profanity_review = ProfanityReviewService.new(asset.transcript_vtt)
+          if !audio_bypassed && profanity_review.matches.any?(&:auto_bleep) && asset.youtube_upload_session_url.present?
+            asset.update!(youtube_upload_session_url: nil)
+            asset.record_event!("stale_profanity_upload_session_cleared",
+              details: { "reason" => "upload_copy_must_include_configured_bleep" })
+          end
           conditioning = FieldAudioConditioningService.prepare_upload_copy(
             asset: asset,
             target: target,
@@ -235,8 +243,30 @@ class PublishMediaAssetJob < ApplicationJob
             })
           end
 
+          profanity_result = profanity_review.prepare_upload_copy(
+            asset: asset,
+            working_file: conditioning.path,
+            audio_bypassed: audio_bypassed
+          )
+          if profanity_result.applied
+            profanity_file = profanity_result.path
+            upload_caption_vtt = profanity_result.caption_vtt
+            asset.record_event!("profanity_bleep_applied", details: {
+              "category" => "configured_f_word",
+              "count" => profanity_result.matches.length,
+              "frequency_hz" => PipelineConfigService.profanity_filter.fetch("beep_frequency_hz", 880).to_i,
+              "timing_source" => "estimated_within_webvtt_cue",
+              "source_preserved" => true
+            })
+          elsif profanity_review.matches.any?(&:auto_bleep)
+            asset.record_event!("profanity_bleep_skipped", details: {
+              "reason" => profanity_result.reason,
+              "count" => profanity_review.matches.count(&:auto_bleep)
+            })
+          end
+
           upload_result = client.upload_video(
-            conditioning.path,
+            profanity_file || conditioning.path,
             payload,
             session_url: asset.youtube_upload_session_url
           ) do |session_url|
@@ -273,10 +303,13 @@ class PublishMediaAssetJob < ApplicationJob
 
       # 2. Captions Upload
       captions_uploaded = asset.media_asset_events.exists?(event_type: "captions_uploaded")
-      if !is_dry_run && asset.transcript_vtt.present? && !captions_uploaded
+      if !is_dry_run && upload_caption_vtt.present? && !captions_uploaded
         client ||= YoutubeClient.new
-        client.upload_caption(video_id, asset.transcript_vtt)
-        asset.record_event!("captions_uploaded", details: { "video_id" => video_id })
+        client.upload_caption(video_id, upload_caption_vtt)
+        asset.record_event!("captions_uploaded", details: {
+          "video_id" => video_id,
+          "profanity_redaction_applied" => upload_caption_vtt != asset.transcript_vtt
+        })
       end
 
       # 3. Playlist Insertion (supports multi-playlist sidecar override, e.g. UGtastic Archive recovery)
@@ -439,6 +472,7 @@ class PublishMediaAssetJob < ApplicationJob
     raise
   ensure
     FileUtils.rm_f(conditioned_file) if conditioned_file && conditioned_file != working_file
+    FileUtils.rm_f(profanity_file) if profanity_file && profanity_file != working_file && profanity_file != conditioned_file
     release_working_file(asset, working_file) if working_file
     scrub_scratch!(asset) if asset
   end

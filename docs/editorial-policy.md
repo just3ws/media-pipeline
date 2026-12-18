@@ -61,6 +61,20 @@ This checklist is an operational review record. It does not substitute for
 obtaining permission or resolving rights questions that require outside
 judgment.
 
+## Transcript profanity treatment
+
+The asset's editorial review includes **Bleep Chapel**, a local transcript scan
+configured in `config/pipeline_stages.yml`. It flags configured profanity for
+review and automatically replaces configured F-word terms with an 880 Hz tone
+in a temporary upload copy. Matching caption words become `[bleep]`; the
+catalog transcript, source recording, and content identity remain unchanged.
+The word position is estimated within its WebVTT cue because most transcript
+cues do not contain word-level timestamps. Review the displayed cue time when
+the exact cut matters. A failed tone render blocks that upload attempt rather
+than silently sending the unbleeped copy. The automatic term list and tone
+settings can be changed in the pipeline configuration; other configured
+profanity is surfaced for human review without automatic censoring.
+
 ## Location and cockpit privacy
 
 QuickTime GPS metadata is retained in the local catalog and shown in the

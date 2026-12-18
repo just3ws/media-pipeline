@@ -92,6 +92,8 @@ class MediaAssetsController < ApplicationController
     @prev_asset_id = MediaAsset.where("id < ?", @media_asset.id).order(id: :desc).limit(1).pick(:id)
     @next_asset_id = MediaAsset.where("id > ?", @media_asset.id).order(id: :asc).limit(1).pick(:id)
     @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
+    @profanity_matches = ProfanityReviewService.report(@media_asset.transcript_vtt)
+    @profanity_filter_config = PipelineConfigService.profanity_filter
     @publication_guard_report = MediaPublicationGuardService.new.call(@media_asset)
     @transcription_event = @media_asset.media_asset_events
       .where(event_type: "transcription_completed").order(created_at: :desc, id: :desc).first

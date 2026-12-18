@@ -19,6 +19,36 @@ pipeline:
   scan_batch_limit: 10
   quarantine_settle_seconds: 1800
 
+# Transcript-led profanity treatment. Detection is visible in editorial review;
+# only configured automatic terms are bleeped on the derived YouTube upload.
+profanity_filter:
+  scan_enabled: true
+  auto_bleep: true
+  beep_frequency_hz: 880
+  beep_gain: 0.65
+  auto_bleep_terms:
+    - "fuck"
+    - "fucking"
+    - "fucked"
+    - "fucker"
+    - "fuckers"
+    - "fuckin"
+    - "fuckin'"
+    - "motherfucker"
+    - "motherfuckers"
+    - "motherfucking"
+  review_terms:
+    - "shit"
+    - "shitty"
+    - "bullshit"
+    - "asshole"
+    - "assholes"
+    - "bitch"
+    - "bitches"
+    - "damn"
+    - "dammit"
+    - "hell"
+
 # Multi-Playlist Round-Robin Sequence Scheduling
 # Prioritized from highest significance (deep investigations, flagship series)
 # to lowest significance (ambient walking field notes / highest volume chattiness).
