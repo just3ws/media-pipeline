@@ -70,6 +70,25 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
+    unresolved_profanity = ProfanityReviewService.unresolved_candidates(asset)
+    if unresolved_profanity.any?
+      asset.with_lock do
+        previous_status = asset.status
+        asset.transition_queue_dir!("blocked")
+        asset.update!(status: :blocked, error_message: "Profanity review required: confirm F-word candidates and bleep boundaries.", error_context: nil)
+        asset.record_event!("profanity_review_required", from_status: previous_status, to_status: "blocked",
+          details: { "candidate_count" => unresolved_profanity.length, "confidence_unavailable" => unresolved_profanity.count { |hit| hit.confidence.nil? } })
+        if (run_id = PanoramicTrailService.latest_run_id(asset))
+          PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+            point_id: "editorial.profanity_review_gate", stage: "enrichment",
+            component: "publication-guard", outcome: "review_required",
+            details: { "eligible_count" => unresolved_profanity.length,
+              "reason_code" => "operator_decision_required" })
+        end
+      end
+      return
+    end
+
     auto_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
     if auto_grade["score"] == "fail" && !asset.mike_said_so_overridden?("technical_quality_failure")
       reason = auto_grade["summary"].presence || "AV auto-grade reported a technical failure."
@@ -207,8 +226,12 @@ class PublishMediaAssetJob < ApplicationJob
 
           audio_bypassed = guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_STREAM_RULE) ||
             guard_service.bypass_active?(asset, MediaPublicationGuardService::AUDIO_TRANSCRIPTION_BYPASS_RULE)
-          profanity_review = ProfanityReviewService.new(asset.transcript_vtt)
-          if !audio_bypassed && profanity_review.matches.any?(&:auto_bleep) && asset.youtube_upload_session_url.present?
+          profanity_data = ProfanityReviewService.review_data_for(asset)
+          profanity_review = ProfanityReviewService.new(asset.transcript_vtt, review_data: profanity_data)
+          selected_bleep_count = profanity_review.matches.count do |hit|
+            hit.category == "f_word" && (hit.decision == "bleep" || (hit.auto_bleep && hit.decision != "keep"))
+          end
+          if !audio_bypassed && selected_bleep_count.positive? && asset.youtube_upload_session_url.present?
             asset.update!(youtube_upload_session_url: nil)
             asset.record_event!("stale_profanity_upload_session_cleared",
               details: { "reason" => "upload_copy_must_include_configured_bleep" })
@@ -243,11 +266,33 @@ class PublishMediaAssetJob < ApplicationJob
             })
           end
 
-          profanity_result = profanity_review.prepare_upload_copy(
-            asset: asset,
-            working_file: conditioning.path,
-            audio_bypassed: audio_bypassed
-          )
+          begin
+            profanity_result = profanity_review.prepare_upload_copy(
+              asset: asset,
+              working_file: conditioning.path,
+              audio_bypassed: audio_bypassed
+            )
+          rescue ProfanityReviewService::BleepError
+            PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+              point_id: "publication.profanity_bleep_error", stage: "publication",
+              component: "profanity-review", outcome: "error",
+              details: { "reason_code" => "automatic_bleep_render_failed" })
+            raise
+          end
+          bleep_outcome = if profanity_result.applied
+            "transformed"
+          elsif %w[audio_bypassed disabled].include?(profanity_result.reason)
+            "bypassed"
+          else
+            "clear"
+          end
+          PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+            point_id: "publication.profanity_bleep", stage: "publication",
+            component: "profanity-review", outcome: bleep_outcome,
+            details: { "eligible_count" => selected_bleep_count,
+              "automatic_candidate_count" => selected_bleep_count,
+              "confidence_source" => profanity_data["confidence_source"],
+              "reason_code" => profanity_result.applied ? "bleep_rendered" : profanity_result.reason })
           if profanity_result.applied
             profanity_file = profanity_result.path
             upload_caption_vtt = profanity_result.caption_vtt
@@ -255,7 +300,10 @@ class PublishMediaAssetJob < ApplicationJob
               "category" => "configured_f_word",
               "count" => profanity_result.matches.length,
               "frequency_hz" => PipelineConfigService.profanity_filter.fetch("beep_frequency_hz", 880).to_i,
-              "timing_source" => "estimated_within_webvtt_cue",
+              "windows" => profanity_result.matches.map do |hit|
+                { "start_s" => hit.start_s, "end_s" => hit.end_s,
+                  "confidence_band" => hit.confidence_band, "timing_source" => hit.timing_source }
+              end,
               "source_preserved" => true
             })
           elsif profanity_review.matches.any?(&:auto_bleep)

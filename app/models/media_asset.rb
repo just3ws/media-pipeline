@@ -474,21 +474,37 @@ class MediaAsset < ApplicationRecord
   end
 
   def publication_review_hold?
-    blocked? && error_message.to_s.start_with?("Editorial review required", "Title review required")
+    blocked? && error_message.to_s.start_with?("Editorial review required", "Title review required", "Profanity review required")
   end
 
   def complete_editorial_review!(attributes, reviewer:, release: true)
     raise ArgumentError, "Wait for active work to finish before reviewing publication." if %w[hydrating processing enriching publishing uploaded].include?(status)
     raise ArgumentError, "Canceled and duplicate assets cannot be cleared for publication." if canceled? || duplicate? || cancel_requested_at
 
+    review_attributes = attributes.to_h.symbolize_keys
+    profanity_cue_reviews = review_attributes.delete(:profanity_cues)
     released = false
     review = nil
     with_lock do
       review = editorial_review || build_editorial_review
-      review.assign_attributes(attributes)
+      review.assign_attributes(review_attributes)
       review.reviewer = reviewer
       review.reviewed_at = Time.current
       review.save!
+
+      if profanity_cue_reviews.present?
+        profanity_data = ProfanityReviewService.apply_review_decisions!(self, profanity_cue_reviews)
+        remaining = ProfanityReviewService.unresolved_candidates(self)
+        if (run_id = PanoramicTrailService.latest_run_id(self))
+          PanoramicTrailService.checkpoint!(asset: self, run_id: run_id,
+            point_id: "editorial.profanity_review_gate", stage: "enrichment",
+            component: "operator", outcome: remaining.any? ? "review_required" : "confirmed",
+            details: { "eligible_count" => Array(profanity_data["matches"]).count { |hit| hit["category"] == "f_word" },
+              "operator_bleep_count" => Array(profanity_data["matches"]).count { |hit| hit["category"] == "f_word" && hit["decision"] == "bleep" },
+              "operator_keep_count" => Array(profanity_data["matches"]).count { |hit| hit["category"] == "f_word" && hit["decision"] == "keep" },
+              "reason_code" => remaining.any? ? "operator_decision_missing" : "operator_decisions_recorded" })
+        end
+      end
 
       released = release && publication_review_hold? && editorial_publication_cleared? &&
         sidecar_data.to_h.dig("title_review", "status") != "review_required"

@@ -4,6 +4,7 @@
 
 pipeline:
   name: "Media Intake and Publishing Engine"
+  transcription_profile: "max-accuracy"
   working_directory: "~/github.com/just3ws/media-pipeline"
   site_root: "~/github.com/just3ws/just3ws.github.io"
   concurrency_limit: 1
@@ -26,28 +27,54 @@ profanity_filter:
   auto_bleep: true
   beep_frequency_hz: 880
   beep_gain: 0.65
+  automatic_confidence_minimum: 0.92
   auto_bleep_terms:
     - "fuck"
     - "fucking"
     - "fucked"
     - "fucker"
     - "fuckers"
+    - "fucks"
+    - "fuckup"
+    - "fuckups"
+    - "fuckface"
+    - "fuckfaces"
+    - "fuckwit"
+    - "fuckwits"
+    - "fuckery"
     - "fuckin"
     - "fuckin'"
     - "motherfucker"
     - "motherfuckers"
+    - "motherfuckin"
     - "motherfucking"
   review_terms:
     - "shit"
+    - "shits"
     - "shitty"
+    - "shitting"
     - "bullshit"
+    - "bullshitting"
+    - "ass"
     - "asshole"
     - "assholes"
+    - "bastard"
+    - "bastards"
     - "bitch"
     - "bitches"
+    - "crap"
     - "damn"
     - "dammit"
+    - "dick"
+    - "dicks"
+    - "dickhead"
+    - "dickheads"
     - "hell"
+    - "piss"
+    - "pissed"
+    - "pissing"
+    - "prick"
+    - "pricks"
 
 # Multi-Playlist Round-Robin Sequence Scheduling
 # Prioritized from highest significance (deep investigations, flagship series)

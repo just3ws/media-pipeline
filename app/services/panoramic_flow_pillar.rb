@@ -111,7 +111,7 @@ class PanoramicFlowPillar
       graphql_mutations: [],
       mcp_tools: [],
       cli_commands: %w[mp-classify mp-sentiment],
-      path: %w[stage_enrich exif_extract audio_extract ztranscribe_path_a metadata_and_sentiment av_auto_grade pgvector_index policy_gates],
+      path: %w[stage_enrich exif_extract audio_extract ztranscribe_path_a profanity_detection confidence_gate editorial_profanity_review metadata_and_sentiment av_auto_grade pgvector_index policy_gates],
       ingress_uris: %w[solid_queue://media_processing/EnrichMediaAssetJob maildir://<target>/processing],
       egress_uris: %w[maildir://<target>/enriched solid_queue://default/PublishDispatchJob],
       error_uris: %w[maildir://<target>/blocked maildir://<target>/failed/.error.log solid_queue://retry_exhausted/EnrichMediaAssetJob],

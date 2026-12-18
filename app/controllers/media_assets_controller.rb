@@ -92,7 +92,8 @@ class MediaAssetsController < ApplicationController
     @prev_asset_id = MediaAsset.where("id < ?", @media_asset.id).order(id: :desc).limit(1).pick(:id)
     @next_asset_id = MediaAsset.where("id > ?", @media_asset.id).order(id: :asc).limit(1).pick(:id)
     @editorial_review = @media_asset.editorial_review || @media_asset.build_editorial_review
-    @profanity_matches = ProfanityReviewService.report(@media_asset.transcript_vtt)
+    @profanity_review_data = ProfanityReviewService.review_data_for(@media_asset)
+    @profanity_matches = ProfanityReviewService.matches_from_data(@profanity_review_data)
     @profanity_filter_config = PipelineConfigService.profanity_filter
     @publication_guard_report = MediaPublicationGuardService.new.call(@media_asset)
     @transcription_event = @media_asset.media_asset_events
@@ -490,8 +491,15 @@ class MediaAssetsController < ApplicationController
   end
 
   def editorial_review_params
-    params.require(:editorial_review).permit(:decision, :recording_quality, :consent_status,
+    review_params = params.require(:editorial_review)
+    permitted = review_params.permit(:decision, :recording_quality, :consent_status,
       :rights_status, :sensitive_content_status, :metadata_approved, :rationale)
+    if review_params[:profanity_cues].respond_to?(:each_pair)
+      permitted[:profanity_cues] = review_params[:profanity_cues].each_pair.to_h do |match_id, match_params|
+        [match_id.to_s, match_params.permit(:decision, :start_s, :end_s).to_h]
+      end
+    end
+    permitted
   end
 
   def guard_override_params

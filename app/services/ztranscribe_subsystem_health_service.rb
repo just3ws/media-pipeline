@@ -157,13 +157,15 @@ class ZtranscribeSubsystemHealthService
     def check_model_weights(doctor = nil)
       if doctor.is_a?(Hash)
         profiles = doctor["profiles"] || {}
-        default_profile = doctor["default_profile"] || "standard"
-        selected = [profiles[default_profile], profiles["max-accuracy"], profiles["standard"]].compact.find { |p| p["present"] }
+        profile_order = [PipelineConfigService.transcription_profile, doctor["default_profile"], "max-accuracy", "standard"].compact.uniq
+        selected_profile = profile_order.find { |profile_name| profiles.dig(profile_name, "present") }
+        selected = profiles[selected_profile]
 
         if selected
           return {
             status: :ok,
             source: DOCTOR_SCHEMA_VERSION,
+            active_profile: selected_profile,
             active_model: selected["model_file"],
             path: selected["path"],
             size_mb: (selected["size_gb"].to_f * 1024.0).round(1)
@@ -193,6 +195,7 @@ class ZtranscribeSubsystemHealthService
         {
           status: :ok,
           source: "local_fallback",
+          active_profile: active_model[:name] == PRIMARY_MODEL ? "max-accuracy" : "standard",
           active_model: active_model[:name],
           path: active_model[:path],
           size_mb: active_model[:size_mb]

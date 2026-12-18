@@ -1,5 +1,5 @@
 <!-- ═══════════════════════════════════════════════════════════════════════
-     CURRENT FOCUS - last updated 2026-12-15
+     CURRENT FOCUS - last updated 2026-12-17
      Cold-start resume state, canonical for every agent tool. Whoever closes
      a session rewrites this block in place - step one, before the wrap-up.
      Backlog + git log are truth for exact task status / SHAs; if this block
@@ -9,6 +9,17 @@
      it to "what content/feature is being built". Anything about employment
      status, targeting, or career narrative goes ONLY in the local deep
      handoff, never here.
+
+       - TRANSCRIPT PROFANITY REVIEW, CONFIDENCE GATES & CONFIGURED BLEEPS (2026-12-17):
+         Media enrichment uses the configured ztranscribe `max-accuracy` profile
+         (`ggml-large-v3.bin`) and `--json-full` token confidence/timestamps. Bleep Chapel
+         flags configurable profanity in editorial review, auto-bleeps configured F-words
+         only above the confidence threshold, and requires an operator Bleep/Keep decision
+         plus adjustable boundaries for uncertain and legacy VTT-only candidates. Delivery
+         bleep/caption redactions use ephemeral upload copies; source media and original
+         transcripts stay intact. Panoramic media-publication DAG records detection,
+         confidence, operator review, bleep, and fail-closed render gates. See
+         `docs/editorial-policy.md` and `docs/audit/08-panoramic-view-cartography.md`.
 
        - PANORAMIC FLOW PILLAR, BOUNDARY ENVELOPES, ERROR LEDGER & SUBPROCESS ISOLATION (2026-12-15):
          Implemented the 5 Panoramic View boundary and cartography upgrades across the pipeline:

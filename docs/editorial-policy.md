@@ -64,16 +64,22 @@ judgment.
 ## Transcript profanity treatment
 
 The asset's editorial review includes **Bleep Chapel**, a local transcript scan
-configured in `config/pipeline_stages.yml`. It flags configured profanity for
-review and automatically replaces configured F-word terms with an 880 Hz tone
-in a temporary upload copy. Matching caption words become `[bleep]`; the
-catalog transcript, source recording, and content identity remain unchanged.
-The word position is estimated within its WebVTT cue because most transcript
-cues do not contain word-level timestamps. Review the displayed cue time when
-the exact cut matters. A failed tone render blocks that upload attempt rather
-than silently sending the unbleeped copy. The automatic term list and tone
-settings can be changed in the pipeline configuration; other configured
-profanity is surfaced for human review without automatic censoring.
+configured in `config/pipeline_stages.yml`. New local transcriptions retain
+Whisper token confidence and word boundaries for configured profanity matches.
+The pipeline's `transcription_profile` is set to ztranscribe `max-accuracy`
+(`ggml-large-v3.bin`) so profanity review prioritizes recognition quality over
+processing time.
+High-confidence F-word matches (default minimum `0.92`) are automatically
+replaced with an 880 Hz tone in a temporary upload copy. Lower-confidence
+matches and legacy VTT-only matches show `confidence unavailable` and block
+publication until the reviewer chooses **Bleep** or **Keep as spoken**. The
+reviewer can adjust start and stop boundaries; YouTube videos already online
+open at the candidate time for listening. Matching caption words become
+`[bleep]`; the catalog transcript, source recording, and content identity stay
+unchanged. A failed tone render blocks that upload attempt rather than
+silently sending the unbleeped copy. The automatic term list, confidence
+threshold, and tone settings are configurable. Other configured profanity is
+surfaced for human review without automatic censoring.
 
 ## Location and cockpit privacy
 

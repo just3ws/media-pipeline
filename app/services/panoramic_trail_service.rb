@@ -20,7 +20,10 @@ class PanoramicTrailService
     error_id error_type egress_id gate_id handoff_latency_ms ingress_id
     observation_uuid offramp_count paired_ingress_id parent_run_id profile
     queue_wait_ms reason_code result route_id source_id time_since_previous_ms
-    vtt_present words
+    vtt_present words confidence_source confidence_threshold high_confidence_count
+    medium_confidence_count low_confidence_count automatic_candidate_count
+    unresolved_candidate_count token_timing_count estimated_timing_count
+    operator_bleep_count operator_keep_count
   ].freeze
   STAGES = FLOW_DEFINITION.stages.freeze
 

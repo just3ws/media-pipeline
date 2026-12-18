@@ -49,7 +49,8 @@ module MediaEnrichmentSteps
       target.transcription_prompt
     ].compact.map(&:strip).reject(&:blank?).join(", ")
 
-    cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", "standard", "--prompt", prompt]
+    profile = PipelineConfigService.transcription_profile
+    cmd = ["nice", "-n", "15", ztranscribe_bin, wav_path, "--out-dir", out_dir, "--profile", profile, "--json-full", "--prompt", prompt]
     otel_env = PanoramicTrailService.subprocess_otel_env
     t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     _out, err, status = otel_env.any? ? Open3.capture3(otel_env, *cmd) : Open3.capture3(*cmd)
@@ -65,21 +66,26 @@ module MediaEnrichmentSteps
     expected_dir = File.join(out_dir, stem)
     txt_file = File.join(expected_dir, "#{stem}.txt")
     vtt_file = File.join(expected_dir, "#{stem}.vtt")
+    json_file = File.join(expected_dir, "#{stem}.json")
 
     # Fallback to direct out_dir if ztranscribe puts output directly in out_dir
     txt_file = File.join(out_dir, "#{stem}.txt") unless File.exist?(txt_file)
     vtt_file = File.join(out_dir, "#{stem}.vtt") unless File.exist?(vtt_file)
+    json_file = File.join(out_dir, "#{stem}.json") unless File.exist?(json_file)
 
     raise "ztranscribe did not produce transcript text and WebVTT" unless File.file?(txt_file) && File.file?(vtt_file)
 
     text = File.read(txt_file).strip
     vtt = File.read(vtt_file).strip
+    confidence_json = nil
+    confidence_json = File.read(json_file) if File.file?(json_file)
     raise "ztranscribe produced empty transcript text or WebVTT" if text.blank? || vtt.blank?
 
     FileUtils.rm_rf(expected_dir) if Dir.exist?(expected_dir) && expected_dir != out_dir
 
     PanoramicTrailService.record_effector!(boundary_uri: "subprocess://ztranscribe/fast_complete")
-    { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt) }
+    { text: clean_transcript_text(text), vtt: clean_transcript_text(vtt), profile: profile,
+      confidence_json: confidence_json }
   end
 
   def clean_transcript_text(str)

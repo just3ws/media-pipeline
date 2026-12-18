@@ -81,6 +81,24 @@ nodes:
     service_task: ztranscribe / Whisper Metal Large-v3
     sli: Real-time factor < 0.15 on Apple Silicon
     runbook: Monitor STT progress in live telemetry stream
+  - id: profanity_detection
+    kind: task
+    name: Detect configured profanity candidates
+    stage: local_transcription
+    checkpoint_ids: [transcription.profanity_detection]
+    description: Matches configured terms against token-aligned transcription evidence without applying general platform moderation
+    service_task: ProfanityReviewService#build_review_data
+    sli: Candidate evidence retains confidence and word boundaries; transcript source remains unchanged
+    runbook: Review candidate confidence and playable timestamps in Bleep Chapel
+  - id: profanity_confidence_gate
+    kind: gateway
+    name: Candidate confidence sufficient for automatic bleep?
+    stage: local_transcription
+    checkpoint_ids: [transcription.profanity_confidence_gate]
+    description: Sends high-confidence configured F-words to automatic bleeping and holds uncertain or legacy matches for human review
+    service_task: ProfanityReviewService#unresolved_candidates
+    sli: Configurable 0.92 minimum token confidence; unavailable confidence never passes automatically
+    runbook: Inspect the candidate range and choose Bleep or Keep as spoken
   - id: visual_screencap_analysis
     kind: task
     name: Analyze representative frames for sparse transcripts
@@ -117,6 +135,15 @@ nodes:
     service_task: MediaAsset#editorial_review_required?
     sli: Policy gate evaluated in < 5ms
     runbook: Complete editorial review in cockpit or via bin/mp review
+  - id: profanity_editorial_gate
+    kind: gateway
+    name: F-word candidates confirmed and boundaries reviewed?
+    stage: enrichment
+    checkpoint_ids: [editorial.profanity_review_gate]
+    description: Records operator confirmation or rejection and adjusted start/stop boundaries for uncertain transcript candidates
+    service_task: ProfanityReviewService.apply_review_decisions!
+    sli: Every uncertain configured F-word has an explicit Bleep or Keep decision before release
+    runbook: Use Bleep Chapel in the editorial review panel
   - id: title_review
     kind: gateway
     name: Title review required?
@@ -168,6 +195,24 @@ nodes:
     service_task: YoutubeQuotaService#defer_publish!
     sli: Proactive halt before HTTP 403 quota exhaustion
     runbook: Auto-resumes after 00:00 PT (02:00 CT) reset
+  - id: profanity_bleep_gate
+    kind: gateway
+    name: Bleep confirmed F-word windows on upload copy?
+    stage: publication
+    checkpoint_ids: [publication.profanity_bleep]
+    description: Replaces selected word windows with an 880 Hz tone on an ephemeral delivery copy and censors matching caption words
+    service_task: ProfanityReviewService#prepare_upload_copy
+    sli: Original source bytes and transcript remain unchanged; failed render cannot publish an unbleeped copy
+    runbook: Review the profanity_bleep_applied event and uploaded caption track
+  - id: profanity_bleep_error
+    kind: endEvent
+    name: Bleep render failed closed
+    stage: publication
+    checkpoint_ids: [publication.profanity_bleep_error]
+    description: Upload stops after a configured bleep could not be rendered
+    service_task: ProfanityReviewService#prepare_upload_copy
+    sli: No unbleeped fallback upload is permitted
+    runbook: Inspect FFmpeg and the candidate boundary before retry
   - id: publication
     kind: task
     name: Publish to YouTube and sync site
@@ -247,7 +292,15 @@ flows:
   - from: audio_extract
     to: local_transcription
   - from: local_transcription
+    to: profanity_detection
+  - from: profanity_detection
+    to: profanity_confidence_gate
+  - from: profanity_confidence_gate
+    to: review_hold
+    condition: "error: F-word confidence unavailable or below automatic threshold"
+  - from: profanity_confidence_gate
     to: enrichment
+    condition: "exit: no unresolved F-word candidates"
   - from: enrichment
     to: av_grade_gate
   - from: av_grade_gate
@@ -260,8 +313,14 @@ flows:
     to: review_hold
     condition: "error: editorial review required"
   - from: editorial_review_gate
-    to: title_review
+    to: profanity_editorial_gate
     condition: "exit: editorial review cleared"
+  - from: profanity_editorial_gate
+    to: review_hold
+    condition: "error: F-word candidate decision or boundary unresolved"
+  - from: profanity_editorial_gate
+    to: title_review
+    condition: "exit: profanity review clear or operator confirmed"
   - from: title_review
     to: review_hold
     condition: "error: review required"
@@ -278,8 +337,14 @@ flows:
     to: quota_hold
     condition: "error: quota unavailable"
   - from: quota_gate
-    to: publication
+    to: profanity_bleep_gate
     condition: "exit: quota available"
+  - from: profanity_bleep_gate
+    to: profanity_bleep_error
+    condition: "error: bleep render failed"
+  - from: profanity_bleep_gate
+    to: publication
+    condition: "exit: no selected windows or upload copy bleeped"
   - from: publication
     to: canonical_transcription
   - from: canonical_transcription

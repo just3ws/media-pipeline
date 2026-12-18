@@ -19,6 +19,11 @@ class PipelineConfigService
       config["pipeline"] || {}
     end
 
+    def transcription_profile
+      selected = pipeline["transcription_profile"].to_s
+      %w[max-accuracy standard light].include?(selected) ? selected : "max-accuracy"
+    end
+
     def profanity_filter
       config["profanity_filter"] || {}
     end

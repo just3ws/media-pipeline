@@ -389,15 +389,17 @@
     </details>
   <% end %>
 
-  <% if @media_asset.editorial_review_waived? %>
+  <% if @media_asset.editorial_review_waived? && @profanity_matches.empty? %>
     <p role="status">The operator waived editorial review for this recording and title.</p>
-  <% elsif @media_asset.editorial_review_required? || @media_asset.editorial_review.present? %>
+  <% elsif @media_asset.editorial_review_required? || @media_asset.editorial_review.present? || @profanity_matches.any? %>
     <% review = @editorial_review %>
-    <% review_ready = review.persisted? && review.publication_cleared? %>
+    <% unresolved_profanity = @profanity_matches.any? { |hit| hit.category == "f_word" && !hit.auto_bleep && hit.decision.blank? } %>
+    <% required_profanity_review = @profanity_matches.any? { |hit| hit.category == "f_word" && !hit.auto_bleep } %>
+    <% review_ready = review.persisted? && review.publication_cleared? && !unresolved_profanity %>
     <details class="asset-disclosure asset-editorial-review <%= review_ready ? "is-cleared" : "is-required" %>">
       <summary>
-        <span><%= review_ready ? "Editorial review complete" : "Editorial review required" %></span>
-        <span class="asset-editorial-review-hint"><%= review_ready ? "View decision and rationale" : "Record the publication decision before release" %></span>
+        <span><%= review_ready ? "Editorial review complete" : (@media_asset.editorial_review_required? || required_profanity_review ? "Editorial review required" : "Profanity review available") %></span>
+        <span class="asset-editorial-review-hint"><%= review_ready ? "View decision and rationale" : (@media_asset.editorial_review_required? || required_profanity_review ? "Record the publication decision before release" : "Review automatic bleep candidates and boundaries") %></span>
       </summary>
       <div class="asset-editorial-review-content">
       <h2 id="editorial-review-heading" style="font-size: 1rem; font-weight: 800; margin: 0 0 0.4rem;">Editorial and rights review</h2>
@@ -410,21 +412,49 @@
         <% if @profanity_matches.any? %>
           <%= @profanity_matches.length %> transcript flag<%= @profanity_matches.length == 1 ? "" : "s" %> found.
           <% if @profanity_filter_config.fetch("auto_bleep", true) %>
-            The configured F-word list is automatically bleeped on a derived upload copy; other listed profanity is flagged for your review.
+            High-confidence configured F-words are bleeped on the derived upload copy. Lower-confidence or legacy transcript hits need your decision; other listed profanity is flagged for review.
           <% else %>
             Automatic F-word bleep is disabled in configuration; all matches are flagged for your review.
           <% end %>
           <% @profanity_matches.each do |match| %>
             <span style="display: inline-block; margin: 0.2rem; padding: 0.1rem 0.4rem; border-radius: 999px; background: #fae8ff; font-family: monospace;">
-              <%= match.category == "f_word" ? "F-word" : match.word %> @ <%= Time.at(match.start_s).utc.strftime("%H:%M:%S") %><%= " · auto-bleep" if match.auto_bleep %>
+              <%= match.category == "f_word" ? "F-word" : match.word %> @ <%= Time.at(match.start_s).utc.strftime("%H:%M:%S") %><%= " · #{match.confidence_band} confidence" %><%= " · auto-bleep" if match.auto_bleep %>
             </span>
           <% end %>
-          <div style="margin-top: 0.35rem; color: #64748b;">Word timing is estimated within each caption cue. Your source and original transcript stay intact; the bleeped caption copy says [bleep].</div>
+          <div style="margin-top: 0.35rem; color: #64748b;">Whisper confidence measures recognition evidence, not whether you intended to censor the word. New transcripts carry token-level boundaries; older VTT-only transcripts are marked unverified. Source and original transcript stay intact; bleeped captions say [bleep].</div>
         <% else %>
           No configured profanity terms found in the transcript. The scan uses the editable word lists in <code>config/pipeline_stages.yml</code>, not a platform moderation classifier.
         <% end %>
       </div>
       <%= form_with url: complete_editorial_review_media_asset_path(@media_asset), method: :post do %>
+        <% f_word_matches = @profanity_matches.select { |hit| hit.category == "f_word" } %>
+        <% if f_word_matches.any? %>
+          <fieldset style="margin: 0 0 0.9rem; padding: 0.75rem; border: 1px solid #e9d5ff; border-radius: 6px;">
+            <legend style="font-weight: 800; color: #7e22ce;">Bleep windows · choose per cue</legend>
+            <p style="font-size: 0.78rem; color: #64748b; margin: 0 0 0.6rem;">Listen at the marked moment, choose Bleep or Keep as spoken, and adjust the window edges. High-confidence F-words default to Bleep; uncertain hits must be decided before release.</p>
+            <% f_word_matches.each do |hit| %>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 0.45rem; align-items: end; padding: 0.55rem 0; border-top: 1px solid #f3e8ff;">
+                <div style="font-size: 0.8rem;">
+                  <strong><%= hit.word %></strong><br>
+                  <span><%= hit.confidence ? "Whisper #{(hit.confidence * 100).round}% (#{hit.confidence_band})" : "Confidence unavailable" %></span><br>
+                  <span><%= hit.timing_source == "whisper_token_timestamps" ? "Token-aligned" : "Estimated cue timing" %></span>
+                  <% if @media_asset.video_id.present? %>
+                    <br><%= link_to "Listen at #{Time.at(hit.start_s).utc.strftime("%H:%M:%S")}", "https://youtu.be/#{@media_asset.video_id}?t=#{hit.start_s.floor}s", target: "_blank", rel: "noopener" %>
+                  <% end %>
+                </div>
+                <label>Decision
+                  <%= select_tag "editorial_review[profanity_cues][#{hit.id}][decision]", options_for_select([["Choose…", ""], ["Bleep", "bleep"], ["Keep as spoken", "keep"]], hit.decision), required: true %>
+                </label>
+                <label>Start (seconds)
+                  <%= number_field_tag "editorial_review[profanity_cues][#{hit.id}][start_s]", hit.start_s, min: 0, step: 0.001, required: true, autocomplete: "off" %>
+                </label>
+                <label>Stop (seconds)
+                  <%= number_field_tag "editorial_review[profanity_cues][#{hit.id}][end_s]", hit.end_s, min: 0, step: 0.001, required: true, autocomplete: "off" %>
+                </label>
+              </div>
+            <% end %>
+          </fieldset>
+        <% end %>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.7rem;">
           <label>Editorial decision
             <%= select_tag "editorial_review[decision]", options_for_select([["Choose…", ""], ["Publish", "publish"], ["Publish as a short", "publish_short"], ["Hold for edit", "hold_for_edit"], ["Private candidate", "private_candidate"], ["Discard candidate", "discard_candidate"]], review.decision), required: true %>

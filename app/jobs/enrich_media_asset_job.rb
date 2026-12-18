@@ -205,7 +205,7 @@ class EnrichMediaAssetJob < ApplicationJob
             point_id: "transcription.local.ztranscribe",
             stage: "local_transcription",
             component: "ztranscribe",
-            details: { "engine" => "ztranscribe", "profile" => "standard" },
+            details: { "engine" => "ztranscribe", "profile" => PipelineConfigService.transcription_profile },
             ingress_boundary_uri: "subprocess://ztranscribe/path_a_wav",
             egress_boundary_uri: "subprocess://ztranscribe/fast_complete",
             error_boundary_uri: "subprocess://ztranscribe/stt_error",
@@ -242,12 +242,52 @@ class EnrichMediaAssetJob < ApplicationJob
           )
           asset.record_event!("transcription_completed", details: {
             "engine" => "ztranscribe",
-            "profile" => "standard",
+            "profile" => t_data[:profile] || PipelineConfigService.transcription_profile,
             "chars" => t_data[:text]&.length,
             "words" => t_data[:text].to_s.split.size
           })
           t_data
         end
+
+      profanity_review = if transcript[:confidence_json].present?
+        ProfanityReviewService.build_review_data(transcript[:vtt], confidence_json: transcript[:confidence_json])
+      else
+        ProfanityReviewService.review_data_for(asset)
+      end
+      asset.update!(sidecar_data: asset.sidecar_data.to_h.merge("profanity_review" => profanity_review))
+      transcript = transcript.merge(profanity_review_data: profanity_review)
+      profanity_matches = ProfanityReviewService.matches_from_data(profanity_review)
+      unresolved_f_words = ProfanityReviewService.unresolved_candidates(asset)
+      confidence_counts = profanity_matches.group_by(&:confidence_band).transform_values(&:length)
+      automatic_f_words = profanity_matches.count(&:auto_bleep)
+      token_timed_matches = profanity_matches.count { |hit| hit.timing_source == "whisper_token_timestamps" }
+      PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+        point_id: "transcription.profanity_detection", stage: "local_transcription",
+        component: "profanity-review", outcome: profanity_matches.any? ? "flagged" : "clear",
+        details: { "eligible_count" => profanity_matches.length,
+          "confidence_source" => profanity_review["confidence_source"],
+          "high_confidence_count" => confidence_counts.fetch("high", 0),
+          "medium_confidence_count" => confidence_counts.fetch("medium", 0),
+          "low_confidence_count" => confidence_counts.fetch("low", 0),
+          "token_timing_count" => token_timed_matches,
+          "estimated_timing_count" => profanity_matches.length - token_timed_matches,
+          "reason_code" => profanity_matches.any? ? "configured_terms_found" : "no_configured_terms" })
+      PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+        point_id: "transcription.profanity_confidence_gate", stage: "local_transcription",
+        component: "profanity-review", outcome: unresolved_f_words.any? ? "review_required" : "exit",
+        details: { "eligible_count" => unresolved_f_words.length,
+          "confidence_source" => profanity_review["confidence_source"],
+          "confidence_threshold" => profanity_review["automatic_confidence_minimum"],
+          "automatic_candidate_count" => automatic_f_words,
+          "unresolved_candidate_count" => unresolved_f_words.length,
+          "reason_code" => unresolved_f_words.any? ? "confidence_below_threshold_or_unavailable" : "confidence_gate_passed" })
+      PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
+        point_id: "editorial.profanity_review_gate", stage: "enrichment",
+        component: "profanity-review", outcome: unresolved_f_words.any? ? "review_required" : "auto_cleared",
+        details: { "eligible_count" => unresolved_f_words.length,
+          "automatic_candidate_count" => automatic_f_words,
+          "unresolved_candidate_count" => unresolved_f_words.length,
+          "reason_code" => unresolved_f_words.any? ? "operator_decision_required" : "automatic_policy_passed" })
 
       # 4. Resolve Metadata bounds & classification
       visual_analysis = nil
@@ -385,6 +425,7 @@ class EnrichMediaAssetJob < ApplicationJob
       technical_grade = asset.sidecar_data.to_h.dig("auto_grade", "overall").to_h
       technical_quality_failed = technical_grade["score"] == "fail"
       editorial_review_required = asset.editorial_review_required? && !asset.editorial_publication_cleared?
+      profanity_review_required = ProfanityReviewService.unresolved_candidates(asset).any?
       PanoramicTrailService.checkpoint!(
         asset: asset,
         run_id: run_id,
@@ -408,7 +449,7 @@ class EnrichMediaAssetJob < ApplicationJob
         details: { "component_status" => editorial_review_required ? "blocked" : "cleared" }
       )
 
-      if title_review_required || episode_release_required || technical_quality_failed || editorial_review_required
+      if title_review_required || episode_release_required || technical_quality_failed || editorial_review_required || profanity_review_required
         asset.transition_queue_dir!("blocked")
         reason = if title_review_required
           metadata.dig(:title_review, :reason)
@@ -418,6 +459,8 @@ class EnrichMediaAssetJob < ApplicationJob
           "Episode release guard: #{codes.join(', ')}."
         elsif technical_quality_failed
           "Technical quality guard: #{technical_grade['summary'].presence || 'AV auto-grade reported a technical failure.'}"
+        elsif profanity_review_required
+          "Profanity review required: confirm configured F-word candidates and bleep boundaries."
         else
           "Editorial review required: confirm recording quality, consent, rights, sensitive content, and metadata."
         end
@@ -427,6 +470,8 @@ class EnrichMediaAssetJob < ApplicationJob
           "Episode release evidence required"
         elsif technical_quality_failed
           "Technical quality guard"
+        elsif profanity_review_required
+          "Profanity review required"
         else
           "Editorial review required"
         end
@@ -437,6 +482,8 @@ class EnrichMediaAssetJob < ApplicationJob
           "episode_release_guard"
         elsif technical_quality_failed
           "technical_quality_guard"
+        elsif profanity_review_required
+          "profanity_review_required"
         else
           "editorial_review_required"
         end

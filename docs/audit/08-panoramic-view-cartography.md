@@ -143,3 +143,16 @@ for the full 18-flow entrypoint, codepoint, exit, hold, and error inventory,
 the matrix interpretation, evidence paths, and next-batch Phalanx Duel release
 procedure. The live matrix is preferable to copied sample counts because
 observations and external service state change over time.
+
+## 9. Transcript Confidence and Profanity Gates (2026-12-17)
+
+The media-publication DAG now declares transcript profanity detection,
+confidence threshold, operator confirmation, and upload-copy bleep as explicit
+Panoramic tasks and gates. Runs record candidate counts and bounded reason
+codes at each seam; failures to render a configured bleep terminate through a
+dedicated error gate. The transcription profile is configured as
+`max-accuracy`, and ztranscribe's `--json-full` token confidence and timestamps
+are retained only for matching profanity words. High-confidence configured
+F-words are automatically bleeped at token boundaries; low-confidence and
+legacy VTT-only matches pause for a reviewer to confirm or reject and edit
+start/stop times. The public source and canonical transcript remain unchanged.

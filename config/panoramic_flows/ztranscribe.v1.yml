@@ -75,8 +75,8 @@ nodes:
     name: Apple Metal GPU Whisper STT (Shared Convergence)
     stage: inference
     checkpoint_ids: [canonical_transcription.raw]
-    description: High-accuracy transcription using whisper.cpp Metal GPU inference producing TXT, VTT, and JSON sidecars
-    service_task: whisper-cli / ggml-large-v3-turbo
+    description: Maximum-accuracy transcription using whisper.cpp Metal GPU inference producing TXT, VTT, and token-confidence JSON sidecars
+    service_task: whisper-cli / ggml-large-v3
     sli: Real-time factor < 0.15 on Apple Silicon
     runbook: Run ~/.config/zsh/bin/whisper-ctl model-list
 
