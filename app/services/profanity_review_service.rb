@@ -179,8 +179,9 @@ class ProfanityReviewService
     intervals = candidates.map { |hit| "between(t,#{format("%.3f", hit.start_s)},#{format("%.3f", hit.end_s)})" }.join("+")
     frequency = @config.fetch("beep_frequency_hz", 880).to_i.clamp(300, 3000)
     gain = @config.fetch("beep_gain", 0.65).to_f.clamp(0.05, 0.8)
+    tone_volume = "#{gain}*min(1,#{intervals})"
     graph = "[0:a:0]volume=0:enable='#{intervals}'[program];" \
-      "[1:a:0]volume=#{gain}:enable='#{intervals}'[tone];" \
+      "[1:a:0]volume='#{tone_volume}':eval=frame[tone];" \
       "[program][tone]amix=inputs=2:duration=first:normalize=0[aout]"
     command = [binary, "-hide_banner", "-loglevel", "error", "-y", "-i", working_file,
       "-f", "lavfi", "-i", "sine=frequency=#{frequency}:sample_rate=48000",

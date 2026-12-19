@@ -49,8 +49,9 @@ class PublishMediaAssetJob < ApplicationJob
       return
     end
 
+    correction_pending = YoutubeMediaCorrectionService.pending?(asset)
     unless asset.enriched? || asset.publishing? || asset.uploaded? ||
-        (asset.failed? && (asset.video_id.present? || asset.youtube_upload_session_url.present?))
+        (asset.failed? && (asset.video_id.present? || asset.youtube_upload_session_url.present? || correction_pending))
       Rails.logger.warn("PublishMediaAssetJob: Asset #{asset.id} is not eligible for publication (status: #{asset.status}). Skipping.")
       return
     end
@@ -350,7 +351,7 @@ class PublishMediaAssetJob < ApplicationJob
       end
 
       # 2. Captions Upload
-      captions_uploaded = asset.media_asset_events.exists?(event_type: "captions_uploaded")
+      captions_uploaded = captions_uploaded_for_video?(asset, video_id)
       if !is_dry_run && upload_caption_vtt.present? && !captions_uploaded
         client ||= YoutubeClient.new
         client.upload_caption(video_id, upload_caption_vtt)
@@ -476,6 +477,9 @@ class PublishMediaAssetJob < ApplicationJob
         details: { "component_status" => "processed" }
       )
 
+      YoutubeMediaCorrectionService.finalize_pending!(asset: asset, client: client) if
+        asset.media_asset_events.exists?(event_type: "youtube_media_correction_queued")
+
       # 8. Post-Publish Hooks (Patreon companion post generation, zdots bus alerts, catalog sync)
       PostPublishDispatcher.dispatch!(asset, run_id: run_id)
 
@@ -526,6 +530,11 @@ class PublishMediaAssetJob < ApplicationJob
   end
 
   private
+
+  def captions_uploaded_for_video?(asset, video_id)
+    asset.media_asset_events.where(event_type: "captions_uploaded")
+      .where("details ->> 'video_id' = ?", video_id).exists?
+  end
 
   def contains_synthetic_media?(asset, target)
     target.test_only? || target.youtube_contains_synthetic_media? ||

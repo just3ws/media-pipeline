@@ -144,6 +144,18 @@ mp reconcile upload <ID> --confirm-no-video
 
 The command itself makes no YouTube API call. The first form queues only post-upload completion. The second form clears the saved session and queues publication, which can upload a new video. The explicit confirmation is the duplicate-prevention gate.
 
+### Correcting media in an already-published video
+
+YouTube does not allow replacing the media bytes behind a video ID. For a
+media correction, `YoutubeMediaCorrectionService.queue_republication!` checks
+that the asset is public, processed, review-cleared, and has no active upload
+session. It preserves the source and old video ID in an audit event, queues a
+new upload through the normal publication lane, and re-uploads captions and
+playlist membership for the new ID. After the corrected upload succeeds,
+`CanonicalSupersedeService` marks the prior video unlisted and adds a pointer to
+the corrected video. The previous public version stays available until the
+replacement is successfully published.
+
 When an operator cancellation is waiting on an ambiguous upload, the same
 commands resolve the remote outcome without releasing the asset back to work:
 attaching a verified video completes cancellation while retaining its YouTube

@@ -32,6 +32,18 @@ RSpec.describe PublishMediaAssetJob, type: :job do
     FileUtils.rm_rf(tmp_dir)
   end
 
+  describe "caption identity" do
+    it "does not treat captions on the superseded video as captions on the correction" do
+      asset = MediaAsset.create!(editorial_review_required: false, media_target: target,
+        filename: File.basename(temp_video.path), file_path: asset_source_path, status: :processed)
+      asset.record_event!("captions_uploaded", details: { "video_id" => "old_video_id" })
+
+      job = described_class.new
+      expect(job.send(:captions_uploaded_for_video?, asset, "old_video_id")).to be(true)
+      expect(job.send(:captions_uploaded_for_video?, asset, "corrected_video_id")).to be(false)
+    end
+  end
+
   describe "archive identity" do
     it "moves the canonical master without copying the staged payload" do
       allow(PipelineConfigService).to receive(:archive_base).and_return(tmp_dir)
@@ -85,6 +97,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
 
     before do
       allow(YoutubeQuotaService).to receive(:can_afford?).and_return(true)
+      allow(YoutubeQuotaService).to receive(:in_cooldown?).and_return(false)
       allow(PostPublishDispatcher).to receive(:dispatch!).and_return({})
     end
 

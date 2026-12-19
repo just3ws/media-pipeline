@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails_helper"
+require "open3"
 require "tmpdir"
 
 RSpec.describe ProfanityReviewService do
@@ -46,5 +47,15 @@ RSpec.describe ProfanityReviewService do
     expect(File.file?(result.path)).to be(true)
     expect(result.caption_vtt).to include("[bleep]")
     expect(result.matches.map(&:id)).to eq(["p1"])
+    expect(filtered_peak_db(result.path, start_s: 0.7)).to be > -30
+    expect(filtered_peak_db(result.path, start_s: 1.3)).to be < -30
+  end
+
+  def filtered_peak_db(path, start_s:)
+    _stdout, stderr, status = Open3.capture3(ffmpeg_bin, "-hide_banner", "-ss", start_s.to_s,
+      "-t", "0.2", "-i", path, "-af", "bandpass=f=880:width_type=h:width=80,volumedetect", "-f", "null", "-")
+    raise "FFmpeg volume analysis failed: #{stderr.lines.first}" unless status.success?
+
+    stderr[/max_volume:\s*(-?[\d.]+) dB/, 1].to_f
   end
 end
