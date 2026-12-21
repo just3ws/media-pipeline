@@ -2,10 +2,10 @@ schema_version: 1
 registry_id: panoramic-view
 source_system_id: media-pipeline
 identity_strategy: externalSystemId + immutable externalEntityId
-reviewed_source_revision: 9b474f279527dd313cb382697dc279bd58f8ffd0
-github_source_ref: 9b474f279527dd313cb382697dc279bd58f8ffd0
-source_revision_state: reviewed_local_pending_publication
-published_source_revision: null
+reviewed_source_revision: cf14f6b89c6d99ed5f511e0bb830f2ee26872efc
+github_source_ref: cf14f6b89c6d99ed5f511e0bb830f2ee26872efc
+source_revision_state: published
+published_source_revision: cf14f6b89c6d99ed5f511e0bb830f2ee26872efc
 deployed_source_revision: unknown
 description: >-
   Curated inventory of durable Panoramic View systems, workflow contracts, gates,
@@ -97,7 +97,7 @@ assets:
         path: app/services/panoramic_flow_pillar.rb
         start_line: 3
         end_line: 53
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/services/panoramic_flow_pillar.rb#L3-L53
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/services/panoramic_flow_pillar.rb#L3-L53
   - id: system/ztranscribe-engine
     type: technology_asset
     name: ztranscribe Engine
@@ -116,7 +116,7 @@ assets:
         path: app/jobs/transcribe_media_job.rb
         start_line: 8
         end_line: 26
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/jobs/transcribe_media_job.rb#L8-L26
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/jobs/transcribe_media_job.rb#L8-L26
   - id: workflow/media-publication.v3
     type: workflow_contract
     name: Media Publication v3
@@ -136,7 +136,7 @@ assets:
         path: config/panoramic_flows/media-publication.v3.yml
         start_line: 1
         end_line: 6
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L1-L6
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/panoramic_flows/media-publication.v3.yml#L1-L6
   - id: workflow/ztranscribe.v1
     type: workflow_contract
     name: ztranscribe v1
@@ -156,7 +156,7 @@ assets:
         path: config/panoramic_flows/ztranscribe.v1.yml
         start_line: 1
         end_line: 8
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/ztranscribe.v1.yml#L1-L8
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/panoramic_flows/ztranscribe.v1.yml#L1-L8
   - id: gate/profanity-confidence
     type: decision_gate
     name: Profanity Confidence Gate
@@ -176,7 +176,7 @@ assets:
         path: config/panoramic_flows/media-publication.v3.yml
         start_line: 93
         end_line: 118
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L93-L118
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/panoramic_flows/media-publication.v3.yml#L93-L118
   - id: gate/editorial-review
     type: decision_gate
     name: Editorial Review Gate
@@ -195,7 +195,7 @@ assets:
         path: config/panoramic_flows/media-publication.v3.yml
         start_line: 120
         end_line: 146
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L120-L146
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/panoramic_flows/media-publication.v3.yml#L120-L146
   - id: gate/profanity-bleep
     type: decision_gate
     name: Profanity Bleep Gate
@@ -214,7 +214,7 @@ assets:
         path: config/panoramic_flows/media-publication.v3.yml
         start_line: 198
         end_line: 215
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L198-L215
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/panoramic_flows/media-publication.v3.yml#L198-L215
   - id: data/panoramic-run
     type: data_asset
     name: Panoramic Run
@@ -233,7 +233,7 @@ assets:
         path: app/models/panoramic_run.rb
         start_line: 3
         end_line: 42
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_run.rb#L3-L42
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/models/panoramic_run.rb#L3-L42
   - id: data/panoramic-observation
     type: data_asset
     name: Panoramic Observation
@@ -252,7 +252,7 @@ assets:
         path: app/models/panoramic_observation.rb
         start_line: 3
         end_line: 49
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_observation.rb#L3-L49
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/models/panoramic_observation.rb#L3-L49
   - id: data/panoramic-boundary-event
     type: data_asset
     name: Panoramic Boundary Event
@@ -271,7 +271,7 @@ assets:
         path: app/models/panoramic_boundary_event.rb
         start_line: 3
         end_line: 23
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_boundary_event.rb#L3-L23
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/models/panoramic_boundary_event.rb#L3-L23
   - id: issue/pipeline-error-family
     type: issue_family
     name: Pipeline Error Fingerprint
@@ -290,7 +290,7 @@ assets:
         path: app/models/pipeline_error.rb
         start_line: 5
         end_line: 37
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/pipeline_error.rb#L5-L37
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/models/pipeline_error.rb#L5-L37
   - id: data/pipeline-error-occurrence
     type: data_asset
     name: Pipeline Error Occurrence
@@ -309,7 +309,7 @@ assets:
         path: app/models/pipeline_error_occurrence.rb
         start_line: 3
         end_line: 22
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/pipeline_error_occurrence.rb#L3-L22
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/models/pipeline_error_occurrence.rb#L3-L22
   - id: metric/checkpoint-calibration
     type: metric_definition
     name: Checkpoint Calibration Distribution
@@ -328,7 +328,7 @@ assets:
         path: app/services/panoramic_calibration_service.rb
         start_line: 3
         end_line: 95
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/services/panoramic_calibration_service.rb#L3-L95
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/services/panoramic_calibration_service.rb#L3-L95
   - id: interface/panoramic-cli
     type: operational_interface
     name: Panoramic CLI
@@ -347,12 +347,12 @@ assets:
         path: bin/mp-panoramic
         start_line: 1
         end_line: 26
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/bin/mp-panoramic#L1-L26
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/bin/mp-panoramic#L1-L26
       - repo: just3ws/media-pipeline
         path: script/panoramic_cli.rb
         start_line: 1
         end_line: 24
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/script/panoramic_cli.rb#L1-L24
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/script/panoramic_cli.rb#L1-L24
   - id: interface/panoramic-http
     type: operational_interface
     name: Panoramic HTTP Views and Graph
@@ -371,12 +371,12 @@ assets:
         path: config/routes.rb
         start_line: 45
         end_line: 56
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/routes.rb#L45-L56
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/config/routes.rb#L45-L56
       - repo: just3ws/media-pipeline
         path: app/controllers/panoramic_controller.rb
         start_line: 6
         end_line: 82
-        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/controllers/panoramic_controller.rb#L6-L82
+        url: https://github.com/just3ws/media-pipeline/blob/cf14f6b89c6d99ed5f511e0bb830f2ee26872efc/app/controllers/panoramic_controller.rb#L6-L82
 relations:
   - { from: community/just3ws-systems, type: contains, to: domain/media-operations }
   - { from: community/just3ws-systems, type: contains, to: domain/transcription }

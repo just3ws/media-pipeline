@@ -25,8 +25,8 @@ RSpec.describe PanoramicCatalogService do
 
     expect(resource.fetch("responsibility_states")).to include("owner" => "assigned", "steward" => "unassigned")
     expect(exported).to include(
-      "source_revision_state" => "reviewed_local_pending_publication",
-      "published_source_revision" => nil,
+      "source_revision_state" => "published",
+      "published_source_revision" => catalog.catalog.fetch("reviewed_source_revision"),
       "deployed_source_revision" => "unknown"
     )
   end
@@ -43,13 +43,24 @@ RSpec.describe PanoramicCatalogService do
     report = catalog.as_json.fetch("source_revision_report")
 
     expect(report).to include(
-      "published_state" => "reviewed_local_pending_publication",
-      "published_source_revision" => nil,
+      "published_state" => "published",
+      "published_source_revision" => catalog.catalog.fetch("reviewed_source_revision"),
       "deployed_source_revision" => "unknown",
       "deployment_relation" => "unknown"
     )
     expect(report.fetch("asset_source_states").values.flatten.map { |source| source.fetch("local_state") })
-      .to include("changed_since_review")
+      .to all(eq("matches_reviewed_revision"))
+  end
+
+  it "reports a stale line range instead of hiding the source asset" do
+    data = catalog.catalog.deep_dup
+    source = data.fetch("assets").first.fetch("sources").first
+    source["end_line"] = 99_999
+    source["url"] = source.fetch("url").sub(/#L\d+-L\d+\z/, "#L3-L99999")
+
+    evidence = described_class.new(data).as_json.fetch("assets").first.fetch("source_evidence").first
+
+    expect(evidence).to include("reviewed_line_range_state" => "out_of_bounds", "local_state" => "line_range_out_of_bounds")
   end
 
   it "preserves unknown ownership separately from unassigned roles" do
