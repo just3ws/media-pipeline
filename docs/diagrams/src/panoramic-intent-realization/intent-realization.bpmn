@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+ xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+ xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+ xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+ id="Definitions_PanoramicIntentV1" targetNamespace="https://just3ws.com/panoramic-view/concepts">
+ <bpmn:process id="Process_PrivacyIntentRealization" name="Customer privacy intent realization (illustrative)" isExecutable="false">
+  <bpmn:documentation>Illustrative BPMN only. Not a claim that media-pipeline implements a customer privacy preference service. Business process ID: customer.privacy.preference.change.v1. Every process-local terminal outcome emits a paired egress signal; recoverable error occurrences retain the run identity.</bpmn:documentation>
+  <bpmn:laneSet id="LaneSet_PrivacyIntent">
+   <bpmn:lane id="Lane_Actor" name="Customer / actor">
+    <bpmn:flowNodeRef>Start_ActorAction</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_PresentOption</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ExpressIntent</bpmn:flowNodeRef>
+   </bpmn:lane>
+   <bpmn:lane id="Lane_Authority" name="Product API / business decision and authority">
+    <bpmn:flowNodeRef>Task_AcceptIngress</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_ValidateAuthorize</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_Authorized</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_CommitPreference</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_PublishOutbox</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Rejected</bpmn:flowNodeRef>
+   </bpmn:lane>
+   <bpmn:lane id="Lane_Dependencies" name="Queues / dependent subsystems / providers">
+    <bpmn:flowNodeRef>Task_DispatchDependencies</bpmn:flowNodeRef><bpmn:flowNodeRef>Boundary_DependencyError</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_VerifyDependencies</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_AllVerified</bpmn:flowNodeRef><bpmn:flowNodeRef>Event_WaitForReceipts</bpmn:flowNodeRef><bpmn:flowNodeRef>Gateway_RetryOrDeadline</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Verified</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Failed</bpmn:flowNodeRef><bpmn:flowNodeRef>End_Deferred</bpmn:flowNodeRef>
+   </bpmn:lane>
+  </bpmn:laneSet>
+  <bpmn:startEvent id="Start_ActorAction" name="Actor begins preference change"/>
+  <bpmn:userTask id="Task_PresentOption" name="Present scoped privacy option"><bpmn:documentation>Candidate codepoint: privacy.preference.offer.presented; record prior relationship state and policy/UI version.</bpmn:documentation></bpmn:userTask>
+  <bpmn:userTask id="Task_ExpressIntent" name="Actor expresses intent"><bpmn:documentation>Candidate codepoint: privacy.preference.intent.expressed; mint intent_id; client timestamp is advisory.</bpmn:documentation></bpmn:userTask>
+  <bpmn:serviceTask id="Task_AcceptIngress" name="Accept process ingress and assign identity"><bpmn:documentation>Ingress boundary: customer.privacy.preference.ingress.accept; assign journey_id and process_run_id; server accepted_at starts realization SLI.</bpmn:documentation></bpmn:serviceTask>
+  <bpmn:serviceTask id="Task_ValidateAuthorize" name="Validate scope, authorization, and state version"/>
+  <bpmn:exclusiveGateway id="Gateway_Authorized" name="Allowed and current?" default="Flow_Reject"/>
+  <bpmn:serviceTask id="Task_CommitPreference" name="Commit authoritative preference and state version"><bpmn:documentation>Commit decision and effective state; use durable outbox handoff. A successful commit is not downstream verification.</bpmn:documentation></bpmn:serviceTask>
+  <bpmn:serviceTask id="Task_PublishOutbox" name="Publish intent to declared dependencies"/>
+  <bpmn:serviceTask id="Task_DispatchDependencies" name="Deliver / reconcile incomplete required dependencies"><bpmn:multiInstanceLoopCharacteristics isSequential="false"/></bpmn:serviceTask>
+  <bpmn:boundaryEvent id="Boundary_DependencyError" name="Dependency error occurrence" attachedToRef="Task_DispatchDependencies" cancelActivity="false">
+   <bpmn:errorEventDefinition errorRef="Error_Dependency"/>
+  </bpmn:boundaryEvent>
+  <bpmn:error id="Error_Dependency" name="Dependency failure" errorCode="DEPENDENCY_ERROR"/>
+  <bpmn:serviceTask id="Task_VerifyDependencies" name="Verify required applied state / receipts"/>
+  <bpmn:exclusiveGateway id="Gateway_AllVerified" name="All required dependencies verified?" default="Flow_Incomplete"/>
+  <bpmn:exclusiveGateway id="Gateway_RetryOrDeadline" name="Retry within window?" default="Flow_Deferred"/>
+  <bpmn:intermediateCatchEvent id="Event_WaitForReceipts" name="Wait / retry / reconcile"><bpmn:timerEventDefinition><bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT5M</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+  <bpmn:endEvent id="End_Verified" name="Verified process egress; relationship phase advances"/>
+  <bpmn:endEvent id="End_Rejected" name="Rejected process egress"/>
+  <bpmn:endEvent id="End_Failed" name="Failed process egress"/>
+  <bpmn:endEvent id="End_Deferred" name="Deferred / unconfirmed process egress"/>
+  <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_ActorAction" targetRef="Task_PresentOption"/>
+  <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_PresentOption" targetRef="Task_ExpressIntent"/>
+  <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ExpressIntent" targetRef="Task_AcceptIngress"/>
+  <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_AcceptIngress" targetRef="Task_ValidateAuthorize"/>
+  <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_ValidateAuthorize" targetRef="Gateway_Authorized"/>
+  <bpmn:sequenceFlow id="Flow_Allowed" name="yes" sourceRef="Gateway_Authorized" targetRef="Task_CommitPreference"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">authorized and expected state_version</bpmn:conditionExpression></bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="Flow_Reject" name="no / conflict" sourceRef="Gateway_Authorized" targetRef="End_Rejected"/>
+  <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_CommitPreference" targetRef="Task_PublishOutbox"/>
+  <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_PublishOutbox" targetRef="Task_DispatchDependencies"/>
+  <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_DispatchDependencies" targetRef="Task_VerifyDependencies"/>
+  <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_VerifyDependencies" targetRef="Gateway_AllVerified"/>
+  <bpmn:sequenceFlow id="Flow_Verified" name="yes" sourceRef="Gateway_AllVerified" targetRef="End_Verified"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">all declared required dependencies verified for latest intent and state_version</bpmn:conditionExpression></bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="Flow_Incomplete" name="no / missing receipt" sourceRef="Gateway_AllVerified" targetRef="Event_WaitForReceipts"/>
+  <bpmn:sequenceFlow id="Flow_Wake" sourceRef="Event_WaitForReceipts" targetRef="Gateway_RetryOrDeadline"/>
+  <bpmn:sequenceFlow id="Flow_RetryWindow" name="within deadline" sourceRef="Gateway_RetryOrDeadline" targetRef="Task_DispatchDependencies"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">retry window remains</bpmn:conditionExpression></bpmn:sequenceFlow>
+  <bpmn:sequenceFlow id="Flow_Deferred" name="deadline expired" sourceRef="Gateway_RetryOrDeadline" targetRef="End_Deferred"/>
+  <bpmn:sequenceFlow id="Flow_Error" sourceRef="Boundary_DependencyError" targetRef="End_Failed"/>
+ </bpmn:process>
+ <bpmndi:BPMNDiagram id="Diagram_PanoramicIntentV1"><bpmndi:BPMNPlane id="Plane_PanoramicIntentV1" bpmnElement="Process_PrivacyIntentRealization">
+  <bpmndi:BPMNShape id="Shape_LaneActor" bpmnElement="Lane_Actor" isHorizontal="true"><dc:Bounds x="30" y="120" width="2250" height="150"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_LaneAuthority" bpmnElement="Lane_Authority" isHorizontal="true"><dc:Bounds x="30" y="285" width="2250" height="215"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_LaneDependencies" bpmnElement="Lane_Dependencies" isHorizontal="true"><dc:Bounds x="30" y="510" width="2250" height="300"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start_ActorAction"><dc:Bounds x="80" y="170" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Offer" bpmnElement="Task_PresentOption"><dc:Bounds x="150" y="148" width="150" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Express" bpmnElement="Task_ExpressIntent"><dc:Bounds x="345" y="148" width="150" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Accept" bpmnElement="Task_AcceptIngress"><dc:Bounds x="540" y="330" width="170" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Validate" bpmnElement="Task_ValidateAuthorize"><dc:Bounds x="750" y="330" width="180" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Auth" bpmnElement="Gateway_Authorized" isMarkerVisible="true"><dc:Bounds x="980" y="345" width="50" height="50"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Commit" bpmnElement="Task_CommitPreference"><dc:Bounds x="1070" y="330" width="180" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Outbox" bpmnElement="Task_PublishOutbox"><dc:Bounds x="1290" y="330" width="160" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Dispatch" bpmnElement="Task_DispatchDependencies"><dc:Bounds x="1500" y="530" width="180" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Error" bpmnElement="Boundary_DependencyError"><dc:Bounds x="1572" y="594" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Verify" bpmnElement="Task_VerifyDependencies"><dc:Bounds x="1740" y="530" width="190" height="80"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_All" bpmnElement="Gateway_AllVerified" isMarkerVisible="true"><dc:Bounds x="1990" y="545" width="50" height="50"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Wait" bpmnElement="Event_WaitForReceipts"><dc:Bounds x="1850" y="700" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_RetryOrDeadline" bpmnElement="Gateway_RetryOrDeadline" isMarkerVisible="true"><dc:Bounds x="1990" y="693" width="50" height="50"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Success" bpmnElement="End_Verified"><dc:Bounds x="2130" y="552" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Reject" bpmnElement="End_Rejected"><dc:Bounds x="980" y="455" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Failed" bpmnElement="End_Failed"><dc:Bounds x="1620" y="650" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNShape id="Shape_Deferred" bpmnElement="End_Deferred"><dc:Bounds x="1960" y="700" width="36" height="36"/></bpmndi:BPMNShape>
+  <bpmndi:BPMNEdge id="Edge_1" bpmnElement="Flow_1"><di:waypoint x="116" y="188"/><di:waypoint x="150" y="188"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_2" bpmnElement="Flow_2"><di:waypoint x="300" y="188"/><di:waypoint x="345" y="188"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_3" bpmnElement="Flow_3"><di:waypoint x="495" y="188"/><di:waypoint x="520" y="188"/><di:waypoint x="520" y="370"/><di:waypoint x="540" y="370"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_4" bpmnElement="Flow_4"><di:waypoint x="710" y="370"/><di:waypoint x="750" y="370"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_5" bpmnElement="Flow_5"><di:waypoint x="930" y="370"/><di:waypoint x="980" y="370"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Allowed" bpmnElement="Flow_Allowed"><di:waypoint x="1030" y="370"/><di:waypoint x="1070" y="370"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Reject" bpmnElement="Flow_Reject"><di:waypoint x="1005" y="395"/><di:waypoint x="1005" y="455"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_6" bpmnElement="Flow_6"><di:waypoint x="1250" y="370"/><di:waypoint x="1290" y="370"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_7" bpmnElement="Flow_7"><di:waypoint x="1450" y="370"/><di:waypoint x="1475" y="370"/><di:waypoint x="1475" y="570"/><di:waypoint x="1500" y="570"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_8" bpmnElement="Flow_8"><di:waypoint x="1680" y="570"/><di:waypoint x="1740" y="570"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_9" bpmnElement="Flow_9"><di:waypoint x="1930" y="570"/><di:waypoint x="1990" y="570"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Verified" bpmnElement="Flow_Verified"><di:waypoint x="2040" y="570"/><di:waypoint x="2130" y="570"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Incomplete" bpmnElement="Flow_Incomplete"><di:waypoint x="2015" y="595"/><di:waypoint x="2015" y="718"/><di:waypoint x="1886" y="718"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Wake" bpmnElement="Flow_Wake"><di:waypoint x="1886" y="718"/><di:waypoint x="1990" y="718"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_RetryWindow" bpmnElement="Flow_RetryWindow"><di:waypoint x="1990" y="718"/><di:waypoint x="1890" y="670"/><di:waypoint x="1680" y="570"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Deferred" bpmnElement="Flow_Deferred"><di:waypoint x="2040" y="718"/><di:waypoint x="2075" y="718"/><di:waypoint x="2075" y="760"/><di:waypoint x="2015" y="760"/><di:waypoint x="2015" y="736"/></bpmndi:BPMNEdge>
+  <bpmndi:BPMNEdge id="Edge_Error" bpmnElement="Flow_Error"><di:waypoint x="1608" y="612"/><di:waypoint x="1638" y="650"/></bpmndi:BPMNEdge>
+ </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

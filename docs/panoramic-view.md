@@ -13,6 +13,8 @@ system_platform: zdots
 
 # Panoramic View: Media Publication Pipeline Cartography
 
+The cross-system learning model, including the nested inverted graph, its temporal before/during/after envelope, and source-grounded comparisons with Phalanx Duel and the public Panoramic View materials, is documented in [Panoramic View: mapping the system as a complicated machine](specs/panoramic-system-as-machine.md).
+
 This document provides a 4-dimensional system cartography of the autonomous Rails 8 Media Publication Pipeline following the Panoramic View investigation method.
 
 ## 1. Spatial Topology
@@ -258,9 +260,27 @@ evidence. The graph endpoint carries the same flow evidence matrix and a run
 evidence state. A completed run is not external-effect proof without its
 reconciliation evidence.
 
+For the business-objective-to-codepoint model, including process-local ingress/egress/error identity, metric definitions, infrastructure dependency receipts, and an illustrative privacy-intent journey, see the [intent realization contract and diagrams](specs/panoramic-intent-realization/README.md). Its SMT model checks conceptual invariants; it does not claim the illustrative privacy process is implemented here.
+
 The boundary census keeps every unclosed interaction visible. It separates
 open pairs attached to terminal runs from pairs on active, held, or unlinked
 runs. Terminal-run pairs are retained as historical interruption evidence;
 only active, held, or unlinked pairs fail the live conformance gate. The
 conformance ledger records both totals so a zero live count cannot hide
 historical evidence gaps.
+
+The read-only governance catalog distinguishes a reviewed source revision from
+the published and deployed revisions. `unknown` stays explicit when deployment
+metadata is not available. Outcome definitions separate durable business and
+codepoint identities from journey, run, attempt, observation, causation, trace,
+and span occurrences. Their metrics specify cohort, window, unit, source, and
+missing-data behavior. Upload acknowledgment is not remote visibility proof;
+remote reconciliation remains a separate outcome. Monetary cost is marked
+incomplete until compute cost rates and human review time are measured.
+
+`bin/mp panoramic staged` verifies current staged files against configured
+intake roots and prints logical staged boundaries without changing the files.
+Staged files have no catalog identity or Panoramic journey until promotion.
+Promotion starts the execution trail at the staged-to-hydration handoff. This
+read-only check makes the pre-run boundary visible without claiming that a
+journey exists before the pipeline records one.

@@ -62,6 +62,45 @@ paths:
               schema:
                 type: object
 
+  /panoramic/catalog:
+    get:
+      summary: Curated Panoramic governance inventory
+      description: Returns the validated, versioned registry of durable systems, workflow contracts, gates, responsibilities, and typed relations. Individual runs and runtime telemetry are excluded.
+      operationId: getPanoramicCatalog
+      responses:
+        '200':
+          description: Panoramic governance catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [schema_version, registry_id, communities, domains, assets, relations]
+                properties:
+                  schema_version:
+                    type: integer
+                    example: 1
+                  registry_id:
+                    type: string
+                    example: panoramic-view
+                  communities:
+                    type: array
+                    items:
+                      type: object
+                  domains:
+                    type: array
+                    items:
+                      type: object
+                  assets:
+                    type: array
+                    items:
+                      type: object
+                  relations:
+                    type: array
+                    items:
+                      type: object
+        '422':
+          description: Registry failed validation
+
   /api/status:
     get:
       summary: Real-time pipeline queue and quota telemetry

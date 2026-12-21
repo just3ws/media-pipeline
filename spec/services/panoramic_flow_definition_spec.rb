@@ -44,7 +44,8 @@ RSpec.describe PanoramicFlowDefinition do
     gate_ids = definition.gateways.map { |g| g["id"] }
 
     expect(gate_ids).to contain_exactly(
-      "content_identity", "av_grade_gate", "editorial_review_gate", "title_review", "round_robin_gate", "quota_gate"
+      "content_identity", "av_grade_gate", "editorial_review_gate", "title_review", "round_robin_gate", "quota_gate",
+      "profanity_confidence_gate", "profanity_editorial_gate", "profanity_bleep_gate"
     )
 
     rr_decisions = definition.gate_decisions_for("round_robin_gate")
@@ -87,10 +88,9 @@ RSpec.describe PanoramicFlowDefinition do
     data = PanoramicFlowRegistry.default.to_diagram_data
 
     expect(data["flow_id"]).to eq("media-publication.v3")
-    expect(data["nodes"].size).to eq(22)
-    expect(data["flows"].size).to eq(23)
-    expect(data["gate_decision_map"].keys).to contain_exactly(
-      "content_identity", "av_grade_gate", "editorial_review_gate", "title_review", "round_robin_gate", "quota_gate"
-    )
+    definition = PanoramicFlowRegistry.default
+    expect(data["nodes"].size).to eq(definition.nodes.size)
+    expect(data["flows"].size).to eq(definition.flows.size)
+    expect(data["gate_decision_map"].keys).to contain_exactly(*definition.gateways.map { |gateway| gateway.fetch("id") })
   end
 end

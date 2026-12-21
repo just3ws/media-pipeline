@@ -22,6 +22,7 @@ RSpec.describe EpisodeWritingProvider do
   end
 
   before do
+    allow(EpisodeLlmProvider).to receive(:selected?).and_return(false)
     allow(PipelineConfigService).to receive(:llm_endpoint).and_return("http://127.0.0.1:11500/v1")
     allow(PipelineConfigService).to receive(:llm_model).and_return("local-model")
     allow(EpisodeModelInputGate).to receive(:with_model_input) do |**args, &block|

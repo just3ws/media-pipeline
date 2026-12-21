@@ -1,0 +1,398 @@
+schema_version: 1
+registry_id: panoramic-view
+source_system_id: media-pipeline
+identity_strategy: externalSystemId + immutable externalEntityId
+reviewed_source_revision: 9b474f279527dd313cb382697dc279bd58f8ffd0
+github_source_ref: 9b474f279527dd313cb382697dc279bd58f8ffd0
+source_revision_state: reviewed_local_pending_publication
+published_source_revision: null
+deployed_source_revision: unknown
+description: >-
+  Curated inventory of durable Panoramic View systems, workflow contracts, gates,
+  evidence stores, and interfaces. Runtime executions and telemetry remain in
+  their operational stores.
+communities:
+  - id: community/just3ws-systems
+    name: just3ws Systems
+    description: Personal software systems and their shared governance context.
+    lifecycle: candidate
+    responsibilities:
+      owner: Mike Hall
+      steward: Unassigned
+      custodian: Unassigned
+domains:
+  - id: domain/media-operations
+    community_id: community/just3ws-systems
+    name: Media Operations
+    description: Intake, enrichment, editorial review, and publication workflows.
+    domain_type: technology_inventory
+    lifecycle: candidate
+    responsibilities:
+      owner: Mike Hall
+      steward: Unassigned
+      custodian: Unassigned
+  - id: domain/transcription
+    community_id: community/just3ws-systems
+    name: Transcription
+    description: Local speech recognition and canonical transcript workflows.
+    domain_type: technology_inventory
+    lifecycle: candidate
+    responsibilities:
+      owner: Mike Hall
+      steward: Unassigned
+      custodian: Unassigned
+  - id: domain/observability-governance
+    community_id: community/just3ws-systems
+    name: Observability Governance
+    description: Panoramic definitions, controls, SLI policy, and evidence stores.
+    domain_type: governance_register
+    lifecycle: candidate
+    responsibilities:
+      owner: Mike Hall
+      steward: Unassigned
+      custodian: Unassigned
+asset_types:
+  - technology_asset
+  - workflow_contract
+  - decision_gate
+  - operational_interface
+  - data_asset
+  - governance_asset
+  - issue_family
+  - metric_definition
+lifecycles:
+  - candidate
+  - approved
+  - deprecated
+  - missing_from_source
+responsibility_roles:
+  - owner
+  - steward
+  - custodian
+relation_types:
+  - contains
+  - implements
+  - calls
+  - evaluates
+  - emits
+  - aggregates
+  - reports_to
+  - governed_by
+assets:
+  - id: system/media-pipeline
+    type: technology_asset
+    name: Media Pipeline
+    domain_id: domain/media-operations
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Coordinates media intake, transcription, editorial gates, and publication.
+        classification: public_technical_metadata
+      harvested:
+        repository: just3ws/media-pipeline
+        framework: Ruby on Rails
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/services/panoramic_flow_pillar.rb
+        start_line: 3
+        end_line: 53
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/services/panoramic_flow_pillar.rb#L3-L53
+  - id: system/ztranscribe-engine
+    type: technology_asset
+    name: ztranscribe Engine
+    domain_id: domain/transcription
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Local transcription and transcript processing subsystem called by media workflows.
+        classification: public_technical_metadata
+      harvested:
+        repository: just3ws/media-pipeline
+        source_directory: engines/ztranscribe
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/jobs/transcribe_media_job.rb
+        start_line: 8
+        end_line: 26
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/jobs/transcribe_media_job.rb#L8-L26
+  - id: workflow/media-publication.v3
+    type: workflow_contract
+    name: Media Publication v3
+    domain_id: domain/media-operations
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Versioned process contract for media publication and its decision gates.
+        classification: public_technical_metadata
+      harvested:
+        flow_id: media-publication.v3
+        workflow_id: media-publication
+        contract_version: 3
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/panoramic_flows/media-publication.v3.yml
+        start_line: 1
+        end_line: 6
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L1-L6
+  - id: workflow/ztranscribe.v1
+    type: workflow_contract
+    name: ztranscribe v1
+    domain_id: domain/transcription
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Versioned transcription subprocess contract with separate ingress paths.
+        classification: public_technical_metadata
+      harvested:
+        flow_id: ztranscribe.v1
+        workflow_id: media-transcription
+        contract_version: 1
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/panoramic_flows/ztranscribe.v1.yml
+        start_line: 1
+        end_line: 8
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/ztranscribe.v1.yml#L1-L8
+  - id: gate/profanity-confidence
+    type: decision_gate
+    name: Profanity Confidence Gate
+    domain_id: domain/media-operations
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Routes profanity candidates using transcript confidence and review policy.
+        classification: public_technical_metadata
+      harvested:
+        flow_id: media-publication.v3
+        checkpoint_id: profanity.confidence
+        gate_id: profanity_confidence_gate
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/panoramic_flows/media-publication.v3.yml
+        start_line: 93
+        end_line: 118
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L93-L118
+  - id: gate/editorial-review
+    type: decision_gate
+    name: Editorial Review Gate
+    domain_id: domain/media-operations
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Holds media until its configured editorial review requirements are satisfied.
+        classification: public_technical_metadata
+      harvested:
+        flow_id: media-publication.v3
+        gate_id: editorial_review_gate
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/panoramic_flows/media-publication.v3.yml
+        start_line: 120
+        end_line: 146
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L120-L146
+  - id: gate/profanity-bleep
+    type: decision_gate
+    name: Profanity Bleep Gate
+    domain_id: domain/media-operations
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Requires approved redaction boundaries before a bleeped delivery render.
+        classification: public_technical_metadata
+      harvested:
+        flow_id: media-publication.v3
+        gate_id: profanity_bleep_gate
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/panoramic_flows/media-publication.v3.yml
+        start_line: 198
+        end_line: 215
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/panoramic_flows/media-publication.v3.yml#L198-L215
+  - id: data/panoramic-run
+    type: data_asset
+    name: Panoramic Run
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Runtime execution record linking journey, flow version, parent run, status, and duration.
+        classification: operational_telemetry
+      harvested:
+        storage: PostgreSQL
+        relation_to_registry: run.flow_id references workflow_contract.id
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/models/panoramic_run.rb
+        start_line: 3
+        end_line: 42
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_run.rb#L3-L42
+  - id: data/panoramic-observation
+    type: data_asset
+    name: Panoramic Observation
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Per-checkpoint runtime evidence including timing, gate, decision, and source location.
+        classification: operational_telemetry
+      harvested:
+        storage: PostgreSQL
+        cardinality: one or more observations per run
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/models/panoramic_observation.rb
+        start_line: 3
+        end_line: 49
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_observation.rb#L3-L49
+  - id: data/panoramic-boundary-event
+    type: data_asset
+    name: Panoramic Boundary Event
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Append-only ingress, egress, or error boundary evidence.
+        classification: operational_telemetry
+      harvested:
+        storage: PostgreSQL
+        update_policy: append_only
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/models/panoramic_boundary_event.rb
+        start_line: 3
+        end_line: 23
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/panoramic_boundary_event.rb#L3-L23
+  - id: issue/pipeline-error-family
+    type: issue_family
+    name: Pipeline Error Fingerprint
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Fingerprinted, resolvable error family; use as a governance issue only after aggregation.
+        classification: operational_issue_metadata
+      harvested:
+        occurrence_detail_store: pipeline_error_occurrences
+        aggregation_key: fingerprint
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/models/pipeline_error.rb
+        start_line: 5
+        end_line: 37
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/pipeline_error.rb#L5-L37
+  - id: data/pipeline-error-occurrence
+    type: data_asset
+    name: Pipeline Error Occurrence
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Immutable individual error evidence associated with runtime trace context.
+        classification: restricted_operational_telemetry
+      harvested:
+        storage: PostgreSQL
+        update_policy: append_only
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/models/pipeline_error_occurrence.rb
+        start_line: 3
+        end_line: 22
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/models/pipeline_error_occurrence.rb#L3-L22
+  - id: metric/checkpoint-calibration
+    type: metric_definition
+    name: Checkpoint Calibration Distribution
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Windowed distributions derived from observations for operational and control cohorts.
+        classification: public_technical_metadata
+      harvested:
+        percentiles: [p50, p90, p95, p99]
+        sample_source: panoramic_observations
+    sources:
+      - repo: just3ws/media-pipeline
+        path: app/services/panoramic_calibration_service.rb
+        start_line: 3
+        end_line: 95
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/services/panoramic_calibration_service.rb#L3-L95
+  - id: interface/panoramic-cli
+    type: operational_interface
+    name: Panoramic CLI
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Operator read path for flow census, runs, journeys, and calibration.
+        classification: public_technical_metadata
+      harvested:
+        command: bin/mp panoramic
+        entrypoint: script/panoramic_cli.rb
+    sources:
+      - repo: just3ws/media-pipeline
+        path: bin/mp-panoramic
+        start_line: 1
+        end_line: 26
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/bin/mp-panoramic#L1-L26
+      - repo: just3ws/media-pipeline
+        path: script/panoramic_cli.rb
+        start_line: 1
+        end_line: 24
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/script/panoramic_cli.rb#L1-L24
+  - id: interface/panoramic-http
+    type: operational_interface
+    name: Panoramic HTTP Views and Graph
+    domain_id: domain/observability-governance
+    lifecycle: candidate
+    responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    attributes:
+      curated:
+        description: Read-only web views for flows, runs, BPMN, and topology JSON.
+        classification: public_technical_metadata
+      harvested:
+        routes_file: config/routes.rb
+        controller: PanoramicController
+    sources:
+      - repo: just3ws/media-pipeline
+        path: config/routes.rb
+        start_line: 45
+        end_line: 56
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/config/routes.rb#L45-L56
+      - repo: just3ws/media-pipeline
+        path: app/controllers/panoramic_controller.rb
+        start_line: 6
+        end_line: 82
+        url: https://github.com/just3ws/media-pipeline/blob/9b474f279527dd313cb382697dc279bd58f8ffd0/app/controllers/panoramic_controller.rb#L6-L82
+relations:
+  - { from: community/just3ws-systems, type: contains, to: domain/media-operations }
+  - { from: community/just3ws-systems, type: contains, to: domain/transcription }
+  - { from: community/just3ws-systems, type: contains, to: domain/observability-governance }
+  - { from: domain/media-operations, type: contains, to: system/media-pipeline }
+  - { from: domain/transcription, type: contains, to: system/ztranscribe-engine }
+  - { from: domain/media-operations, type: contains, to: workflow/media-publication.v3 }
+  - { from: domain/transcription, type: contains, to: workflow/ztranscribe.v1 }
+  - { from: workflow/media-publication.v3, type: evaluates, to: gate/profanity-confidence }
+  - { from: workflow/media-publication.v3, type: evaluates, to: gate/editorial-review }
+  - { from: workflow/media-publication.v3, type: evaluates, to: gate/profanity-bleep }
+  - { from: workflow/media-publication.v3, type: calls, to: workflow/ztranscribe.v1 }
+  - { from: workflow/media-publication.v3, type: emits, to: data/panoramic-run }
+  - { from: workflow/media-publication.v3, type: emits, to: data/panoramic-observation }
+  - { from: system/media-pipeline, type: aggregates, to: issue/pipeline-error-family }
+  - { from: issue/pipeline-error-family, type: emits, to: data/pipeline-error-occurrence }
+  - { from: data/panoramic-observation, type: aggregates, to: metric/checkpoint-calibration }
+  - { from: interface/panoramic-cli, type: reports_to, to: system/media-pipeline }
+  - { from: interface/panoramic-http, type: reports_to, to: system/media-pipeline }

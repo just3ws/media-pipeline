@@ -50,6 +50,7 @@ RSpec.describe EpisodeResearchProvider do
   let(:input) { { "source" => source, "content" => content, "human_review" => review } }
 
   before do
+    allow(EpisodeLlmProvider).to receive(:selected?).and_return(false)
     allow(PipelineConfigService).to receive(:llm_endpoint).and_return("http://127.0.0.1:11500/v1")
     allow(PipelineConfigService).to receive(:llm_model).and_return("local-model")
     allow(Open3).to receive(:capture3).and_return([

@@ -51,7 +51,7 @@ class PipelineInquiryService
     { command: "mp playlists", category: "youtube", summary: "Preview or synchronize configured YouTube playlist descriptions." },
     { command: "mp reconcile", category: "youtube", summary: "Compare local catalog records with YouTube or resolve uncertain uploads." },
     { command: "mp drive", category: "storage", summary: "Audit, reconcile, evict, and sync Google Drive workspaces and NotebookLM corpus." },
-    { command: "mp panoramic", category: "observability", summary: "Inspect Panoramic View journeys, compare runs, and evaluate SLO policies." },
+    { command: "mp panoramic", category: "observability", summary: "Export the governed Panoramic inventory and inspect journeys, runs, and SLO calibration." },
     { command: "mp diagrams", category: "visualization", summary: "Compile/check D2 pipeline topology diagrams from Panoramic YAML flows and render Graphviz DOT lineage DAGs." },
     { command: "mp export", category: "publishing", summary: "Export canonical (non-quarantined) transcripts and monographs to Typst PDF, Pandoc EPUB3, Markdown, and Markmap HTML." },
     { command: "mp verify-proof", category: "verification", summary: "Machine-check Panoramic View SMT-LIB2 formal proofs via Z3 and model-check YAML flow decision-totality." },

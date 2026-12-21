@@ -14,7 +14,8 @@ module PanoramicView
       "02_fsm_termination_and_invariants.smt2" => "unsat",
       "03_cli_and_strong_params_mutex.smt2" => "unsat",
       "04_trace_conformance.smt2" => "unsat",
-      "05_panoramic_surface_mapping.smt2" => "unsat"
+      "05_panoramic_surface_mapping.smt2" => "unsat",
+      "panoramic_intent_realization.smt2" => ["sat", *Array.new(7, "unsat")]
     }.freeze
 
     def initialize(proofs_dir: PROOFS_DIR, certificate_path: CERTIFICATE_PATH)
@@ -47,7 +48,11 @@ module PanoramicView
       elapsed_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round(2)
 
       verdicts = stdout.lines.map(&:strip).select { |l| %w[sat unsat unknown].include?(l) }
-      passed = status.success? && verdicts.any? && verdicts.all? { |v| v == expected }
+      passed = if expected.is_a?(Array)
+        status.success? && verdicts == expected
+      else
+        status.success? && verdicts.any? && verdicts.all? { |verdict| verdict == expected }
+      end
 
       {
         "file" => file,

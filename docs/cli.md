@@ -77,6 +77,7 @@ mp languages
 mp quota --video-updates 223
 mp scan
 mp panoramic runs 20
+mp panoramic catalog
 mp panoramic calibrate media-publication --flow media-publication.v3 --class operational
 mp backup --list
 mp verify
@@ -265,6 +266,8 @@ application statically.
 
 Reads durable Panoramic journey and checkpoint evidence. These inspection commands do not enqueue work or start workers.
 
+- `mp panoramic catalog`: Validates and exports the versioned governance catalog as JSON. This is a read-only definition inventory; it does not export individual runtime executions or observations.
+- `mp panoramic staged`: Verifies observed staged files against configured intake roots and maps them to logical staged boundaries. It is read-only; staged files have no Panoramic journey until promotion.
 - `mp panoramic runs [limit]`: Lists recent workflow executions with journey, run, correlation, flow version, and cohort identity.
 - `mp panoramic journey <journey-uuid>`: Reconstructs one work-item history across executions and ordered checkpoints, including route decisions, carried entry/gate context, stable gate IDs, emitting code locations, and observed latency.
 - `mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>`: Diffs aligned checkpoints and downstream stage evidence for two runs.

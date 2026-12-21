@@ -1,0 +1,42 @@
+sequenceDiagram
+    autonumber
+    actor Customer
+    participant UI as Client UI
+    participant API as Preference API / ingress
+    participant Authority as Preference authority + outbox
+    participant Queue as Event / queue infrastructure
+    participant A as Required subsystem A
+    participant B as Required subsystem B
+    participant PV as Panoramic evidence ledger
+
+    Customer->>UI: Choose scoped privacy preference
+    UI->>PV: Offer presented / prior actor+relationship state
+    Customer->>UI: Express intent
+    UI->>API: Command + opaque intent_id + observed state_version
+    API->>PV: INGRESS: process_id, journey_id, run_id, codepoint_id, accepted_at
+    API->>Authority: Validate policy, authorize, check version
+    alt rejected or conflict
+        Authority-->>API: Rejection / conflict reason
+        API->>PV: Decision + error/egress outcome, same process identity
+        API-->>UI: Explain rejected or superseded state
+    else accepted
+        Authority->>Authority: Commit effective preference + outbox atomically
+        Authority->>PV: Decision + state_version + outbox identity
+        Authority->>Queue: Publish intent event + causation/correlation context
+        par dependency A
+            Queue->>A: Deliver scoped intent
+            A->>A: Apply or reject state_version
+            A-->>PV: received / applied / verified receipt
+        and dependency B
+            Queue->>B: Deliver scoped intent
+            B->>B: Apply or reject state_version
+            B-->>PV: received / applied / verified receipt
+        end
+        alt all required dependencies verified
+            Authority->>PV: EGRESS: process scope complete, verified outcome
+            API-->>UI: Show effective/verified relationship phase
+        else missing receipt, retry, or provider cannot read back
+            Queue->>PV: Error occurrence or unknown receipt, not success
+            API-->>UI: Show pending / unconfirmed phase
+        end
+    end

@@ -11,6 +11,8 @@ module DocsAuditHelper
   AUDIT_DIR = ROOT.join("docs/audit")
   SRC_DIR = ROOT.join("docs/diagrams/src")
   SVG_DIR = ROOT.join("docs/diagrams/rendered")
+  OPENAPI_SOURCE = ROOT.join("docs/openapi.yaml")
+  OPENAPI_PUBLIC = ROOT.join("public/openapi.yaml")
   MAN_DIR = ROOT.join("docs/man")
   PROOFS_DIR = ROOT.join("docs/proofs")
   LEDGER_PATH = PROOFS_DIR.join("conformance_ledger.json")
@@ -36,6 +38,8 @@ module DocsAuditHelper
       "cascade-#{base.sub(/-callbacks\z/, "")}.svg"
     elsif rel.start_with?("journeys/")
       "journey-#{base.tr("_", "-")}.svg"
+    elsif rel.start_with?("panoramic-intent-realization/")
+      "panoramic-intent-realization/#{base}.svg"
     else
       "#{base}.svg"
     end
@@ -130,6 +134,7 @@ namespace :docs do
     puts "==> Compiling D2, Graphviz DOT, and Mermaid diagrams..."
     Dir.glob(DocsAuditHelper::SRC_DIR.join("**/*.{d2,dot,mmd}").to_s).sort.each do |src|
       out = DocsAuditHelper::SVG_DIR.join(DocsAuditHelper.expected_svg_name(src)).to_s
+      FileUtils.mkdir_p(File.dirname(out))
       ext = File.extname(src)
       if ext == ".d2"
         system("d2", src, out, exception: true)
@@ -144,6 +149,8 @@ namespace :docs do
         end
       end
     end
+
+    FileUtils.cp(DocsAuditHelper::OPENAPI_SOURCE, DocsAuditHelper::OPENAPI_PUBLIC)
 
     puts "==> Linting docs/man/*.1 with mandoc -Tlint..."
     Dir.glob(DocsAuditHelper::MAN_DIR.join("*.1").to_s).sort.each do |man_file|
@@ -181,6 +188,9 @@ namespace :docs do
   desc "Verify diagrams, mandoc, Z3 proof gates, conformance ledger, and schema/CLI drift"
   task verify: :environment do
     failures = []
+
+    failures << "public/openapi.yaml drifted from docs/openapi.yaml" unless
+      DocsAuditHelper::OPENAPI_PUBLIC.file? && DocsAuditHelper::OPENAPI_PUBLIC.read == DocsAuditHelper::OPENAPI_SOURCE.read
 
     Dir.glob(DocsAuditHelper::SRC_DIR.join("**/*.{d2,dot,mmd}").to_s).sort.each do |src|
       svg = DocsAuditHelper::SVG_DIR.join(DocsAuditHelper.expected_svg_name(src))

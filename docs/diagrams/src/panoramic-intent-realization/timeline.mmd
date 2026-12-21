@@ -1,0 +1,14 @@
+timeline
+    title Privacy intent realization: event time and evidence checkpoints (schematic)
+    section Actor and entry
+      t_offer : privacy option presented; actor and prior state captured
+      t_express : customer expresses scoped intent; intent_id assigned
+      t_accept : ingress durably accepts; journey_id / run_id begin process scope
+    section Authority and propagation
+      t_commit : policy decision and authoritative state_version committed
+      t_dispatch : outbox event dispatched to declared dependencies
+      t_apply : each dependency reports applied or explicit rejection
+    section Verification and next relationship phase
+      t_verify : readback/required receipts agree for latest intent version
+      t_egress : process-local egress; parent relationship enters next phase
+      t_unknown : any required receipt absent remains pending/unknown

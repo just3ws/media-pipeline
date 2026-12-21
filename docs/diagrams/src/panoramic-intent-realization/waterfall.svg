@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1040" viewBox="0 0 2400 1040" role="img" aria-labelledby="title desc">
+<title id="title">Panoramic View intent realization waterfall</title>
+<desc id="desc">Schematic, not-to-scale sequence of an actor privacy intent through API acceptance, authoritative commit, queue delivery, parallel dependent systems, and final verification. Boundary IDs and duration formulas are shown.</desc>
+<defs>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#526b82"/></marker>
+ <style>
+  text{font-family:Inter,Arial,sans-serif;fill:#172033}.title{font-size:36px;font-weight:700}.subtitle{font-size:20px;fill:#42536a}.label{font-size:18px;font-weight:600}.small{font-size:15px;fill:#42536a}.metric{font-size:16px;font-family:ui-monospace,Menlo,monospace}.axis{stroke:#6e8496;stroke-width:2}.grid{stroke:#d5dce2;stroke-width:1;stroke-dasharray:5 7}.bar{stroke-width:18;stroke-linecap:round}.tick{stroke:#526b82;stroke-width:2}
+ </style>
+</defs>
+<rect width="2400" height="1040" fill="#fbfaf6"/>
+<text class="title" x="70" y="72">Intent realization waterfall · one identity, many boundaries</text>
+<text class="subtitle" x="72" y="112">Illustrative positions only: not production latency data. The business interval starts at durable acceptance and ends when every required effect is verified.</text>
+<text class="small" x="72" y="160">TIME →</text>
+<line class="axis" x1="390" y1="178" x2="2260" y2="178" marker-end="url(#arrow)"/>
+<g class="grid"><line x1="440" y1="190" x2="440" y2="760"/><line x1="780" y1="190" x2="780" y2="760"/><line x1="1110" y1="190" x2="1110" y2="760"/><line x1="1430" y1="190" x2="1430" y2="760"/><line x1="1770" y1="190" x2="1770" y2="760"/><line x1="2120" y1="190" x2="2120" y2="760"/></g>
+<g class="small" text-anchor="middle"><text x="440" y="202">t₀</text><text x="780" y="202">t₁</text><text x="1110" y="202">t₂</text><text x="1430" y="202">t₃</text><text x="1770" y="202">t₄</text><text x="2120" y="202">t₅</text></g>
+<g><text class="label" x="70" y="270">Actor / UI</text><text class="small" x="70" y="296">expression + prior state</text><line class="tick" x1="440" y1="265" x2="440" y2="305"/><circle cx="440" cy="285" r="11" fill="#a97b35"/><text class="small" x="460" y="282">intent expressed</text><text class="small" x="460" y="305">intent_id · actor_ref · state_version</text></g>
+<g><text class="label" x="70" y="365">Preference API</text><text class="small" x="70" y="391">process ingress / accept</text><line class="bar" x1="440" y1="360" x2="780" y2="360" stroke="#6673a8"/><text class="small" x="455" y="344">Δ express → durable accept</text><text class="small" x="790" y="365">accepted_at · journey_id · process_run_id</text></g>
+<g><text class="label" x="70" y="460">Authority + outbox</text><text class="small" x="70" y="486">decision / durable commit</text><line class="bar" x1="780" y1="455" x2="1110" y2="455" stroke="#52816a"/><text class="small" x="800" y="439">Δ policy check + commit</text><text class="small" x="1120" y="460">state_version · decision_id · event_id</text></g>
+<g><text class="label" x="70" y="555">Queue / network</text><text class="small" x="70" y="581">handoff / delivery wait</text><line class="bar" x1="1110" y1="550" x2="1430" y2="550" stroke="#9a6e87"/><text class="small" x="1130" y="534">Δ queue wait + transport</text><text class="small" x="1440" y="555">causation_id · correlation_id · trace context</text></g>
+<g><text class="label" x="70" y="650">Required dependencies</text><text class="small" x="70" y="676">parallel apply / receipts</text><line class="bar" x1="1430" y1="635" x2="1770" y2="635" stroke="#a97b35"/><text class="small" x="1490" y="620">dependency A · applied_at</text><line class="bar" x1="1430" y1="690" x2="1900" y2="690" stroke="#7390a8"/><text class="small" x="1510" y="716">dependency B · applied_at</text><text class="small" x="1910" y="695">receipt / state_version</text></g>
+<g><text class="label" x="70" y="755">Readback + egress</text><text class="small" x="70" y="781">verified relationship phase</text><line class="bar" x1="1900" y1="750" x2="2120" y2="750" stroke="#52816a"/><text class="small" x="1910" y="735">Δ verify / settle</text><circle cx="2120" cy="750" r="11" fill="#52816a"/><text class="small" x="2140" y="755">process egress: verified</text></g>
+<rect x="70" y="825" width="2260" height="160" rx="12" fill="#e8f0f5" stroke="#7390a8" stroke-width="2"/>
+<text class="label" x="95" y="862">Metric definitions from boundary signals</text>
+<text class="metric" x="100" y="900">capture_ms       = t₁ - t₀</text><text class="metric" x="650" y="900">realization_ms   = t₅ - t₁</text><text class="metric" x="1235" y="900">customer_e2e_ms = t₅ - t₀</text>
+<text class="metric" x="100" y="942">queue_wait_ms    = t₃ - t₂</text><text class="metric" x="650" y="942">dependency_ms    = t₄(dependency) - t₃</text><text class="metric" x="1235" y="942">coverage         = verified_required / all_required</text>
+<text class="small" x="100" y="970">Stable process/objective/codepoint/metric IDs define meaning; event IDs identify occurrences. Unknown receipt ≠ success. Never put actor or intent IDs in metric labels.</text>
+</svg>

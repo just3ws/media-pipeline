@@ -60,6 +60,13 @@ RSpec.describe "PanoramicView Formal Proofs", type: :model do
     expect(result["model_input_sha256"]).to match(/\A[0-9a-f]{64}\z/)
   end
 
+  it "accepts a satisfiable base model followed by unsatisfiable counterexample obligations" do
+    result = harness.verify_file(Rails.root.join("docs/proofs/panoramic_intent_realization.smt2"))
+
+    expect(result["passed"]).to be(true), "Expected one base model and seven closed counterexamples, got #{result.inspect}"
+    expect(result["verdicts"]).to eq(["sat", *Array.new(7, "unsat")])
+  end
+
   it "finds a counterexample when a discovered job has no flow mapping" do
     allow(PanoramicFlowPillar).to receive(:discover_application_jobs).and_return(["UnmappedProofJob"])
     allow(PanoramicFlowPillar).to receive(:discover_mutating_routes).and_return([])

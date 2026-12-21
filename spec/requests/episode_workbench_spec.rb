@@ -50,7 +50,7 @@ RSpec.describe "EpisodeWorkbench", type: :request do
       workbench: { question: "What is unfinished?", seed: "seed-ui", limit: "1", kinds: ["article"] }
     }
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include("No source was drawn")
     expect(response.body).to include("The model was not called")
   end
@@ -71,7 +71,7 @@ RSpec.describe "EpisodeWorkbench", type: :request do
       }
     }
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to have_http_status(:unprocessable_content)
   end
 
   it "redirects a stored research candidate to its review page" do

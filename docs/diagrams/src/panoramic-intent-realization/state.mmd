@@ -1,0 +1,37 @@
+stateDiagram-v2
+    [*] --> Offered: offer.presented / actor + prior state
+    Offered --> Expressed: actor selects / intent_id created
+    Expressed --> Accepted: ingress accepts / accepted_at + journey_id
+    Expressed --> Rejected: validation or authorization denies
+    Accepted --> Propagating: authoritative commit + outbox
+    Propagating --> PartiallyApplied: some required dependencies applied
+    PartiallyApplied --> Propagating: retry remaining / new process_run_id
+    Propagating --> Applied: all required dependencies applied for state_version
+    Applied --> Verified: readback / required receipts agree
+    Verified --> Settled: process egress / relationship phase advances
+    Propagating --> ErrorObserved: recoverable dependency error occurrence
+    PartiallyApplied --> ErrorObserved: conflict, timeout, or stale write
+    ErrorObserved --> Propagating: retry, reconcile, or compensate
+    ErrorObserved --> Failed: terminal error + process egress
+    Accepted --> Deferred: deadline / explicit pending egress
+    Propagating --> Deferred: incomplete evidence / explicit pending egress
+    Accepted --> Superseded: newer intent accepted
+    Propagating --> Superseded: newer intent wins; stale work fenced
+    Rejected --> [*]
+    Settled --> [*]
+    Failed --> [*]
+    Deferred --> [*]
+    Superseded --> [*]
+
+    note right of Expressed
+      intent_id is an occurrence identity.
+      Client expressed_at is advisory.
+    end note
+    note right of Accepted
+      Durable accepted_at is the process metric start.
+      Acceptance is not realization.
+    end note
+    note right of Verified
+      Verify all dependencies required by the
+      business contract and current state_version.
+    end note

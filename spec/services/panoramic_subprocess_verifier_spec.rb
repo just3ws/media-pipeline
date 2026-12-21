@@ -23,9 +23,9 @@ RSpec.describe PanoramicSubprocessVerifier do
     it "executes all 5 subprocess proof suites and verifies end-to-end contracts" do
       result = described_class.prove!(verbose: false)
 
-      expect(result[:status]).to eq("verified")
+      expect(result[:status]).to eq("verified"), result[:proofs].reject { |proof| proof[:status] == "passed" }.inspect
       expect(result[:proofs].size).to eq(5)
-      expect(result[:proofs].map { |p| p[:status] }.uniq).to eq(["passed"])
+      expect(result[:proofs].map { |p| p[:status] }.uniq).to eq(["passed"]), result[:proofs].reject { |proof| proof[:status] == "passed" }.inspect
     end
   end
 end

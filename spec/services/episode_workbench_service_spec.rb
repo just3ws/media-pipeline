@@ -3,6 +3,10 @@
 require "rails_helper"
 
 RSpec.describe EpisodeWorkbenchService do
+  before do
+    allow(EpisodeLlmProvider).to receive_messages(provider_label: "loopback_local", model_label: "llama-3.1-8b")
+  end
+
   let(:source_id) { "source-#{"c" * 64}" }
   let(:source) do
     {

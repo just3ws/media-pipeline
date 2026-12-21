@@ -4,7 +4,7 @@ title: Make Panoramic View self-describing and implementation-faithful
 status: In Progress
 assignee: []
 created_date: '2026-12-17T00:14:41Z'
-updated_date: '2026-12-17T00:27:44Z'
+updated_date: '2026-12-21T14:26:27Z'
 labels: []
 dependencies: []
 documentation:
@@ -54,10 +54,26 @@ Operators need Panoramic View to explain how media-pipeline actually behaves, in
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-DAG execution order, with each task consuming the shared Panoramic evidence contract from prior work:
-1. MP-015.01 (In Progress): Make PanoramicRun/PanoramicObservation the common query path so asset-backed and standalone process evidence can be read together.
-2. MP-015.02 depends on .01: Make error occurrence history append-only, enforce run relationships, and ensure boundary metadata is safe to persist.
-3. MP-015.03 depends on .02: Show the cross-cutting process beginning and every key layer's declared/observed ingress, egress, hold, and error codepoints; distinguish absent evidence from zero activity and expose evidence collection loss.
-4. MP-015.04 depends on .03: Tie proofs and documentation to executable/generated contracts; document every integration surface, path, success condition, off-ramp, and evidence limitation for the Phalanx Duel follow-on.
-At each slice, add focused specs and docs. Run focused tests, proof verification, docs drift verification, and lint. Preserve unrelated worktree changes and do not claim success without observed successful evidence.
+## Goal
+Make Panoramic View's claims traceable from business intention to deployed code and observed outcome, with metrics and uncertainty defined precisely enough that Product, Support, and Engineering can reason from the same evidence.
+
+## DAG and execution order
+1. **MP-015.05 (in progress): governed object inventory and public walkthrough.** Finish the registry and read-only interface, preserve runtime telemetry boundaries, validate exact source references, and make the public/live materials consistent with what is implemented. This establishes durable definitions and source objects.
+2. **MP-015.06 (depends on .05): business outcome identity and metric contract.** Separate definition IDs from occurrence IDs; propagate parent intent across async handoffs, subprocesses, retries, and terminal events; define outcome and cost metrics with numerator, denominator, cohort, window, units, provenance, and unknown/zero behavior. This is the shared high-value unit of work for the remaining gaps.
+3. **MP-015.07 (depends on .06): ownership and evidence drift.** Make Owner/Steward/Custodian assignment states explicit; bind source links to immutable revisions; distinguish reviewed, published, deployed, and observed revisions; surface missing or stale references without erasing history.
+4. **Reconcile MP-015 parent and MP-015.04 proof contracts.** Keep model-level guarantees, executable tests, runtime observations, and external-effect confirmation as separate evidence classes. Rerun focused contract and docs verification after .06 and .07.
+5. **Release closure.** Refresh generated artifacts, verify each acceptance criterion against command or runtime evidence, update the Panoramic demo guide with the final evidence contract, and commit the scoped work with the configured signature.
+
+## Boundaries and decision rules
+- Keep raw runs, observations, traces, error occurrences, and high-frequency measurements in Panoramic runtime stores; inventory stable definitions and bounded summaries only.
+- Never treat enqueue, an intermediate child completion, or a passing solver result as proof of the external business outcome.
+- Preserve unavailable data and unassigned roles as explicit states; do not infer owner, deployment revision, or success.
+- Use stable business IDs in protected evidence, not metric labels; metric dimensions must stay bounded.
+- Keep each child task's plan aligned to its acceptance criteria before implementation and record actual verification evidence before closing it.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-21: Follow-up gaps from the site redesign are now sequenced as MP-015.06 (business outcome identity and metric definitions) and MP-015.07 (ownership and source evidence drift), both dependent on the in-progress MP-015.05 governance catalog. Existing MP-015.01 through .04 already provide common run lookup, durable errors, cross-cutting boundary map, and executable proof contracts.
+<!-- SECTION:NOTES:END -->

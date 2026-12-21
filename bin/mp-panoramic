@@ -7,6 +7,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 Usage: mp panoramic <command> [options]
 
 Commands:
+  catalog                         Validate and export the curated governance inventory as JSON
+  staged                          Verify staged file paths against configured roots (read-only)
   flows                           List all discrete process flows, paths, hubs, and coverage
   runs [limit]                    List recent Panoramic executions
   journey <journey-uuid>          Show execution history and measurements
@@ -23,6 +25,7 @@ Calibration options:
   --since <ISO8601>               Restrict the observation window
 
 Examples:
+  mp panoramic catalog
   mp panoramic runs 20
   mp panoramic journey <journey-uuid>
   mp panoramic compare <baseline-run-uuid> <candidate-run-uuid>

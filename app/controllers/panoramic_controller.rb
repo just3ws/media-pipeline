@@ -75,6 +75,16 @@ class PanoramicController < ApplicationController
     render json: PanoramicOrbitTopologyService.build(window: params[:window].presence || "all")
   end
 
+  def catalog
+    render json: PanoramicCatalogService.load.as_json
+  rescue PanoramicCatalogService::InvalidCatalog => error
+    Rails.logger.error("Panoramic catalog validation failed: #{error.message}")
+    head :unprocessable_entity
+  rescue PanoramicOutcomeContractService::InvalidContract => error
+    Rails.logger.error("Panoramic outcome contract validation failed: #{error.message}")
+    head :unprocessable_entity
+  end
+
   def flow_bpmn
     requested_id = params[:flow_id].presence || params[:flow].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
     flow_id = ALLOWED_FLOW_IDS.include?(requested_id) ? requested_id : PanoramicFlowRegistry::DEFAULT_FLOW_ID

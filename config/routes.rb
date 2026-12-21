@@ -43,6 +43,7 @@ Rails.application.routes.draw do
 
   # Media Assets & Central Publication Surface
   get "panoramic" => "panoramic#index", as: :panoramic
+  get "panoramic/catalog" => "panoramic#catalog", as: :panoramic_catalog, defaults: { format: :json }
   get "panoramic/orbit" => "panoramic#orbit", as: :panoramic_orbit
   get "panoramic/graph" => "panoramic#graph", as: :panoramic_graph, defaults: { format: :json }
   get "panoramic/diagram.svg" => "panoramic#diagram_svg", as: :panoramic_diagram_svg, defaults: { format: :svg }

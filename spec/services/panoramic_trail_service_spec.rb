@@ -77,6 +77,31 @@ RSpec.describe PanoramicTrailService do
       expect(second_run_id).not_to eq(first_run_id)
       expect(PanoramicRun.find(second_run_id).journey_id).to eq(PanoramicRun.find(first_run_id).journey_id)
     end
+
+    it "preserves the parent journey while assigning a distinct child execution identity" do
+      parent_id = described_class.start!(
+        asset: asset,
+        actor_kind: "operator",
+        intent_id: "process_media_for_publication",
+        trigger: "test_fixture"
+      )
+      parent = PanoramicRun.find(parent_id)
+      child_id = described_class.start!(
+        actor_kind: "subprocess",
+        intent_id: "transcribe_media",
+        trigger: "canonical_transcription_requested",
+        flow_id: "ztranscribe.v1",
+        parent_run_id: parent.id,
+        parent_checkpoint_id: "transcription.canonical_ingress"
+      )
+      child = PanoramicRun.find(child_id)
+
+      expect(child.id).not_to eq(parent.id)
+      expect(child.journey_id).to eq(parent.journey_id)
+      expect(child.parent_run_id).to eq(parent.id)
+      expect(child.parent_checkpoint_id).to eq("transcription.canonical_ingress")
+      expect(child.correlation_id).not_to eq(parent.correlation_id)
+    end
   end
 
   describe ".measure" do

@@ -4,6 +4,10 @@ require "json"
 
 command, *args = ARGV
 output = case command
+when "catalog"
+  PanoramicCatalogService.load.as_json
+when "staged"
+  PanoramicStagedPathService.report
 when "flows", "census"
   PanoramicFlowPillar.census
 when "runs"
@@ -66,7 +70,7 @@ when "prove-subprocess", "verify-subprocess"
   PanoramicSubprocessVerifier.prove!(verbose: false)
 else
   abort <<~USAGE
-    Usage: mp panoramic <flows | runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
+    Usage: mp panoramic <catalog | staged | flows | runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
     Read commands never start workers. evaluate-slos records policy-window results; the default policy file is calibration-only and sends no Alerts.
   USAGE
 end

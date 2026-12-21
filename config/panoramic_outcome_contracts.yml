@@ -1,0 +1,121 @@
+schema_version: 1
+identity_contract:
+  definition_ids:
+    business_process: stable_across_revisions
+    business_decision: stable_with_versioned_semantics
+    codepoint: repository_path_and_symbol
+    boundary: flow_id_and_checkpoint_id
+  occurrence_ids:
+    journey_id: stable_across_retries_and_child_runs
+    run_id: unique_per_execution
+    observation_uuid: unique_per_observation
+    causation_id: immediate_parent_boundary_or_event
+    trace_id: distributed_trace
+    span_id: execution_span
+  metric_label_policy: runtime_and_business_identifiers_forbidden
+outcomes:
+  - id: outcome/media-publication-acknowledged
+    workflow_id: media-publication
+    flow_id: media-publication.v3
+    contract_version: 3
+    semantics: >-
+      Media pipeline records the publication handoff as complete after the configured
+      publication client returns successfully. This is an upload acknowledgment, not
+      independent proof of remote visibility, playlist membership, or later drift-free state.
+    ingress:
+      checkpoint_id: publication.execute
+      boundary_role: ingress
+    success:
+      checkpoint_id: publication.complete
+      boundary_role: egress
+      outcome: exit
+    holds:
+      - checkpoint_id: editorial.profanity_review_gate
+        boundary_role: gate
+      - checkpoint_id: publication.quota_gate
+        boundary_role: gate
+      - checkpoint_id: publication.profanity_bleep
+        boundary_role: gate
+    errors:
+      - checkpoint_id: publication.profanity_bleep_error
+        boundary_role: error
+    source:
+      repo: just3ws/media-pipeline
+      path: app/jobs/publish_media_asset_job.rb
+      symbol: publication.complete
+      start_line: 471
+      end_line: 478
+      reviewed_source_revision: 9b474f279527dd313cb382697dc279bd58f8ffd0
+  - id: outcome/canonical-transcription-completed
+    workflow_id: media-transcription
+    flow_id: ztranscribe.v1
+    contract_version: 1
+    semantics: >-
+      A transcription child run reaches its declared completion boundary. This confirms
+      the local transcription contract completed; parent publication and external delivery
+      remain separate outcomes.
+    ingress:
+      checkpoint_id: transcription.canonical_ingress
+      boundary_role: ingress
+    success:
+      checkpoint_id: canonical_transcription.complete
+      boundary_role: egress
+      outcome: exit
+    holds: []
+    errors:
+      - checkpoint_id: transcription.input_error
+        boundary_role: error
+    source:
+      repo: just3ws/media-pipeline
+      path: app/jobs/transcribe_media_job.rb
+      symbol: canonical_transcription.complete
+      start_line: 77
+      end_line: 79
+      reviewed_source_revision: 9b474f279527dd313cb382697dc279bd58f8ffd0
+metric_contracts:
+  - id: metric/publication-acknowledgment-rate
+    outcome_id: outcome/media-publication-acknowledged
+    event_semantics: terminal publication.complete egress with outcome exit
+    numerator: eligible journeys with one publication acknowledgment
+    denominator: eligible publication ingresses in the observation window
+    cohort: operational media-publication.v3 runs only
+    window: rolling 60 minutes, UTC
+    unit: percent
+    source: panoramic_observations joined to panoramic_runs
+    revision: 1
+    missing_evidence: exclude from numerator and report evidence coverage separately
+    zero_denominator: return null with state no_data; never report 0 percent
+    active: false
+  - id: metric/publication-path-duration
+    outcome_id: outcome/media-publication-acknowledged
+    event_semantics: elapsed time from ingress to publication acknowledgment
+    numerator: sum of completed journey durations in the cohort
+    denominator: completed eligible journeys in the observation window
+    cohort: operational media-publication.v3 runs only
+    window: rolling 60 minutes, UTC
+    unit: milliseconds
+    source: panoramic_runs.path_duration_ms
+    revision: 1
+    missing_evidence: report sample count and omit missing durations
+    zero_denominator: return null with state no_data; never report zero duration
+    active: false
+cost_contracts:
+  - id: cost/media-publication-per-acknowledged-outcome
+    outcome_id: outcome/media-publication-acknowledged
+    currency: USD
+    components:
+      compute:
+        source: panoramic_runs and checkpoint observations
+        state: partial_duration_only_no_cost_rate
+      queue_wait:
+        source: panoramic_observations.queue_wait_ms
+        state: observed_duration_no_cost_rate
+      external:
+        source: YouTube API quota units and configured quota cost table
+        state: units_observed_dollars_not_available
+      human_review:
+        source: none
+        state: not_instrumented
+    overlap_rule: sum disjoint checkpoint intervals; never add parent wall time to child intervals
+    missing_component_policy: report incomplete; do not publish a monetary total
+    status: incomplete
