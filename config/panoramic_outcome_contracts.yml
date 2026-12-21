@@ -45,7 +45,7 @@ outcomes:
       symbol: publication.complete
       start_line: 587
       end_line: 588
-      reviewed_source_revision: cf14f6b89c6d99ed5f511e0bb830f2ee26872efc
+      reviewed_source_revision: 0bc0600cf2a40fda60149ac31782753ccf90f9b3
   - id: outcome/canonical-transcription-completed
     workflow_id: media-transcription
     flow_id: ztranscribe.v1
@@ -71,7 +71,7 @@ outcomes:
       symbol: canonical_transcription.complete
       start_line: 77
       end_line: 79
-      reviewed_source_revision: cf14f6b89c6d99ed5f511e0bb830f2ee26872efc
+      reviewed_source_revision: 0bc0600cf2a40fda60149ac31782753ccf90f9b3
 metric_contracts:
   - id: metric/publication-acknowledgment-rate
     outcome_id: outcome/media-publication-acknowledged
