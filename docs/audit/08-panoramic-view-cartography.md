@@ -159,3 +159,19 @@ are retained only for matching profanity words. High-confidence configured
 F-words are automatically bleeped at token boundaries; low-confidence and
 legacy VTT-only matches pause for a reviewer to confirm or reject and edit
 start/stop times. The public source and canonical transcript remain unchanged.
+
+## 10. Publication Substeps and Resumable Upload Evidence (2026-12-21)
+
+A long YouTube upload previously appeared as one broad `publication.execute`
+interval. The v3 flow and `PublishMediaAssetJob` now expose audio conditioning,
+profanity render, resumable upload, caption sync, playlist sync, and archive
+mirror as distinct ingress/egress/error checkpoints. YouTube's acknowledged
+resumable byte range is reported at bounded 5 percent milestones. Observations
+contain confirmed bytes, total bytes, percentage, and a safe component status;
+they omit the resumable session URL, credentials, and media content.
+
+Treat `upload_acknowledged` as evidence that the upload endpoint accepted the
+video object. Public visibility is a separate later observation, and captions,
+playlist membership, archive closeout, canonical enqueue, and catalog sync can
+still succeed or fail independently. This makes a stalled publication
+inspectable without conflating a completed upload with the business outcome.

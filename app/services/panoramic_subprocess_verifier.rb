@@ -48,9 +48,9 @@ class PanoramicSubprocessVerifier
 
       checks << {
         name: "Parent flow node count",
-        expected: 28,
+        expected: 34,
         actual: parent_def.nodes.size,
-        status: parent_def.nodes.size == 28 ? "ok" : "fail"
+        status: parent_def.nodes.size == 34 ? "ok" : "fail"
       }
 
       checks << {

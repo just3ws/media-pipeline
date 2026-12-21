@@ -594,7 +594,7 @@ class YoutubeClient
     end
   end
 
-  def upload_video(file_path, payload, content_type: nil, session_url: nil)
+  def upload_video(file_path, payload, content_type: nil, session_url: nil, on_progress: nil)
     fetch_access_token! if @access_token.nil?
 
     file_size = File.size(file_path)
@@ -668,12 +668,14 @@ class YoutubeClient
     upload_http.read_timeout = 600
     status = session_url.present? ? resumable_upload_offset(upload_http, upload_url, file_size) : 0
     if status.is_a?(Net::HTTPResponse) && [200, 201].include?(status.code.to_i)
+      notify_upload_progress(on_progress, file_size, file_size, complete: true)
       return JSON.parse(status.body)
     elsif status == :expired
       raise UploadSessionExpiredError,
             "YouTube resumable upload session expired; outcome is ambiguous. Use 'mp reconcile upload' after checking YouTube Studio before starting another upload."
     end
     offset = status
+    notify_upload_progress(on_progress, offset, file_size) if offset.positive?
     chunk_attempts = 0
     transient_errors = [
       Errno::ECONNRESET, Errno::EPIPE, EOFError,
@@ -700,12 +702,14 @@ class YoutubeClient
         response = upload_http.request(request)
         code = response.code.to_i
         if [200, 201].include?(code)
+          notify_upload_progress(on_progress, file_size, file_size, complete: true)
           return JSON.parse(response.body)
         elsif code == 308
           next_offset = offset_from_upload_response(response)
           raise "YouTube resumable upload made no progress" if next_offset <= offset
 
           offset = next_offset
+          notify_upload_progress(on_progress, offset, file_size)
           chunk_attempts = 0
         elsif transient_http_codes.include?(code) && chunk_attempts < 2
           chunk_attempts += 1
@@ -859,6 +863,19 @@ class YoutubeClient
     raise "Invalid YouTube resumable upload range: #{range}" unless match
 
     match[1].to_i + 1
+  end
+
+  def notify_upload_progress(callback, bytes_confirmed, total_bytes, complete: false)
+    return unless callback
+
+    total = [total_bytes.to_i, 1].max
+    confirmed = bytes_confirmed.to_i.clamp(0, total)
+    callback.call({
+      bytes_confirmed: confirmed,
+      total_bytes: total_bytes.to_i,
+      progress_percent: complete ? 100 : (100.0 * confirmed / total).floor,
+      complete: complete
+    })
   end
 
   def load_credentials(opts)

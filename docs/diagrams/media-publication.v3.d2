@@ -179,12 +179,12 @@ publication: "Publication" {
     style.font-color: "#7f1d1d"
     tooltip: "Asset deferred when quota budget is exhausted, awaiting daily quota reset"
   }
-  profanity_bleep_gate: "Bleep confirmed F-word windows on upload copy?" {
-    shape: diamond
-    style.fill: "#fef3c7"
-    style.stroke: "#d97706"
-    style.font-color: "#78350f"
-    tooltip: "Replaces selected word windows with an 880 Hz tone on an ephemeral delivery copy and censors matching caption words"
+  profanity_bleep_gate: "Render confirmed bleep windows on a delivery copy\n[ProfanityReviewService#prepare_upload_copy]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Records render entry, completion, or error separately from the editorial Bleep or Keep decision; replaces selected windows on an ephemeral delivery copy"
   }
   profanity_bleep_error: "Bleep render failed closed\n[ProfanityReviewService#prepare_upload_copy]" {
     shape: oval
@@ -193,12 +193,54 @@ publication: "Publication" {
     style.font-color: "#7f1d1d"
     tooltip: "Upload stops after a configured bleep could not be rendered"
   }
-  publication: "Publish to YouTube and sync site\n[PublishMediaAssetJob]" {
+  publication: "Begin publication execution\n[PublishMediaAssetJob#perform]" {
     shape: rectangle
     style.fill: "#ffffff"
     style.stroke: "#334155"
     style.font-color: "#0f172a"
-    tooltip: "Executes resumable YouTube video upload, sets captions VTT, and syncs playlist"
+    tooltip: "Starts the publication job; bounded substeps below show local media preparation and external effects"
+  }
+  audio_conditioning: "Condition audio upload copy\n[FieldAudioConditioningService.prepare_upload_copy]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Applies the configured field-audio preset to an ephemeral upload copy, or records why conditioning was skipped"
+  }
+  youtube_upload: "Upload video to YouTube\n[YoutubeClient#upload_video]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Records server-confirmed resumable bytes at five-percent milestones and distinguishes upload acknowledgment from later publication outcomes"
+  }
+  captions_sync: "Sync caption track\n[YoutubeClient#upload_caption]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Records caption upload completion or an explicit skip after YouTube accepts the video upload"
+  }
+  playlist_sync: "Confirm playlist membership\n[YoutubeClient#playlist_contains_video? and]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Records membership confirmation or insertion acknowledgment for configured playlists"
+  }
+  archive_mirror: "Archive source and release local staging\n[PublishMediaAssetJob#mirror_and_release]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Records archive entry, verification, and errors after remote video and playlist work"
+  }
+  publication_complete: "Confirm publication and archive process completion\n[PublishMediaAssetJob#perform]" {
+    shape: rectangle
+    style.fill: "#ffffff"
+    style.stroke: "#334155"
+    style.font-color: "#0f172a"
+    tooltip: "Marks the pipeline process complete after archive, caption, playlist, site sync, and canonical-enqueue work; it does not replace a later YouTube visibility snapshot"
   }
 }
 
@@ -336,19 +378,28 @@ publication.quota_gate -> publication.quota_hold: "quota unavailable" {
   style.stroke-dash: 4
   style.font-color: "#b91c1c"
 }
-publication.quota_gate -> publication.profanity_bleep_gate: "quota available" {
+publication.quota_gate -> publication.publication: "quota available" {
   style.stroke: "#0f766e"
   style.font-color: "#0f766e"
 }
+publication.publication -> publication.audio_conditioning
+publication.audio_conditioning -> publication.profanity_bleep_gate
 publication.profanity_bleep_gate -> publication.profanity_bleep_error: "bleep render failed" {
   style.stroke: "#dc2626"
   style.stroke-dash: 4
   style.font-color: "#b91c1c"
 }
-publication.profanity_bleep_gate -> publication.publication: "no selected windows or upload copy bleeped" {
+publication.profanity_bleep_gate -> publication.youtube_upload: "no selected windows or upload copy bleeped" {
   style.stroke: "#0f766e"
   style.font-color: "#0f766e"
 }
-publication.publication -> canonical_transcription.canonical_transcription
-canonical_transcription.canonical_transcription -> canonical_transcription.post_publish_hooks
+publication.youtube_upload -> publication.captions_sync: "YouTube upload acknowledged" {
+  style.stroke: "#0f766e"
+  style.font-color: "#0f766e"
+}
+publication.captions_sync -> publication.playlist_sync
+publication.playlist_sync -> publication.archive_mirror
+publication.archive_mirror -> canonical_transcription.canonical_transcription
+canonical_transcription.canonical_transcription -> publication.publication_complete
+publication.publication_complete -> canonical_transcription.post_publish_hooks
 canonical_transcription.post_publish_hooks -> canonical_transcription.end

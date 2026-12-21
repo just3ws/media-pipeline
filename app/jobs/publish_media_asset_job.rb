@@ -237,12 +237,28 @@ class PublishMediaAssetJob < ApplicationJob
             asset.record_event!("stale_profanity_upload_session_cleared",
               details: { "reason" => "upload_copy_must_include_configured_bleep" })
           end
-          conditioning = FieldAudioConditioningService.prepare_upload_copy(
+          conditioning = observe_publication_step(
             asset: asset,
-            target: target,
-            working_file: working_file,
-            audio_bypassed: audio_bypassed
-          )
+            run_id: run_id,
+            point_id: "publication.audio_conditioning",
+            component: "audio-conditioning",
+            entry_boundary_uri: "subprocess://ffmpeg/audio_conditioning",
+            egress_boundary_uri: "subprocess://ffmpeg/audio_conditioning_complete",
+            outcome: ->(result) { result.applied ? "transformed" : "skipped" },
+            result_details: ->(result) do
+              {
+                "component_status" => result.reason.to_s,
+                "reason_code" => result.reason.to_s
+              }
+            end
+          ) do
+            FieldAudioConditioningService.prepare_upload_copy(
+              asset: asset,
+              target: target,
+              working_file: working_file,
+              audio_bypassed: audio_bypassed
+            )
+          end
           if conditioning.reason == "resuming_upload_session" && asset.media_asset_events.where(event_type: "audio_conditioned").exists?
             asset.update!(youtube_upload_session_url: nil)
             asset.record_event!("stale_conditioned_upload_session_cleared",
@@ -268,11 +284,24 @@ class PublishMediaAssetJob < ApplicationJob
           end
 
           begin
-            profanity_result = profanity_review.prepare_upload_copy(
+            profanity_result = observe_publication_step(
               asset: asset,
-              working_file: conditioning.path,
-              audio_bypassed: audio_bypassed
-            )
+              run_id: run_id,
+              point_id: "publication.profanity_bleep_render",
+              component: "profanity-review",
+              entry_boundary_uri: "subprocess://ffmpeg/profanity_bleep",
+              egress_boundary_uri: "subprocess://ffmpeg/profanity_bleep_complete",
+              outcome: ->(result) { result.applied ? "transformed" : "skipped" },
+              result_details: ->(result) do
+                { "component_status" => result.reason.to_s, "reason_code" => result.reason.to_s }
+              end
+            ) do
+              profanity_review.prepare_upload_copy(
+                asset: asset,
+                working_file: conditioning.path,
+                audio_bypassed: audio_bypassed
+              )
+            end
           rescue ProfanityReviewService::BleepError
             PanoramicTrailService.checkpoint!(asset: asset, run_id: run_id,
               point_id: "publication.profanity_bleep_error", stage: "publication",
@@ -314,12 +343,54 @@ class PublishMediaAssetJob < ApplicationJob
             })
           end
 
-          upload_result = client.upload_video(
-            profanity_file || conditioning.path,
-            payload,
-            session_url: asset.youtube_upload_session_url
-          ) do |session_url|
-            asset.update_column(:youtube_upload_session_url, session_url)
+          upload_progress_bucket = 0
+          upload_progress = lambda do |progress|
+            values = progress.to_h.symbolize_keys
+            confirmed = values.fetch(:bytes_confirmed).to_i
+            total = values.fetch(:total_bytes).to_i
+            percent = values.fetch(:progress_percent).to_i.clamp(0, 100)
+            bucket = percent / 5 * 5
+            complete = values[:complete] == true
+            next unless complete || (bucket >= 5 && bucket > upload_progress_bucket)
+
+            upload_progress_bucket = bucket if bucket > upload_progress_bucket
+            PanoramicTrailService.checkpoint!(
+              asset: asset,
+              run_id: run_id,
+              point_id: "publication.youtube_upload",
+              stage: "publication",
+              component: "youtube-upload",
+              outcome: "progress",
+              boundary_role: "checkpoint",
+              boundary_uri: "youtube://videos.insert",
+              details: {
+                "bytes_confirmed" => confirmed,
+                "total_bytes" => total,
+                "progress_percent" => percent,
+                "component_status" => complete ? "upload_acknowledged" : "chunk_confirmed"
+              }
+            )
+          end
+          upload_result = observe_publication_step(
+            asset: asset,
+            run_id: run_id,
+            point_id: "publication.youtube_upload",
+            component: "youtube-upload",
+            entry_boundary_uri: "youtube://videos.insert",
+            egress_boundary_uri: ->(response) do
+              returned_id = response.to_h["id"] || response.to_h[:id]
+              returned_id.present? ? "youtube://videos.insert/#{returned_id}" : "youtube://videos.insert"
+            end,
+            result_details: ->(_response) { { "component_status" => "upload_acknowledged" } }
+          ) do
+            client.upload_video(
+              profanity_file || conditioning.path,
+              payload,
+              session_url: asset.youtube_upload_session_url,
+              on_progress: upload_progress
+            ) do |session_url|
+              asset.update_column(:youtube_upload_session_url, session_url)
+            end
           end
           video_id = MediaPublicationContract::Upload.from_response(upload_result).video_id
 
@@ -352,29 +423,63 @@ class PublishMediaAssetJob < ApplicationJob
 
       # 2. Captions Upload
       captions_uploaded = captions_uploaded_for_video?(asset, video_id)
-      if !is_dry_run && upload_caption_vtt.present? && !captions_uploaded
-        client ||= YoutubeClient.new
-        client.upload_caption(video_id, upload_caption_vtt)
-        asset.record_event!("captions_uploaded", details: {
-          "video_id" => video_id,
-          "profanity_redaction_applied" => upload_caption_vtt != asset.transcript_vtt
-        })
+      observe_publication_step(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.captions_sync",
+        component: "youtube-captions",
+        entry_boundary_uri: "youtube://captions",
+        egress_boundary_uri: "youtube://captions/confirmed",
+        outcome: ->(result) { result == :uploaded ? "exit" : "skipped" },
+        result_details: ->(result) do
+          { "component_status" => result.to_s,
+            "reason_code" => ("no_caption_upload_needed" if result == :skipped) }.compact
+        end
+      ) do
+        if !is_dry_run && upload_caption_vtt.present? && !captions_uploaded
+          client ||= YoutubeClient.new
+          client.upload_caption(video_id, upload_caption_vtt)
+          asset.record_event!("captions_uploaded", details: {
+            "video_id" => video_id,
+            "profanity_redaction_applied" => upload_caption_vtt != asset.transcript_vtt
+          })
+          :uploaded
+        else
+          :skipped
+        end
       end
 
       # 3. Playlist Insertion (supports multi-playlist sidecar override, e.g. UGtastic Archive recovery)
       target_playlist_ids = Array(asset.sidecar_data&.dig("playlist_ids")).map(&:to_s).reject(&:blank?).uniq
       target_playlist_ids = [target.playlist_id] if target_playlist_ids.empty? && target.playlist_id.present?
-      if !is_dry_run && target_playlist_ids.any?
-        client ||= YoutubeClient.new
-        target_playlist_ids.each do |pl_id|
-          next if target_playlist_ids.size == 1 && asset.youtube_playlist_id == pl_id
-
-          unless client.playlist_contains_video?(pl_id, video_id)
-            client.add_playlist_item(pl_id, video_id)
-          end
+      observe_publication_step(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.playlist_sync",
+        component: "youtube-playlist",
+        entry_boundary_uri: "youtube://playlistItems",
+        egress_boundary_uri: "youtube://playlistItems/confirmed",
+        outcome: ->(result) { result == :confirmed ? "exit" : "skipped" },
+        result_details: ->(result) do
+          { "component_status" => result.to_s,
+            "reason_code" => ("no_playlist_sync_needed" if result == :skipped) }.compact
         end
-        primary_pl = target_playlist_ids.first
-        asset.update!(youtube_playlist_id: primary_pl) if asset.youtube_playlist_id != primary_pl
+      ) do
+        if !is_dry_run && target_playlist_ids.any?
+          client ||= YoutubeClient.new
+          target_playlist_ids.each do |pl_id|
+            next if target_playlist_ids.size == 1 && asset.youtube_playlist_id == pl_id
+
+            unless client.playlist_contains_video?(pl_id, video_id)
+              client.add_playlist_item(pl_id, video_id)
+            end
+          end
+          primary_pl = target_playlist_ids.first
+          asset.update!(youtube_playlist_id: primary_pl) if asset.youtube_playlist_id != primary_pl
+          :confirmed
+        else
+          :skipped
+        end
       end
 
       # 4. Digital Ephemerality Horizon Sweep
@@ -388,8 +493,19 @@ class PublishMediaAssetJob < ApplicationJob
       end
 
       # 5. Cloud Archive Mirror & Local SSD Release
-      mirror_and_release(asset, target, working_file)
-      asset.record_event!("cloud_mirrored_and_released")
+      observe_publication_step(
+        asset: asset,
+        run_id: run_id,
+        point_id: "publication.archive_mirror",
+        component: "cloud-archive",
+        entry_boundary_uri: "storage://media_archive",
+        egress_boundary_uri: "maildir://#{target.slug}/processed",
+        result_details: ->(_result) { { "component_status" => "archive_verified" } }
+      ) do
+        mirror_and_release(asset, target, working_file)
+        asset.record_event!("cloud_mirrored_and_released")
+        :archived
+      end
 
       # 6. Canonical Site Knowledge System Sync
       sync_result = SiteSyncService.sync_asset!(asset)
@@ -473,7 +589,7 @@ class PublishMediaAssetJob < ApplicationJob
         component: "media-pipeline",
         outcome: "exit",
         boundary_role: "egress",
-        boundary_uri: video_id.present? ? "youtube://videos.insert/#{video_id}" : "maildir://#{target.slug}/processed",
+        boundary_uri: "maildir://#{target.slug}/processed",
         details: { "component_status" => "processed" }
       )
 
@@ -530,6 +646,55 @@ class PublishMediaAssetJob < ApplicationJob
   end
 
   private
+
+  def observe_publication_step(asset:, run_id:, point_id:, component:, entry_boundary_uri:,
+    egress_boundary_uri:, outcome: "exit", result_details: nil)
+    started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: point_id,
+      stage: "publication",
+      component: component,
+      outcome: "entry",
+      boundary_role: "ingress",
+      boundary_uri: entry_boundary_uri
+    )
+
+    result = yield
+    duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000).round(2)
+    completed_outcome = outcome.respond_to?(:call) ? outcome.call(result) : outcome
+    completed_uri = egress_boundary_uri.respond_to?(:call) ? egress_boundary_uri.call(result) : egress_boundary_uri
+    completed_details = result_details.respond_to?(:call) ? result_details.call(result) : result_details
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: point_id,
+      stage: "publication",
+      component: component,
+      outcome: completed_outcome,
+      duration_ms: duration_ms,
+      boundary_role: "egress",
+      boundary_uri: completed_uri,
+      details: completed_details.to_h
+    )
+    result
+  rescue StandardError => error
+    duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at) * 1000).round(2)
+    PanoramicTrailService.checkpoint!(
+      asset: asset,
+      run_id: run_id,
+      point_id: point_id,
+      stage: "publication",
+      component: component,
+      outcome: "error",
+      duration_ms: duration_ms,
+      boundary_role: "error",
+      boundary_uri: "maildir://#{asset.media_target&.slug || 'global'}/failed/.error.log",
+      details: { "error_type" => error.class.name, "reason_code" => "publication_step_failed" }
+    )
+    raise
+  end
 
   def captions_uploaded_for_video?(asset, video_id)
     asset.media_asset_events.where(event_type: "captions_uploaded")

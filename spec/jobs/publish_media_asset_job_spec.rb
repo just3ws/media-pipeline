@@ -153,7 +153,15 @@ RSpec.describe PublishMediaAssetJob, type: :job do
 
       client_double = instance_double(YoutubeClient)
       allow(YoutubeClient).to receive(:new).and_return(client_double)
-      allow(client_double).to receive(:upload_video).and_return({ "id" => "yt_published_456" })
+      allow(client_double).to receive(:upload_video) do |*_args, **kwargs|
+        callback = kwargs.fetch(:on_progress)
+        callback.call(bytes_confirmed: 50, total_bytes: 1_000, progress_percent: 5, complete: false)
+        callback.call(bytes_confirmed: 59, total_bytes: 1_000, progress_percent: 5, complete: false)
+        callback.call(bytes_confirmed: 99, total_bytes: 1_000, progress_percent: 9, complete: false)
+        callback.call(bytes_confirmed: 100, total_bytes: 1_000, progress_percent: 10, complete: false)
+        callback.call(bytes_confirmed: 1_000, total_bytes: 1_000, progress_percent: 100, complete: true)
+        { "id" => "yt_published_456" }
+      end
       allow(client_double).to receive(:get_video).and_return({ "snippet" => { "title" => "Ready For YouTube" } })
       allow(client_double).to receive(:upload_caption)
       allow(client_double).to receive(:playlist_contains_video?).and_return(false)
@@ -174,6 +182,18 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       canonical_enqueue = points.reverse.find { |point| point["run_id"] == run_id && point["point_id"] == "transcription.canonical_enqueue" }
       expect(canonical_enqueue).to include("outcome" => "exit", "component_status" => "submitted")
       expect(points).to include(include("run_id" => run_id, "point_id" => "publication.complete", "outcome" => "exit"))
+      %w[publication.audio_conditioning publication.profanity_bleep_render publication.youtube_upload
+        publication.captions_sync publication.playlist_sync publication.archive_mirror].each do |point_id|
+        expect(points).to include(include("run_id" => run_id, "point_id" => point_id, "boundary_role" => "ingress"))
+        expect(points).to include(include("run_id" => run_id, "point_id" => point_id, "boundary_role" => "egress"))
+      end
+      upload_progress = points.select do |point|
+        point["run_id"] == run_id && point["point_id"] == "publication.youtube_upload" && point["outcome"] == "progress"
+      end
+      expect(upload_progress.map { |point| point["progress_percent"] }).to eq([5, 10, 100])
+      expect(upload_progress.last).to include("bytes_confirmed" => 1_000, "total_bytes" => 1_000,
+        "component_status" => "upload_acknowledged")
+      expect(upload_progress.flat_map(&:keys)).not_to include("session_url", "authorization", "access_token")
     end
 
     it "publishes silent footage without transcript, captions, or futile transcription retries after a paired bypass" do
@@ -322,6 +342,9 @@ RSpec.describe PublishMediaAssetJob, type: :job do
       expect(asset.video_id).to eq("yt_existing_789")
       expect(asset.media_asset_events.where(event_type: "cloud_mirrored_and_released")).not_to exist
       expect(File).to exist(asset.file_path)
+      archive_error = asset.media_asset_events.where(event_type: "panoramic_checkpoint").map { |event| event.details.dig("pv") }
+        .find { |point| point["point_id"] == "publication.archive_mirror" && point["boundary_role"] == "error" }
+      expect(archive_error).to include("outcome" => "error", "reason_code" => "publication_step_failed")
     end
 
     it "does not clear an expired upload session or start a replacement upload" do
@@ -514,7 +537,7 @@ RSpec.describe PublishMediaAssetJob, type: :job do
 
       job.perform(asset.id)
 
-      expect(client).to have_received(:upload_video).with(temp_video.path, anything, session_url: nil)
+      expect(client).to have_received(:upload_video).with(temp_video.path, anything, session_url: nil, on_progress: anything)
       expect(asset.reload).to be_processed
       expect(asset.media_asset_events.where(event_type: "stale_conditioned_upload_session_cleared")).to exist
     end

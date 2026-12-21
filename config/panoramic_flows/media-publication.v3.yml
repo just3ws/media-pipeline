@@ -196,11 +196,11 @@ nodes:
     sli: Proactive halt before HTTP 403 quota exhaustion
     runbook: Auto-resumes after 00:00 PT (02:00 CT) reset
   - id: profanity_bleep_gate
-    kind: gateway
-    name: Bleep confirmed F-word windows on upload copy?
+    kind: task
+    name: Render confirmed bleep windows on a delivery copy
     stage: publication
-    checkpoint_ids: [publication.profanity_bleep]
-    description: Replaces selected word windows with an 880 Hz tone on an ephemeral delivery copy and censors matching caption words
+    checkpoint_ids: [publication.profanity_bleep_render, publication.profanity_bleep]
+    description: Records render entry, completion, or error separately from the editorial Bleep or Keep decision; replaces selected windows on an ephemeral delivery copy
     service_task: ProfanityReviewService#prepare_upload_copy
     sli: Original source bytes and transcript remain unchanged; failed render cannot publish an unbleeped copy
     runbook: Review the profanity_bleep_applied event and uploaded caption track
@@ -215,13 +215,67 @@ nodes:
     runbook: Inspect FFmpeg and the candidate boundary before retry
   - id: publication
     kind: task
-    name: Publish to YouTube and sync site
+    name: Begin publication execution
     stage: publication
-    checkpoint_ids: [publication.execute, publication.complete]
-    description: Executes resumable YouTube video upload, sets captions VTT, and syncs playlist
-    service_task: PublishMediaAssetJob
-    sli: Resumable chunk recovery on network glitch
-    runbook: Monitor publish queue on dashboard or /jobs
+    checkpoint_ids: [publication.execute]
+    description: Starts the publication job; bounded substeps below show local media preparation and external effects
+    service_task: PublishMediaAssetJob#perform
+    sli: Publication intent and run identity recorded before external upload
+    runbook: Inspect the asset journey in Panoramic View
+  - id: audio_conditioning
+    kind: task
+    name: Condition audio upload copy
+    stage: publication
+    checkpoint_ids: [publication.audio_conditioning]
+    description: Applies the configured field-audio preset to an ephemeral upload copy, or records why conditioning was skipped
+    service_task: FieldAudioConditioningService.prepare_upload_copy
+    sli: Source recording remains unchanged and conditioning duration is recorded
+    runbook: Inspect the audio-conditioning substep on the asset journey
+  - id: youtube_upload
+    kind: task
+    name: Upload video to YouTube
+    stage: publication
+    checkpoint_ids: [publication.youtube_upload]
+    description: Records server-confirmed resumable bytes at five-percent milestones and distinguishes upload acknowledgment from later publication outcomes
+    service_task: YoutubeClient#upload_video
+    sli: Progress observations are bounded; session URLs and credentials are excluded
+    runbook: Compare confirmed bytes and total bytes in the Panoramic journey
+  - id: captions_sync
+    kind: task
+    name: Sync caption track
+    stage: publication
+    checkpoint_ids: [publication.captions_sync]
+    description: Records caption upload completion or an explicit skip after YouTube accepts the video upload
+    service_task: YoutubeClient#upload_caption
+    sli: Caption completion is separate from video upload acknowledgment
+    runbook: Inspect the caption substep and captions_uploaded event
+  - id: playlist_sync
+    kind: task
+    name: Confirm playlist membership
+    stage: publication
+    checkpoint_ids: [publication.playlist_sync]
+    description: Records membership confirmation or insertion acknowledgment for configured playlists
+    service_task: YoutubeClient#playlist_contains_video? and #add_playlist_item
+    sli: Playlist membership is separate from upload acknowledgment
+    runbook: Inspect the playlist substep and verify the remote playlist when needed
+  - id: archive_mirror
+    kind: task
+    name: Archive source and release local staging
+    stage: publication
+    checkpoint_ids: [publication.archive_mirror]
+    description: Records archive entry, verification, and errors after remote video and playlist work
+    service_task: PublishMediaAssetJob#mirror_and_release
+    sli: Archive closeout is separately observable from YouTube upload
+    runbook: Inspect archive closeout before treating the full journey as complete
+  - id: publication_complete
+    kind: task
+    name: Confirm publication and archive process completion
+    stage: publication
+    checkpoint_ids: [publication.complete]
+    description: Marks the pipeline process complete after archive, caption, playlist, site sync, and canonical-enqueue work; it does not replace a later YouTube visibility snapshot
+    service_task: PublishMediaAssetJob#perform
+    sli: Process completion is separate from remote visibility confirmation
+    runbook: Confirm remote visibility through a later YouTube datalake sync
   - id: canonical_transcription
     kind: task
     name: Enqueue canonical transcription and distillation
@@ -337,17 +391,30 @@ flows:
     to: quota_hold
     condition: "error: quota unavailable"
   - from: quota_gate
-    to: profanity_bleep_gate
+    to: publication
     condition: "exit: quota available"
+  - from: publication
+    to: audio_conditioning
+  - from: audio_conditioning
+    to: profanity_bleep_gate
   - from: profanity_bleep_gate
     to: profanity_bleep_error
     condition: "error: bleep render failed"
   - from: profanity_bleep_gate
-    to: publication
+    to: youtube_upload
     condition: "exit: no selected windows or upload copy bleeped"
-  - from: publication
+  - from: youtube_upload
+    to: captions_sync
+    condition: "exit: YouTube upload acknowledged"
+  - from: captions_sync
+    to: playlist_sync
+  - from: playlist_sync
+    to: archive_mirror
+  - from: archive_mirror
     to: canonical_transcription
   - from: canonical_transcription
+    to: publication_complete
+  - from: publication_complete
     to: post_publish_hooks
   - from: post_publish_hooks
     to: end

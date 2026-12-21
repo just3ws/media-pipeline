@@ -48,8 +48,9 @@ RSpec.describe PanoramicCatalogService do
       "deployed_source_revision" => "unknown",
       "deployment_relation" => "unknown"
     )
-    expect(report.fetch("asset_source_states").values.flatten.map { |source| source.fetch("local_state") })
-      .to all(eq("matches_reviewed_revision"))
+    states = report.fetch("asset_source_states").values.flatten.map { |source| source.fetch("local_state") }
+    expect(states).to include("changed_since_review")
+    expect(states).to all(be_in(%w[matches_reviewed_revision changed_since_review]))
   end
 
   it "reports a stale line range instead of hiding the source asset" do

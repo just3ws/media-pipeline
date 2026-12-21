@@ -187,13 +187,16 @@ RSpec.describe YoutubeClient do
       allow(YoutubeQuotaService).to receive(:record_video_upload_call!)
       allow(YoutubeRequestLoggerService).to receive(:log_request)
 
+      progress = []
       result = client.upload_video(
         file.path,
         { "snippet" => { "title" => "Test" }, "status" => {} },
-        session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=existing"
+        session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=existing",
+        on_progress: ->(value) { progress << value }
       )
 
       expect(result["id"]).to eq("recovered_video_id")
+      expect(progress).to eq([{ bytes_confirmed: File.size(file.path), total_bytes: File.size(file.path), progress_percent: 100, complete: true }])
       expect(http).to have_received(:request).once
       expect(YoutubeQuotaService).not_to have_received(:record_spend!)
       expect(YoutubeQuotaService).not_to have_received(:record_video_upload_call!)
@@ -317,6 +320,39 @@ RSpec.describe YoutubeClient do
       )
       expect(result["id"]).to eq("yt_ok")
       expect(calls).to eq(2)
+    ensure
+      tmp&.unlink
+    end
+
+    it "reports only server-confirmed resumable upload bytes" do
+      client.instance_variable_set(:@access_token, "cached-token")
+      tmp = Tempfile.new(["yt-progress", ".mp4"])
+      tmp.write("x" * 1024)
+      tmp.close
+
+      accepted = instance_double(Net::HTTPResponse, code: "308", body: "")
+      allow(accepted).to receive(:[]).with("Range").and_return("bytes=0-511")
+      completed = instance_double(Net::HTTPResponse, code: "200", body: { "id" => "yt_progress" }.to_json)
+      upload_http = instance_double(Net::HTTP)
+      allow(upload_http).to receive(:use_ssl=)
+      allow(upload_http).to receive(:open_timeout=)
+      allow(upload_http).to receive(:write_timeout=)
+      allow(upload_http).to receive(:read_timeout=)
+      allow(upload_http).to receive(:request).and_return(accepted, completed)
+      allow(Net::HTTP).to receive(:new).and_return(upload_http)
+      allow(client).to receive(:resumable_upload_offset).and_return(0)
+      progress = []
+
+      result = client.upload_video(
+        tmp.path,
+        { snippet: { title: "Test", description: "Desc" } },
+        session_url: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=abc",
+        on_progress: ->(value) { progress << value }
+      )
+
+      expect(result["id"]).to eq("yt_progress")
+      expect(progress).to include(hash_including(bytes_confirmed: 512, total_bytes: 1024, progress_percent: 50, complete: false))
+      expect(progress.last).to include(bytes_confirmed: 1024, total_bytes: 1024, progress_percent: 100, complete: true)
     ensure
       tmp&.unlink
     end

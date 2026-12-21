@@ -155,6 +155,17 @@ capture the repository-relative instrumentation call site (`path`, method,
 and line); an error marker points to the original application frame where the
 exception was raised. The Panoramic trail displays both beside the event.
 
+Publication now exposes its long-running and externally visible work as
+separate checkpoints: audio conditioning, profanity bleep rendering, YouTube
+resumable upload, caption sync, playlist sync, archive mirror, and overall
+completion. The upload callback reports only bytes that YouTube confirms with
+its resumable protocol. The trail stores byte totals and 5 percent milestones,
+not the resumable session URL, authorization data, or media bytes. A final
+upload acknowledgment means YouTube accepted the video object; it does not
+prove public visibility, successful caption or playlist sync, archive
+closeout, or later catalog synchronization. Those outcomes have their own
+observations or later datalake evidence.
+
 The context intentionally excludes cookie/session identifiers, absolute
 machine-specific source paths, transcript text, exception messages, and call
 stacks.

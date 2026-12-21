@@ -23,7 +23,7 @@ class PanoramicTrailService
     vtt_present words confidence_source confidence_threshold high_confidence_count
     medium_confidence_count low_confidence_count automatic_candidate_count
     unresolved_candidate_count token_timing_count estimated_timing_count
-    operator_bleep_count operator_keep_count
+    operator_bleep_count operator_keep_count bytes_confirmed total_bytes progress_percent
   ].freeze
   STAGES = FLOW_DEFINITION.stages.freeze
 

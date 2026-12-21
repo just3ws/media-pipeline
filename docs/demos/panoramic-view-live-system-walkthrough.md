@@ -21,8 +21,9 @@ The live evidence can change between rehearsals. Do not write a run's status, du
 | 5:00-8:30 | `/panoramic`, then one selected run detail | Choose an existing journey that has a media-publication run and a `ztranscribe.v1` child run. Trace its ordered checkpoints. Name the contract version, ingress boundary, handoff, gate decision, terminal state, and any error point that is actually present. |
 | 8:30-10:30 | `/panoramic/ztranscribe` | Show that transcription has its own contract and boundaries. Path A returns a fast transcript to media enrichment; Path B handles canonical post-publication transcription. The parent records the subprocess handoff without folding child execution into parent settlement. |
 | 10:30-12:30 | The editorial and bleep gate section of the flow | Explain that configured F-word candidates retain confidence and word boundaries. High-confidence candidates can be bleeped; uncertain matches need an operator Bleep or Keep decision. Delivery copies are redacted while source media and source transcripts stay unchanged. |
-| 12:30-14:00 | Phalanx Duel rules and a deterministic replay example | Compare a replayable rules transition with a workflow spanning queues, transcription, human review, quota, and publication. Phalanx Duel is a comparison, not a Panoramic-instrumented component in this catalog. |
-| 14:00-15:00 | Return to the catalog and discussion prompts | Ask what belongs in a durable inventory, what belongs in runtime telemetry, and which owner or steward is still missing. |
+| 12:30-14:00 | A publication journey's conditioning, upload, caption, playlist, and archive checkpoints | Show confirmed upload bytes progressing in 5 percent milestones. Explain that upload acknowledgment, visibility, caption sync, playlist membership, and archive closeout are separate facts. |
+| 14:00-15:30 | Phalanx Duel rules and a deterministic replay example | Compare a replayable rules transition with a workflow spanning queues, transcription, human review, quota, and publication. Phalanx Duel is a comparison, not a Panoramic-instrumented component in this catalog. |
+| 15:30-16:00 | Return to the catalog and discussion prompts | Ask what belongs in a durable inventory, what belongs in runtime telemetry, and which owner or steward is still missing. |
 
 ## Read-only CLI path
 
@@ -59,6 +60,7 @@ Keep the explanation tied to visible fields rather than a generic architecture p
 4. **Decision:** a gateway observation records the stable gate identity and decision. A hold is a valid off-ramp, not necessarily a crash.
 5. **Exit or error:** point to the recorded terminal boundary, or to an immutable error occurrence if the selected run has one. Never invent a missing historical location.
 6. **Governance:** use the catalog for stable definitions and responsibilities. Use Panoramic run and observation stores for execution evidence and high-frequency measurements.
+7. **Publication progress:** confirmed bytes come from YouTube's resumable protocol and are sampled at 5 percent milestones. Session URLs and credentials are excluded. An upload acknowledgment does not assert public visibility or completion of the later caption, playlist, and archive steps.
 
 ## Rehearsal and fallback
 

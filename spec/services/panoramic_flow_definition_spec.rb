@@ -45,7 +45,13 @@ RSpec.describe PanoramicFlowDefinition do
 
     expect(gate_ids).to contain_exactly(
       "content_identity", "av_grade_gate", "editorial_review_gate", "title_review", "round_robin_gate", "quota_gate",
-      "profanity_confidence_gate", "profanity_editorial_gate", "profanity_bleep_gate"
+      "profanity_confidence_gate", "profanity_editorial_gate"
+    )
+
+    expect(definition.expected_checkpoints).to include(
+      "publication.audio_conditioning", "publication.profanity_bleep_render",
+      "publication.youtube_upload", "publication.captions_sync",
+      "publication.playlist_sync", "publication.archive_mirror"
     )
 
     rr_decisions = definition.gate_decisions_for("round_robin_gate")
