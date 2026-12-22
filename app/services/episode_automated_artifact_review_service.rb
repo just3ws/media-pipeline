@@ -5,6 +5,7 @@ require "digest"
 require "ruby_llm"
 require "uri"
 require_relative "episode_artifact_screen_service"
+require_relative "episode_llm_provider"
 require_relative "pipeline_config_service"
 
 class EpisodeAutomatedArtifactReviewService
@@ -52,7 +53,7 @@ class EpisodeAutomatedArtifactReviewService
 
     Result.new(
       "automated_artifact_review_clear", artifact_kind, expected_content_sha256,
-      POLICY_ID, PipelineConfigService.llm_model, [].freeze
+      POLICY_ID, EpisodeLlmProvider.model_label, [].freeze
     )
   rescue StandardError
     held(artifact_kind, expected_content_sha256, ["artifact_context_review_failed"])
@@ -61,14 +62,28 @@ class EpisodeAutomatedArtifactReviewService
   private
 
   def classify_context(artifact_kind, content)
-    endpoint = URI.parse(PipelineConfigService.llm_endpoint)
-    unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
-      return { status: "held", reason_code: "context_unclear" }
-    end
+    prompt = JSON.generate(artifact_kind: artifact_kind, reason_codes: REASON_CODES, artifact: content)
+    schema = {
+      type: "object",
+      additionalProperties: false,
+      required: %w[decision reason_code],
+      properties: {
+        decision: { type: "string", enum: %w[clear held] },
+        reason_code: { type: "string", enum: REASON_CODES }
+      }
+    }
+    response = if EpisodeLlmProvider.selected?
+      EpisodeLlmProvider.ask(instructions: INSTRUCTIONS, prompt: prompt, schema: schema)
+    else
+      endpoint = URI.parse(PipelineConfigService.llm_endpoint)
+      unless endpoint.is_a?(URI::HTTP) && endpoint.scheme == "http" && %w[127.0.0.1 localhost ::1].include?(endpoint.host)
+        return { status: "held", reason_code: "context_unclear" }
+      end
 
-    response = RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
-      .with_instructions(INSTRUCTIONS)
-      .ask(JSON.generate(artifact_kind: artifact_kind, reason_codes: REASON_CODES, artifact: content))
+      RubyLLM.chat(provider: :openai, model: PipelineConfigService.llm_model, assume_model_exists: true)
+        .with_instructions(INSTRUCTIONS)
+        .ask(prompt)
+    end
     raw_json = response.content.to_s.strip.sub(/\A```(?:json)?\s*/i, "").sub(/\s*```\z/, "")
     parsed = JSON.parse(raw_json)
     return { status: "held", reason_code: "context_unclear" } unless parsed.is_a?(Hash) &&
