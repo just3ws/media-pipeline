@@ -1,7 +1,7 @@
 GIT
-  remote: https://github.com/Panoramic-View-Labs/panoramic-rb.git
-  revision: 9f69174c053dcc3463afa3545e0540a4c37d9683
-  ref: 9f69174c053dcc3463afa3545e0540a4c37d9683
+  remote: https://github.com/panoramicviewlabs/panoramic-rb.git
+  revision: bd82ecfa7ed693d287443fcad02a6aad21b53487
+  ref: bd82ecfa7ed693d287443fcad02a6aad21b53487
   specs:
     panoramic_view (0.1.0)
 
