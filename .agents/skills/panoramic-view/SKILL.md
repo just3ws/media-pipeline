@@ -30,8 +30,9 @@ fi
 
 If `MP` is empty, say so in one line and stop. Don't install media-pipeline,
 start Context Engine, or reach for another data source to stand in for it. A
-machine without the installed CLI or repository wrapper has no Panoramic
-evidence to read. Use `"$MP"` for the read-only CLI examples below.
+machine without the installed CLI or repository wrapper (a work profile, a fresh
+install) has no Panoramic evidence to read. Use `"$MP"` for the read-only CLI
+examples below.
 
 ## Read workflow evidence
 
@@ -40,7 +41,8 @@ evidence to read. Use `"$MP"` for the read-only CLI examples below.
 - `"$MP" panoramic compare <baseline-run-uuid> <candidate-run-uuid>` compares aligned checkpoint IDs.
 - `"$MP" panoramic calibrate <workflow-id> [--flow <flow-id>] [--class operational|control] [--since ISO8601]` reports sample counts, distributions, and route reasons. Operational is the default cohort.
 - `"$MP" panoramic evaluate-slos` stores the configured policy-window evaluation. The default policy file has no objectives and raises no Alerts.
-- `/panoramic` and `/panoramic/compare` render the same run and comparison services.
+- `/panoramic`, `/panoramic/compare`, and `/panoramic/orbit` (4D Orbit & Journey Sequencer, `?mode=tron` for Tron Grid Flythrough) render the same run, comparison, and calibration services.
+- `zdots grid` (`status`, `ride`/`tron`, `open`, `docs`, `record`) provides the read-only `zdots` control-plane CLI for epistemic node health, gate pass-throughs, Tron flythrough launch, and 1080p capture without starting background workers.
 
 These inspection commands do not enqueue or start work. Do not invoke a worker
 status command unless its implementation is confirmed read-only. In this
@@ -97,6 +99,19 @@ gates, and runs nest under the gate that made them.
   shown.
 - The concept is shared. Each machine's gate files and run records stay on that
   machine.
+
+## Open Contracts & Toolchain (`Panoramic-View-Labs`)
+
+Panoramic View concepts are centralized as open, OTel-aligned contracts first
+and thin language bindings second under
+`https://github.com/Panoramic-View-Labs`:
+
+- **`spec`**: Canonical semantic conventions (`semconv/panoramic.yaml`), Draft 2020-12 JSON Schemas (`event.v1`, `catalog.v1`, `proof.v1`, `gate.v1`), codegen (`scripts/generate.py`), and validators.
+- **`panoramic` CLI (`panoramic-go`, `~/.local/bin/panoramic`)**: Shared Go CLI and SDK for `emit`, `gates stamp`, `ingest-pg`, `verify z3|diagrams|catalog`, and `env` propagation, plus `shell/panoramic.sh`.
+- **Language packages**: `@panoramic-view/core` (`panoramic-ts`), `panoramic_view` (`panoramic-rb`), `panoramic-view` (`panoramic-py`), and `panoramic-pg` append-only SQL views/triggers.
+
+All implementations emit the same `panoramic.*` context/attributes alongside
+native OpenTelemetry traces and stdlib primitives.
 
 ## Lessons From Activation (Z-357)
 
