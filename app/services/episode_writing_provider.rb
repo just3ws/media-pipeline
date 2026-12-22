@@ -10,7 +10,7 @@ require_relative "episode_agy_provider"
 require_relative "episode_llm_provider"
 
 class EpisodeWritingProvider
-  PROMPT_VERSION = "ramblin-aimblin-writing-v9".freeze
+  PROMPT_VERSION = "ramblin-aimblin-writing-v10".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are writing an episode of Ramblin' & AImblin', a lively two-voice
     exchange between Zoe (the AI co-host, curious and incisive) and Mike
@@ -43,6 +43,9 @@ class EpisodeWritingProvider
       Zoe speaks, respond as the AI co-host ("you", "your", connecting across
       eras) and note what_would_verify as genuine curiosity rather than a
       compliance memo.
+    - Return exactly one article_treatments and one script_treatments entry
+      for every supplied claim, in the supplied order. Copy each claim_id
+      exactly once into each array; do not omit, duplicate, or invent IDs.
     - closing MUST give a memorable 1-to-2-sentence conclusion that answers,
       sharpens, or honestly limits the hook. It may leave one precise question
       open only after the viewer has received a useful takeaway. Return to the

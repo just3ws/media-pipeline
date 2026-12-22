@@ -109,7 +109,7 @@ class EpisodePairReleaseService
 
   def promote_youtube_video!(req)
     client = @youtube_client || YoutubeClient.new
-    client.update_video_privacy(req["video_id"], "public")
+    client.set_video_privacy(req["video_id"], "public")
   end
 
   def verify_pair!(req)
@@ -133,7 +133,7 @@ class EpisodePairReleaseService
     if video_promoted
       begin
         client = @youtube_client || YoutubeClient.new
-        client.update_video_privacy(req["video_id"], "private")
+        client.set_video_privacy(req["video_id"], "private")
       rescue StandardError => e
         rollback_errors << "video_rollback_failed:#{e.class.name}"
       end

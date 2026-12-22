@@ -33,7 +33,7 @@ RSpec.describe EpisodePairReleaseService do
 
   it "completes a paired release, persists exact hashes, and is idempotent on replay" do
     client = double("YoutubeClient")
-    expect(client).to receive(:update_video_privacy).with("l6wwVG1d9SM", "public").once
+    expect(client).to receive(:set_video_privacy).with("l6wwVG1d9SM", "public").once
     verifier = ->(_req) { true }
 
     service = described_class.new(store: store, youtube_client: client, verifier: verifier)
@@ -51,7 +51,7 @@ RSpec.describe EpisodePairReleaseService do
 
   it "rolls back the article and registry if YouTube promotion fails" do
     client = double("YoutubeClient")
-    allow(client).to receive(:update_video_privacy).with("l6wwVG1d9SM", "public").and_raise(StandardError, "youtube_quota_exceeded")
+    allow(client).to receive(:set_video_privacy).with("l6wwVG1d9SM", "public").and_raise(StandardError, "youtube_quota_exceeded")
 
     service = described_class.new(store: store, youtube_client: client)
     result = service.execute(base_input)
@@ -65,8 +65,8 @@ RSpec.describe EpisodePairReleaseService do
 
   it "rolls back both the article/registry and reverts YouTube to private if post-publish verification fails" do
     client = double("YoutubeClient")
-    expect(client).to receive(:update_video_privacy).with("l6wwVG1d9SM", "public").ordered
-    expect(client).to receive(:update_video_privacy).with("l6wwVG1d9SM", "private").ordered
+    expect(client).to receive(:set_video_privacy).with("l6wwVG1d9SM", "public").ordered
+    expect(client).to receive(:set_video_privacy).with("l6wwVG1d9SM", "private").ordered
     verifier = ->(_req) { false }
 
     service = described_class.new(store: store, youtube_client: client, verifier: verifier)
@@ -81,7 +81,7 @@ RSpec.describe EpisodePairReleaseService do
 
   it "rejects non-ramblin-aimblin targets or mismatched policy IDs fail-closed" do
     client = double("YoutubeClient")
-    expect(client).not_to receive(:update_video_privacy)
+    expect(client).not_to receive(:set_video_privacy)
 
     service = described_class.new(store: store, youtube_client: client)
     wrong_target = service.execute(base_input.merge(target_slug: "ramblin-amblin"))

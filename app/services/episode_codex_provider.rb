@@ -63,8 +63,9 @@ class EpisodeCodexProvider
         end
 
         body = File.read(output_path)
-        JSON.parse(body)
-        Response.new(content: body, provider: "codex_cli", model: model_label)
+        parsed = JSON.parse(body)
+        restore_optional_properties!(parsed, schema)
+        Response.new(content: JSON.generate(parsed), provider: "codex_cli", model: model_label)
       end
     rescue JSON::ParserError
       raise "codex_response_invalid_json"
@@ -97,6 +98,24 @@ class EpisodeCodexProvider
       normalize_schema_node!(node["items"]) if node["items"].is_a?(Hash)
       Array(node["anyOf"]).each { |variant| normalize_schema_node!(variant) }
       node
+    end
+
+    def restore_optional_properties!(value, schema)
+      return unless schema.is_a?(Hash)
+
+      if value.is_a?(Hash) && schema["properties"].is_a?(Hash)
+        original_required = Array(schema["required"])
+        value.keys.each do |name|
+          property = schema.dig("properties", name)
+          if !original_required.include?(name) && value[name].nil?
+            value.delete(name)
+          else
+            restore_optional_properties!(value[name], property)
+          end
+        end
+      elsif value.is_a?(Array) && schema["items"].is_a?(Hash)
+        value.each { |item| restore_optional_properties!(item, schema.fetch("items")) }
+      end
     end
 
     def classify_failure(stderr, status)

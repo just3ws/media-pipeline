@@ -28,7 +28,7 @@ RSpec.describe EpisodeAutomatedArtifactReviewService do
 
     expect(result).to have_attributes(
       status: "automated_artifact_review_clear", policy_id: described_class::POLICY_ID,
-      content_sha256: content_sha256, model: "local-review-model", finding_codes: []
+      content_sha256: content_sha256, model: EpisodeLlmProvider.model_label, finding_codes: []
     )
   end
 
