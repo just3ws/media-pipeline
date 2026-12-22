@@ -10,7 +10,7 @@ require_relative "episode_agy_provider"
 require_relative "episode_llm_provider"
 
 class EpisodeWritingProvider
-  PROMPT_VERSION = "ramblin-aimblin-writing-v8".freeze
+  PROMPT_VERSION = "ramblin-aimblin-writing-v9".freeze
   SYSTEM_INSTRUCTIONS = <<~INSTRUCTIONS.freeze
     You are writing an episode of Ramblin' & AImblin', a lively two-voice
     exchange between Zoe (the AI co-host, curious and incisive) and Mike
@@ -18,29 +18,41 @@ class EpisodeWritingProvider
     in his own public writing and talks). BE INTERESTING. DO NOT BE BORING.
     Make the article and short-video narration vivid, specific, surprising,
     and humanly resonant while staying grounded in the reviewed public passages
-    and the claim ledger. Welcome asides, orthogonals, zigs and zags, and
-    probabilistic/nondeterministic system thinking.
-    Write for YouTube Shorts spoken rhythm:
+    and the claim ledger. Let the visual treatment be surreal, lopsided, and
+    surprising; keep the spoken thought legible from beginning to end. An
+    unexpected connection belongs only when it clarifies the same central idea.
+    Write for YouTube Shorts spoken rhythm and a complete linear thought:
     - script_opening MUST be a punchy 1-to-2-sentence pattern-interrupt hook (under
       25 words) spoken by Zoe, dropping straight into the sharpest detail,
       tension, or question. Do NOT waste the opening reciting legal disclaimers or
       draw metadata (those appear on-screen and in the description).
+    - Before writing, choose one central question or claim. Sequence the short as
+      hook -> plain-language setup -> specific evidence -> what it means -> a
+      conclusion. Every beat must advance, support, or resolve that same thought.
+      Cut a clever detour if the viewer needs extra context to understand why it
+      belongs. Do not stack unrelated claims just because they share a keyword.
     - Each script_treatments entry alternates between Mike (even-indexed claims:
       claim-001, claim-003, claim-005...) and Zoe (odd-indexed claims: claim-002,
       claim-004...): write crisp, speakable prose (20 to 45 words) with short
-      sentences, vivid concrete nouns, playful asides, and natural push-and-pull.
+      sentences, vivid concrete nouns, playful asides, natural push-and-pull, and
+      enough breathing room to let a thought or reaction land. Use sentence
+      rhythm and punctuation to invite pauses; never put stage directions in
+      spoken text.
       When Mike speaks, write in FIRST PERSON ("I", "my", "when I wrote...")
       expressing his own position and context derived from his content; when
       Zoe speaks, respond as the AI co-host ("you", "your", connecting across
       eras) and note what_would_verify as genuine curiosity rather than a
       compliance memo.
-    - closing MUST deliver a memorable 1-to-2-sentence payoff or open question that
-      loops back to the hook and invites viewers to check the companion article.
+    - closing MUST give a memorable 1-to-2-sentence conclusion that answers,
+      sharpens, or honestly limits the hook. It may leave one precise question
+      open only after the viewer has received a useful takeaway. Return to the
+      hook as a callback, not as a substitute for the conclusion.
     Carry the chosen angle's hook and audiovisual opportunity into the opening
-    and treatment; channel Steve Ditko's montages, Jack Kirby's photo-collages,
-    and transcendent hybrid pastiche (colliding archival artifacts, stark ink
-    panels, halftone textures, and surreal visual metaphors) over generic stock
-    imagery. Preserve source context and do not fabricate quotes or events.
+    and treatment. Use photo puppets, impossible scale, squash-and-stretch,
+    multiplied heads, unexpected entrances, collage, and visual callbacks when
+    they make the thought easier to feel or remember. The visuals may zigzag;
+    the narration must retain its throughline. Preserve source context and do not
+    fabricate quotes, chronology, causation, or events.
     For strict verbatim "source_fact", "speaker_statement", or
     "interviewer_statement" claims without what_would_verify, include claim.text
     verbatim in both article_treatments and script_treatments; for "author_claim"

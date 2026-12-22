@@ -43,6 +43,18 @@ RSpec.describe ClipMontageDiscoveryService do
 
   after { FileUtils.remove_entry(tmpdir) }
 
+  it "holds a clip proposal that has no explicit supported conclusion" do
+    proposal = {
+      "title" => "A Small Daily Habit",
+      "throughline" => "A small choice shapes the next moment.",
+      "clips" => [{ "asset_id" => asset_one.id, "start" => "00:00.0", "end" => "00:20.0" }]
+    }
+
+    reason = described_class.new.send(:validate_proposal, proposal, { asset_one.id => asset_one })
+
+    expect(reason).to eq("missing_conclusion")
+  end
+
   it "persists validated multi-clip YAML manifests and rejects hallucinated asset IDs or bad ranges" do
     private_asset = asset_one.dup
     private_asset.update!(filename: "private_clip.mp4", privacy: "private", video_id: "private-clip", panoramic_journey_id: nil)
@@ -54,6 +66,8 @@ RSpec.describe ClipMontageDiscoveryService do
         proposals: [
           {
             title: "The Quiet Routine Behind a Working Pipeline",
+            throughline: "A routine makes the work feel dependable.",
+            conclusion: "Small repeated care is what keeps this process steady.",
             output_slug: "quiet-routine-working-pipeline",
             rationale: "One ordinary habit makes a daily process feel dependable.",
             clips: [
@@ -66,6 +80,8 @@ RSpec.describe ClipMontageDiscoveryService do
           },
           {
             title: "Hallucinated Asset",
+            throughline: "A fake clip cannot support this idea.",
+            conclusion: "Reject the edit when its evidence is missing.",
             output_slug: "bad-asset",
             rationale: "References an asset outside the drawn pool.",
             clips: [
@@ -74,6 +90,8 @@ RSpec.describe ClipMontageDiscoveryService do
           },
           {
             title: "Private Source",
+            throughline: "This source is not public.",
+            conclusion: "Do not use a private clip.",
             output_slug: "private-source",
             clips: [
               { asset_id: private_asset.id, start: "00:00.0", end: "00:20.0" }
@@ -81,6 +99,8 @@ RSpec.describe ClipMontageDiscoveryService do
           },
           {
             title: "Unpublished Source",
+            throughline: "This source is not published.",
+            conclusion: "Do not use an unpublished clip.",
             output_slug: "unpublished-source",
             clips: [
               { asset_id: unpublished_asset.id, start: "00:10.0", end: "00:30.0" }
@@ -88,6 +108,8 @@ RSpec.describe ClipMontageDiscoveryService do
           },
           {
             title: "Too Short",
+            throughline: "The thought needs more room.",
+            conclusion: "Use a complete thought with enough time.",
             output_slug: "too-short",
             rationale: "Under the minimum duration threshold.",
             clips: [
@@ -120,6 +142,8 @@ RSpec.describe ClipMontageDiscoveryService do
 
     manifest = YAML.safe_load_file(result.accepted_paths.first)
     expect(manifest["title"]).to eq("The Quiet Routine Behind a Working Pipeline")
+    expect(manifest["throughline"]).to eq("A routine makes the work feel dependable.")
+    expect(manifest["conclusion"]).to eq("Small repeated care is what keeps this process steady.")
     expect(manifest["clips"].length).to eq(2)
     expect(manifest["discovery"]["seed"]).to eq("20261121-test")
     prompt_payload = JSON.parse(captured_prompt)

@@ -32,6 +32,14 @@ RSpec.describe EpisodeWritingProvider do
     allow(EpisodeArtifactScreenService).to receive(:screen).and_return(clean_screen)
   end
 
+  it "keeps the spoken short linear while allowing the visuals to get weird" do
+    instructions = described_class::SYSTEM_INSTRUCTIONS.gsub(/\s+/, " ")
+
+    expect(instructions).to include("hook -> plain-language setup -> specific evidence -> what it means -> a conclusion")
+    expect(instructions).to include("The visuals may zigzag; the narration must retain its throughline.")
+    expect(instructions).to include("never put stage directions in spoken text")
+  end
+
   it "uses the local model and accepts only a complete claim-linked writing result" do
     chat = instance_double("RubyLLM::Chat")
     expect(RubyLLM).to receive(:chat).with(provider: :openai, model: "local-model", assume_model_exists: true).and_return(chat)
