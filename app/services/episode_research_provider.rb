@@ -107,7 +107,8 @@ class EpisodeResearchProvider
       return result("held", error_code: contract_error, source_ids: source_ids) unless parsed_draft
 
       result("draft_requires_human_review", draft: parsed_draft, source_ids: source_ids)
-    rescue StandardError
+    rescue StandardError => error
+      Rails.logger.error("episode_research_provider_failed error_class=#{error.class.name}")
       result("held", error_code: "local_research_provider_failed", source_ids: source_ids || [])
     end
 
