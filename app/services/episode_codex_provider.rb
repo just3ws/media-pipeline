@@ -70,7 +70,12 @@ class EpisodeCodexProvider
       return "codex_authentication_failed" if message.match?(/unauthori[sz]ed|authentication|login required|not logged in/)
       return "codex_quota_limited" if message.match?(/rate limit|quota|too many requests|billing/)
       return "codex_timed_out" if message.match?(/timed out|timeout/)
-      return "codex_network_failed" if message.match?(/connection|network|dns|resolve|socket/)
+      return "codex_network_dns_failed" if message.match?(/dns|resolve/)
+      return "codex_network_tls_failed" if message.match?(/tls|ssl|certificate/)
+      return "codex_network_timed_out" if message.match?(/timed out|timeout/)
+      return "codex_network_reset" if message.match?(/reset|broken pipe|unexpected eof/)
+      return "codex_network_unreachable" if message.match?(/unreachable|connection refused/)
+      return "codex_network_failed" if message.match?(/connection|network|socket/)
       return "codex_schema_rejected" if message.match?(/schema|structured output/)
       return "codex_model_unavailable" if message.match?(/unknown model|model.{0,40}not found/)
 
