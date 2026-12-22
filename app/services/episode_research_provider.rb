@@ -108,7 +108,8 @@ class EpisodeResearchProvider
 
       result("draft_requires_human_review", draft: parsed_draft, source_ids: source_ids)
     rescue StandardError => error
-      Rails.logger.error("episode_research_provider_failed error_class=#{error.class.name}")
+      safe_code = error.message.to_s.match?(/\A[a-z0-9_]{3,64}\z/) ? error.message : "unclassified"
+      Rails.logger.error("episode_research_provider_failed error_class=#{error.class.name} error_code=#{safe_code}")
       result("held", error_code: "local_research_provider_failed", source_ids: source_ids || [])
     end
 
