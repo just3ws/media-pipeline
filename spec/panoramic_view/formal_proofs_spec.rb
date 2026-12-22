@@ -83,9 +83,15 @@ RSpec.describe "PanoramicView Formal Proofs", type: :model do
   end
 
   it "writes a passing proof_certificate.json across all SMT-LIB2 theorems" do
-    cert = harness.run_all
-    expect(cert["status"]).to eq("PROVED")
-    expect(cert["proved_count"]).to eq(cert["total_count"])
-    expect(cert["total_count"]).to be >= 4
+    Dir.mktmpdir("panoramic-cert") do |directory|
+      cert_path = Pathname.new(directory).join("proof_certificate.json")
+      temp_harness = PanoramicView::ProofHarness.new(certificate_path: cert_path)
+      cert = temp_harness.run_all
+      expect(cert_path).to be_file
+      expect(JSON.parse(cert_path.read)).to eq(cert)
+      expect(cert["status"]).to eq("PROVED")
+      expect(cert["proved_count"]).to eq(cert["total_count"])
+      expect(cert["total_count"]).to be >= 4
+    end
   end
 end
