@@ -50,7 +50,10 @@ class EpisodeCodexProvider
             Open3.capture3(*command, stdin_data: request, chdir: working_dir, binmode: true)
           end
         end
-        raise "codex_invocation_failed" unless status&.success?
+        unless status&.success?
+          failure_code = status&.exitstatus ? "codex_exit_status_#{status.exitstatus}" : "codex_process_terminated"
+          raise failure_code
+        end
 
         body = File.read(output_path)
         JSON.parse(body)
