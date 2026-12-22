@@ -43,7 +43,7 @@ class EpisodeCodexProvider
         request = ["SYSTEM INSTRUCTIONS:", instructions.to_s.strip, "", "INPUT PAYLOAD (JSON):", prompt.to_s,
           "", "Return only JSON matching the supplied output schema."].join("\n")
 
-        _stdout, _stderr, status = Timeout.timeout(timeout.to_i) do
+        _stdout, stderr, status = Timeout.timeout(timeout.to_i) do
           if command_runner
             command_runner.call(command, request, working_dir)
           else
@@ -51,7 +51,7 @@ class EpisodeCodexProvider
           end
         end
         unless status&.success?
-          failure_code = status&.exitstatus ? "codex_exit_status_#{status.exitstatus}" : "codex_process_terminated"
+          failure_code = classify_failure(stderr, status)
           raise failure_code
         end
 
@@ -64,6 +64,18 @@ class EpisodeCodexProvider
     end
 
     private
+
+    def classify_failure(stderr, status)
+      message = stderr.to_s.downcase
+      return "codex_authentication_failed" if message.match?(/unauthori[sz]ed|authentication|login required|not logged in/)
+      return "codex_quota_limited" if message.match?(/rate limit|quota|too many requests|billing/)
+      return "codex_timed_out" if message.match?(/timed out|timeout/)
+      return "codex_network_failed" if message.match?(/connection|network|dns|resolve|socket/)
+      return "codex_schema_rejected" if message.match?(/schema|structured output/)
+      return "codex_model_unavailable" if message.match?(/unknown model|model.{0,40}not found/)
+
+      status&.exitstatus ? "codex_exit_status_#{status.exitstatus}" : "codex_process_terminated"
+    end
 
     def executable_available?(path)
       path.to_s.include?(File::SEPARATOR) ? File.file?(path.to_s) && File.executable?(path.to_s) : !!system("which", path.to_s, out: File::NULL, err: File::NULL)
