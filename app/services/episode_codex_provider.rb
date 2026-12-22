@@ -11,6 +11,7 @@ require_relative "pipeline_config_service"
 class EpisodeCodexProvider
   DEFAULT_BIN = "/opt/homebrew/bin/codex"
   DEFAULT_TIMEOUT = "300"
+  MAX_NETWORK_RETRIES = 1
   Response = Data.define(:content, :provider, :model)
 
   class << self
@@ -31,7 +32,7 @@ class EpisodeCodexProvider
       Dir.mktmpdir("episode-codex-") do |working_dir|
         schema_path = File.join(working_dir, "schema.json")
         output_path = File.join(working_dir, "response.json")
-        File.write(schema_path, JSON.generate(schema), mode: "w", perm: 0o600)
+        File.write(schema_path, JSON.generate(strict_schema(schema)), mode: "w", perm: 0o600)
         command = [codex_bin, "--ask-for-approval", "never", "--disable", "shell_tool", "--disable", "unified_exec",
           "--disable", "apps", "--disable", "browser_use", "--disable", "computer_use",
           "exec", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
@@ -43,16 +44,22 @@ class EpisodeCodexProvider
         request = ["SYSTEM INSTRUCTIONS:", instructions.to_s.strip, "", "INPUT PAYLOAD (JSON):", prompt.to_s,
           "", "Return only JSON matching the supplied output schema."].join("\n")
 
-        _stdout, stderr, status = Timeout.timeout(timeout.to_i) do
-          if command_runner
-            command_runner.call(command, request, working_dir)
-          else
-            Open3.capture3(*command, stdin_data: request, chdir: working_dir, binmode: true)
+        attempts = 0
+        loop do
+          _stdout, stderr, status = Timeout.timeout(timeout.to_i) do
+            if command_runner
+              command_runner.call(command, request, working_dir)
+            else
+              Open3.capture3(*command, stdin_data: request, chdir: working_dir, binmode: true)
+            end
           end
-        end
-        unless status&.success?
+          break if status&.success?
+
           failure_code = classify_failure(stderr, status)
-          raise failure_code
+          raise failure_code unless failure_code.start_with?("codex_network_") && attempts < MAX_NETWORK_RETRIES
+
+          attempts += 1
+          sleep 1
         end
 
         body = File.read(output_path)
@@ -64,6 +71,33 @@ class EpisodeCodexProvider
     end
 
     private
+
+    def strict_schema(schema)
+      normalized = schema.deep_dup
+      normalize_schema_node!(normalized)
+      normalized
+    end
+
+    def normalize_schema_node!(node)
+      return node unless node.is_a?(Hash)
+
+      %w[$schema $id minLength maxLength minItems maxItems uniqueItems].each { |key| node.delete(key) }
+      node["enum"] = [node.delete("const")] if node.key?("const")
+
+      if node["properties"].is_a?(Hash)
+        original_required = Array(node["required"])
+        node["properties"].each do |name, property|
+          normalize_schema_node!(property)
+          node["properties"][name] = { "anyOf" => [property, { "type" => "null" }] } unless original_required.include?(name)
+        end
+        node["required"] = node["properties"].keys
+        node["additionalProperties"] = false
+      end
+
+      normalize_schema_node!(node["items"]) if node["items"].is_a?(Hash)
+      Array(node["anyOf"]).each { |variant| normalize_schema_node!(variant) }
+      node
+    end
 
     def classify_failure(stderr, status)
       message = stderr.to_s.downcase
