@@ -270,8 +270,8 @@ assets:
       - repo: just3ws/media-pipeline
         path: app/models/panoramic_boundary_event.rb
         start_line: 3
-        end_line: 23
-        url: https://github.com/just3ws/media-pipeline/blob/0bc0600cf2a40fda60149ac31782753ccf90f9b3/app/models/panoramic_boundary_event.rb#L3-L23
+        end_line: 20
+        url: https://github.com/just3ws/media-pipeline/blob/0bc0600cf2a40fda60149ac31782753ccf90f9b3/app/models/panoramic_boundary_event.rb#L3-L20
   - id: issue/pipeline-error-family
     type: issue_family
     name: Pipeline Error Fingerprint

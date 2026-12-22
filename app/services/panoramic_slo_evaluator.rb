@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "panoramic_view"
 require "yaml"
 
 class PanoramicSloEvaluator
@@ -68,17 +69,6 @@ class PanoramicSloEvaluator
       values = metric_values(observations, metric)
       sample_count = observations.count
     end
-    target = active ? policy["target"] : nil
-    state = if target.blank?
-      "calibration"
-    elsif sample_count < minimum_samples
-      "insufficient_data"
-    elsif target_met?(values, metric, target)
-      "met"
-    else
-      "breached"
-    end
-    observed = aggregate(values, metric)
     evaluation = PanoramicSloEvaluation.find_or_initialize_by(
       policy_id: policy.fetch("id"), policy_version: Integer(policy.fetch("version", 1)),
       window_started_at: window_start, window_ended_at: window_end
@@ -97,30 +87,30 @@ class PanoramicSloEvaluator
     end
     action = alert_rule.fetch("action", "dashboard_badge")
     raise ArgumentError, "Unsupported Panoramic Alert action: #{action}" unless action == "dashboard_badge"
-    alert_active = alert_rule["enabled"] == true && state == "breached" &&
-      sample_count >= minimum_samples && (sustain_windows == 1 || consecutive)
-    alert_state = if alert_rule["enabled"] != true
-      "disabled"
-    elsif state == "insufficient_data" || state == "calibration"
-      "waiting_for_data"
-    elsif state != "breached"
-      "clear"
-    elsif alert_active || evaluation.alerted_at.present?
-      "active"
-    else
-      "sustaining"
-    end
+
+    result = PanoramicView::SloEvaluator.evaluate_window(
+      values: values,
+      sample_count: sample_count,
+      metric: metric,
+      target: policy["target"],
+      minimum_samples: minimum_samples,
+      active: active,
+      alert_enabled: alert_rule["enabled"] == true,
+      sustain_windows: sustain_windows,
+      consecutive_prior_breaches: consecutive ? sustain_windows - 1 : 0,
+      prior_alert_active: evaluation.alerted_at.present?
+    )
     evaluation.assign_attributes(
       workflow_id: workflow_id, flow_id: flow_id, checkpoint_id: checkpoint_id,
-      state: state, sample_count: sample_count, observed_value: observed,
-      target_value: target,
-      alerted_at: alert_active ? (evaluation.alerted_at || now) : nil,
+      state: result[:state], sample_count: sample_count, observed_value: result[:observed_value],
+      target_value: result[:target_value],
+      alerted_at: result[:alert_triggered] ? (evaluation.alerted_at || now) : nil,
       details: {
         "metric" => metric,
         "minimum_samples" => minimum_samples,
         "measurement_source_state" => measurement_source_state,
         "alert" => {
-          "state" => alert_state,
+          "state" => result[:alert_state],
           "severity" => alert_rule["severity"],
           "sustain_windows" => sustain_windows,
           "action" => action
@@ -148,18 +138,4 @@ class PanoramicSloEvaluator
     end
   end
   private_class_method :metric_values
-
-  def self.aggregate(values, metric)
-    return nil if values.empty?
-    return values.first if metric.end_with?("rate")
-
-    values.sort[(0.95 * (values.length - 1)).round]
-  end
-  private_class_method :aggregate
-
-  def self.target_met?(values, metric, target)
-    value = aggregate(values, metric)
-    metric.end_with?("rate") ? value >= target.to_f : value <= target.to_f
-  end
-  private_class_method :target_met?
 end

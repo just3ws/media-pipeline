@@ -116,3 +116,5 @@ gem "json_schemer", "~> 2.4"
 
 # Decoupled ztranscribe pipeline UI and API engine
 gem "ztranscribe", path: "engines/ztranscribe"
+
+gem "panoramic_view", git: "https://github.com/Panoramic-View-Labs/panoramic-rb.git", ref: "9f69174c053dcc3463afa3545e0540a4c37d9683"

@@ -34,23 +34,35 @@ unless z3_bin
 end
 
 puts "==> 1. Running Z3 SMT-LIB2 Formal Proof Checker (#{SMT_FILE})..."
-stdout, stderr, status = Open3.capture3(z3_bin, SMT_FILE)
-unless status.success?
-  warn "[FAIL] Z3 exited with status #{status.exitstatus}:\n#{stderr}\n#{stdout}"
-  exit 1
-end
+panoramic_bin, _, p_st = Open3.capture3("which", "panoramic")
+if p_st.success? && !panoramic_bin.strip.empty?
+  stdout, stderr, status = Open3.capture3(panoramic_bin.strip, "verify", "z3", "--root", ROOT, "--dir", File.dirname(SMT_FILE))
+  unless status.success?
+    warn "[FAIL] panoramic verify z3 exited with status #{status.exitstatus}:\n#{stderr}\n#{stdout}"
+    exit 1
+  end
+  require "json"
+  cert = JSON.parse(stdout)
+  puts "[OK] panoramic verify z3: #{cert['proved_count']}/#{cert['total_count']} proof files verified (#{cert['z3_version']})."
+else
+  stdout, stderr, status = Open3.capture3(z3_bin, SMT_FILE)
+  unless status.success?
+    warn "[FAIL] Z3 exited with status #{status.exitstatus}:\n#{stderr}\n#{stdout}"
+    exit 1
+  end
 
-lines = stdout.lines.map(&:strip).reject(&:empty?)
-results = lines.select { |l| %w[sat unsat unknown].include?(l) }
-if results.empty? || results.any? { |r| r != "unsat" }
-  warn "[FAIL] Expected all proof obligations to be `unsat`, got:\n#{stdout}"
-  exit 1
-end
+  lines = stdout.lines.map(&:strip).reject(&:empty?)
+  results = lines.select { |l| %w[sat unsat unknown].include?(l) }
+  if results.empty? || results.any? { |r| r != "unsat" }
+    warn "[FAIL] Expected all proof obligations to be `unsat`, got:\n#{stdout}"
+    exit 1
+  end
 
-lines.each_slice(2) do |label, verdict|
-  puts "  [PROVED: #{verdict}] #{label.delete_prefix('"').delete_suffix('"')}"
+  lines.each_slice(2) do |label, verdict|
+    puts "  [PROVED: #{verdict}] #{label.delete_prefix('"').delete_suffix('"')}"
+  end
+  puts "[OK] All #{results.size} formal SMT proof obligations verified by Z3 (0 counterexamples)."
 end
-puts "[OK] All #{results.size} formal SMT proof obligations verified by Z3 (0 counterexamples)."
 
 puts "==> 2. Model-Checking Concrete Premises on config/panoramic_flows/*.yml..."
 require_relative "../config/environment"

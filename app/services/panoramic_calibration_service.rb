@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require "panoramic_view"
+
 class PanoramicCalibrationService
-  RUN_CLASSES = %w[operational control].freeze
-  PERCENTILES = { p50: 0.50, p90: 0.90, p95: 0.95, p99: 0.99 }.freeze
+  RUN_CLASSES = PanoramicView::Calibration::RUN_CLASSES
+  PERCENTILES = PanoramicView::Calibration::PERCENTILES
 
   def self.report(workflow_id:, flow_id: nil, run_class: "operational", since: nil, include_downstream: false)
-    raise ArgumentError, "Unknown run class" unless RUN_CLASSES.include?(run_class)
+    PanoramicView::Calibration.validate_cohort!(run_class)
 
     runs = PanoramicRun.where(workflow_id: workflow_id, run_class: run_class)
     runs = runs.where(flow_id: flow_id) if flow_id.present?
@@ -92,26 +94,12 @@ class PanoramicCalibrationService
   private_class_method :summarize_checkpoint
 
   def self.distribution(values)
-    sorted = values.sort
-    return { sample_count: 0 } if sorted.empty?
-
-    {
-      sample_count: sorted.length,
-      min: sorted.first.round(2),
-      max: sorted.last.round(2),
-      mean: (sorted.sum / sorted.length).round(2),
-      percentiles: PERCENTILES.transform_values { |quantile| percentile(sorted, quantile).round(2) }
-    }
+    PanoramicView::Calibration.distribution(values)
   end
   private_class_method :distribution
 
   def self.percentile(sorted, quantile)
-    return sorted.first if sorted.length == 1
-
-    position = quantile * (sorted.length - 1)
-    lower = position.floor
-    upper = position.ceil
-    sorted[lower] + ((sorted[upper] - sorted[lower]) * (position - lower))
+    PanoramicView::Calibration.percentile(sorted, quantile)
   end
   private_class_method :percentile
 end
