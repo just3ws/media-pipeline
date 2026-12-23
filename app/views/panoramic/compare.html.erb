@@ -1,5 +1,5 @@
 <main style="max-width: 1400px; margin: 2rem auto; padding: 0 1.5rem; color: #0f172a;">
-  <p><%= link_to "← Panoramic View", panoramic_path %></p>
+  <%= render "panoramic/subnav", theme: :light %>
   <h1>Compare Panoramic runs</h1>
   <p>Choose two executions of the same workflow. Cross-version comparisons align stable checkpoint IDs and show missing or new evidence.</p>
   <%= form_with url: panoramic_compare_path, method: :get do |form| %>

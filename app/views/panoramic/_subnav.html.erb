@@ -1,0 +1,38 @@
+<% dark = local_assigns.fetch(:theme, :light).to_sym == :dark %>
+<% current = request.path %>
+<% items = [
+  { label: "4D Perspective Orbit", path: panoramic_orbit_path, active: current == panoramic_orbit_path, accent: :sky },
+  { label: "Overview & Audit", path: panoramic_path, active: current == panoramic_path, accent: :teal },
+  { label: "Temporal & Commit Diff", path: panoramic_compare_path, active: current.start_with?(panoramic_compare_path), accent: :teal },
+  { label: "Interactive Atlas", path: panoramic_atlas_path, active: current == panoramic_atlas_path, accent: :teal },
+  { label: "BPMN Workflow", path: panoramic_diagram_path, active: current == panoramic_diagram_path, accent: :teal },
+  { label: "ztranscribe Subprocess", path: panoramic_ztranscribe_path, active: current == panoramic_ztranscribe_path, accent: :teal },
+  { label: "Audit JSON", path: panoramic_audit_path, active: false, external: true },
+  { label: "Catalog JSON", path: panoramic_catalog_path, active: false, external: true }
+] %>
+
+<nav aria-label="Panoramic views navigation" class="panoramic-subnav" style="<%= dark ? "background: rgba(7, 13, 26, 0.94); border-bottom: 1px solid rgba(56, 189, 248, 0.25); padding: 0.45rem 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; z-index: 30;" : "margin-bottom: 1.15rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 0.55rem 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;" %>">
+  <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+    <span style="font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: <%= dark ? "#38bdf8" : "#0f766e" %>; margin-right: 0.35rem;">Panoramic Nav</span>
+    <% items.each do |item| %>
+      <% if item[:active] %>
+        <% bg = dark ? "rgba(56, 189, 248, 0.24)" : (item[:accent] == :sky ? "#0284c7" : "#0f766e") %>
+        <% fg = dark ? "#f8fafc" : "#ffffff" %>
+        <% border = dark ? "#38bdf8" : bg %>
+      <% else %>
+        <% bg = dark ? "rgba(15, 23, 42, 0.9)" : "#f8fafc" %>
+        <% fg = dark ? "#cbd5e1" : "#334155" %>
+        <% border = dark ? "rgba(148, 163, 184, 0.28)" : "#e2e8f0" %>
+      <% end %>
+      <%= link_to item[:label], item[:path],
+        aria: (item[:active] ? { current: "page" } : {}),
+        target: (item[:external] ? "_blank" : nil),
+        rel: (item[:external] ? "noopener" : nil),
+        style: "display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 700; text-decoration: none; padding: 0.28rem 0.62rem; border-radius: 7px; border: 1px solid #{border}; background: #{bg}; color: #{fg}; white-space: nowrap;" %>
+    <% end %>
+  </div>
+  <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.73rem;">
+    <a href="/_docs?tab=journeys" style="color: <%= dark ? "#94a3b8" : "#475569" %>; text-decoration: none; font-weight: 600;">Journeys Docs ↗</a>
+    <a href="/media_assets" style="color: <%= dark ? "#94a3b8" : "#475569" %>; text-decoration: none; font-weight: 600;">Media Assets</a>
+  </div>
+</nav>

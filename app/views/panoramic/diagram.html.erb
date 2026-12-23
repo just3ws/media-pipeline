@@ -2,6 +2,7 @@
 <% content_for :title, is_ztranscribe ? "ztranscribe Pipeline · Panoramic View" : "BPMN 2.0 Architectural Workflow · Panoramic View" %>
 
 <main style="max-width: 1500px; margin: 0 auto; padding: 2rem 1.5rem;">
+  <%= render "panoramic/subnav", theme: :light %>
   <nav aria-label="Breadcrumb" style="margin-bottom: 1rem; font-size: 0.85rem;">
     <%= link_to "Panoramic View", panoramic_path, style: "color: var(--accent, #0f766e); font-weight: 700; text-decoration: none;" %>
     <% if is_ztranscribe %>
