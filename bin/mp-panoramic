@@ -8,6 +8,7 @@ Usage: mp panoramic <command> [options]
 
 Commands:
   audit [--since <ISO8601>]       Synthesize Panoramic monitoring pulse and actionable audit insights
+  reconcile [--apply]             Preview (default dry-run) or close orphaned running runs and terminal pairs
   catalog                         Validate and export the curated governance inventory as JSON
   staged                          Verify staged file paths against configured roots (read-only)
   flows                           List all discrete process flows, paths, hubs, and coverage

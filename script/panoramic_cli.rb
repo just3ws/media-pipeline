@@ -8,6 +8,14 @@ when "audit"
   options = args.each_slice(2).to_h
   since = options["--since"] ? Time.iso8601(options["--since"]) : 7.days.ago
   PanoramicAuditService.report(since: since)
+when "reconcile"
+  apply = args.include?("--apply")
+  flags = args.reject { |token| %w[--apply --dry-run].include?(token) }.each_slice(2).to_h
+  PanoramicReconciliationService.reconcile(
+    stale_run_hours: Integer(flags.fetch("--stale-hours", 24)),
+    open_pair_minutes: Integer(flags.fetch("--open-minutes", 60)),
+    apply: apply
+  )
 when "catalog"
   PanoramicCatalogService.load.as_json
 when "staged"
@@ -74,7 +82,7 @@ when "prove-subprocess", "verify-subprocess"
   PanoramicSubprocessVerifier.prove!(verbose: false)
 else
   abort <<~USAGE
-    Usage: mp panoramic <audit [--since ISO8601] | catalog | staged | flows | runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
+    Usage: mp panoramic <audit [--since ISO8601] | reconcile [--apply] [--stale-hours N] [--open-minutes N] | catalog | staged | flows | runs [limit] | journey <journey-uuid> | compare <baseline-run-uuid> <candidate-run-uuid> | calibrate <workflow-id> [--flow flow-id] [--class operational|control] [--since ISO8601] | evaluate-slos | verify-scheduling | prove-scheduling | prove-subprocess>
     Read commands never start workers. evaluate-slos records policy-window results; the default policy file is calibration-only and sends no Alerts.
   USAGE
 end

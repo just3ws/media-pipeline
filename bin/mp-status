@@ -237,11 +237,12 @@ puts "OpenTelemetry:     #{telemetry['collector_online'] ? "ONLINE (Port #{Pipel
 panoramic = data["panoramic"]
 if panoramic.is_a?(Hash)
   puts format(
-    "Panoramic Audit:   %s (open pairs: %d [%d stale], stale running: %d, slo breaches: %d)",
+    "Panoramic Audit:   %s (open pairs: %d [%d stale], stale running: %d, canonical failed: %d, slo breaches: %d)",
     panoramic["attention_needed"] ? "ADVISORY" : "NOMINAL",
     panoramic["open_boundary_pairs"].to_i,
     panoramic["stale_open_boundary_pairs"].to_i,
     panoramic["stale_running_runs"].to_i,
+    panoramic["canonical_failed_sources"].to_i,
     panoramic["recent_slo_breaches"].to_i
   )
 end

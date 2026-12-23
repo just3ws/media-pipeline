@@ -90,4 +90,68 @@ RSpec.describe PanoramicAuditService do
     expect(report[:status]).to eq("advisory")
     expect(codes).to include("canonical_telemetry_unavailable", "blocked_review_holds")
   end
+
+  it "distinguishes 72h clean canonical enqueue recovery from earlier degraded handoffs" do
+    asset = MediaAsset.create!(media_target: target, filename: "recovery-sample.mp4", status: :processed)
+    old_run = PanoramicRun.create!(
+      media_asset: asset,
+      journey_id: SecureRandom.uuid,
+      correlation_id: SecureRandom.uuid,
+      workflow_id: "media-publication",
+      flow_id: "media-publication.v3",
+      contract_version: 3,
+      run_class: "operational",
+      intent_id: "process_media_for_publication",
+      actor_kind: "worker",
+      trigger: "publication_job_received",
+      status: "completed",
+      started_at: 5.days.ago,
+      completed_at: 5.days.ago
+    )
+    fresh_run = PanoramicRun.create!(
+      media_asset: asset,
+      journey_id: SecureRandom.uuid,
+      correlation_id: SecureRandom.uuid,
+      workflow_id: "media-publication",
+      flow_id: "media-publication.v3",
+      contract_version: 3,
+      run_class: "operational",
+      intent_id: "process_media_for_publication",
+      actor_kind: "worker",
+      trigger: "publication_job_received",
+      status: "completed",
+      started_at: 2.hours.ago,
+      completed_at: 1.hour.ago
+    )
+    PanoramicObservation.create!(
+      panoramic_run: old_run,
+      journey_id: old_run.journey_id,
+      correlation_id: old_run.correlation_id,
+      observation_uuid: SecureRandom.uuid,
+      checkpoint_id: "transcription.canonical_enqueue",
+      stage: "canonical_transcription",
+      component: "ztranscribe",
+      outcome: "degraded",
+      workflow_context: { "source" => "spec" },
+      observed_at: 5.days.ago
+    )
+    PanoramicObservation.create!(
+      panoramic_run: fresh_run,
+      journey_id: fresh_run.journey_id,
+      correlation_id: fresh_run.correlation_id,
+      observation_uuid: SecureRandom.uuid,
+      checkpoint_id: "transcription.canonical_enqueue",
+      stage: "canonical_transcription",
+      component: "ztranscribe",
+      outcome: "exit",
+      workflow_context: { "source" => "spec" },
+      observed_at: 1.hour.ago
+    )
+
+    report = described_class.report(since: 7.days.ago)
+    insight = report[:insights].find { |item| item[:code] == "canonical_enqueue_recovered" }
+
+    expect(insight).to be_present
+    expect(insight[:severity]).to eq("ok")
+  end
 end

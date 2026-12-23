@@ -75,17 +75,23 @@ class PanoramicAuditService
       end
       slo_evals = PanoramicSloEvaluation.where("window_ended_at >= ?", now - 1.hour)
       breached = slo_evals.where(state: "breached").distinct.count(:policy_id)
+      canonical_failed = recent_failed_canonical_sources(since: now - 7.days).size
+      recent_errors = PipelineError.unresolved.where.not("source LIKE ?", "%runner%")
+        .where("last_seen_at >= ?", now - 24.hours).count
 
       {
         open_boundary_pairs: open_pair_ids.size,
         stale_open_boundary_pairs: stale_open_pairs,
         stale_running_runs: stale_running,
         recent_slo_breaches: breached,
-        attention_needed: stale_open_pairs.positive? || stale_running.positive? || breached.positive?
+        canonical_failed_sources: canonical_failed,
+        unresolved_recent_errors: recent_errors,
+        attention_needed: stale_open_pairs.positive? || stale_running.positive? || breached.positive? || canonical_failed.positive?
       }
     rescue StandardError
       { open_boundary_pairs: 0, stale_open_boundary_pairs: 0, stale_running_runs: 0,
-        recent_slo_breaches: 0, attention_needed: false }
+        recent_slo_breaches: 0, canonical_failed_sources: 0, unresolved_recent_errors: 0,
+        attention_needed: false }
     end
 
     private
@@ -120,7 +126,7 @@ class PanoramicAuditService
           category: "boundary_integrity",
           title: "#{stale_or_terminal.size} unclosed ingress boundary pair(s)",
           summary: "Ingress boundary events lack paired egress or error closure across flows=#{flows.inspect} (assets: #{asset_ids.inspect}).",
-          recommendation: "Inspect the associated Panoramic run trail(s) or run panoramic sweep to emit dead-man timeout closure for settled attempts.",
+          recommendation: "Preview closure with mp panoramic reconcile (or apply with --apply) after verifying the asset trail.",
           evidence: { flows: flows, media_asset_ids: asset_ids, sample_pair_ids: stale_or_terminal.first(5).map(&:boundary_pair_id) }
         }
       end
@@ -144,7 +150,7 @@ class PanoramicAuditService
         category: "run_lifecycle",
         title: "#{total} operational Panoramic run(s) stuck in running state (> #{stale_run_hours}h)",
         summary: "Orphaned running runs remain unclosed (#{by_flow.map { |k, v| "#{k}: #{v}" }.join(', ')}; newest #{newest}, oldest #{oldest}).",
-        recommendation: "Reconcile orphaned pre-interrupt runs to canceled or interrupted so operational active counts remain accurate.",
+        recommendation: "Preview cleanup with mp panoramic reconcile and apply with --apply to mark orphaned runs interrupted/canceled.",
         evidence: { by_flow: by_flow, newest_started_at: newest, oldest_started_at: oldest }
       }
 
@@ -153,43 +159,47 @@ class PanoramicAuditService
 
     def audit_canonical_enqueue_trend(since:, insights:)
       base = PanoramicObservation.where(checkpoint_id: "transcription.canonical_enqueue")
-      recent = base.where("observed_at >= ?", since).group(:outcome).count
+      recent_cutoff = [since, 72.hours.ago].max
+      recent_72h = base.where("observed_at >= ?", recent_cutoff).group(:outcome).count
+      window = base.where("observed_at >= ?", since).group(:outcome).count
       prior = base.where("observed_at < ?", since).group(:outcome).count
 
-      recent_errors = recent["error"].to_i
-      recent_degraded = recent["degraded"].to_i
-      recent_exits = recent["exit"].to_i
+      current_errors = recent_72h["error"].to_i
+      current_degraded = recent_72h["degraded"].to_i
+      current_exits = recent_72h["exit"].to_i
+      window_errors = window["error"].to_i
+      window_degraded = window["degraded"].to_i
       prior_errors = prior["error"].to_i
 
-      if recent_errors.positive?
+      if current_errors.positive? || window_errors.positive?
         insights << {
           severity: "warn",
           code: "canonical_enqueue_errors",
           category: "handoff",
-          title: "#{recent_errors} canonical transcription enqueue error(s) in current window",
-          summary: "Recent transcription.canonical_enqueue outcomes: #{recent.inspect}.",
+          title: "#{[current_errors, window_errors].max} canonical transcription enqueue error(s) in current window",
+          summary: "Last 72h: #{recent_72h.inspect}; window outcomes: #{window.inspect}.",
           recommendation: "Inspect zdots-brain / MediaSource UUID payload contract and recent job stderr logs.",
-          evidence: { recent_outcomes: recent, prior_outcomes: prior }
+          evidence: { recent_72h_outcomes: recent_72h, window_outcomes: window, prior_outcomes: prior }
         }
-      elsif recent_degraded.positive?
+      elsif current_degraded.positive?
         insights << {
           severity: "info",
           code: "canonical_enqueue_degraded",
           category: "handoff",
-          title: "Canonical enqueue recovered from prior failures; #{recent_degraded} degraded handoff(s) in window",
-          summary: "Zero recent enqueue errors (#{recent_exits} exits, #{recent_degraded} degraded vs #{prior_errors} historical errors prior to #{since.utc.to_date}).",
-          recommendation: "Filter calibration with --since #{since.utc.iso8601} to avoid conflating pre-fix errors with current health.",
-          evidence: { recent_outcomes: recent, prior_outcomes: prior }
+          title: "Canonical enqueue has #{current_degraded} degraded handoff(s) in last 72h",
+          summary: "Zero enqueue errors over last 72h (#{current_exits} exits, #{current_degraded} degraded; #{prior_errors} historical errors).",
+          recommendation: "Inspect zdots-brain / ztranscribe availability if degraded handoffs persist.",
+          evidence: { recent_72h_outcomes: recent_72h, window_outcomes: window, prior_outcomes: prior }
         }
-      elsif prior_errors.positive?
+      elsif window_degraded.positive? || prior_errors.positive?
         insights << {
           severity: "ok",
           code: "canonical_enqueue_recovered",
           category: "handoff",
-          title: "Canonical transcription enqueue clean in current window",
-          summary: "Zero enqueue errors since #{since.utc.to_date} (#{recent_exits} exits), compared to #{prior_errors} historical errors.",
-          recommendation: "Use --since when calibrating to keep historical pre-fix failures separate.",
-          evidence: { recent_outcomes: recent, prior_outcomes: prior }
+          title: "Canonical enqueue clean over last 72h (#{current_exits} exits, 0 degraded/error)",
+          summary: "Earlier degraded/error events (#{window_degraded} earlier in window, #{prior_errors} historical) predate current recovery.",
+          recommendation: "Filter calibration with --since #{recent_cutoff.utc.iso8601} for current baseline behavior.",
+          evidence: { recent_72h_outcomes: recent_72h, window_outcomes: window, prior_outcomes: prior }
         }
       end
     end
@@ -303,34 +313,38 @@ class PanoramicAuditService
       unresolved = PipelineError.unresolved.where.not("source LIKE ?", "%runner%").order(last_seen_at: :desc).to_a
       return { total: 0, recent: 0 } if unresolved.empty?
 
+      active_cutoff = 6.hours.ago
       recent_cutoff = [since, 24.hours.ago].max
-      active_recent = unresolved.select { |err| err.last_seen_at && err.last_seen_at >= recent_cutoff }
-      historical = unresolved - active_recent
+      firing_now = unresolved.select { |err| err.last_seen_at && err.last_seen_at >= active_cutoff }
+      quiescent_recent = unresolved.select { |err| err.last_seen_at && err.last_seen_at < active_cutoff && err.last_seen_at >= recent_cutoff }
+      historical = unresolved - firing_now - quiescent_recent
 
-      if active_recent.any?
-        details = active_recent.first(4).map { |err| "##{err.id} #{err.exception_class} (#{err.occurrences_count}x, last #{err.last_seen_at.utc.strftime('%H:%M UTC')})" }.join("; ")
+      if firing_now.any?
+        details = firing_now.first(4).map { |err| "##{err.id} #{err.exception_class} (#{err.occurrences_count}x, last #{err.last_seen_at.utc.strftime('%H:%M UTC')})" }.join("; ")
         insights << {
           severity: "warn",
-          code: "unresolved_recent_errors",
+          code: "unresolved_active_errors",
           category: "errors",
-          title: "#{active_recent.size} unresolved background PipelineError(s) seen within 24h",
-          summary: "Recent unresolved errors: #{details}.#{historical.any? ? " Plus #{historical.size} older unresolved error(s)." : ''}",
-          recommendation: "Triage /errors or resolve errors no longer firing after process restart (for example pre-restart LoadError bursts).",
-          evidence: { active_error_ids: active_recent.map(&:id), older_error_count: historical.size }
+          title: "#{firing_now.size} unresolved background PipelineError(s) active within 6h",
+          summary: "Firing errors: #{details}.#{quiescent_recent.any? || historical.any? ? " Plus #{quiescent_recent.size + historical.size} quiescent/older unresolved error(s)." : ''}",
+          recommendation: "Inspect /errors and latest logs immediately for actively recurring faults.",
+          evidence: { active_error_ids: firing_now.map(&:id), quiescent_error_ids: quiescent_recent.map(&:id), older_error_count: historical.size }
         }
-      elsif historical.any?
+      else
+        quiescent = quiescent_recent + historical
+        summary_details = quiescent.first(3).map { |err| "##{err.id} #{err.exception_class} (#{err.occurrences_count}x, last #{err.last_seen_at&.utc&.strftime('%Y-%m-%d %H:%M UTC')})" }.join("; ")
         insights << {
           severity: "info",
-          code: "unresolved_historical_errors",
+          code: "unresolved_quiescent_errors",
           category: "errors",
-          title: "#{historical.size} older unresolved background PipelineError(s)",
-          summary: "All recent background jobs are clean over the last 24h; #{historical.size} older ledger entries remain open.",
-          recommendation: "Review /errors and resolve verified fixed incidents to keep alert triage crisp.",
-          evidence: { older_error_ids: historical.map(&:id) }
+          title: "0 active errors in last 6h; #{quiescent.size} quiescent unresolved error(s) in ledger",
+          summary: "Top quiescent entries: #{summary_details}.",
+          recommendation: "Resolve verified fixed/post-restart errors in /errors to keep ledger noise near zero.",
+          evidence: { quiescent_error_ids: quiescent_recent.map(&:id), older_error_ids: historical.map(&:id) }
         }
       end
 
-      { total: unresolved.size, recent: active_recent.size }
+      { total: unresolved.size, recent: firing_now.size }
     end
 
     def audit_otel_collector(insights:)
