@@ -107,10 +107,66 @@ class CanonicalTranscriptionStatusService
     request["Accept"] = "application/json"
     response = Net::HTTP.start(uri.host, uri.port, nil, open_timeout: 0.4, read_timeout: 0.8) { |http| http.request(request) }
     return { "state" => "unauthorized" } if response.code.to_i == 401
-    return { "state" => "unavailable" } unless response.code.to_i == 200
+    unless response.code.to_i == 200
+      return calibration_from_engine(workflow_id: workflow_id, flow_id: flow_id, run_class: run_class, since: since) ||
+        { "state" => "unavailable" }
+    end
 
     JSON.parse(response.body).merge("state" => "available")
   rescue StandardError
-    { "state" => "unavailable" }
+    calibration_from_engine(workflow_id: workflow_id, flow_id: flow_id, run_class: run_class, since: since) ||
+      { "state" => "unavailable" }
+  end
+
+  def self.calibration_from_engine(workflow_id:, flow_id:, run_class: "operational", since: nil)
+    return nil unless defined?(Ztranscribe::PanoramicCorrelation) && defined?(Ztranscribe::PipelineRun)
+    return nil unless Ztranscribe::Record.connection.data_source_exists?("panoramic_correlations")
+
+    scope = Ztranscribe::PanoramicCorrelation.where(workflow_id: workflow_id)
+    scope = scope.where(flow_id: flow_id) if flow_id.present?
+    scope = scope.where("created_at >= ?", since) if since.present?
+    correlations = scope.to_a
+    return nil if correlations.empty?
+
+    if defined?(PanoramicRun) && PanoramicRun.table_exists?
+      excluded_run_ids = PanoramicRun.where(id: correlations.map(&:run_id)).where.not(run_class: run_class).pluck(:id).to_set
+      correlations = correlations.reject { |corr| excluded_run_ids.include?(corr.run_id) }
+    end
+
+    media_source_ids = correlations.map(&:media_source_id).uniq
+    stage_runs = if media_source_ids.any?
+      Ztranscribe::PipelineRun.where(media_source_id: media_source_ids, chunk_index: nil).order(:started_at, :created_at).to_a
+    else
+      []
+    end
+
+    stage_order = defined?(Ztranscribe::MediaSource::STAGE_ORDER) ? Ztranscribe::MediaSource::STAGE_ORDER : []
+    grouped = stage_runs.group_by(&:stage)
+    ordered_stages = grouped.keys.sort_by { |stage| stage_order.index(stage) || stage_order.length }
+
+    checkpoints = ordered_stages.map do |stage|
+      runs = grouped.fetch(stage)
+      outcomes = runs.each_with_object(Hash.new(0)) { |run, acc| acc[run.status.to_s] += 1 }
+      durations = runs.filter_map do |run|
+        next unless run.started_at && run.finished_at
+
+        ((run.finished_at - run.started_at) * 1000.0).round(2)
+      end
+      {
+        "checkpoint_id" => "canonical_transcription.#{stage}",
+        "observation_count" => runs.size,
+        "outcomes" => outcomes,
+        "duration_ms" => PanoramicView::Calibration.distribution(durations).deep_stringify_keys
+      }
+    end
+
+    {
+      "state" => "database_direct",
+      "run_count" => correlations.map(&:run_id).uniq.size,
+      "journey_count" => correlations.map(&:journey_id).uniq.size,
+      "checkpoints" => checkpoints
+    }
+  rescue StandardError
+    nil
   end
 end

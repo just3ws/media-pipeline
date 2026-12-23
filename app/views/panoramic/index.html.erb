@@ -6,6 +6,7 @@
       <p style="margin: 0.5rem 0 0; color: #475569;">Follow observed trails against the ideal flow and MediaAsset lifecycle statechart. The BPMN export is derived from the versioned flow contract and live AASM transitions.</p>
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+      <%= link_to "Audit JSON ↗", panoramic_audit_path, style: "display: inline-block; border: 1px solid #0284c7; background: #eff6ff; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0369a1; text-decoration: none; font-weight: 700;" %>
       <%= link_to "3D Orbit ↗", panoramic_orbit_path, style: "display: inline-block; border: 1px solid #0284c7; background: #0284c7; border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
       <%= link_to "Interactive Atlas ↗", panoramic_atlas_path, style: "display: inline-block; border: 1px solid #0f766e; background: #0f766e; border-radius: 6px; padding: 0.6rem 0.85rem; color: #ffffff; text-decoration: none; font-weight: 700;" %>
       <%= link_to "Governance Inventory JSON ↗", panoramic_catalog_path, style: "display: inline-block; border: 1px solid #0f766e; background: #f0fdfa; border-radius: 6px; padding: 0.6rem 0.85rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
@@ -20,6 +21,52 @@
   <section aria-labelledby="workflow-diagram-heading" style="margin-bottom: 1.5rem;">
     <%= render "panoramic/workflow_diagram" %>
   </section>
+
+  <% if @audit_report.present? %>
+    <% audit_summary = @audit_report[:summary].to_h %>
+    <% audit_status = @audit_report[:status].to_s %>
+    <% badge_bg, badge_border, badge_fg = case audit_status
+       when "attention_required" then ["#fef2f2", "#fecaca", "#b91c1c"]
+       when "advisory" then ["#fffbeb", "#fde68a", "#b45309"]
+       else ["#f0fdf4", "#bbf7d0", "#15803d"]
+       end %>
+    <section aria-labelledby="audit-insights-heading" style="margin-bottom: 1rem; background: #ffffff; border: 1px solid <%= badge_border %>; border-radius: 10px; padding: 1rem 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <h2 id="audit-insights-heading" style="margin: 0; color: #0f172a; font-size: 1.05rem;">Pipeline Monitoring &amp; Audit Insights</h2>
+          <p style="margin: 0.3rem 0 0; color: #475569; font-size: 0.82rem;">
+            Open boundary pairs: <strong><%= audit_summary[:open_boundary_pairs] %></strong> ·
+            Stale running runs: <strong><%= audit_summary[:stale_running_runs] %></strong> ·
+            Downstream canonical state: <strong><%= audit_summary[:canonical_state] %></strong> (<%= audit_summary[:canonical_failed_sources] %> failed) ·
+            SLO policies: <strong><%= audit_summary[:slo_policy_count] %></strong> (<%= audit_summary[:slo_breached_count] %> breached)
+          </p>
+        </div>
+        <span style="display: inline-block; border-radius: 999px; border: 1px solid <%= badge_border %>; background: <%= badge_bg %>; color: <%= badge_fg %>; padding: 0.28rem 0.7rem; font-size: 0.78rem; font-weight: 800; text-transform: uppercase;"><%= audit_status.humanize %></span>
+      </div>
+      <% if Array(@audit_report[:insights]).any? %>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.75rem; margin-top: 0.85rem;">
+          <% @audit_report[:insights].each do |insight| %>
+            <% sev_bg, sev_fg = case insight[:severity]
+               when "critical" then ["#fef2f2", "#b91c1c"]
+               when "warn" then ["#fffbeb", "#b45309"]
+               when "info" then ["#eff6ff", "#1d4ed8"]
+               else ["#f0fdf4", "#15803d"]
+               end %>
+            <article style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 0.9rem;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;">
+                <strong style="color: #0f172a; font-size: 0.85rem;"><%= insight[:title] %></strong>
+                <span style="background: <%= sev_bg %>; color: <%= sev_fg %>; border-radius: 999px; padding: 0.12rem 0.48rem; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; white-space: nowrap;"><%= insight[:severity] %></span>
+              </div>
+              <p style="margin: 0.35rem 0 0; color: #475569; font-size: 0.78rem;"><%= insight[:summary] %></p>
+              <p style="margin: 0.35rem 0 0; color: #0f766e; font-size: 0.76rem; font-weight: 600;">Advice: <%= insight[:recommendation] %></p>
+            </article>
+          <% end %>
+        </div>
+      <% else %>
+        <p style="margin: 0.65rem 0 0; color: #15803d; font-size: 0.85rem;">No boundary leaks, stale runs, or policy anomalies detected.</p>
+      <% end %>
+    </section>
+  <% end %>
 
   <section aria-labelledby="lifecycle-invariants-heading" style="margin-bottom: 1rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 0.85rem 1.1rem;">
     <h2 id="lifecycle-invariants-heading" style="margin: 0 0 0.35rem; color: #115e59; font-size: 0.95rem;">Lifecycle invariants</h2>

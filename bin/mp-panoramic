@@ -7,6 +7,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
 Usage: mp panoramic <command> [options]
 
 Commands:
+  audit [--since <ISO8601>]       Synthesize Panoramic monitoring pulse and actionable audit insights
   catalog                         Validate and export the curated governance inventory as JSON
   staged                          Verify staged file paths against configured roots (read-only)
   flows                           List all discrete process flows, paths, hubs, and coverage

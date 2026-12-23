@@ -14,6 +14,14 @@ class PanoramicController < ApplicationController
     )
     @slo_evaluations = PanoramicSloEvaluation.order(window_ended_at: :desc).limit(20)
     @flow_census = PanoramicFlowPillar.census
+    @audit_report = PanoramicAuditService.report
+  end
+
+  def audit
+    since = params[:since].present? ? Time.iso8601(params[:since].to_s) : 7.days.ago
+    render json: PanoramicAuditService.report(since: since)
+  rescue ArgumentError
+    render json: { error: "Invalid since timestamp; expected ISO8601." }, status: :unprocessable_entity
   end
 
   def compare

@@ -877,6 +877,8 @@ class DailyActivityReportService
       went_well << "All #{slo_summary['total_evaluations']} Panoramic SLO evaluation(s) healthy."
     end
 
+    append_panoramic_audit_findings!(went_well: went_well, could_be_better: could_be_better, findings: findings)
+
     if video_timings.any?
       avg_ms = (video_timings.sum { |v| v["total_duration_ms"].to_f } / video_timings.size).round(0).to_i
       went_well << "Measured #{video_timings.size} operational video run(s) averaging #{(avg_ms / 1000.0).round(1)}s end-to-end."
@@ -931,6 +933,28 @@ class DailyActivityReportService
       "could_be_better" => could_be_better,
       "findings" => findings
     }
+  end
+
+  def append_panoramic_audit_findings!(went_well:, could_be_better:, findings:)
+    audit = PanoramicAuditService.report(since: @window_started_at)
+    advisories = Array(audit[:insights]).select { |item| %w[critical warn].include?(item[:severity]) }
+    if advisories.empty?
+      went_well << "Panoramic View audit nominal (0 open boundary pairs or stale run anomalies)."
+      return
+    end
+
+    advisories.each do |item|
+      could_be_better << item[:title]
+      findings << {
+        "severity" => item[:severity],
+        "code" => "panoramic_#{item[:code]}",
+        "category" => "panoramic_#{item[:category]}",
+        "message" => "#{item[:title]}: #{item[:summary]}",
+        "recommendation" => item[:recommendation]
+      }
+    end
+  rescue StandardError
+    nil
   end
 
   def build_markdown_report(details, status)

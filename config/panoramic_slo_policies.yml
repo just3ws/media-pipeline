@@ -1,10 +1,54 @@
 version: 1
 mode: calibration
-minimum_samples: 30
-# Change mode to active only after review, then add versioned entries. Supported metrics are
-# checkpoint_duration_ms, path_duration_ms, handoff_latency_ms, queue_wait_ms,
-# checkpoint_success_rate, and path_completion_rate. Omit target to remain in
-# calibration state. Optional alert: enabled, severity, sustain_windows, and
-# action: dashboard_badge. Alerts only appear after the objective has adequate
-# samples and a sustained breach; external delivery is not configured.
-policies: []
+minimum_samples: 10
+policies:
+  - id: media-publication-v3-path-completion
+    version: 1
+    workflow_id: media-publication
+    flow_id: media-publication.v3
+    metric: path_completion_rate
+    target: 90.0
+    window_minutes: 10080
+    alert:
+      enabled: false
+      severity: warning
+      sustain_windows: 3
+      action: dashboard_badge
+  - id: media-publication-v3-canonical-enqueue-success
+    version: 1
+    workflow_id: media-publication
+    flow_id: media-publication.v3
+    checkpoint_id: transcription.canonical_enqueue
+    metric: checkpoint_success_rate
+    target: 90.0
+    window_minutes: 10080
+    alert:
+      enabled: false
+      severity: warning
+      sustain_windows: 3
+      action: dashboard_badge
+  - id: media-publication-v3-local-transcription-p95
+    version: 1
+    workflow_id: media-publication
+    flow_id: media-publication.v3
+    checkpoint_id: transcription.local.ztranscribe
+    metric: checkpoint_duration_ms
+    target: 360000
+    window_minutes: 10080
+    alert:
+      enabled: false
+      severity: warning
+      sustain_windows: 3
+      action: dashboard_badge
+  - id: ztranscribe-v1-path-completion
+    version: 1
+    workflow_id: media-transcription
+    flow_id: ztranscribe.v1
+    metric: path_completion_rate
+    target: 90.0
+    window_minutes: 10080
+    alert:
+      enabled: false
+      severity: warning
+      sustain_windows: 3
+      action: dashboard_badge

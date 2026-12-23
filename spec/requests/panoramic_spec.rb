@@ -35,8 +35,17 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Panoramic View", "A known test recording", "Open trail", "Lifecycle invariants", "Publishing moves the original Drive master")
+    expect(response.body).to include("Panoramic View", "Pipeline Monitoring &amp; Audit Insights", "A known test recording", "Open trail", "Lifecycle invariants", "Publishing moves the original Drive master")
     expect(response.body).to include(panoramic_run_path(run_id: run_id))
+  end
+
+  it "serves structured panoramic audit insights JSON" do
+    get panoramic_audit_path
+
+    expect(response).to have_http_status(:ok)
+    payload = JSON.parse(response.body)
+    expect(payload).to include("status", "summary", "insights")
+    expect(payload["summary"]).to include("open_boundary_pairs", "stale_running_runs", "slo_policy_count")
   end
 
   it "compares two executions within the same journey" do
