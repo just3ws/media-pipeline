@@ -16,6 +16,32 @@ when "reconcile"
     open_pair_minutes: Integer(flags.fetch("--open-minutes", 60)),
     apply: apply
   )
+when "timeline"
+  options = args.each_slice(2).to_h
+  PanoramicWindowComparisonService.timeline(
+    since: options["--since"] ? Time.iso8601(options["--since"]) : 7.days.ago,
+    bucket_hours: Integer(options.fetch("--bucket-hours", 24)),
+    flow_id: options["--flow"] || PanoramicFlowRegistry.default.flow_id
+  )
+when "diff-windows"
+  options = args.each_slice(2).to_h
+  flow_id = options["--flow"] || PanoramicFlowRegistry.default.flow_id
+  if options["--commit"].present?
+    PanoramicWindowComparisonService.before_and_after_commit(
+      sha: options["--commit"],
+      hours: Integer(options.fetch("--hours", 48)),
+      flow_id: flow_id
+    )
+  elsif options["--baseline-from"].present? && options["--baseline-to"].present? &&
+      options["--candidate-from"].present? && options["--candidate-to"].present?
+    PanoramicWindowComparisonService.compare(
+      baseline_from: options["--baseline-from"], baseline_to: options["--baseline-to"],
+      candidate_from: options["--candidate-from"], candidate_to: options["--candidate-to"],
+      flow_id: flow_id
+    )
+  else
+    PanoramicWindowComparisonService.preset(key: options.fetch("--preset", "72h"), flow_id: flow_id)
+  end
 when "catalog"
   PanoramicCatalogService.load.as_json
 when "staged"

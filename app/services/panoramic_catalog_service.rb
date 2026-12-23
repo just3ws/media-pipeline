@@ -233,7 +233,9 @@ class PanoramicCatalogService
   end
 
   def runtime_deployed_source_revision
-    ENV["APP_REVISION"].presence || catalog.fetch("deployed_source_revision")
+    ENV["APP_REVISION"].presence ||
+      (Rails.env.test? ? nil : PanoramicTrailService.current_code_revision) ||
+      catalog.fetch("deployed_source_revision")
   end
 
   def deployment_relation(deployed)

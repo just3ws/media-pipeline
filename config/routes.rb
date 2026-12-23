@@ -54,6 +54,7 @@ Rails.application.routes.draw do
   get "panoramic/ztranscribe" => "panoramic#ztranscribe", as: :panoramic_ztranscribe
   get "panoramic/flow.bpmn" => "panoramic#flow_bpmn", as: :panoramic_flow_bpmn
   get "panoramic/compare" => "panoramic#compare", as: :panoramic_compare
+  get "panoramic/compare_windows" => "panoramic#compare_windows", as: :panoramic_compare_windows, defaults: { format: :json }
   get "panoramic/:run_id/diagram.svg" => "panoramic#run_diagram_svg", as: :panoramic_run_diagram_svg, defaults: { format: :svg }
   get "panoramic/:run_id" => "panoramic#show", as: :panoramic_run
 

@@ -15,6 +15,7 @@ class PanoramicController < ApplicationController
     @slo_evaluations = PanoramicSloEvaluation.order(window_ended_at: :desc).limit(20)
     @flow_census = PanoramicFlowPillar.census
     @audit_report = PanoramicAuditService.report
+    @temporal_timeline = PanoramicWindowComparisonService.timeline(since: 7.days.ago, bucket_hours: 24)
   end
 
   def audit
@@ -26,16 +27,33 @@ class PanoramicController < ApplicationController
 
   def compare
     @runs = PanoramicRunQueryService.recent(limit: 100)
-    return unless params[:baseline_run_id].present? && params[:candidate_run_id].present?
+    @recent_commits = PanoramicWindowComparisonService.recent_commits(limit: 25)
 
-    @comparison = PanoramicComparisonService.compare(
-      baseline_run_id: params[:baseline_run_id],
-      candidate_run_id: params[:candidate_run_id]
-    )
-  rescue PanoramicComparisonService::IncompatibleRuns => error
-    @comparison_error = error.message
-  rescue ActiveRecord::RecordNotFound, ArgumentError
-    @comparison_error = "Select two valid Panoramic runs to compare."
+    if params[:baseline_run_id].present? && params[:candidate_run_id].present?
+      begin
+        @comparison = PanoramicComparisonService.compare(
+          baseline_run_id: params[:baseline_run_id],
+          candidate_run_id: params[:candidate_run_id]
+        )
+      rescue PanoramicComparisonService::IncompatibleRuns => error
+        @comparison_error = error.message
+      rescue ActiveRecord::RecordNotFound, ArgumentError
+        @comparison_error = "Select two valid Panoramic runs to compare."
+      end
+    end
+
+    resolve_window_comparison!
+  end
+
+  def compare_windows
+    resolve_window_comparison!
+    if @window_comparison_error.present?
+      render json: { error: @window_comparison_error }, status: :unprocessable_entity
+    elsif @window_comparison.present?
+      render json: @window_comparison
+    else
+      render json: PanoramicWindowComparisonService.preset(key: "72h")
+    end
   end
 
   ALLOWED_FLOW_IDS = %w[media-publication.v1 media-publication.v2 media-publication.v3 ztranscribe.v1].freeze
@@ -184,6 +202,27 @@ class PanoramicController < ApplicationController
 
   def started_flow_id
     @run_metadata["flow_id"].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+  end
+
+  def resolve_window_comparison!
+    flow_id = params[:flow_id].presence || PanoramicFlowRegistry::DEFAULT_FLOW_ID
+    if params[:commit_sha].present?
+      hours = (params[:hours].presence || 48).to_i
+      @window_comparison = PanoramicWindowComparisonService.before_and_after_commit(
+        sha: params[:commit_sha], hours: hours, flow_id: flow_id
+      )
+    elsif params[:preset].present?
+      @window_comparison = PanoramicWindowComparisonService.preset(key: params[:preset], flow_id: flow_id)
+    elsif params[:baseline_from].present? && params[:baseline_to].present? &&
+        params[:candidate_from].present? && params[:candidate_to].present?
+      @window_comparison = PanoramicWindowComparisonService.compare(
+        baseline_from: params[:baseline_from], baseline_to: params[:baseline_to],
+        candidate_from: params[:candidate_from], candidate_to: params[:candidate_to],
+        flow_id: flow_id
+      )
+    end
+  rescue PanoramicWindowComparisonService::InvalidCommit, ArgumentError => error
+    @window_comparison_error = error.message
   end
 
   def checkpoint_conformance(points, definition)

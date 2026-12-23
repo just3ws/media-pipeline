@@ -28,4 +28,96 @@
     </table>
     <p>Baseline <%= link_to @comparison.dig(:baseline, :run_id), panoramic_run_path(run_id: @comparison.dig(:baseline, :run_id)) %> · Candidate <%= link_to @comparison.dig(:candidate, :run_id), panoramic_run_path(run_id: @comparison.dig(:candidate, :run_id)) %></p>
   <% end %>
+
+  <hr style="margin: 2rem 0; border: 0; border-top: 1px solid #cbd5e1;">
+
+  <section aria-labelledby="window-compare-heading">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem;">
+      <div>
+        <h2 id="window-compare-heading" style="margin: 0;">Temporal Window &amp; Code-Change Diff</h2>
+        <p style="margin: 0.3rem 0 0; color: #475569; font-size: 0.9rem;">Compare two time windows or inspect telemetry before vs. after a specific commit SHA alongside git changes that landed across the boundary.</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; font-size: 0.82rem;">
+        <%= link_to "Preset 24h", panoramic_compare_path(preset: "24h"), style: "border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.3rem 0.6rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
+        <%= link_to "Preset 72h", panoramic_compare_path(preset: "72h"), style: "border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.3rem 0.6rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
+        <%= link_to "Preset 7d", panoramic_compare_path(preset: "7d"), style: "border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.3rem 0.6rem; color: #0f766e; text-decoration: none; font-weight: 700;" %>
+        <%= link_to "JSON ↗", panoramic_compare_windows_path(request.query_parameters.slice("preset", "commit_sha", "hours", "baseline_from", "baseline_to", "candidate_from", "candidate_to")), style: "border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 6px; padding: 0.3rem 0.6rem; color: #1d4ed8; text-decoration: none; font-weight: 700;" %>
+      </div>
+    </div>
+
+    <%= form_with url: panoramic_compare_path, method: :get, style: "display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; margin: 1rem 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem;" do |form| %>
+      <label style="font-size: 0.82rem;">Before vs. after commit
+        <%= form.select :commit_sha, @recent_commits.map { |c| ["#{c[:short_sha]} · #{c[:committed_at]} · #{c[:subject].truncate(52)}", c[:sha]] }, { include_blank: "Select a commit...", selected: params[:commit_sha] }, style: "display: block; margin-top: 0.2rem;" %>
+      </label>
+      <label style="font-size: 0.82rem;">Window (+/- hours)
+        <%= form.number_field :hours, value: params[:hours].presence || 48, min: 1, max: 720, style: "display: block; width: 6rem; margin-top: 0.2rem;" %>
+      </label>
+      <%= form.submit "Compare Around Commit" %>
+    <% end %>
+
+    <% if @window_comparison_error.present? %><p role="alert" style="color: #b91c1c;"><%= @window_comparison_error %></p><% end %>
+    <% if @window_comparison %>
+      <% if @window_comparison[:anchor_commit] %>
+        <% anchor = @window_comparison[:anchor_commit] %>
+        <p style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.85rem;">
+          Anchor commit <code><%= anchor[:short_sha] %></code> at <strong><%= anchor[:committed_at] %></strong> (+/- <%= anchor[:hours] %>h): <%= anchor[:subject] %>
+        </p>
+      <% end %>
+      <p style="color: #475569; font-size: 0.85rem;">
+        Baseline window: <code><%= @window_comparison.dig(:baseline, :from) %></code> to <code><%= @window_comparison.dig(:baseline, :to) %></code> ·
+        Candidate window: <code><%= @window_comparison.dig(:candidate, :from) %></code> to <code><%= @window_comparison.dig(:candidate, :to) %></code>
+      </p>
+
+      <h3>Window KPI Deltas</h3>
+      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem; margin-bottom: 1.25rem;">
+        <thead><tr><th>Metric</th><th>Baseline</th><th>Candidate</th><th>Delta</th><th>% Change</th></tr></thead>
+        <tbody>
+          <% @window_comparison[:deltas].each do |metric, values| %>
+            <tr style="border-top: 1px solid #e2e8f0;">
+              <th><%= metric.to_s.humanize %></th>
+              <td><%= values[:baseline].nil? ? "n/a" : values[:baseline] %></td>
+              <td><%= values[:candidate].nil? ? "n/a" : values[:candidate] %></td>
+              <td><strong><%= values[:delta].nil? ? "n/a" : (values[:delta].positive? ? "+#{values[:delta]}" : values[:delta]) %></strong></td>
+              <td><%= values[:pct_change].nil? ? "n/a" : "#{values[:pct_change]}%" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <h3>Code Changes Across Comparison Span (<%= @window_comparison[:code_changes].size %>)</h3>
+      <% if @window_comparison[:code_changes].any? %>
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.8rem; margin-bottom: 1.25rem;">
+          <thead><tr><th>SHA</th><th>Committed at</th><th>Band</th><th>Subject</th></tr></thead>
+          <tbody>
+            <% @window_comparison[:code_changes].each do |commit| %>
+              <tr style="border-top: 1px solid #e2e8f0;">
+                <td><code><%= link_to commit[:short_sha], panoramic_compare_path(commit_sha: commit[:sha]) %></code></td>
+                <td style="white-space: nowrap;"><%= commit[:committed_at] %></td>
+                <td><%= commit[:band].humanize %></td>
+                <td><%= commit[:subject] %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <p style="color: #64748b; font-size: 0.84rem;">No git commits recorded inside this time span.</p>
+      <% end %>
+
+      <h3>Checkpoint Latency &amp; Failure-Rate Deltas</h3>
+      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.8rem;">
+        <thead><tr><th>Checkpoint</th><th>Baseline (n / p95 ms / fail%)</th><th>Candidate (n / p95 ms / fail%)</th><th>Δ n / Δ p95 ms / Δ fail%</th><th>State</th></tr></thead>
+        <tbody>
+          <% @window_comparison[:checkpoints].each do |cp| %>
+            <tr style="border-top: 1px solid #e2e8f0;">
+              <th><%= cp[:checkpoint_id] %></th>
+              <td><%= [cp.dig(:baseline, :observation_count) || 0, cp.dig(:baseline, :p95_ms) || "n/a", cp.dig(:baseline, :failure_rate_pct) || "n/a"].join(" / ") %></td>
+              <td><%= [cp.dig(:candidate, :observation_count) || 0, cp.dig(:candidate, :p95_ms) || "n/a", cp.dig(:candidate, :failure_rate_pct) || "n/a"].join(" / ") %></td>
+              <td><%= [cp[:count_delta] || "n/a", cp[:p95_delta_ms] || "n/a", cp[:failure_rate_delta_pct] || "n/a"].join(" / ") %></td>
+              <td><%= cp[:state].humanize %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
 </main>

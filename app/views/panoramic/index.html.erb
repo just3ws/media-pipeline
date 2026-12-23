@@ -68,6 +68,59 @@
     </section>
   <% end %>
 
+  <% if @temporal_timeline.present? && Array(@temporal_timeline[:buckets]).any? %>
+    <section aria-labelledby="temporal-timeline-heading" style="margin-bottom: 1rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1rem 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <h2 id="temporal-timeline-heading" style="margin: 0; color: #0f172a; font-size: 1.05rem;">7-Day Temporal Activity &amp; Code-Change Timeline</h2>
+          <p style="margin: 0.3rem 0 0; color: #64748b; font-size: 0.82rem;">Daily run outcomes, p95 duration, background error occurrences, and git commits landing in each bucket. Click any commit badge for a before/after diff.</p>
+        </div>
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; font-size: 0.78rem;">
+          <%= link_to "Compare 24h vs prior ↗", panoramic_compare_path(preset: "24h"), style: "color: #0f766e; font-weight: 700; text-decoration: none; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.28rem 0.55rem;" %>
+          <%= link_to "Compare 72h vs prior ↗", panoramic_compare_path(preset: "72h"), style: "color: #0f766e; font-weight: 700; text-decoration: none; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.28rem 0.55rem;" %>
+          <%= link_to "Compare 7d vs prior ↗", panoramic_compare_path(preset: "7d"), style: "color: #0f766e; font-weight: 700; text-decoration: none; border: 1px solid #99f6e4; background: #f0fdfa; border-radius: 6px; padding: 0.28rem 0.55rem;" %>
+        </div>
+      </div>
+      <div style="overflow-x: auto; margin-top: 0.75rem;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.78rem;">
+          <thead><tr><th>Window</th><th>Runs (OK / Failed / Held)</th><th>Path p95 ms</th><th>Bg Errors</th><th>Code changes &amp; stamped revisions</th></tr></thead>
+          <tbody>
+            <% @temporal_timeline[:buckets].each do |bucket| %>
+              <tr style="border-top: 1px solid #e2e8f0; vertical-align: top;">
+                <th style="padding: 0.45rem 0.5rem 0.45rem 0; white-space: nowrap;"><%= bucket[:label] %></th>
+                <td style="padding: 0.45rem 0.5rem; white-space: nowrap;">
+                  <strong><%= bucket[:runs_total] %></strong>
+                  <span style="color: #15803d;">(<%= bucket[:completed] %> ok</span> ·
+                  <span style="color: <%= bucket[:failed].positive? ? "#b91c1c" : "#64748b" %>;"><%= bucket[:failed] %> fail</span> ·
+                  <span style="color: #b45309;"><%= bucket[:held] %> held)</span>
+                </td>
+                <td style="padding: 0.45rem 0.5rem; font-family: monospace;"><%= bucket[:path_p95_ms] ? bucket[:path_p95_ms].round(0) : "n/a" %></td>
+                <td style="padding: 0.45rem 0.5rem; font-family: monospace; color: <%= bucket[:error_occurrences].positive? ? "#b91c1c" : "#64748b" %>;"><%= bucket[:error_occurrences] %></td>
+                <td style="padding: 0.45rem 0;">
+                  <% if bucket[:code_changes].any? %>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.3rem;">
+                      <% bucket[:code_changes].first(6).each do |commit| %>
+                        <%= link_to "#{commit[:short_sha]}: #{commit[:subject].truncate(36)}", panoramic_compare_path(commit_sha: commit[:sha]), title: "#{commit[:committed_at]} · #{commit[:subject]}", style: "display: inline-block; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; border-radius: 999px; padding: 0.12rem 0.48rem; font-size: 0.72rem; text-decoration: none;" %>
+                      <% end %>
+                      <% if bucket[:code_changes].size > 6 %>
+                        <span style="color: #64748b; font-size: 0.72rem;">+<%= bucket[:code_changes].size - 6 %> more</span>
+                      <% end %>
+                    </div>
+                  <% else %>
+                    <span style="color: #94a3b8;">No repo commits</span>
+                  <% end %>
+                  <% if bucket[:revisions].any? %>
+                    <div style="margin-top: 0.25rem; color: #475569; font-size: 0.7rem;">Stamped run SHAs: <code><%= bucket[:revisions].map { |sha| sha[0, 7] }.join(", ") %></code></div>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% end %>
+
   <section aria-labelledby="lifecycle-invariants-heading" style="margin-bottom: 1rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 0.85rem 1.1rem;">
     <h2 id="lifecycle-invariants-heading" style="margin: 0 0 0.35rem; color: #115e59; font-size: 0.95rem;">Lifecycle invariants</h2>
     <ul style="display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin: 0; padding-left: 1.15rem; color: #134e4a; font-size: 0.82rem;">

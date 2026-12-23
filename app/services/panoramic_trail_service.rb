@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "open3"
 require "uri"
 
 class PanoramicTrailService
@@ -28,6 +29,19 @@ class PanoramicTrailService
   STAGES = FLOW_DEFINITION.stages.freeze
 
   class << self
+    def current_code_revision
+      env_rev = ENV["APP_REVISION"].presence
+      return env_rev if env_rev
+
+      @current_code_revision ||= begin
+        out, _err, status = Open3.capture3("git", "-C", Rails.root.to_s, "rev-parse", "HEAD")
+        rev = status.success? ? out.to_s.strip : ""
+        rev.match?(/\A[0-9a-f]{7,40}\z/) ? rev : nil
+      rescue StandardError
+        nil
+      end
+    end
+
     def tracer_run?(asset)
       return false unless asset
 
@@ -91,7 +105,7 @@ class PanoramicTrailService
           actor_kind: actor_kind.to_s,
           trigger: trigger.to_s,
           fixture_key: fixture_key.presence || (asset&.media_target&.slug if resolved_class == "control"),
-          code_revision: ENV["APP_REVISION"].presence,
+          code_revision: current_code_revision,
           baseline_run_id: baseline_run_id,
           parent_run_id: parent_run&.id,
           parent_checkpoint_id: parent_checkpoint_id,

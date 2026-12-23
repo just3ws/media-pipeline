@@ -35,8 +35,21 @@ RSpec.describe "Panoramic View", type: :request do
     get panoramic_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Panoramic View", "Pipeline Monitoring &amp; Audit Insights", "A known test recording", "Open trail", "Lifecycle invariants", "Publishing moves the original Drive master")
+    expect(response.body).to include("Panoramic View", "Pipeline Monitoring &amp; Audit Insights", "7-Day Temporal Activity &amp; Code-Change Timeline", "A known test recording", "Open trail", "Lifecycle invariants", "Publishing moves the original Drive master")
     expect(response.body).to include(panoramic_run_path(run_id: run_id))
+  end
+
+  it "compares temporal presets and serves window comparison JSON" do
+    get panoramic_compare_path, params: { preset: "24h" }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.body).to include("Temporal Window &amp; Code-Change Diff", "Window KPI Deltas")
+
+    get panoramic_compare_windows_path, params: { preset: "24h" }
+
+    expect(response).to have_http_status(:ok)
+    payload = JSON.parse(response.body)
+    expect(payload).to include("baseline", "candidate", "deltas", "checkpoints", "code_changes")
   end
 
   it "serves structured panoramic audit insights JSON" do
