@@ -1,4 +1,4 @@
-.Dd October 26, 2026
+.Dd December 23, 2026
 .Dt MP 1
 .Os
 .Sh NAME
@@ -31,6 +31,24 @@
 .Op Fl -json | Fl -section Ar name | Fl -check
 .Nm mp-swiftbar
 .Nm mp-verify
+.Nm mp-verify-proof
+.Nm mp-diagrams
+.Op Cm check | build
+.Nm mp-panoramic
+.Ar subcommand
+.Op Ar options
+.Nm mp-export
+.Op Ar target
+.Nm mp-errors
+.Op Ar options
+.Nm mp-review
+.Op Ar options
+.Nm mp-reconcile
+.Op Ar options
+.Nm mp-datalake
+.Op Ar options
+.Nm mp-timeline
+.Ar query
 .Nm mp-playlists
 .Op Fl -apply
 .Op Fl -config Ar path
@@ -120,6 +138,33 @@ Emits the canonical media-pipeline capabilities and discovery manifest
 Outputs single-line color-coded status pulses and dropdown menus for SwiftBar.
 .It Cm verify
 Runs the local verification suite including tests, linters, and security checks.
+.It Cm panoramic
+Inspects journeys, audits open seams, reconciles terminal runs, compares commit
+windows, calibrates SLIs, and evaluates SLO policies (see
+.Nm mp-panoramic ) .
+.It Cm verify-proof
+Runs Z3 SMT-LIB2 formal proofs under
+.Pa docs/proofs/
+and model-checks concrete workflow premises against
+.Pa config/panoramic_flows/*.yml
+plus D2 diagram freshness.
+.It Cm diagrams
+Checks or rebuilds D2 topology diagrams and emits Graphviz DOT asset lineage
+DAGs.
+.It Cm export
+Exports canonical transcripts and monographs (Typst PDF, Pandoc EPUB, Markdown)
+and Markmap mind maps.
+.It Cm errors
+Queries fingerprinted runtime errors with OTel trace and Panoramic View context.
+.It Cm review
+Inspects publication review holds and releases reviewed assets.
+.It Cm reconcile
+Compares local records or resolves ambiguous YouTube upload outcomes.
+.It Cm datalake
+Syncs, seeds, and queries the sovereign YouTube datalake.
+.It Cm timeline
+Traces topics chronologically across transcripts via pgvector, FTS, and
+timestamps.
 .It Cm typecheck
 Validates RBS signatures and exercises publication contracts
 with runtime type checks.
@@ -164,5 +209,10 @@ Trigger an immediate ingress queue scan:
 Run Chrome DevTools remote verification:
 .Pp
 .Dl $ mp devtools test
+.Pp
+Inspect Panoramic monitoring insights and verify formal proofs:
+.Pp
+.Dl $ mp panoramic audit
+.Dl $ mp verify-proof
 .Sh AUTHORS
 .An Mike Hall

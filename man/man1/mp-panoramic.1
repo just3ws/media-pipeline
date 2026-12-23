@@ -1,0 +1,63 @@
+.Dd December 23, 2026
+.Dt MP-PANORAMIC 1
+.Os
+.Sh NAME
+.Nm mp panoramic
+.Nd inspect workflows, audit seams, compare commit windows, and evaluate SLOs
+.Sh SYNOPSIS
+.Nm
+.Ar subcommand
+.Op Ar options
+.Sh DESCRIPTION
+The
+.Nm
+command exposes Panoramic View runtime telemetry, boundary-pair audits,
+safe dry-run reconciliation, temporal commit comparisons, calibration cohorts,
+and formal scheduling or subprocess proof harnesses.
+Read commands never start background workers.
+.Sh SUBCOMMANDS
+.Bl -tag -width "prove-subprocess"
+.It Cm audit Op Fl -since Ar ISO8601
+Synthesize monitoring pulse, open boundary pairs, stale running runs,
+canonical engine calibration state, and SLO advisories.
+.It Cm reconcile Op Fl -apply
+Preview in dry-run mode by default or close orphaned running runs and
+terminal unclosed ingress pairs with explicit dead-man timeout markers.
+.It Cm timeline Op Fl -since Ar ISO8601
+Render bucketed temporal run metrics and error occurrences aligned with git
+commits.
+.It Cm diff-windows Oo Fl -preset Ar 24h|72h|7d Oc Oo Fl -commit Ar sha Oc Oo Fl -hours Ar n Oc
+Compare baseline and candidate telemetry windows or before/after commit bands.
+.It Cm catalog
+Validate and export the curated governance inventory from
+.Pa config/panoramic_catalog.yml
+as JSON.
+.It Cm staged
+Verify staged file paths against configured intake roots.
+.It Cm flows
+List discrete process flows, hubs, and surface evidence matrix coverage.
+.It Cm runs Op Ar limit
+List recent workflow runs with journey, contract, and cohort classifications.
+.It Cm journey Ar journey_uuid
+Inspect ordered checkpoint evidence for a single journey.
+.It Cm compare Ar baseline_run_uuid Ar candidate_run_uuid
+Compare two compatible runs across aligned checkpoint IDs.
+.It Cm calibrate Ar workflow_id Oo Fl -flow Ar flow_id Oc Oo Fl -class Cm operational Ns | Ns Cm control Oc Oo Fl -since Ar ISO8601 Oc
+Report empirical percentiles and calibration route reasons for a cohort.
+.It Cm evaluate-slos
+Evaluate and persist policy-window assessments from
+.Pa config/panoramic_slo_policies.yml .
+.It Cm verify-scheduling , Cm prove-scheduling , Cm prove-subprocess
+Verify multi-playlist fair-share scheduling and ztranscribe subprocess
+propagation.
+.El
+.Sh EXAMPLES
+Inspect monitoring pulse and compare telemetry around a commit:
+.Pp
+.Dl $ mp panoramic audit
+.Dl $ mp panoramic diff-windows --commit 34befbf --hours 48
+.Dl $ mp panoramic reconcile
+.Sh SEE ALSO
+.Xr mp 1
+.Sh AUTHORS
+.An Mike Hall

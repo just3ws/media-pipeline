@@ -41,6 +41,7 @@ if p_st.success? && !panoramic_bin.strip.empty?
     warn "[FAIL] panoramic verify z3 exited with status #{status.exitstatus}:\n#{stderr}\n#{stdout}"
     exit 1
   end
+  require_relative "../config/boot"
   require "json"
   cert = JSON.parse(stdout)
   puts "[OK] panoramic verify z3: #{cert['proved_count']}/#{cert['total_count']} proof files verified (#{cert['z3_version']})."
