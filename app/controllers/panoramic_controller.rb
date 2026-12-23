@@ -98,6 +98,11 @@ class PanoramicController < ApplicationController
   end
 
   def graph
+    origin = request.headers["Origin"].to_s
+    if origin.match?(%r{\Ahttps?://(localhost|127\.0\.0\.1)(:\d+)?\z})
+      response.set_header("Access-Control-Allow-Origin", origin)
+      response.set_header("Vary", "Origin")
+    end
     render json: PanoramicOrbitTopologyService.build(window: params[:window].presence || "all")
   end
 

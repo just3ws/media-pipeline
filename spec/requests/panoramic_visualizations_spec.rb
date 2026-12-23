@@ -243,4 +243,14 @@ RSpec.describe "Panoramic View 5-Concept Visualizations", type: :request do
     boundary_uris = journey["steps"].filter_map { |s| s["boundary_uri"] }
     expect(boundary_uris).to include("maildir://ramblin-amblin/staged", "subprocess://ffmpeg/audio_16k_pcm", "youtube://videos.insert/visProof123")
   end
+
+  it "sets Access-Control-Allow-Origin strictly for loopback origins on /panoramic/graph.json" do
+    get panoramic_graph_path, headers: { "Origin" => "http://localhost:4000" }
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Access-Control-Allow-Origin"]).to eq("http://localhost:4000")
+
+    get panoramic_graph_path, headers: { "Origin" => "https://untrusted.example" }
+    expect(response).to have_http_status(:ok)
+    expect(response.headers["Access-Control-Allow-Origin"]).to be_nil
+  end
 end
