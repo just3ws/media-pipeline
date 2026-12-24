@@ -11,6 +11,34 @@ description: >-
   Curated inventory of durable Panoramic View systems, workflow contracts, gates,
   evidence stores, and interfaces. Runtime executions and telemetry remain in
   their operational stores.
+narrative:
+  narrative_id: narrative/media-pipeline-root
+  stated_purpose: >-
+    Carry raw audio and video recordings cleanly from intake through transcription,
+    editorial/rights safety gates, YouTube upload, and sovereign local archive into a
+    searchable local knowledge base.
+  promise: >-
+    Every ingested source advances through explicit 1:1 boundary pairs and deterministic
+    decision gates with an auditable trail from intake to archive or quarantined fail-closed hold.
+  consequence_if_broken: >-
+    Recordings stall silently in local queues, upload with unreviewed audio/titles, or burn
+    daily YouTube API quota without clear ownership or recovery state.
+  assumptions:
+    - Local NVMe workspace holds sufficient headroom before FFmpeg extraction and staging.
+    - Host Apple Silicon Whisper GPU and local Postgres remain healthy on loopback.
+    - External remote visibility checks are decoupled from upload acknowledgments via datalake sync.
+  non_goals:
+    - Upload completion in PublishMediaAssetJob does not prove long-term public YouTube visibility.
+    - Automatic profanity heuristics never overwrite canonical source transcripts without operator review.
+  acceptable_interrupts:
+    - duplicate_content_identity
+    - editorial_review_hold
+    - quota_hold
+    - round_robin_noop
+  dialogue_prompt: >-
+    Compare open pair counts, queue waits, and explicit gate holds against upstream disk,
+    quota budgets, and operator review queues before retrying failed runs.
+  owner_role: Mike Hall
 communities:
   - id: community/just3ws-systems
     name: just3ws Systems
@@ -27,6 +55,17 @@ domains:
     description: Intake, enrichment, editorial review, and publication workflows.
     domain_type: technology_inventory
     lifecycle: candidate
+    narrative:
+      narrative_id: narrative/domain-media-operations
+      stated_purpose: Coordinate sovereign media intake, metadata enrichment, policy gating, and fair-share publication across playlists.
+      promise: No asset is published out of priority ring order, with broken titles, or without passing configured editorial and quota gates.
+      assumptions:
+        - Playlist queues are scanned via idempotent intake jobs with content-hash identity verification.
+        - Quota and editorial policies act as hard gates rather than advisory logs.
+      non_goals:
+        - Media operations does not own downstream semantic search indexing after canonical transcription finishes.
+      acceptable_interrupts: [review_hold, quota_hold, duplicate, round_robin_noop]
+      owner_role: Mike Hall
     responsibilities:
       owner: Mike Hall
       steward: Unassigned
@@ -37,6 +76,17 @@ domains:
     description: Local speech recognition and canonical transcript workflows.
     domain_type: technology_inventory
     lifecycle: candidate
+    narrative:
+      narrative_id: narrative/domain-transcription
+      stated_purpose: Convert speech and video streams on local Apple Silicon hardware into clean text, speaker turns, summaries, and pgvector chunks.
+      promise: Path A returns timely captions synchronously to media-pipeline while Path B persists cleaned, embedded knowledge linked via parent_run_id.
+      assumptions:
+        - Apple Metal whisper-cli (ggml-large-v3) and ffmpeg-full binaries are installed locally.
+        - Optional diarization credentials may be absent and must degrade gracefully without losing core transcripts.
+      non_goals:
+        - Raw speech audio is never shipped to external cloud STT services under sovereign local policy.
+      acceptable_interrupts: [transcription.diarization_error]
+      owner_role: Mike Hall
     responsibilities:
       owner: Mike Hall
       steward: Unassigned
@@ -123,6 +173,25 @@ assets:
     domain_id: domain/media-operations
     lifecycle: candidate
     responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    narrative:
+      narrative_id: narrative/media-publication-v3
+      stated_purpose: Turn a dropped master video into an editorial-safe, uploaded, archived, and canonically enqueued asset while keeping every gate and hold legible.
+      promise: Every accepted media asset completes publication and local archive or terminates at an explicit, diagnosable gate or error boundary.
+      consequence_if_broken: Assets sit unbuilt, exhaust daily quota unexpectedly, or ship unbleeped audio when an FFmpeg preparation step fails.
+      assumptions:
+        - Disk headroom stays above 10 GB during staging and ephemeral upload-copy conditioning.
+        - YoutubeQuotaService reflects true API unit availability before publish execution begins.
+        - Child workflow ztranscribe.v1 inherits journey_id and TRACEPARENT across both synchronous Path A and asynchronous Path B handoffs.
+      non_goals:
+        - Closing publication.complete does not replace later remote visibility checks by YoutubeDatalakeSyncJob.
+      acceptable_interrupts: [duplicate, review_hold, quota_hold, round_robin_noop, operator_cancel]
+      dialogue_prompt: Inspect parent_run_id links, open publication pairs, and gate hold counts to separate intentional holds from silent worker crashes.
+      owner_role: Mike Hall
+    composes:
+      - workflow/ztranscribe.v1
+      - gate/profanity-confidence
+      - gate/editorial-review
+      - gate/profanity-bleep
     attributes:
       curated:
         description: Versioned process contract for media publication and its decision gates.
@@ -143,6 +212,20 @@ assets:
     domain_id: domain/transcription
     lifecycle: candidate
     responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    parent_asset_id: workflow/media-publication.v3
+    narrative:
+      narrative_id: narrative/ztranscribe-v1
+      stated_purpose: Provide one shared local Whisper + LLM distillation subprocess serving both fast synchronous publishing captions (Path A) and 10-stage knowledge ingest (Path B).
+      promise: Path A delivers verified VTT/TXT captions to enrichment without retaining scratch WAVs; Path B completes primed, raw, cleaned, embedded, and clip-published outputs under one parent_run_id.
+      consequence_if_broken: Upstream videos publish without captions or semantic lessons/chunks never land in PostgreSQL pgvector.
+      assumptions:
+        - Path A receives an intact 16kHz mono WAV slice from ExtractAudioService.
+        - Path B reaches local llama-server on port 11500 for context priming and digest synthesis, or handles missing HUGGINGFACE_TOKEN without dropping the full run.
+      non_goals:
+        - Path A intentionally stops before LLM knowledge synthesis and pgvector embedding.
+      acceptable_interrupts: [transcription.diarization_error]
+      dialogue_prompt: Check whether failure occurred before convergence at whisper-cli (Path A/B input or Metal GPU) or downstream inside Path B pgvector/clip publishing.
+      owner_role: Mike Hall
     attributes:
       curated:
         description: Versioned transcription subprocess contract with separate ingress paths.
@@ -163,6 +246,17 @@ assets:
     domain_id: domain/media-operations
     lifecycle: candidate
     responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    parent_asset_id: workflow/media-publication.v3
+    narrative:
+      narrative_id: narrative/gate-profanity-confidence
+      stated_purpose: Prevent low-confidence ASR tokens from triggering automatic audio redactions without human inspection.
+      promise: Only token matches meeting the 0.92 confidence policy proceed automatically; ambiguous candidates hold for Bleep Chapel confirmation.
+      assumptions:
+        - Token-aligned JSON sidecars preserve per-word confidence scores from whisper-cli.
+      non_goals:
+        - Does not mutate canonical transcripts or enforce broad platform censorship outside configured terms.
+      acceptable_interrupts: [review_hold]
+      owner_role: Mike Hall
     attributes:
       curated:
         description: Routes profanity candidates using transcript confidence and review policy.
@@ -202,6 +296,19 @@ assets:
     domain_id: domain/media-operations
     lifecycle: candidate
     responsibilities: { owner: Mike Hall, steward: Unassigned, custodian: Unassigned }
+    parent_asset_id: workflow/media-publication.v3
+    narrative:
+      narrative_id: narrative/gate-profanity-bleep
+      stated_purpose: Guarantee that confirmed redaction windows are cleanly rendered onto an ephemeral upload copy before bytes reach YouTube.
+      promise: Either the ephemeral upload copy applies every confirmed bleep cleanly or upload stops fail-closed at publication.profanity_bleep_error.
+      consequence_if_broken: Unredacted audio could reach public distribution when FFmpeg filter rendering fails.
+      assumptions:
+        - Confirmed Bleep/Keep decisions were persisted beforehand by editorial_review_gate.
+        - Ephemeral delivery copy leaves the sovereign master recording untouched.
+      non_goals:
+        - Never modifies the original sovereign source archive file on disk.
+      acceptable_interrupts: [publication.profanity_bleep_error]
+      owner_role: Mike Hall
     attributes:
       curated:
         description: Requires approved redaction boundaries before a bleeped delivery render.
