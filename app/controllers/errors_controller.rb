@@ -3,7 +3,7 @@
 class ErrorsController < ApplicationController
   def index
     @show_resolved = params[:status] == "resolved"
-    scope = PipelineError.includes(:media_asset).recent_first
+    scope = PipelineError.recent_first
     @errors = (@show_resolved ? scope.where.not(resolved_at: nil) : scope.unresolved).limit(100)
     @unresolved_count = PipelineError.unresolved.count
     @resolved_count = PipelineError.where.not(resolved_at: nil).count
