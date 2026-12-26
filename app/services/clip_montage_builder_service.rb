@@ -498,7 +498,11 @@ class ClipMontageBuilderService
       item = raw.transform_keys(&:to_s)
       style = OVERLAY_STYLES.fetch(item["style"].to_s.downcase, "Header")
       raw_text = item.fetch("text").to_s
-      formatted_text = style == "Header" ? wrap_header(raw_text) : raw_text
+      formatted_text = case style
+      when "Header" then wrap_header(raw_text)
+      when "Terminal" then wrap_header(raw_text, max_chars: 32)
+      else raw_text
+      end
       overlays << {
         style: style,
         start_sec: self.class.parse_timestamp(item.fetch("start")),

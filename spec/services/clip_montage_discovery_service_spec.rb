@@ -156,4 +156,85 @@ RSpec.describe ClipMontageDiscoveryService do
     expect(ledger_line["accepted_slugs"].length).to eq(1)
     expect(ledger_line["rejected_reasons"]).to eq(result.rejected_reasons)
   end
+
+  it "supports concept_flashcard lens discovery with syllabus concept cards and flashcard metadata" do
+    syllabus_file = File.join(tmpdir, "syllabus.yml")
+    File.write(syllabus_file, YAML.dump(
+      "concepts" => [
+        {
+          "id" => "k:posiwid",
+          "label" => "POSIWID",
+          "summary" => "Measure emitted system behavior over docs.",
+          "cluster_url" => "/concepts/#cluster-paradoxes"
+        }
+      ]
+    ))
+    prev_env = ENV["PVL_SYLLABUS_PATH"]
+    ENV["PVL_SYLLABUS_PATH"] = syllabus_file
+
+    fake_response = EpisodeAgyProvider::Response.new(
+      content: JSON.generate(
+        proposals: [
+          {
+            title: "Why Docs Lie and Runtime Tells the Truth",
+            throughline: "When a dashboard says green but drops real work, what rule applies?",
+            conclusion: "POSIWID: The Purpose of a System Is What It Does.",
+            output_slug: "flashcard-posiwid-truth",
+            rationale: "Pairs a crisp production observation directly with POSIWID.",
+            flashcard: {
+              concept_id: "k:posiwid",
+              canonical_term: "POSIWID",
+              front_prompt: "Why do docs lie when users still fail?",
+              invariant: "Assert emitted boundary closure over static intent.",
+              deep_link: "/concepts/#cluster-paradoxes"
+            },
+            clips: [
+              { asset_id: asset_one.id, start: "00:00.0", end: "00:24.0", label: "Example" }
+            ],
+            overlays: [
+              { style: "terminal", start: "00:16.0", end: "00:24.0", text: "POSIWID | Assert emitted closure" }
+            ]
+          }
+        ]
+      ),
+      provider: "fake",
+      model: "fake-model"
+    )
+    captured_instructions = nil
+    captured_prompt = nil
+    fake_provider = double("Provider")
+    allow(fake_provider).to receive(:ask) do |**args|
+      captured_instructions = args.fetch(:instructions)
+      captured_prompt = args.fetch(:prompt)
+      fake_response
+    end
+
+    result = described_class.discover(
+      target_slug: target.slug,
+      lens: "concept_flashcard",
+      seed: "20261226-flashcard",
+      proposals_dir: proposals_dir,
+      ledger_path: ledger_path,
+      provider: fake_provider
+    )
+
+    expect(result.accepted_paths.length).to eq(1)
+    expect(captured_instructions).to include("Flash Card Concept Shorts")
+    prompt_payload = JSON.parse(captured_prompt)
+    expect(prompt_payload.fetch("lens")).to eq("concept_flashcard")
+    expect(prompt_payload.fetch("concept_cards").first["id"]).to eq("k:posiwid")
+
+    manifest = YAML.safe_load_file(result.accepted_paths.first)
+    expect(manifest.dig("discovery", "lens")).to eq("concept_flashcard")
+    expect(manifest.dig("flashcard", "concept_id")).to eq("k:posiwid")
+    expect(manifest.dig("flashcard", "canonical_term")).to eq("POSIWID")
+  ensure
+    ENV["PVL_SYLLABUS_PATH"] = prev_env
+  end
+
+  it "rejects unsupported discovery lenses" do
+    expect do
+      described_class.discover(target_slug: target.slug, lens: "unknown", provider: double("Provider"))
+    end.to raise_error(ArgumentError, /Unsupported discovery lens/)
+  end
 end

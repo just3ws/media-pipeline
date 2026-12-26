@@ -93,10 +93,11 @@ when "search"
     puts "No matching transcript hits found for #{query.inspect}." if catalog_results.empty? && archive_results.empty?
   end
 when "discover"
-  options = { target: "ramblin-amblin", seed: nil, sample: 8, enqueue: false, json: false }
+  options = { target: "ramblin-amblin", lens: "everyday", seed: nil, sample: 8, enqueue: false, json: false }
   parser = OptionParser.new do |opts|
     opts.banner = "Usage: mp clip-montage discover [options]"
     opts.on("-t", "--target SLUG", "Target series slug (default: ramblin-amblin)") { |v| options[:target] = v }
+    opts.on("-l", "--lens LENS", "Discovery lens: everyday (default) or concept_flashcard") { |v| options[:lens] = v }
     opts.on("-s", "--seed SEED", "Deterministic seed for candidate draw") { |v| options[:seed] = v }
     opts.on("-n", "--sample N", Integer, "Number of candidate VTT assets to draw (default: 8)") { |v| options[:sample] = v }
     opts.on("--enqueue", "Write validated manifests directly into storage/clip_montages/queue/") { options[:enqueue] = true }
@@ -108,6 +109,7 @@ when "discover"
   require_relative "../config/environment"
   result = ClipMontageDiscoveryService.discover(
     target_slug: options[:target],
+    lens: options[:lens],
     seed: options[:seed],
     sample_size: options[:sample],
     enqueue: options[:enqueue]
