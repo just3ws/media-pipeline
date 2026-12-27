@@ -762,8 +762,8 @@ class YoutubeClient
     raise "YouTube resumable upload ended without a completed response"
   end
 
-  def upload_caption(video_id, vtt_content, language: "en", name: "English (Human Verified)")
-    fetch_access_token! if @access_token.nil?
+  def upload_caption(video_id, vtt_content, language: "en", name: "English (Human Verified)", retry_auth: true)
+    fetch_access_token! if @access_token.nil? && authenticated?
 
     metadata = {
       snippet: {
@@ -801,6 +801,9 @@ class YoutubeClient
         cost = PipelineConfigService.quota_costs["captions_upload"] || 400
         YoutubeQuotaService.record_spend!(cost, operation: "upload_caption")
         JSON.parse(res.body)
+      elsif res.code.to_i == 401 && retry_auth && authenticated?
+        fetch_access_token!
+        upload_caption(video_id, vtt_content, language: language, name: name, retry_auth: false)
       else
         raise "YouTube Caption Upload failed (#{res.code}): #{res.body}"
       end

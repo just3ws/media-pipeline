@@ -356,5 +356,28 @@ RSpec.describe YoutubeClient do
     ensure
       tmp&.unlink
     end
+
+    it "refreshes an expired access token once when caption upload returns 401" do
+      client.instance_variable_set(:@access_token, "expired-token")
+      unauthorized = instance_double(Net::HTTPResponse, code: "401", body: { error: { code: 401 } }.to_json)
+      created = instance_double(Net::HTTPResponse, code: "201", body: { "id" => "cap_123" }.to_json)
+      auth_headers = []
+
+      http_double = instance_double(Net::HTTP)
+      allow(http_double).to receive(:use_ssl=)
+      allow(http_double).to receive(:open_timeout=)
+      allow(http_double).to receive(:read_timeout=)
+      allow(http_double).to receive(:write_timeout=)
+      allow(http_double).to receive(:request) do |req|
+        auth_headers << req["Authorization"]
+        auth_headers.length == 1 ? unauthorized : created
+      end
+      allow(Net::HTTP).to receive(:new).and_return(http_double)
+
+      result = client.upload_caption("vid_685", "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nHello\n")
+
+      expect(result["id"]).to eq("cap_123")
+      expect(auth_headers).to eq(["Bearer expired-token", "Bearer mock-access-token-123"])
+    end
   end
 end
