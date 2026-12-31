@@ -1,8 +1,8 @@
 ---
 episode: 1
 series: The Sound Above
-title: 'The First Room: Chicago Alt.NET & Practical Autonomy in Enterprise .NET'
-status: cued
+title: Sergio Pereira and Chicago Alt.NET
+status: published
 interviewee: Sergio Pereira
 conference: SCNA 2011
 year: 2011
@@ -10,204 +10,378 @@ location: Chicago, IL
 slug: sergio-pereira-chicago-alt-net-software-craftsmanship-north-america-2011
 era_id: the-chicago-workshop
 era_name: The Chicago Workshop
-youtube_broadcast_id: eGXG7Qu4G1E
+youtube_broadcast_id: null
 youtube_video_id: qOHdZKz1WFw
-target_broadcast_date: '2026-10-15'
+recorded_video_id: Bas-XfgvnPU
+recorded_video_url: https://youtu.be/Bas-XfgvnPU
+recorded_date: '2026-11-22'
 narrative:
-  theme: Practical Autonomy, Open Tools & Craftsmanship in Enterprise .NET
-  tone: Reflective, forensic, and empathetic with craftsman rigor
-  topic: 'The First Room: Chicago Alt.NET & Practical Autonomy in Enterprise .NET'
+  theme: A local user group where developers made room for each other to learn and present
+  tone: Personal, curious, and grounded in primary-source memory
+  topic: Sergio Pereira and Chicago Alt.NET
   plot_arc:
-    inciting_incident: The friction of wizard-driven corporate toolchains in 2007-2011
-    rising_action: Gathering at Chicago Alt.NET to share open-source testing and domain
-      modeling
-    climax: Realizing that professional craftsmanship does not require vendor permission
-    resolution: The durable community roots that seeded Chicago's software renaissance
-  core_inquiry: Who inspired the developers pushing beyond default MSDN box products?
-    How did grassroots peer rooms build open-source testing, IoC, and domain models
-    inside corporate .NET shops?
-  chicago_context: Chicago Alt.NET was the precursor room for dozens of Chicago developers
-    who proved you could practice disciplined software craftsmanship and open-source
-    tooling without waiting for vendor permission.
-  ai_era_parallel: Just as Alt.NET questioned default drag-and-drop wizard abstractions
-    in the 2000s, modern engineers must question default black-box cloud AI abstractions
-    and build inspectable, local-first systems.
+    inciting_incident: Mike remembers riding the Metra train from Crystal Lake to his
+      first Chicago Alt.NET meeting on August 13, 2008, where Sergio Pereira recorded
+      the session video, and returning on November 12, 2008 to give his first user
+      group presentation on NHaml.
+    rising_action: At SCNA 2011 on November 19, 2011, Mike flips open his 15-inch
+      unibody MacBook Pro in Photo Booth to record his very first UGtastic interview
+      with Sergio about how Chicago Alt.NET cultivated speakers and explored ideas
+      beyond .NET.
+    climax: Comparing the 2011 tape against 2008-2012 archival records reveals how
+      Sergio lived that cross-platform ethos in practice, signing the Software Craftsmanship
+      Manifesto (#592, Grayslake, IL) and contributing 24 commits to the Ruby on Rails
+      codebase (just3ws/ccs) that ran Chicago Code Camp.
+    resolution: A fifteen-year transcription journey from Photo Booth and five Raspberry
+      Pis to local Apple Silicon makes Sergio's conversation searchable today, showing
+      how small peer rooms and practical logistics sustain engineering craft.
+  core_inquiry: What made people come back to Chicago Alt.NET, and how did a monthly
+    room of twenty-five developers cultivate first-time speakers across platform boundaries?
+  chicago_context: A monthly group at Redpoint Technologies in the Sears Tower where
+    members shared talks, practiced open formats, and explored software development
+    beyond .NET.
+  ai_era_parallel: Tools and vendor defaults change every decade, from drag-and-drop
+    WebForms wizards in 2008 to AI code synthesis in 2026. Engineers still need trusted
+    peer rooms to share what they are learning at work, look across boundaries, and
+    verify new tools empirically together.
 lexicon:
   key_concepts:
   - Software Craftsmanship
   - The Chicago Workshop
+  - Chicago Alt.NET
+  - Speaker Cultivation
+  - Cross-Platform Curiosity
+  - Chicago Code Camp
   trigger_words:
   - Pereira
+  - Alt.NET
   - SCNA
+  - NHaml
+  - NHibernate
+  - Redpoint
   - Craftsmanship
   hashtags:
   - "#SoftwareCraftsmanship"
   - "#TheSoundAbove"
   - "#TechnicalRewatch"
-  - "#SystemCartography"
+  - "#ChicagoAltNET"
 human_marginalia:
   host_recollections:
   - scene: 'Act 1: Cold Open'
-    story: Remembering walking into that first downtown meeting on a rainy Tuesday
-      in 2008 with a ThinkPad and seeing people arguing passionately about IoC containers
-      and testing.
-  - scene: 'Act 1: The Pereira Twitter Debate & Twatio.com'
-    story: Remembering a 2009 technical debate with Sergio Pereira where Sergio joked
-      that retweeting Scott Hanselman was pointless because anyone following Mike
-      already followed Scott. Mike disagreed, arguing that retweets still reached
-      unique audiences. To prove the point empirically, Mike built twatio.com on ASP.NET
-      MVC; twatio.com later redirected to ugtastic.com.
+    story: >-
+      Chicago Alt.NET was the first user group where Mike ever stood up and gave
+      a presentation (November 12, 2008, presenting NHaml alongside Adam Tybor on
+      Spark at Redpoint Technologies in the Sears Tower), just three months after
+      his first Chicago Alt.NET meeting on August 13, 2008, when he rode the Metra
+      train in from Crystal Lake to watch the ThoughtWorks Cruise CI demo that
+      Sergio Pereira recorded on video. Three years later at SCNA 2011, Mike
+      flipped open his 15-inch unibody MacBook Pro and recorded Sergio in Photo
+      Booth for the very first UGtastic interview.
   - scene: 'Act 2: Setting the Historical Scene'
-    story: That was the era before meetups were corporate sponsored recruiting events;
-      developers paid for their own pizza and gathered purely to learn from each other.
+    story: >-
+      Mike remembers how the small, twenty-five-person room at 6:30 PM on the
+      second Wednesday of the month made space for suburban commuters and working
+      developers to bring the talks they gave their teams at work, experiment with
+      four-chair Fishbowl debates on Domain-Driven Design and db4o (March 12, 2009),
+      and test ideas like twatio.com on ASP.NET MVC.
+  - scene: 'Act 5: Follow the Evidence'
+    story: >-
+      When Sergio mentions Chicago Code Camp at 10:29 on the tape, the recovered
+      2010-2012 just3ws/ccs Ruby on Rails git history and Software Craftsmanship Manifesto
+      ledger confirm that Sergio (Signatory #592, Grayslake, IL) contributed 24 commits
+      in Ruby, Haml, and Sass alongside Mike (Signatory #106, 764 commits) and spoke
+      at the May 2012 conference at the College of Lake County.
   workshop_prompts:
-  - Connect the 2011 conversation directly to current engineering challenges.
-  - Ground the technical critique in practitioner empathy.
-  - Analyze the shift from vendor toolchain dependence to open source autonomy.
-  - Examine how grassroots open spaces foster durable engineering practices.
+  - Let Sergio's description of the group and its practical logistics lead the rewatch.
+  - Ground personal memories in the contemporary 2008-2009 blog posts and 2010-2012
+    git history without overclaiming one group's role in the wider movement.
+  - Keep the present-day comparison modest and anchored in peer rooms and empirical
+    verification.
 teleprompter_script:
   act_1: |
-    [SCENE: Cam on desk, SCNA 2011 photo queued]
-    This is The Sound Above. Episode 1.
-    I'm Mike Hall. Today we're going back to November 19, 2011.
-    On-site at Software Craftsmanship North America. The Swissotel. Downtown Chicago.
-    [FREEFORM: Talk about that building - the lobby, the elevator, the feeling of being at SCNA for the first time.
-    What you were carrying. Who you knew. Who you didn't know yet.]
-    My first interview for UGtastic was with Sergio Pereira.
-    Organizer of Chicago Alt.NET.
+    [SCENE: 01. Starting Soon (hold on Starting Soon card for voiceover intro).]
+    On the podcast No Dogs in Space, Marcus Parks coined a phrase while breaking down the German band Can.
+    He called it "The Sound Above."
+    It means art, music, or ideas that deliberately exist one tier higher than an audience's current level of comfort and comprehension.
+
+    It isn't noise. It has a pulse you can follow.
+    But it forces your brain to stretch until the underlying structure clicks.
+
+    [SCENE: Switch to 02. Monologue / Full Camera.]
     [PAUSE]
-    There's a reason Sergio was first.
-    Chicago Alt.NET wasn't the first user group I ever walked into.
-    It was the first user group where I ever stood up and gave a presentation.
-    [SHOW: SCNA 2011 photo if available, or the Swissotel exterior]
+    Welcome to The Sound Above. I'm Mike Hall.
+
+    In 2008, the comfortable default for enterprise software was drag-and-drop wizards and click-to-generate code.
+    A small group of developers in Chicago started meeting on the second Wednesday of the month in the Sears Tower to pursue something harder: Test-Driven Development, domain modeling, and open-source tooling.
+    To the enterprise mainstream, it sounded unnatural and overly strict.
+    It was the sound above.
+
+    [PAUSE]
+    For Episode 1, we pull out the very first interview I ever recorded on video: November 19, 2011, at Software Craftsmanship North America at the Swissotel in downtown Chicago, with Sergio Pereira, the co-founder of Chicago Alt.NET.
+
+    Three years before I flipped open a laptop in that hotel hallway to film Sergio in Photo Booth, he was the guy behind the camera filming my very first user group presentation.
+
+    In an era of instant AI code generation, we are putting the original 2011 tape right beside the recovered code, git receipts, and primary records to examine what early software craftsmanship looks like when you look past the nostalgia.
+
+    Let's pull up the tape and follow the evidence.
   act_2: |
-    [SCENE: Slide or browser - show the Alt.NET Manifesto Wayback Machine link]
-    To understand why that room mattered, you have to remember what enterprise .NET felt like in 2007.
-    [FREEFORM: Paint the picture - the WebForms world. ViewState. The page lifecycle. How you felt
-    about the default Microsoft toolchain before Alt.NET. What people actually said to you about NHibernate.]
-    Most corporate shops treated MSDN as the law.
-    If a tool didn't ship inside Visual Studio, you weren't supposed to touch it.
-    On April 10, 2007, David Laribee published the Alt.NET Manifesto.
-    [SHOW: web.archive.org/web/20070701125236/http://laribee.com/blog/2007/04/10/altnet/]
-    Four tenets. Worth reading exactly as written:
-    One: You use what works while keeping an eye out for a better way.
-    Two: You reach outside the mainstream to adopt the best of any community.
-    Three: You are not content with the status quo.
-    Four: You know tools are great, but they only take you so far.
-    That October, developers gathered in Austin for the first Alt.NET Open Spaces.
-    Martin Fowler documented it in his Bliki.
-    [FREEFORM: Talk about Sergio specifically - when did you first encounter him, what was the energy
-    of the 84th-floor Sears Tower meetings, what it meant to have regular people giving talks to peers
-    instead of polished vendor speakers]
-    Second Wednesday of every month. 6:30 PM. 84th floor of the Sears Tower.
-    About 25 of us. Pizza we paid for ourselves.
-    November 12, 2008: I gave my first presentation. NHaml. Adam Tybor on Spark.
-  act_3: |
-    [SCENE: Cam]
-    Here's the question guiding the rewatch today:
-    How do working engineers build practical autonomy inside corporate environments
-    without waiting for vendor permission?
-    [FREEFORM: Talk about the twatio.com story - the Twitter debate with Sergio about retweeting Hanselman.
-    The argument about whether retweets reach unique audiences. Building the ASP.NET MVC app to settle it empirically.
-    Twatio later redirecting to ugtastic.com. That's the mindset in a nutshell: build a test.]
-    When ASP.NET MVC was released it was a watershed.
-    For nearly a decade Redmond had insisted on WebForms, page lifecycles, viewstate.
-    The MVC pivot was the direct victory of the Ruby community.
-    Rails. Sinatra. Merb. Convention over configuration, lightweight routing, testable controllers.
-    Microsoft had to adapt because developers kept pointing at something better and saying: look.
-    Alt.NET was never about hating .NET.
-    As Sergio says right at the start of this tape: we liked .NET, used it every day,
-    and wanted continuous improvement, automated testing, NHibernate, StructureMap, IronRuby in our daily work.
-  act_4: |
-    [SCENE: Switch to archive tape]
-    [REWATCH: youtube.com/watch?v=qOHdZKz1WFw - cue from 00:00]
-    Let's roll the 2011 hallway conversation with Sergio Pereira.
-    [GO OFF CAMERA - react as you watch, don't over-script this section]
-    [FREEFORM REACTION NOTES - things to watch for and react to:
-      - How Sergio describes the charter: not polished speakers, but people giving their lunch talks to a peer room
-      - The moment he talks about what people were actually arguing about (IoC, NHibernate)
-      - What the energy in that room felt like vs. a vendor conference
-      - What surprised you re-watching this now vs. how you remembered it
-      - Where Sergio's framing has aged well vs. where the landscape shifted completely]
-    [SCENE: Back to cam after rewatch segment ends]
-    [FREEFORM: Immediate reaction - what just stood out to you watching that back in 2026.
-    What sounds prescient. What sounds like it was ahead of its time and still is.]
-  act_5: |
-    [SCENE: Cam or terminal]
-    How does this connect to where we sit in 2026?
-    [FREEFORM: Talk through the parallel directly - no need to script this one hard.
-    The through-line is: default vendor trap then was drag-and-drop wizards hiding coupling.
-    Default vendor trap now is black-box cloud AI generation hiding domain boundaries.
-    The lesson is identical: tools are instruments, not religions.
-    You judge every tool by whether it holds up under test.
-    Fast local verification loops. Clean domain models. You own the output.]
-    In 2008, the trap was designer wizards that made unit testing impossible.
-    In 2026, the trap is code generation that produces thousands of lines you can't verify.
-    The Chicago Alt.NET lesson is unchanged.
+    [SCENE: Camera. Keep the Chicago Alt.NET Wayback archive nearby.]
+    Right at the top of the recording, I ask Sergio a plain question: what is Chicago Alt.NET?
+    Notice how he replies.
+    He turns down any neat ideological label.
+
+    Rather than a slogan, he talks about the people in the room and what they were trying to do.
+    They were working developers who wrote .NET every day, liked .NET, and wanted to level up their craft and the quality of their code.
+
+    In April 2007, David Laribee wrote the Alt.NET Manifesto, and that October developers gathered in Austin for the first Alt.NET Open Spaces.
+    Sergio launched Chicago Alt.NET in late 2007 with Derik Whittaker and John Nuechterlein (jdn), and later ran it with Eduardo Scoz.
+
     [PAUSE]
+    What stands out when I hear it now is how much practical planning mattered.
+    They met on the second Wednesday of every month at 6:30 PM at Redpoint in the Sears Tower.
+    Redpoint gave the group the room and bought the pizza every month.
+
+    And 6:30 PM was a deliberate middle ground: not too late for people working in the Loop, and early enough for suburban commuters catching the 8:30 PM Metra train home.
+
+    A typical night drew around twenty-five people.
+    Sergio points out that twenty-five is an ideal room for someone who has never given a user group talk before.
+    He encouraged members to take a talk they had already shared with their team at work and bring it to the group.
+
+    [SHOW: November 2008 chicagoalt.net Wayback snapshot.]
+    I was living proof of that charter.
+    On November 12, 2008, only three months after my first Chicago Alt.NET meeting, I got up at Redpoint and gave my first user group talk on the NHaml view engine, right alongside Adam Tybor talking about Spark.
+    [FREEFORM: Talk about what it felt like to prepare and give that first NHaml talk in a room of twenty-five peers.]
+  act_3: |
+    [SCENE: Camera, then split screen with the archive timeline and git log.]
+    The question I want to follow in this rewatch is clear.
+    What made Chicago Alt.NET a room people kept coming back to, and how did it connect to the wider Chicago developer community?
+
+    Sergio points out the group was never only about .NET. It was about software development.
+    He names NHibernate, CodeSharp, IronRuby, TDD, BDD, and Kanban as ideas that needed a real venue.
+
+    In his April 2009 Wrox book, Ruby on Rails for Microsoft Developers, Antonio Cangiano noted how Alt.NET developers looking to Castle MonoRail and Rails helped nudge Microsoft from WebForms toward ASP.NET MVC and bundling jQuery in Visual Studio.
+
+    [PAUSE]
+    While prepping for today, three archival finds lined up right with what Sergio mentions on tape.
+
+    First, around the eleven-minute mark, Sergio talks about trying open formats and fishbowl debates.
+    In my March 12, 2009 blog recap, I wrote about one of those four-chair Fishbowl nights, with Adam Tybor leading a debate on Domain-Driven Design and Sergio running a second circle on the db4o object database until nine at night.
+
+    Next, that spring, Sergio joked on Twitter that retweeting Scott Hanselman made no real impact because everyone following us already followed Scott.
+    I disagreed, and in the spirit of that group, I built an ASP.NET MVC web app called twatio.com to measure unique follower overlap with real data.
+    Years later, twatio.com pointed right over to ugtastic.com.
+
+    [SHOW: Chicago Code Camp just3ws/ccs commit log and Signatory Network Map.]
+    Third, listen at ten minutes and twenty-nine seconds when Sergio mentions volunteering and helping organize Chicago Code Camp so it would go beyond .NET.
+    I recently dug up the 2010 to 2012 Ruby on Rails repo, just3ws/ccs, that ran chicagocodecamp.com, and checked it against the Software Craftsmanship Manifesto ledger.
+
+    Sergio signed the Manifesto in 2009 as Signatory 592 from Grayslake, Illinois, right where Chicago Code Camp met at the College of Lake County.
+    And in the git history of our Rails app, Sergio Pereira is the number two contributor with twenty-four commits in Ruby, Haml, and Sass alongside my 764 commits, and he spoke at the May 2012 camp.
+
+    He didn't merely talk about crossing language boundaries.
+    He rolled up his sleeves as a volunteer and co-organizer, writing Ruby on Rails code with us to run a free community conference.
+    [FREEFORM: Reflect on rediscovering Sergio's 24 commits in the Chicago Code Camp Rails repo and his #592 Manifesto signature.]
+  act_4: |
+    [SCENE: Switch to archive tape in Scene 03.]
+    [REWATCH: Sergio Pereira interview (YouTube qOHdZKz1WFw), start at 00:00.]
+    Let's play the 2011 conversation with Sergio Pereira.
+    Let his description of the group carry the story.
+    [FREEFORM: React to the tape naturally. Pause when a specific moment or phrase stands out.]
+    Watch for these turns as the recording plays:
+    At 00:00, why Sergio resists defining Alt.NET and focuses on continuous improvement.
+    At 02:19, the second Wednesday at 6:30 PM at Redpoint in the Sears Tower and the suburban train commute.
+    At 03:06, the twenty-five-person room and his charter to cultivate speakers from inside the community.
+    At 05:17, my thank-you to Sergio for the room where I gave my first user group talk, and his memories of starting the group in late 2007 with Derik Whittaker and John Nuechterlein (jdn).
+    At 07:09, giving working developers a chance to see TDD, BDD, and tools from other platforms and judge for themselves.
+    At 10:29, cross-platform regulars, Kanban, and participating in Chicago Code Camp.
+    At 11:42, Redpoint's pizza sponsorship, trying open projector nights and fishbowl debates, and curating speakers with Eduardo Scoz compared to ChicagoRuby.
+    [SCENE: Return to camera after the tape finishes.]
+    [FREEFORM: Immediate reaction: what sounded different on the tape today compared to how you remembered it?]
+  act_5: |
+    [SCENE: Return to 02. Monologue / Full Camera for wrap-up and synthesis.]
+    Having the full transcript open right beside this recording changes how I hear it.
+    For a long time, I doubted these two hundred interviews would ever be transcribed.
+
+    In 2014, I built a repo called many-hands-make-light-work to crowd-transcribe them with the community, because paid cloud audio APIs were way too pricey and manual typing was too much for one person.
+
+    It took building my five-Raspberry-Pi whisper.cpp Fluffle cluster in 2023, and now running local Apple Silicon transcription in my media pipeline, to turn that 2011 Photo Booth recording into a verified forty-four-turn transcript with thirteen chapters.
+
+    [PAUSE]
+    When I read Sergio's line 145 in the transcript, his point holds up fifteen years later:
+    "That's the place that they can come, see those things, and judge for themselves if it's going to work for them or not."
+
+    In 2008, the default vendor path was drag-and-drop WebForms wizards that hid HTTP and made unit testing painful.
+    Today, the default path is often generative AI tooling that can output hundreds of lines of convincing code without revealing the domain boundaries underneath.
+
+    The takeaway from Chicago Alt.NET is grounded and durable.
+    Tools turn over every few years, and no vendor default replaces your engineering judgment.
+    We still need rooms where working developers can demo what they are building, look beyond their own stack, and verify whether a new tool holds up in practice.
+    [FREEFORM: Compare what you remembered with what the transcript and archival records show side by side.]
   act_6: |
-    [SCENE: Outro card with links]
-    Thanks for joining Episode 1 of The Sound Above.
-    Full interactive transcript with Sergio Pereira is on the Episode 1 page at just3ws.com.
-    Links there to David Laribee's 2007 Manifesto, Martin Fowler's Austin notes,
-    Scott Guthrie's early MVC previews, and Jeremy Miller's retrospectives.
-    [FREEFORM: Personal close - something about what it means to you to have this tape out in the world,
-    to have Sergio's voice preserved and searchable. Keep it short. Keep it honest.]
-    To support the independent compute and archive preservation:
-    patreon.com/just3ws
-    In Episode 2 we sit down with Ray Hightower of ChicagoRuby.
-    Grassroots hospitality. Opening doors across communities.
-    Until next time: keep your feedback loops fast, and your code humane.
+    [SCENE: Outro card with Sergio Pereira's name and the episode link.]
+    When you listen to Can's Tago Mago or Miles Davis's Bitches Brew for the first time, it doesn't meet you on your terms. You have to meet it on its terms.
+
+    The same thing happened with Chicago Alt.NET.
+    It wasn't built for easy corporate consumption.
+    It was a room where working developers challenged the defaults of their day and made space for each other to learn.
+
+    Thank you to Sergio Pereira for building that room, for writing code with us on Chicago Code Camp, and for recording that inaugural interview fifteen years ago.
+
+    If you were in those rooms at ThoughtWorks or Redpoint in the Sears Tower, or if you remember the friction of giving your first talk when everything felt unfamiliar, share that memory in the comments below.
+
+    In Episode 2, Ray Hightower joins us to explore ChicagoRuby and how to build rooms that welcome developers across platforms without lowering the standard of craft.
+
+    Interactive transcripts, primary git logs, and show notes are at just3ws.com.
+    Until next time, keep your feedback loops tight, take care of each other, and keep making room to learn.
+rewatch_cues:
+- time: "00:00"
+  seconds: 0
+  label: "Intro & Tone"
+  guest_says: "Resists defining Alt.NET as a label"
+  watch_for: "Pragmatic, zero-gatekeeping tone. Let it roll and settle into the 2011 Photo Booth energy."
+- time: "02:19"
+  seconds: 139
+  label: "6:30 PM & Metra"
+  guest_says: "2nd Wed 6:30 PM at Redpoint (Sears Tower)"
+  watch_for: "Pause trigger: Logistics as community design (Loop workers + 8:30 PM Metra to Crystal Lake)."
+- time: "03:06"
+  seconds: 186
+  label: "25-Person Room"
+  guest_says: "~25-person room; cultivating speakers"
+  watch_for: "Pause trigger: Why 25 is the magic number for first-time speakers; tie to Nov 2008 NHaml talk."
+- time: "05:17"
+  seconds: 317
+  label: "2007 Origin & MVC"
+  guest_says: "Your thank-you; late 2007 origin; MVC & jQuery"
+  watch_for: "Credits Derik Whittaker & John Nuechterlein (jdn); note the shift from WebForms to ASP.NET MVC."
+- time: "07:09"
+  seconds: 429
+  label: "Line 145: Judge for Yourself"
+  guest_says: "Seeing TDD, BDD, NHibernate, IronRuby"
+  watch_for: "Anchor quote (Line 145): 'come, see those things, and judge for themselves.' Sets up Act 5."
+- time: "10:29"
+  seconds: 629
+  label: "Kanban & Code Camp"
+  guest_says: "Non-.NET regulars, Kanban, Chicago Code Camp"
+  watch_for: "Best Split Screen moment: show just3ws/ccs (24 Rails commits) + Signatory #592."
+- time: "11:42"
+  seconds: 702
+  label: "Pizza, Fishbowls & ChicagoRuby"
+  guest_says: "Redpoint pizza, Fishbowls, Eduardo Scoz vs ChicagoRuby"
+  watch_for: "Pause trigger: Mar 12, 2009 4-chair Fishbowl (DDD/db4o). ChicagoRuby shout-out tees up Ep 2 (Ray Hightower)."
+archival_receipts:
+- title: "Mar 12, 2009 Fishbowl Recap"
+  summary: "4-chair Fishbowl debate (Adam Tybor on DDD + Sergio on db4o until 9 PM)."
+  url: "/2009/03/12/chicagoalt-net-march-meeting-recap.html"
+- title: "twatio.com Empirical Test (Apr 25, 2009 Wayback)"
+  summary: "Friendly Twitter debate with Sergio on retweeting Scott Hanselman -> built ASP.NET MVC + SubSonic overlap app (later redirected to ugtastic.com)."
+  url: "https://web.archive.org/web/20090425135438/http://twatio.com:80/Home/About"
+- title: "Chicago Code Camp (just3ws/ccs)"
+  summary: "Resurrected 2010-2012 Rails repo + Manifesto ledger -> Sergio is Signatory #592 (Grayslake, IL) and #2 contributor with 24 Ruby/Haml/Sass commits alongside my 764 commits."
+  url: "/ai/2026/11/18/chicago-code-camp-2012-code-camp-server-retrospective/"
+- title: "Prototype Quick Reference (O'Reilly Media, Nov 2006)"
+  summary: "Co-authored by Sergio Pereira and Scott Raymond. Sergio's foundational work documenting Sam Stephenson's Prototype.js JavaScript library, explaining his early cross-stack affinity with Ruby on Rails and dynamic web standards."
+  url: "https://www.oreilly.com/library/view/prototype-quick-reference/9780596510183/"
+- title: "Developer Notes for the ASP.NET MVC Framework (Late 2007)"
+  summary: "Sergio's architectural breakdown following the Austin Alt.NET conference: contrasting Web Forms with Rails/MonoRail, analyzing interface-based testability (IHttpContext, IController), and documenting the birth of MVC Contrib."
+  url: "https://sergiopereira.com/articles/aspnetmvc.htm"
+- title: "ThoughtWorks Cruise at Chicago ALT.NET (Aug 13, 2008)"
+  summary: "Robert Norton presents ThoughtWorks Cruise (which evolved into GoCD) at Redpoint Technologies, with Sergio recording the video and reviewing the shift toward deployment pipelines as CruiseControl.NET transitioned to community maintenance."
+  url: "https://sergiopereira.com"
+- title: "Doing a 180 in a Matter of Months (July 2008 Devlicio.us Post)"
+  summary: "Sergio's personal transformation story: how agile practices, automated testing, and team autonomy rescued his workplace from toxic corporate dysfunction, fueling his commitment to Chicago Alt.NET."
+  url: "https://web.archive.org/web/20111114202141/http://devlicio.us/blogs/sergio_pereira/archive/2008/08/05/august-s-chicago-alt-net-meeting-on-the-13th.aspx"
+- title: "JavaScript: 5 Ways to Call a Function (Feb 9, 2009)"
+  summary: "Sergio's widely cited Devlicio.us technical deep dive on execution context, call/apply, closures, and lexical this binding, pushing .NET developers into modern dynamic language literacy."
+  url: "https://web.archive.org/web/20090212004652/http://devlicio.us/blogs/sergio_pereira/archive/2009/02/09/javascript-5-ways-to-call-a-function.aspx"
+errata:
+  title: "Episode 1 Errata: Deep Dive Into the 2007-2012 Alt.NET Links & Wayback Archive"
+  status: planned
+  format: unscripted
+  focus: "Freeform walkthrough of the recovered 2007-2019 Wayback snapshots, Sergio's Aug 5, 2008 Devlicio.us post, twatio.com/Home/About, chicagoalt.net/Home/About founding member list, and live transcript correction of John Nuechterlein (jdn)."
+  unscripted_prompts:
+  - "Walk through the Nov 2, 2008 chicagoalt.net/Home/About founding member list and explain how ear-checking caught John Nuechterlein (jdn) and Derik Whittaker."
+  - "Open the Apr 25, 2009 twatio.com/Home/About capture and talk about building it in 5 hours on ASP.NET MVC + SubSonic."
+  - "Browse Sergio's Aug 5, 2008 Devlicio.us announcement and the Oct 2007 Martin Fowler / Scott Guthrie / Apr 2008 MSDN Magazine captures."
 research_attachments:
 - title: Sergio Pereira Interview Profile
   type: site_archive_page
   url: https://just3ws.com/interviews/sergio-pereira-chicago-alt-net-software-craftsmanship-north-america-2011/
+- title: 'Historical Chicago Alt.NET Site (November 2008 Archive: Mike Hall on NHaml
+    & Adam Tybor on Spark)'
+  type: archive_document
+  url: https://web.archive.org/web/20081101091417/http://www.chicagoalt.net/Home
+- title: 'Historical Chicago Alt.NET About & Founding Members (Nov 2, 2008 Wayback:
+    Derik Whittaker, Eduardo Scoz, Mike Hall, Sergio Pereira)'
+  type: archive_document
+  url: https://web.archive.org/web/20081102111820/http://www.chicagoalt.net:80/Home/About
+- title: 'Mike Hall Blog (Aug 11, 2008): Upcoming Chicago Alt.NET Meeting on August
+    13th'
+  type: site_archive_page
+  url: https://just3ws.com/2008/08/11/upcoming-chicago-alt-net-meeting-on-august-13th.html
+- title: 'Mike Hall Blog (Aug 14, 2008): Chicago Alt.NET August 13th Meeting Review
+    (Cruise CI)'
+  type: site_archive_page
+  url: https://just3ws.com/2008/08/14/chicago-alt-net-meeting-august-13th-meeting-review.html
+- title: 'Mike Hall Blog (Aug 21, 2008): Video From Chicago Alt.NET Meeting Recorded
+    by Sergio Pereira'
+  type: site_archive_page
+  url: https://just3ws.com/2008/08/21/video-from-chicago-alt-net-meeting.html
+- title: 'Mike Hall Blog (Mar 12, 2009): Chicago Alt.NET March Meeting Recap (DDD
+    & db4o Fishbowl)'
+  type: site_archive_page
+  url: https://just3ws.com/2009/03/12/chicagoalt-net-march-meeting-recap.html
+- title: 'Mike Hall Blog (Jan 30, 2010): What Comes After Alt.NET?'
+  type: site_archive_page
+  url: https://just3ws.com/2010/01/30/what-comes-after-alt-net.html
+- title: Chicago Alt.NET Presentation Slide Decks (SlideShare, Aug 2, 2009 Wayback)
+  type: archive_document
+  url: https://web.archive.org/web/20090802082044/http://www.slideshare.net:80/chicagoaltnet
+- title: 'Signatory Network Map: SCM Manifesto (#106 Mike Hall & #592 Sergio Pereira)'
+  type: research_report
+  url: https://just3ws.com/reports/software-craftsmanship-forensics/signatory-network/
+- title: 'Chicago Code Camp (2010-2012) & Code Camp Server (just3ws/ccs: Sergio Pereira
+    24 Commits)'
+  type: research_report
+  url: https://just3ws.com/ai/2026/11/18/chicago-code-camp-2012-code-camp-server-retrospective/
+- title: What the Interviews Noticed About Community Work (Sergio Pereira, Andy Lester,
+    Sandro Mancuso, Dave Thomas)
+  type: research_report
+  url: https://just3ws.com/ai/2026/11/18/what-the-interviews-noticed-about-community-work/
 - title: SCNA 2011 Program and Venue Notes
   type: document
   url: https://just3ws.com/chicago-craftsmanship/
 - title: David Laribee's Original Alt.NET Manifesto Post (April 2007)
   type: archive_document
   url: https://web.archive.org/web/20070701125236/http://laribee.com/blog/2007/04/10/altnet/
-- title: Martin Fowler's AltNetConf Bliki (October 2007)
+- title: Martin Fowler's AltNetConf Bliki (Oct 12, 2007 Wayback)
   type: external_retrospective
-  url: https://martinfowler.com/bliki/AltNetConf.html
-- title: Jeremy D. Miller on What is Alt.NET (MSDN Magazine, March 2008)
+  url: https://web.archive.org/web/20071012025912/http://martinfowler.com:80/bliki/AltNetConf.html
+- title: Jeremy D. Miller on What is Alt.NET (MSDN Magazine, Apr 30, 2008 Wayback)
   type: magazine_article
-  url: https://learn.microsoft.com/en-us/archive/msdn-magazine/2008/march/%7B-end-bracket-%7D-what-is-alt-net
+  url: https://web.archive.org/web/20080430052705/http://msdn.microsoft.com:80/en-us/magazine/cc337898.aspx
 - title: Scott Guthrie's ASP.NET MVC Announcement (October 2007)
   type: archive_document
   url: https://web.archive.org/web/20071016142750/http://weblogs.asp.net/scottgu/archive/2007/10/14/asp-net-mvc-framework.aspx
-- title: Richard Banks' Alt.NET Past, Present, and Future (2015)
+- title: Richard Banks' Alt.NET Past, Present, and Future (Feb 2, 2015 Wayback)
   type: external_retrospective
-  url: https://www.richard-banks.org/2015/01/altnetpast-present-and-future.html
-- title: Jeremy D. Miller's The Very Last Alt.NET Retrospective (2019)
+  url: https://web.archive.org/web/20150202063759/http://www.richard-banks.org:80/2015/01/altnetpast-present-and-future.html
+- title: Jeremy D. Miller's The Very Last Alt.NET Retrospective (Oct 20, 2019 Wayback)
   type: external_retrospective
-  url: https://jeremydmiller.com/2019/10/03/the-very-last-alt-net-retrospective-ill-ever-write/
+  url: https://web.archive.org/web/20191020082130/https://jeremydmiller.com/2019/10/03/the-very-last-alt-net-retrospective-ill-ever-write/
 - title: 'Antonio Cangiano: Ruby on Rails for Microsoft Developers (Wrox, April 2009,
     p. 52)'
   type: book_reference
   url: https://theswissbay.ch/pdf/Gentoomen%20Library/Programming/Ruby/Wrox.Ruby.on.Rails.for.Microsoft.Developers.Apr.2009.pdf
-- title: Twatio.com Twitter Audience Overlap Experiment (Wayback Machine 2009)
+- title: 'Sergio Pereira on Devlicio.us (Aug 5, 2008): August''s Chicago Alt.NET Meeting on the 13th'
   type: archive_document
-  url: https://web.archive.org/web/20090201000000*/http://twatio.com/
+  url: https://web.archive.org/web/20111114202141/http://devlicio.us/blogs/sergio_pereira/archive/2008/08/05/august-s-chicago-alt-net-meeting-on-the-13th.aspx
+- title: Twatio.com /Home/About (Wayback Machine, Apr 25, 2009 - ASP.NET MVC & SubSonic)
+  type: archive_document
+  url: https://web.archive.org/web/20090425135438/http://twatio.com:80/Home/About
 - title: UGtastic Oral History Archive First Capture (Wayback Machine 2012)
   type: archive_document
   url: https://web.archive.org/web/20120414040704/http://www.ugtastic.com/
 - title: WHOIS Tech Community Rebrand Transition Capture (Wayback Machine 2017)
   type: archive_document
   url: https://web.archive.org/web/20171117114045/https://www.ugtastic.com/
-workflow_tasks:
-  autonomous:
-  - task: Whisper transcript alignment
-    status: done
-  - task: Staged metadata generation
-    status: done
-  - task: YouTube caption synchronization
-    status: done
-  human:
-  - task: Workshop personal recollections
-    status: done
-  - task: Pre-broadcast OBS audio rehearsal
-    status: pending
-  - task: Live rewatch broadcast
-    status: pending
