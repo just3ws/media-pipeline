@@ -709,6 +709,26 @@
       "kind": "interview",
       "resolved_youtube_id": "oY3bU67H2bU",
       "recorded_date": "2014-03-31"
+    },
+    {
+      "number": 38,
+      "era_id": "observable-control-plane",
+      "era_name": "The AI Horizon & The Observable Control Plane",
+      "interviewee": "Mike Hall (Host Rewatch & Demonstration)",
+      "slug": "panoramic-view-foundations-rewatch-response",
+      "conference": "Live Stream",
+      "year": 2026,
+      "location": "Chicago, IL",
+      "title": "Panoramic View: What I Meant to Show",
+      "sound_above_inquiry": "How can we connect an intended outcome, the system boundaries that implement it, and evidence of what actually happened?",
+      "chicago_context": "A host response to the December 23 Panoramic View live stack demo, slowing down the foundational ideas before revisiting the implementation details.",
+      "ai_era_parallel": "When implementation moves quickly, shared definitions and checkable boundaries help people and AI collaborators reason about the same intended outcome.",
+      "companion_video": "Panoramic View Labs: Catching Silent 4% Drops (Live Stack Demo)",
+      "status": "in_production",
+      "youtube_video_id": "8f9sP3Lqa3E",
+      "kind": "host_response",
+      "resolved_youtube_id": "8f9sP3Lqa3E",
+      "source_repo_path": "just3ws.github.io/_data/episodes/episode-38.yml"
     }
   ],
   "codas": [
