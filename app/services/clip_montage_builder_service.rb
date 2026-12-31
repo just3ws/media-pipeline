@@ -481,7 +481,10 @@ class ClipMontageBuilderService
     clips.each_with_index do |clip, idx|
       duration = clip.end_sec - clip.start_sec
       part_prefix = spec["show_clip_badges"] && clips.length > 1 ? "#{idx + 1}/#{clips.length}" : nil
-      badge_parts = [part_prefix, clip.label.presence, clip.seam.presence, clip.speaker.presence].compact
+      badge_parts = [part_prefix, clip.label.presence]
+      badge_parts << clip.seam.presence if clips.length > 1
+      badge_parts << clip.speaker.presence
+      badge_parts.compact!
       badge_text = badge_parts.join(" | ")
       if badge_text.present?
         overlays << {
