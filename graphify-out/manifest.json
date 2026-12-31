@@ -450,9 +450,9 @@
     "semantic_hash": "de42563abc4b4a44c4fba28fab86a090"
   },
   "app/services/youtube_client.rb": {
-    "mtime": 1797879708.8813875,
-    "seen": 1798035702.277335,
-    "ast_hash": "c8790c6fb593d59eaa236864c15b1ccd",
+    "mtime": 1798337673.1650164,
+    "seen": 1798338082.5024471,
+    "ast_hash": "036fc78988e3b6292e5d5f95a4eea7e2",
     "semantic_hash": ""
   },
   "app/services/youtube_quota_service.rb": {
@@ -768,10 +768,10 @@
     "semantic_hash": ""
   },
   "data/sound_above_sequence.json": {
-    "mtime": 1792998703.9624496,
-    "seen": 1794749059.269899,
-    "ast_hash": "dfc1c2718b222ed1ec4b830ce12baf9a",
-    "semantic_hash": "dfc1c2718b222ed1ec4b830ce12baf9a"
+    "mtime": 1798736973.3031142,
+    "seen": 1798737261.5296378,
+    "ast_hash": "32feff8cbc90bf571c15b0ca490dcea7",
+    "semantic_hash": ""
   },
   "db/cable_schema.rb": {
     "mtime": 1792799459.1339161,
@@ -1062,9 +1062,9 @@
     "semantic_hash": "c914c32d8338d75f590ef534dc27823c"
   },
   "spec/services/youtube_client_spec.rb": {
-    "mtime": 1797879810.5841107,
-    "seen": 1798035702.2776341,
-    "ast_hash": "58de60504ed5e1dfc19db298c42b939a",
+    "mtime": 1798337655.407598,
+    "seen": 1798338082.50334,
+    "ast_hash": "2f8c10f4bc98caea617f8665bb7c5cc0",
     "semantic_hash": ""
   },
   "spec/services/youtube_quota_service_spec.rb": {
@@ -1416,8 +1416,8 @@
     "semantic_hash": ""
   },
   "data/episodes/episode-36.yml": {
-    "mtime": 1794663398.766768,
-    "seen": 1794683569.440528,
+    "mtime": 1798735937.4819973,
+    "seen": 1798737261.529634,
     "ast_hash": "b82656694e0e197786a794265f5de837",
     "semantic_hash": ""
   },
@@ -2154,9 +2154,9 @@
     "semantic_hash": "d125e676158ac9033127c47d31279fef"
   },
   ".agents/skills/panoramic-view/SKILL.md": {
-    "mtime": 1797977673.6570706,
-    "seen": 1798035702.277657,
-    "ast_hash": "626ff0be6c4b73dac9e9f307779c6afa",
+    "mtime": 1798292387.6749682,
+    "seen": 1798292563.289072,
+    "ast_hash": "e0e8679a5a68eeb3b1a3b4f03590c818",
     "semantic_hash": ""
   },
   "config/panoramic_slo_policies.yml": {
@@ -3828,15 +3828,15 @@
     "semantic_hash": ""
   },
   "app/services/clip_montage_builder_service.rb": {
-    "mtime": 1797529036.3578148,
-    "seen": 1798035702.277247,
-    "ast_hash": "f7347832d8bcaea5aa0da84ea76e74b3",
+    "mtime": 1798639198.014363,
+    "seen": 1798730895.1556458,
+    "ast_hash": "80824619c52687a91894216d28d17b2a",
     "semantic_hash": ""
   },
   "bin/mp-clip-montage": {
-    "mtime": 1797475118.1432447,
-    "seen": 1797520389.77596,
-    "ast_hash": "f9ee1fc8e575c8b32e8abb9c7578b4dd",
+    "mtime": 1798327010.2869222,
+    "seen": 1798328180.992438,
+    "ast_hash": "e66d654b25925d9838d4c6fe54eaf191",
     "semantic_hash": ""
   },
   "spec/services/clip_montage_builder_service_spec.rb": {
@@ -3864,15 +3864,15 @@
     "semantic_hash": ""
   },
   "app/services/clip_montage_discovery_service.rb": {
-    "mtime": 1797902508.2067785,
-    "seen": 1798035702.277248,
-    "ast_hash": "348358421f3a1f89f9cf35c545c84c7f",
+    "mtime": 1798327010.1773596,
+    "seen": 1798328180.992331,
+    "ast_hash": "3ca57e43aa0d80881dab0f5d105ebd9e",
     "semantic_hash": ""
   },
   "spec/services/clip_montage_discovery_service_spec.rb": {
-    "mtime": 1797902548.141815,
-    "seen": 1798035702.2775612,
-    "ast_hash": "35d3bd15f34fff84e9da3ace41969c6a",
+    "mtime": 1798327010.3473887,
+    "seen": 1798328180.9926322,
+    "ast_hash": "693531ca23d332633ecce65e81719159",
     "semantic_hash": ""
   },
   "app/services/episode_pair_release_service.rb": {
@@ -4752,9 +4752,9 @@
     "semantic_hash": ""
   },
   "app/controllers/errors_controller.rb": {
-    "mtime": 1796650408.9981954,
-    "seen": 1796651076.051379,
-    "ast_hash": "e0e3c31dbc0aee4b6d5edf30f1e86cd2",
+    "mtime": 1798324767.0799963,
+    "seen": 1798324879.780663,
+    "ast_hash": "5a38f76ba8aac9edf2ffd873154a915a",
     "semantic_hash": ""
   },
   "app/models/pipeline_error.rb": {
@@ -5787,6 +5787,12 @@
     "mtime": 1798039936.9505713,
     "seen": 1798040081.9143932,
     "ast_hash": "a607c4ac1c490c0873213e8f6a1da832",
+    "semantic_hash": ""
+  },
+  "data/episodes/episode-38.yml": {
+    "mtime": 1798736973.2615426,
+    "seen": 1798737261.5296361,
+    "ast_hash": "549a2c4e418813adf343b7d1613ad1fb",
     "semantic_hash": ""
   },
   "package-lock.json": {
