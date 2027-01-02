@@ -55,6 +55,11 @@ class VideoAutoGradeService
   WPM_WARN_LOW  = 30.0   # sparse or thoughtful screencast pace
   WPM_WARN_HIGH = 260.0  # conversational pace limit
 
+  # Whisper repetition-loop guard (ratio of unique non-empty VTT cue lines)
+  UNIQUE_CUE_RATIO_WARN   = 0.70
+  UNIQUE_CUE_RATIO_FAIL   = 0.40
+  MIN_CUES_FOR_LOOP_CHECK = 20
+
   def self.grade(video_path:, transcript_text: nil, transcript_vtt: nil, duration_seconds: nil, ffmpeg_bin: nil, ffprobe_bin: nil, asset: nil)
     new(
       video_path: video_path,
@@ -273,7 +278,21 @@ class VideoAutoGradeService
 
     notes << "No VTT cues found; captions may be absent" if cue_count.zero? && word_count.positive?
 
-    score = if word_count < 10
+    cue_lines = @transcript_vtt.scan(/\d{2}:\d{2}:\d{2}\.\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}\.\d{3}\n(.+?)(?=\n\n|\z)/m)
+                               .map { |m| m.first.gsub(/\s+/, " ").strip.downcase }
+                               .reject(&:empty?)
+    unique_cue_ratio = if cue_lines.size >= MIN_CUES_FOR_LOOP_CHECK
+                         (cue_lines.uniq.size.to_f / cue_lines.size).round(3)
+    end
+    repetition_loop = false
+    if unique_cue_ratio && unique_cue_ratio < UNIQUE_CUE_RATIO_FAIL
+      notes << "Severe Whisper repetition loop detected (unique cue ratio #{unique_cue_ratio} across #{cue_lines.size} cues)"
+      repetition_loop = true
+    elsif unique_cue_ratio && unique_cue_ratio < UNIQUE_CUE_RATIO_WARN
+      notes << "Possible Whisper repetition loop (unique cue ratio #{unique_cue_ratio} across #{cue_lines.size} cues)"
+    end
+
+    score = if word_count < 10 || repetition_loop
               "fail"
     elsif notes.any?
               "warn"
@@ -283,6 +302,7 @@ class VideoAutoGradeService
 
     result = { "word_count" => word_count, "cue_count" => cue_count, "score" => score, "notes" => notes }
     result["words_per_minute"] = wpm if wpm
+    result["unique_cue_ratio"] = unique_cue_ratio if unique_cue_ratio
     result
   end
 

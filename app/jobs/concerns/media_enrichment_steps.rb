@@ -114,7 +114,8 @@ module MediaEnrichmentSteps
                          (!VideoTitleGenerator.generated_title?(asset.title, series_name: target.series_name) ||
                           VideoTitleCurationService.human_approved_title?(asset))
     sidecar_title_is_manual = !title_review_pending && sidecar[:title].present? &&
-                              !VideoTitleGenerator.generated_title?(sidecar[:title], series_name: target.series_name)
+                              (sidecar[:title_review].to_h["status"] != "generated" ||
+                               !VideoTitleGenerator.generated_title?(sidecar[:title], series_name: target.series_name))
     if db_title_is_manual
       title = asset.title.to_s.strip.slice(0, 100)
       title_review = { status: "approved", source: "database" }

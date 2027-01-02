@@ -102,16 +102,34 @@ RSpec.describe VideoAutoGradeService do
       end
 
       it "gives overall good when all dimensions pass" do
+        vtt_cues = (1..50).map { |i| "00:00:01.000 --> 00:00:03.000\nDistinct spoken line #{i}\n\n" }.join
         result = described_class.grade(
           video_path:       video_path,
           transcript_text:  "Hello " * 7000,  # ~116 wpm over 60 min -- in range
-          transcript_vtt:   "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello\n" * 50,
+          transcript_vtt:   "WEBVTT\n\n#{vtt_cues}",
           duration_seconds: 3600.0,
           ffprobe_bin:      "/usr/bin/ffprobe",
           ffmpeg_bin:       nil
         )
         expect(result.dig("overall", "score")).to eq("good")
         expect(result.dig("overall", "recommend_decision")).to eq("publish")
+        expect(result.dig("transcript", "unique_cue_ratio")).to eq(1.0)
+      end
+
+      it "fails transcript when Whisper enters a severe repetition loop" do
+        looped_cues = (1..50).map { "00:00:01.000 --> 00:00:03.000\nRepeated stuck sentence\n\n" }.join
+        result = described_class.grade(
+          video_path:       video_path,
+          transcript_text:  "Repeated stuck sentence " * 50,
+          transcript_vtt:   "WEBVTT\n\n#{looped_cues}",
+          duration_seconds: 600.0,
+          ffprobe_bin:      "/usr/bin/ffprobe",
+          ffmpeg_bin:       nil
+        )
+        expect(result.dig("transcript", "score")).to eq("fail")
+        expect(result.dig("transcript", "unique_cue_ratio")).to be < 0.4
+        expect(result.dig("overall", "score")).to eq("fail")
+        expect(result.dig("transcript", "notes").join(" ")).to match(/repetition loop/i)
       end
 
       it "fails overall when video dimension fails" do
